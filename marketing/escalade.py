@@ -1,69 +1,74 @@
-"""The vehicle in the logo: the Cadillac Escalade (2021-) in side profile, front to the right, as a line drawing.
+"""The vehicle in the logo: the Cadillac Escalade in side profile, as a line drawing facing right.
 
-Drawn to the factory dimensions — overall length 211.9 in, wheelbase 120.9 in, height 76.7 in, 275/50R22
-tyres (32.8 in) — with the positions of the glass, pillars, doors, lamps and arches measured from side-on
-photographs of the model and checked against the owner's own photos of the car. No badge, no plate.
+Traced from the side view the owner chose (an Escalade ESV, the 2025 design with the vertical headlamp
+stack), mirrored so the car faces right: the outline follows the photo's silhouette, and the glass, pillars,
+doors, lamps, arches and wheels follow its details. No badge and no plate.
 
-Coordinates are inches: x from the rear bumper, y up from the ground. A point written (x, y, "c") is a sharp
-corner; every other point is smoothed through with a Catmull-Rom spline. `paths()` maps them into the
-logo's art box (ART_W x ART_H). Each stroke's role becomes its animation class (static/site.css).
+Points are in that picture's pixels (2000 x 667, car facing left, ground at y = 640) so the trace can be
+checked or extended against it. A point written (x, y, "c") is a sharp corner; every other point is
+smoothed through with a Catmull-Rom spline. `paths()` mirrors and maps them into the logo's art box
+(ART_W x ART_H). Each stroke's role becomes its animation class (static/site.css).
 """
 from __future__ import annotations
 
 import math
 from functools import lru_cache
 
-ART_W, ART_H = 420.0, 136.0          # the art box (viewBox 0 0 ART_W ART_H)
-_X0, _GROUND, _K = 30.0, 128.0, 1.62  # inches -> art units: X = _X0 + x*_K, Y = _GROUND - y*_K
+ART_W, ART_H = 420.0, 132.0          # the art box (viewBox 0 0 ART_W ART_H)
+_REAR, _GROUND_PX = 1876.0, 640.0    # the picture's rear-most x and ground line
+_X0, _GROUND, _K = 26.0, 126.0, 0.19  # art: X = _X0 + (_REAR - x)*_K, Y = _GROUND - (_GROUND_PX - y)*_K
 
-LENGTH, WHEELBASE, HEIGHT, TYRE_D, RIM_D = 211.9, 120.9, 76.7, 32.8, 22.0
-REAR_AXLE = 51.8                      # from the rear bumper; front overhang 39.2 in
-AXLES = (REAR_AXLE, REAR_AXLE + WHEELBASE)
+WHEELS = ((395, 510), (1482, 511))   # centres
+TYRE_R, RIM_R = 130.0, 101.0
 
 # name: (points, closed, role)
 STROKES: dict[str, tuple[list, bool, str]] = {
-    # outline: rear bumper and tailgate, roof spoiler, roof, windscreen, bonnet, nose, front and rear wheel
-    # arches, running board
-    "body": ([(33.4, 12.2, "c"), (12.0, 13.5), (4.3, 15.4), (0.5, 17.5), (-0.2, 21.3), (0.2, 24.0), (1.4, 28.4),
-              (4.3, 31.9), (5.9, 35.6), (7.5, 38.5), (7.8, 43.1), (8.0, 50.2), (9.0, 55.9), (10.5, 60.3),
-              (12.3, 64.6), (14.4, 69.0, "c"), (10.7, 72.0), (16.5, 74.3), (31.4, 76.3), (71.9, 76.7),
-              (108.0, 76.3), (112.8, 75.1, "c"), (123.6, 71.5), (135.6, 65.2), (146.5, 58.8), (153.0, 55.3, "c"),
-              (171.5, 53.0), (194.2, 51.2), (204.1, 49.0), (208.1, 46.7), (210.2, 44.1), (211.6, 40.1),
-              (211.8, 33.5), (211.6, 26.9), (210.8, 21.8), (209.7, 16.7), (207.6, 13.9), (199.6, 12.9),
-              (192.6, 12.7, "c"), (192.6, 20.8), (190.5, 28.4), (186.8, 35.5), (179.3, 38.3), (171.5, 38.8),
-              (164.3, 37.5), (158.5, 34.0), (155.8, 28.4), (155.1, 20.8), (155.1, 11.2, "c"), (68.5, 10.6, "c"),
-              (68.3, 23.3), (62.3, 33.0), (51.7, 36.0), (39.4, 33.5), (32.8, 25.9), (31.4, 16.7)], True, "body"),
-    # the side glass: quarter window, rear and front door windows, as one band
-    "glass": ([(13.9, 54.3, "c"), (17.6, 63.4), (21.3, 71.0), (25.6, 72.5), (67.1, 72.8), (105.6, 72.8),
-               (109.4, 72.3), (121.0, 67.4), (133.0, 60.9), (137.3, 57.3, "c"), (136.8, 54.3, "c")], True, "window"),
-    "pillar_c": ([(58.9, 54.3), (68.1, 72.5)], False, "fade"),
-    "pillar_c2": ([(64.7, 54.3), (73.8, 72.5)], False, "fade"),
-    "pillar_b": ([(103.7, 54.3), (104.1, 72.5)], False, "fade"),
-    "pillar_b2": ([(106.5, 54.3), (107.0, 72.5)], False, "fade"),
-    "mirror": ([(137.8, 58.8), (144.5, 58.3), (146.9, 55.8), (146.5, 51.7), (143.6, 50.2), (138.8, 50.7),
-                (136.8, 53.8)], True, "fade"),
-    "shoulder": ([(11.2, 50.7), (151.8, 49.7), (190.0, 46.7)], False, "fade"),      # the crease, lamp to lamp
-    "lower_crease": ([(70.9, 24.8), (154.2, 26.9)], False, "fade"),
-    "running_board": ([(70.9, 13.7), (153.7, 14.2)], False, "fade"),
-    "door_front": ([(151.8, 53.8), (152.2, 34.0)], False, "fade"),
-    "door_b": ([(104.6, 54.3), (105.1, 11.2)], False, "fade"),
-    "door_rear": ([(60.8, 54.3), (60.8, 37.0), (63.2, 32.5)], False, "fade"),
-    "handle_front": ([(107.0, 47.2), (116.6, 47.2)], False, "fade"),
-    "handle_rear": ([(65.7, 47.2), (75.3, 47.2)], False, "fade"),
-    "tail_lamp": ([(13.3, 63.4), (11.2, 55.3), (10.1, 45.1), (9.1, 36.0)], False, "fade"),   # the tall vertical lamp
-    "rear_bumper": ([(3.2, 28.9), (32.0, 27.9)], False, "fade"),
-    "headlamp": ([(190.0, 46.7, "c"), (208.1, 46.1), (210.2, 44.1), (210.8, 41.1, "c"), (192.1, 42.6, "c")],
-                 True, "fade"),
-    "led_blade": ([(201.2, 38.0, "c"), (203.8, 38.0, "c"), (206.5, 16.2, "c"), (203.8, 16.2, "c")], True, "fade"),
+    # outline: nose, bonnet, windscreen, roof with rails, spoiler, tailgate and rear bumper, rear wheel arch,
+    # running board, front wheel arch
+    "body": ([(243, 536, "c"), (215, 536), (149, 522), (130, 503), (128, 470), (122, 438), (119, 413), (126, 380),
+              (127, 305), (132, 280), (145, 250), (159, 237), (183, 229), (220, 221), (305, 209), (443, 196),
+              (502, 197), (519, 196, "c"), (568, 161), (662, 104), (730, 67, "c"), (765, 54), (800, 42), (880, 34),
+              (988, 26), (1327, 27), (1621, 34), (1683, 44), (1750, 50), (1797, 59), (1801, 64, "c"), (1790, 78),
+              (1767, 84, "c"), (1790, 115), (1811, 151), (1832, 185), (1841, 206), (1846, 231), (1845, 300),
+              (1846, 334), (1850, 350), (1851, 375), (1860, 388), (1874, 396), (1875, 430), (1873, 460), (1868, 480),
+              (1852, 493), (1840, 503), (1811, 506), (1759, 511), (1700, 516), (1630, 523, "c"), (1625, 470),
+              (1612, 425), (1592, 388), (1558, 358), (1512, 340), (1460, 336), (1410, 343), (1372, 362), (1347, 395),
+              (1333, 445), (1326, 500), (1322, 540, "c"), (1297, 543), (564, 548, "c"), (556, 530), (548, 505),
+              (544, 470), (538, 441), (520, 392), (494, 361), (457, 343), (420, 337), (381, 337), (334, 343),
+              (300, 357), (280, 385), (266, 415), (254, 447), (249, 480), (245, 505)], True, "body"),
+    # the side glass as one band, with the beltline's kick-up under the rear quarter window
+    "glass": ([(680, 211, "c"), (1437, 211), (1458, 198, "c"), (1788, 198, "c"), (1752, 67, "c"), (1500, 62),
+               (1300, 63), (1000, 66), (925, 70), (880, 72), (822, 75), (766, 92), (704, 126), (686, 165)],
+              True, "window"),
+    "pillar_b": ([(913, 72), (913, 211)], False, "fade"),
+    "pillar_b2": ([(994, 66), (994, 211)], False, "fade"),
+    "pillar_c": ([(1209, 64), (1209, 211)], False, "fade"),
+    "pillar_d": ([(1323, 64), (1396, 211)], False, "fade"),          # the raked D-pillar
+    "pillar_d2": ([(1350, 62), (1458, 198)], False, "fade"),
+    "mirror": ([(614, 185), (632, 160), (668, 163), (679, 180), (680, 212), (660, 238), (624, 235), (606, 222)],
+               True, "fade"),
+    "shoulder": ([(262, 262), (560, 247), (1300, 240), (1825, 234)], False, "fade"),   # the crease, lamp to lamp
+    "lower_crease": ([(585, 432), (1270, 414)], False, "fade"),
+    "running_board": ([(556, 503), (1322, 500)], False, "fade"),
+    "door_front": ([(566, 214), (569, 330), (578, 490)], False, "fade"),
+    "door_middle": ([(955, 212), (950, 330), (947, 497)], False, "fade"),
+    "door_rear": ([(1308, 212), (1294, 330), (1275, 495)], False, "fade"),
+    "handle_front": ([(848, 264), (925, 264)], False, "fade"),
+    "handle_rear": ([(1185, 264), (1260, 264)], False, "fade"),
+    # headlamp: the horizontal blade turning down into the vertical lamp stack
+    "headlamp": ([(140, 262), (256, 266), (226, 294), (196, 432)], False, "fade"),
+    "headlamp_in": ([(140, 272), (236, 276), (212, 300), (184, 428)], False, "fade"),
+    "tail_lamp": ([(1752, 84), (1790, 148), (1814, 198), (1825, 260), (1828, 328), (1845, 336)], False, "fade"),
+    "rear_bumper": ([(1708, 465), (1838, 463)], False, "fade"),
 }
-# light running along the roof, windscreen and bonnet (only while the logo animates)
-GLINT = [(16.5, 74.3), (31.4, 76.3), (71.9, 76.7), (108.0, 76.3), (112.8, 75.1), (123.6, 71.5), (135.6, 65.2),
-         (146.5, 58.8), (153.0, 55.3), (171.5, 53.0), (194.2, 51.2), (204.1, 49.0)]
-STAR = (210.2, 43.6)                  # the headlamp
+# light running along the roof, windscreen and bonnet, rear to front (only while the logo animates)
+GLINT = [(1797, 59), (1683, 44), (1500, 30), (1327, 27), (988, 26), (880, 34), (800, 42), (730, 67), (662, 104),
+         (568, 161), (519, 196), (443, 196), (305, 209), (220, 221), (159, 237)]
+STAR = (140, 264)                     # the front of the headlamp
 
 
 def to_art(x: float, y: float) -> tuple[float, float]:
-    return _X0 + x * _K, _GROUND - y * _K
+    return _X0 + (_REAR - x) * _K, _GROUND - (_GROUND_PX - y) * _K
 
 
 def _f(v: float) -> str:
@@ -94,11 +99,13 @@ def _circle(cx: float, cy: float, r: float) -> str:
 
 
 def _spokes(cx: float, cy: float, r0: float, r1: float, n: int = 10) -> str:
+    """Split spokes: each spoke a narrow V from the hub to the rim."""
     d = []
     for k in range(n):
         a = math.radians(90 + k * 360 / n)
-        d.append(f"M{_f(cx + r0 * math.cos(a))} {_f(cy - r0 * math.sin(a))}"
-                 f"L{_f(cx + r1 * math.cos(a))} {_f(cy - r1 * math.sin(a))}")
+        for off in (-0.09, 0.09):
+            d.append(f"M{_f(cx + r0 * math.cos(a))} {_f(cy - r0 * math.sin(a))}"
+                     f"L{_f(cx + r1 * math.cos(a + off))} {_f(cy - r1 * math.sin(a + off))}")
     return "".join(d)
 
 
@@ -106,12 +113,12 @@ def _spokes(cx: float, cy: float, r0: float, r1: float, n: int = 10) -> str:
 def paths() -> dict[str, tuple[str, str]]:
     """name -> (role, path data in art coordinates), in drawing order."""
     out = {name: (role, spline(pts, closed)) for name, (pts, closed, role) in STROKES.items()}
-    for i, axle in enumerate(AXLES):
-        cx, cy = to_art(axle, TYRE_D / 2)
-        out[f"tyre{i}"] = ("wheel", _circle(cx, cy, TYRE_D / 2 * _K))
-        out[f"rim{i}"] = ("fade", _circle(cx, cy, RIM_D / 2 * _K))
-        out[f"spokes{i}"] = ("fade", _spokes(cx, cy, 3.4 * _K, RIM_D / 2 * _K - 0.6))
-        out[f"hub{i}"] = ("fade", _circle(cx, cy, 2.6 * _K))
+    for i, (x, y) in enumerate(WHEELS):
+        cx, cy = to_art(x, y)
+        out[f"tyre{i}"] = ("wheel", _circle(cx, cy, TYRE_R * _K))
+        out[f"rim{i}"] = ("fade", _circle(cx, cy, RIM_R * _K))
+        out[f"spokes{i}"] = ("fade", _spokes(cx, cy, 0.2 * RIM_R * _K, RIM_R * _K - 0.6))
+        out[f"hub{i}"] = ("fade", _circle(cx, cy, 0.15 * RIM_R * _K))
     out["glint"] = ("glint", spline(GLINT, False))
     out["ground"] = ("ground", f"M0 {_f(_GROUND)}H{_f(ART_W)}")
     return out
