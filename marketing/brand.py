@@ -1,5 +1,5 @@
 """The logo, composed from outlined lettering (static/brand/*.svg, made by tools/make_brand.py)
-and the SUV line drawing from the logo design file.
+and a line drawing of the vehicle — a full-size luxury SUV in Escalade proportions.
 
 Geometry reproduces the design's layout exactly: wordmark 112 px with line-height 1.05 and
 14 px top padding; the SUV artwork (viewBox 420 x 104) stretched to the lockup width and
@@ -35,29 +35,50 @@ def wordmark(cls: str = "wm") -> str:
             f'<path fill="currentColor" d="{w["d"]}"/></svg>')
 
 
+def _spokes(cx: float, cy: float, r0: float = 7.5, r1: float = 14, n: int = 6) -> str:
+    """Path data for a multi-spoke wheel (22-inch style)."""
+    import math
+    out = []
+    for k in range(n):
+        a = math.radians(90 + k * 360 / n)
+        out.append(f"M{cx + r0 * math.cos(a):.1f} {cy - r0 * math.sin(a):.1f}"
+                   f"L{cx + r1 * math.cos(a):.1f} {cy - r1 * math.sin(a):.1f}")
+    return "".join(out)
+
+
 def _suv(i: str) -> str:
-    """The SUV drawing, verbatim from the design (viewBox 0 0 420 104). `i` prefixes ids, unique per logo."""
+    """The vehicle: a full-size luxury SUV in profile, drawn in the proportions of the Cadillac Escalade —
+    upright tailgate, long flat roof with rails, tall flat hood and blunt nose, big multi-spoke wheels, the
+    vertical tail-lamp and L-shaped LED headlamp signatures (no badge). viewBox 0 0 420 104, front to the
+    right. `i` prefixes ids, unique per logo; class names drive the draw-on animation (static/site.css)."""
+    roof = ("M80 52L80 24C80 16 84 12 92 12L244 11C249 11 252 12.5 254.5 15.5L272 38C273.6 40 276 41 279.5 41.1"
+            "L328 42.5C334 42.7 338 45.5 339 50.5")
     return f"""<defs>
 <linearGradient id="{i}gg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="0"><stop offset="0" stop-color="{ICE}" stop-opacity="0"/><stop offset=".5" stop-color="{ICE}" stop-opacity=".5"/><stop offset="1" stop-color="{ICE}" stop-opacity="0"/></linearGradient>
-<linearGradient id="{i}bg" gradientUnits="userSpaceOnUse" x1="366" y1="0" x2="418" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="{i}bg" gradientUnits="userSpaceOnUse" x1="343" y1="0" x2="418" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <filter id="{i}glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
 <filter id="{i}soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.3"/></filter>
 </defs>
 <g fill="none" stroke="{ICE}" stroke-linecap="round" stroke-linejoin="round">
 <path class="cl-ground" d="M0 97H420" stroke="url(#{i}gg)" stroke-width="1.2"/>
-<path class="cl-fade" d="M98 12L102 8H230L234 12" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-body" d="M72 84C66 84 63 81 63 76V58L67 22C68 16 72 13 78 13L252 12C258 12 262 14 266 18L294 44C296 46 299 47 303 47L352 49C358 49 362 52 363 57L365 74C365 80 362 84 356 84H330A24 24 0 0 0 282 84H142A24 24 0 0 0 94 84Z" stroke-width="2"/>
-<path class="cl-window" d="M88 20L254 19C257 19 259 20 261 22L281 45L84 46Z" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-fade" d="M196 19.5V45.6M128 19.8V45.8" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-fade" d="M150 89H276" stroke-opacity=".65" stroke-width="1.6"/>
-<circle class="cl-wheel" cx="118" cy="80" r="16" fill="{NAVY}" stroke-width="2"/>
-<circle class="cl-fade" cx="118" cy="80" r="5.5" stroke-opacity=".65" stroke-width="1.3"/>
-<circle class="cl-wheel" cx="306" cy="80" r="16" fill="{NAVY}" stroke-width="2"/>
-<circle class="cl-fade" cx="306" cy="80" r="5.5" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-glint" d="M63 58L67 22C68 16 72 13 78 13L252 12C258 12 262 14 266 18L294 44C296 46 299 47 303 47L352 49C358 49 362 52 363 57" stroke="#fff" stroke-width="3" filter="url(#{i}soft)"/>
-<path class="cl-beam" d="M368 54L418 51" stroke="url(#{i}bg)" stroke-width="3"/>
+<path class="cl-fade" d="M102 12V9.5H232V12" stroke-opacity=".65" stroke-width="1.3"/>
+<path class="cl-body" d="M92 84C85 84 81 80 81 74L80 24C80 16 84 12 92 12L244 11C249 11 252 12.5 254.5 15.5L272 38C273.6 40 276 41 279.5 41.1L328 42.5C334 42.7 338 45.5 339 50.5L340 75C340 80.5 337 84 331.5 84H319A24 24 0 0 0 271 84H170A24 24 0 0 0 122 84Z" stroke-width="2"/>
+<path class="cl-window" d="M104 19L241 18.2C244 18.2 246.5 19 248.5 21.2L265 42L99 42.6Z" stroke-opacity=".65" stroke-width="1.3"/>
+<path class="cl-fade" d="M200 18.5V42.3M146 18.8V42.5M265 42L269 35.5H277V41.5" stroke-opacity=".65" stroke-width="1.3"/>
+<path class="cl-fade" d="M86 51H333M188 56H197M246 56H255" stroke-opacity=".5" stroke-width="1.3"/>
+<path class="cl-fade" d="M176 90H265" stroke-opacity=".65" stroke-width="1.6"/>
+<path class="cl-fade" d="M84.5 18V60" stroke-width="2.6"/>
+<path class="cl-fade" d="M321 46H333.5C335.2 46 336.4 47.2 336.4 48.9V70" stroke-width="2.2"/>
+<circle class="cl-wheel" cx="146" cy="79" r="18" fill="{NAVY}" stroke-width="2"/>
+<circle class="cl-fade" cx="146" cy="79" r="7" stroke-opacity=".65" stroke-width="1.3"/>
+<path class="cl-fade" d="{_spokes(146, 79)}" stroke-opacity=".5" stroke-width="1.3"/>
+<circle class="cl-wheel" cx="295" cy="79" r="18" fill="{NAVY}" stroke-width="2"/>
+<circle class="cl-fade" cx="295" cy="79" r="7" stroke-opacity=".65" stroke-width="1.3"/>
+<path class="cl-fade" d="{_spokes(295, 79)}" stroke-opacity=".5" stroke-width="1.3"/>
+<path class="cl-glint" d="{roof}" stroke="#fff" stroke-width="3" filter="url(#{i}soft)"/>
+<path class="cl-beam" d="M343 52L418 49" stroke="url(#{i}bg)" stroke-width="3"/>
 </g>
-<g transform="translate(361 54)"><g class="cl-star"><circle r="10" fill="{ICE}" opacity=".5" filter="url(#{i}glow)"/>
+<g transform="translate(336.4 49.5)"><g class="cl-star"><circle r="10" fill="{ICE}" opacity=".5" filter="url(#{i}glow)"/>
 <path d="M0-9C.81-2.52 2.52-.81 9 0 2.52.81.81 2.52 0 9-.81 2.52-2.52.81-9 0-2.52-.81-.81-2.52 0-9Z" fill="#fff"/></g></g>"""
 
 
@@ -98,9 +119,9 @@ def lockup(cls: str = "lockup", mode: str = "static", ids: str = "cl-", pad: flo
     x0, y0, width, height = -pad, L["top"] - pad, L["width"] + 2 * pad, L["height"] + 2 * pad
     sx, sy, s = L["suv"]
     right = L["rule"] + 28 + L["tag_w"]
-    suv = _suv(ids) if animated else re.sub(r' class="cl-[a-z]+"', "", _suv(ids))
-    if not animated:
-        suv = re.sub(r'<path d="M63 58L67 22[^>]*/>\n', "", suv)    # the glint only exists while animating
+    suv = _suv(ids)
+    if not animated:                       # the glint only exists while animating
+        suv = re.sub(r' class="cl-[a-z]+"', "", re.sub(r'<path class="cl-glint"[^>]*/>\n', "", suv))
     return (f'<svg class="{cls}{MODES[mode]}" viewBox="{x0:.2f} {y0:.2f} {width:.2f} {height:.2f}" '
             f'role="img" aria-label="{e(data.BRAND["name"])}">'
             f'<g transform="translate({L["word_x"]:.2f} {L["word_base"]:.2f})"><g{a("word")}><path fill="{CREAM}" d="{w["d"]}"/></g></g>'

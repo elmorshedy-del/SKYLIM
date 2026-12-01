@@ -376,7 +376,7 @@ body.sheet-open{overflow:hidden}
    .play). Home hero (.brand-loop): the design's own 7 s loop, paused off-screen (.off). */
 .brand-art .cl-glint{opacity:0;stroke-dasharray:50 900}
 .brand-art .cl-ground{stroke-dasharray:500}.brand-art .cl-body{stroke-dasharray:900}
-.brand-art .cl-window{stroke-dasharray:600}.brand-art .cl-wheel{stroke-dasharray:110}
+.brand-art .cl-window{stroke-dasharray:600}.brand-art .cl-wheel{stroke-dasharray:120}
 .brand-art :is(.cl-star,.cl-beam,.cl-rulel,.cl-ruler){transform-box:fill-box}
 .brand-art .cl-star{transform-origin:center}.brand-art .cl-beam,.brand-art .cl-ruler{transform-origin:left center}
 .brand-art .cl-rulel{transform-origin:right center}
@@ -396,7 +396,7 @@ body.sheet-open{overflow:hidden}
 @keyframes cl-ground{0%,24%{stroke-dashoffset:500}49%,100%{stroke-dashoffset:0}}
 @keyframes cl-body{0%,27%{stroke-dashoffset:900}60%,100%{stroke-dashoffset:0}}
 @keyframes cl-window{0%,40%{stroke-dashoffset:600}62%,100%{stroke-dashoffset:0}}
-@keyframes cl-wheel{0%,44%{stroke-dashoffset:110}60%,100%{stroke-dashoffset:0}}
+@keyframes cl-wheel{0%,44%{stroke-dashoffset:120}60%,100%{stroke-dashoffset:0}}
 @keyframes cl-fade{0%,56%{opacity:0}64%,100%{opacity:1}}
 @keyframes cl-star{0%,60%{opacity:0;transform:scale(.2) rotate(-90deg)}67%{opacity:1;transform:scale(1.8) rotate(0)}74%,86%{opacity:1;transform:scale(1)}89%{transform:scale(1.3)}92%,100%{opacity:1;transform:scale(1)}}
 @keyframes cl-beam{0%,62%{transform:scaleX(0)}71%,100%{transform:scaleX(1)}}
@@ -419,7 +419,7 @@ body.sheet-open{overflow:hidden}
 @keyframes cl-lground{0%,22%{stroke-dashoffset:500;opacity:1}44%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes cl-lbody{0%,24%{stroke-dashoffset:900;opacity:1}54%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes cl-lwindow{0%,36%{stroke-dashoffset:600;opacity:1}56%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-@keyframes cl-lwheel{0%,40%{stroke-dashoffset:110;opacity:1}54%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes cl-lwheel{0%,40%{stroke-dashoffset:120;opacity:1}54%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes cl-lfade{0%,50%{opacity:0}58%,90%{opacity:1}100%{opacity:0}}
 @keyframes cl-lstar{0%,54%{opacity:0;transform:scale(.2) rotate(-90deg)}60%{opacity:1;transform:scale(1.8) rotate(0)}67%,77%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1.3)}83%,90%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
 @keyframes cl-lbeam{0%,56%{opacity:1;transform:scaleX(0)}64%,90%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
