@@ -1,10 +1,10 @@
 """The logo, composed from outlined lettering (static/brand/*.svg, made by tools/make_brand.py)
-and a line drawing of the vehicle — a full-size luxury SUV in Escalade proportions.
+and a line drawing of the vehicle: the Escalade in side profile (marketing/escalade.py).
 
-Geometry reproduces the design's layout exactly: wordmark 112 px with line-height 1.05 and
-14 px top padding; the SUV artwork (viewBox 420 x 104) stretched to the lockup width and
-pulled up 6 px; tagline row 24 px below, 20 px Jost tracked 0.46em between two 1 px rules
-with 14 px gaps. Colours are the design's: navy #0A0E1C, ice #9FD8E6, cream #F4F1EA.
+Geometry follows the design's layout: wordmark 112 px with line-height 1.05 and 14 px top
+padding; the car's art box stretched to the lockup width and pulled up 6 px; tagline row 20 px
+below, 20 px Jost tracked 0.46em between two 1 px rules with 14 px gaps. Colours are the
+design's: navy #0A0E1C, ice #9FD8E6, cream #F4F1EA.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from html import escape as e
 from pathlib import Path
 
 import data
+from .escalade import ART_H, ART_W
 
 BRAND_DIR = Path(__file__).resolve().parent.parent / "static" / "brand"
 NAVY, ICE, CREAM = "#0A0E1C", "#9FD8E6", "#F4F1EA"
@@ -35,50 +36,49 @@ def wordmark(cls: str = "wm") -> str:
             f'<path fill="currentColor" d="{w["d"]}"/></svg>')
 
 
-def _spokes(cx: float, cy: float, r0: float = 7.5, r1: float = 14, n: int = 6) -> str:
-    """Path data for a multi-spoke wheel (22-inch style)."""
-    import math
-    out = []
-    for k in range(n):
-        a = math.radians(90 + k * 360 / n)
-        out.append(f"M{cx + r0 * math.cos(a):.1f} {cy - r0 * math.sin(a):.1f}"
-                   f"L{cx + r1 * math.cos(a):.1f} {cy - r1 * math.sin(a):.1f}")
-    return "".join(out)
+# stroke width, opacity and animation length (pathLength, matching the dash values in static/site.css)
+_STYLE = {"body": (2, 1, 900), "window": (1.3, .65, 600), "wheel": (2, 1, 120), "fade": (1.3, .6, 0),
+          "glint": (3, 1, 450), "ground": (1.2, 1, 500)}
+_ORDER = ("ground", "body", "window", "fade", "wheel")       # wheels last but one: their fill hides what is behind
 
 
 def _suv(i: str) -> str:
-    """The vehicle: a full-size luxury SUV in profile, drawn in the proportions of the Cadillac Escalade —
-    upright tailgate, long flat roof with rails, tall flat hood and blunt nose, big multi-spoke wheels, the
-    vertical tail-lamp and L-shaped LED headlamp signatures (no badge). viewBox 0 0 420 104, front to the
-    right. `i` prefixes ids, unique per logo; class names drive the draw-on animation (static/site.css)."""
-    roof = ("M80 52L80 24C80 16 84 12 92 12L244 11C249 11 252 12.5 254.5 15.5L272 38C273.6 40 276 41 279.5 41.1"
-            "L328 42.5C334 42.7 338 45.5 339 50.5")
+    """The vehicle: the Escalade in side profile (marketing/escalade.py), front to the right, the star on its
+    headlamp and a beam ahead. viewBox 0 0 ART_W ART_H. `i` prefixes ids, unique per logo; class names drive
+    the draw-on animation (static/site.css)."""
+    from . import escalade as E
+    paths = E.paths()
+
+    def tag(name: str) -> str:
+        role, d = paths[name]
+        width, opacity, length = _STYLE[role]
+        extra = f' pathLength="{length}"' if length else ""
+        if role == "ground":
+            extra += f' stroke="url(#{i}gg)"'
+        elif role == "glint":
+            extra += f' stroke="#fff" filter="url(#{i}soft)"'
+        elif opacity != 1:
+            extra += f' stroke-opacity="{opacity}"'
+        if role == "wheel":
+            extra += f' fill="{NAVY}"'
+        return f'<path class="cl-{role}" d="{d}" stroke-width="{width}"{extra}/>'
+
+    on_wheel = [n for n in paths if n[:3] in ("rim", "spo", "hub")]
+    names = sorted((n for n in paths if n not in on_wheel and paths[n][0] != "glint"),
+                   key=lambda n: _ORDER.index(paths[n][0]))
+    names += on_wheel + ["glint"]
+    sx, sy = E.star()
     return f"""<defs>
-<linearGradient id="{i}gg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="0"><stop offset="0" stop-color="{ICE}" stop-opacity="0"/><stop offset=".5" stop-color="{ICE}" stop-opacity=".5"/><stop offset="1" stop-color="{ICE}" stop-opacity="0"/></linearGradient>
-<linearGradient id="{i}bg" gradientUnits="userSpaceOnUse" x1="343" y1="0" x2="418" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="{i}gg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{ART_W:g}" y2="0"><stop offset="0" stop-color="{ICE}" stop-opacity="0"/><stop offset=".5" stop-color="{ICE}" stop-opacity=".5"/><stop offset="1" stop-color="{ICE}" stop-opacity="0"/></linearGradient>
+<linearGradient id="{i}bg" gradientUnits="userSpaceOnUse" x1="{sx + 4:.1f}" y1="0" x2="{ART_W - 2:g}" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <filter id="{i}glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
 <filter id="{i}soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.3"/></filter>
 </defs>
 <g fill="none" stroke="{ICE}" stroke-linecap="round" stroke-linejoin="round">
-<path class="cl-ground" d="M0 97H420" stroke="url(#{i}gg)" stroke-width="1.2"/>
-<path class="cl-fade" d="M102 12V9.5H232V12" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-body" d="M92 84C85 84 81 80 81 74L80 24C80 16 84 12 92 12L244 11C249 11 252 12.5 254.5 15.5L272 38C273.6 40 276 41 279.5 41.1L328 42.5C334 42.7 338 45.5 339 50.5L340 75C340 80.5 337 84 331.5 84H319A24 24 0 0 0 271 84H170A24 24 0 0 0 122 84Z" stroke-width="2"/>
-<path class="cl-window" d="M104 19L241 18.2C244 18.2 246.5 19 248.5 21.2L265 42L99 42.6Z" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-fade" d="M200 18.5V42.3M146 18.8V42.5M265 42L269 35.5H277V41.5" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-fade" d="M86 51H333M188 56H197M246 56H255" stroke-opacity=".5" stroke-width="1.3"/>
-<path class="cl-fade" d="M176 90H265" stroke-opacity=".65" stroke-width="1.6"/>
-<path class="cl-fade" d="M84.5 18V60" stroke-width="2.6"/>
-<path class="cl-fade" d="M321 46H333.5C335.2 46 336.4 47.2 336.4 48.9V70" stroke-width="2.2"/>
-<circle class="cl-wheel" cx="146" cy="79" r="18" fill="{NAVY}" stroke-width="2"/>
-<circle class="cl-fade" cx="146" cy="79" r="7" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-fade" d="{_spokes(146, 79)}" stroke-opacity=".5" stroke-width="1.3"/>
-<circle class="cl-wheel" cx="295" cy="79" r="18" fill="{NAVY}" stroke-width="2"/>
-<circle class="cl-fade" cx="295" cy="79" r="7" stroke-opacity=".65" stroke-width="1.3"/>
-<path class="cl-fade" d="{_spokes(295, 79)}" stroke-opacity=".5" stroke-width="1.3"/>
-<path class="cl-glint" d="{roof}" stroke="#fff" stroke-width="3" filter="url(#{i}soft)"/>
-<path class="cl-beam" d="M343 52L418 49" stroke="url(#{i}bg)" stroke-width="3"/>
+""" + "\n".join(tag(n) for n in names) + f"""
+<path class="cl-beam" d="M{sx + 4:.1f} {sy:.1f}L{ART_W - 2:g} {sy - 3:.1f}" stroke="url(#{i}bg)" stroke-width="3"/>
 </g>
-<g transform="translate(336.4 49.5)"><g class="cl-star"><circle r="10" fill="{ICE}" opacity=".5" filter="url(#{i}glow)"/>
+<g transform="translate({sx:.1f} {sy:.1f})"><g class="cl-star"><circle r="10" fill="{ICE}" opacity=".5" filter="url(#{i}glow)"/>
 <path d="M0-9C.81-2.52 2.52-.81 9 0 2.52.81.81 2.52 0 9-.81 2.52-2.52.81-9 0-2.52-.81-.81-2.52 0-9Z" fill="#fff"/></g></g>"""
 
 
@@ -90,15 +90,14 @@ def layout() -> dict:
     width = max(w["advance"], tag_w + 60)                           # 16 px rule + 14 px gap, both sides
     line = 1.05 * w["size"]
     word_base = 14 + (line - (w["ascent"] + w["descent"])) / 2 + w["ascent"]
-    suv_top, suv_h = 14 + line - 6, width * 0.2476
-    s = min(width / 420, suv_h / 104)
-    row_top = suv_top + suv_h + 24
+    s = width / ART_W
+    suv_top, suv_h = 14 + line - 6, ART_H * s
+    row_top = suv_top + suv_h + 20
     rule = (width - 28 - tag_w) / 2
     tag_base = row_top + (20 - (t["ascent"] + t["descent"])) / 2 + t["ascent"]
     top = min(0.0, word_base + w["y0"])
     return {"width": width, "top": top, "height": row_top + 20 - top, "word_x": (width - w["advance"]) / 2,
-            "word_base": word_base, "suv": (round((width - 420 * s) / 2, 3), round(suv_top + (suv_h - 104 * s) / 2, 3),
-                                            round(s, 5)),
+            "word_base": word_base, "suv": (round((width - ART_W * s) / 2, 3), round(suv_top, 3), round(s, 5)),
             "rule_y": row_top + 9.5, "rule": rule, "tag_x": rule + 14 + 0.46 * t["size"], "tag_base": tag_base,
             "tag_w": tag_w}
 
