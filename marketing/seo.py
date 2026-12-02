@@ -25,9 +25,9 @@ ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
 SITE = "https://" + data.BRAND["domain"]
 TODAY = datetime.date.today().isoformat()
-TITLE = f"Private Chauffeur Service in New York & New Jersey | {data.BRAND['short']}"
-DESCRIPTION = ("Cadillac Escalade chauffeur service across New York City and New Jersey: Newark, JFK, LaGuardia "
-               "and Teterboro transfers, hourly and long distance. All-inclusive prices.")
+TITLE = f"Private Chauffeur Service in the Tri-State Area | {data.BRAND['short']}"
+DESCRIPTION = ("Private chauffeur service across the New York tri-state area. Travel in a Cadillac Escalade for "
+               "airport transfers, hourly bookings and evenings in the city.")
 OG_IMAGE = SITE + "/static/og.png"
 LOGO = SITE + "/static/logo.png"
 STATES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut", "PA": "Pennsylvania"}

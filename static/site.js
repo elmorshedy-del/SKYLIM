@@ -178,7 +178,7 @@
       renderQuote(q);
       if (q.amount_cents) trackEcommerce('view_item', q, { bookable: q.bookable, instant: q.instant, availability: q.availability || 'n/a' });
     }).catch(function (e) { showError(e.message); })
-      .then(function () { btn.disabled = false; btn.textContent = 'See price'; });
+      .then(function () { btn.disabled = false; btn.textContent = 'Reserve'; });
   }
 
   function renderQuote(q) {
@@ -383,7 +383,7 @@
       $('#done-link').href = r.trip_url;
       go(4);
     }).catch(function (e) {
-      bookError(e.code === 'quote_expired' ? 'That price has expired. Close this and tap “See price” again.'
+      bookError(e.code === 'quote_expired' ? 'That price has expired. Close this window and request a new price.'
         : e.code === 'slot_taken' ? 'That time was just reserved by someone else. Close this to see the nearest open times.'
         : e.message);
       if (e.code === 'slot_taken') requestQuote();

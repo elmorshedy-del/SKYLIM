@@ -50,7 +50,11 @@ legend{padding:0;font-weight:600;font-size:.9rem;margin-bottom:8px}
 .links{display:flex;gap:4px;margin-right:auto;margin-left:20px}
 .links a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:500;font-size:.95rem;color:var(--g200)}
 .links a:hover{background:var(--g800);color:#fff}
-@media (max-width:900px){.links{display:none}}
+@media (max-width:900px){
+  .links{display:none}
+  .nav-home .links{display:flex;margin:0 0 0 auto}
+  .nav-home .links a:not(:first-child):not([href="#pricing"]){display:none}
+}
 
 /* hero */
 .hero{background:var(--black);color:#fff;padding:clamp(40px,7vw,96px) 0 clamp(56px,8vw,112px)}
@@ -433,11 +437,7 @@ body.sheet-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.brand-art *{animation:none!important}}
 
 /* secure payment: the line under booking buttons and the Book with confidence section */
-.pay-trust{display:flex;align-items:flex-start;justify-content:center;gap:8px;margin:14px 0 0;font-size:.85rem;
-  color:var(--g600);text-align:left}
-.pay-trust .ic{margin-top:2px;color:var(--positive)}
-.pay-trust span{display:flex;flex-direction:column;gap:2px;font-weight:600;color:var(--black)}
-.pay-trust small{font-weight:400;color:var(--g600)}
+.pay-trust{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 0;font-size:.8rem;color:var(--g600)}
 .secure-list li .ic{color:var(--positive)}
 .pay-marks{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
 .pay-marks li{padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:.88rem;font-weight:600;

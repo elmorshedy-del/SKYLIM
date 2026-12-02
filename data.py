@@ -481,20 +481,19 @@ PAYMENT = {
 # ------------------------------------------------------------------- voice
 VOICE = {
     "mantra": "No surprises.",                   # internal test for every decision
-    "tagline": "Expect exactly.",
+    "tagline": "Travel beautifully. Arrive composed.",
     "tagline_alternatives": ["Set before you sit.", "Your time, attended to."],
-    "promise": "We would rather decline tonight than be late tomorrow.",
+    "promise": "What you can expect on every ride.",
     "tone": "Five-star hospitality: composed, precise, warm, discreet. Short sentences. No exclamation marks. "
             "Never: cheap, deal, luxury, elevate, VIP, seamless, world-class. (The registered name "
             "Celeste Luxury Limo is the one exception.)",
     "standard": [
-        ("A Cadillac Escalade, every time", "Second-row captain's chairs, a panoramic sunroof and onboard Wi-Fi. "
-                                            "Never a downgrade."),
-        ("All-inclusive pricing", "Tolls, congestion charges and gratuity included. The quote is the receipt."),
+        ("A Cadillac Escalade, every time", "Second-row captain's chairs, a panoramic sunroof and onboard Wi-Fi."),
+        ("All-inclusive pricing", "Your fare includes tolls, congestion charges and gratuity."),
         ("Only times we can keep", "Every time offered is checked against the calendar — the drive to you, "
                                    "your journey and the drive back."),
         ("Discretion as standard", "Your itinerary, your calls and your conversations stay in the car."),
-        ("Real-time, honestly", "Your chauffeur's actual position and when it was reported. Never a guess."),
+        ("Live trip sharing", "Send a private link so the person meeting you can follow your arrival."),
     ],
     "lines": [
         "Your office between appointments.",
@@ -539,9 +538,7 @@ FAQS = [
      "you, your journey and the drive back — so a confirmed reservation is one we can keep. Very short notice, "
      "unusual luggage or routes we arrange personally are confirmed by us first, typically within the hour."),
     ("Is it safe to pay online?",
-     "Yes. Payment is taken on Stripe's secure checkout, certified to PCI DSS Level 1, the highest standard in the "
-     "payments industry. Your card number is encrypted and never reaches our servers; with Apple Pay or Google "
-     "Pay it is never shared at all. Your receipt arrives by email the moment you book."),
+     "Yes. Stripe processes your payment and emails your receipt. Celeste never receives your card number."),
     ("Can I keep the car for the day?",
      "Yes. Book by the hour and your chauffeur stays with you between meetings — plans can change on the day. "
      "There is a three-hour minimum."),

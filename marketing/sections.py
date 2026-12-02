@@ -35,15 +35,16 @@ def _money(cents: int) -> str:
 
 def header(local: frozenset = HOME_IDS) -> str:
     b = data.BRAND
+    home = local == HOME_IDS
+    reserve_link = '' if home else '<a class="btn btn-light btn-sm" href="#reserve" data-track="nav_cta">Reserve</a>'
     return f"""
-<header class="nav" id="top">
+<header class="nav{' nav-home' if home else ''}" id="top">
   <div class="wrap nav-in">
     <a class="brand" href="/" aria-label="{e(b['name'])} home">{brand.wordmark()}</a>
     <nav class="links" aria-label="Primary">
       <a href="{_to('services', local)}">Services</a><a href="/airport-transfers">Airports</a>
 <a href="{_to('cabin', local)}">The Escalade</a><a href="{_to('pricing', local)}">Pricing</a><a href="{_to('faq', local)}">FAQ</a>
-    </nav>
-    <a class="btn btn-light btn-sm" href="#reserve" data-track="nav_cta">Reserve</a>
+    </nav>{reserve_link}
   </div>
 </header>"""
 
@@ -70,8 +71,7 @@ def _stepper(name: str, label: str, value: int, lo: int, hi: int) -> str:
 def pay_trust() -> str:
     """One line of reassurance at the moment of decision, worded the way checkout pages are."""
     p = data.PAYMENT
-    return (f'<p class="pay-trust">{icon("lock", 14)}<span>Secure checkout powered by {e(p["processor"])}'
-            f'<small>{e(" · ".join(p["wallets"] + ["cards"]))}</small></span></p>')
+    return f'<p class="pay-trust">{icon("lock", 14)}Secure checkout with {e(p["processor"])}</p>'
 
 
 def luggage_guide() -> str:
@@ -119,7 +119,7 @@ def quote_panel(preset: tuple[str, str] = ("", "")) -> str:
           <div class="guide" id="q-guide" hidden>{luggage_guide()}</div>
         </div>
         <p class="err" id="q-err" role="alert" hidden></p>
-        <button class="btn btn-dark btn-block btn-lg" type="submit" data-track="quote_submit">See price</button>
+        <button class="btn btn-dark btn-block btn-lg" type="submit" data-track="quote_submit">Reserve</button>
         {pay_trust()}
       </form>
 
@@ -145,13 +145,14 @@ def hero() -> str:
   <div class="wrap hero-in">
     <div class="hero-copy">
       <div class="hero-logo">{brand.lockup(mode="loop", ids="ch-", pad=0)}</div>
-      <h1 id="hero-h"><span class="eyebrow">Chauffeur service · New York City &amp; New Jersey</span>Arrive composed.</h1>
-      <p class="lede">A Cadillac Escalade and a professional chauffeur for Newark, JFK and LaGuardia, Teterboro's
-        private terminals, meetings across Manhattan and evenings out. All-inclusive pricing, reserved in under a
-        minute.</p>
+      <h1 id="hero-h"><span class="eyebrow">Private chauffeur service · Tri-State Area</span> Arrive composed.</h1>
+      <p class="lede">Experience the comfort and distinction of a Cadillac Escalade on every journey.
+        Your professional chauffeur takes care of the drive, from an early flight to an evening in the city.</p>
       <ul class="hero-points">
-        <li>{icon('seat', 18)}Captain's chairs</li><li>{icon('wifi', 18)}Onboard Wi-Fi</li>
-        <li>{icon('sun', 18)}Panoramic sunroof</li>
+        <li>{icon('route', 18)}Live trip tracking &amp; sharing</li>
+        <li>{icon('wifi', 18)}Complimentary onboard Wi-Fi</li>
+        <li>{icon('tag', 18)}All-inclusive pricing</li>
+        <li>{icon('calendar', 18)}Free cancellation up to {data.POLICY['free_cancel_hours']} hours before pickup</li>
       </ul>
     </div>
 
@@ -195,9 +196,9 @@ def cabin() -> str:
       <div class="cabin-art">{cabin_plan()}</div>
       <div>
         <p class="eyebrow">The Cadillac Escalade</p>
-        <h2 id="cabin-h" class="h2">Your office. Your lounge. Between appointments.</h2>
-        <p class="lede">Every journey is in a Cadillac Escalade, prepared to your preferences before you open
-          the door — temperature, music, conversation, a quiet cabin for calls.</p>
+        <h2 id="cabin-h" class="h2">Space to work or unwind.</h2>
+        <p class="lede">Tell us how you like the cabin when you reserve. We’ll set the temperature and music before pickup,
+          or keep things quiet for a call.</p>
         <ul class="features">{feats}</ul>
         <div class="fits-card">
           <p class="eyebrow">What fits</p>
@@ -225,9 +226,9 @@ def standard() -> str:
 
 def how() -> str:
     steps = [
-        ("route", "Choose your journey", "One way or by the hour — airports, addresses, private aviation."),
-        ("tag", "See your price", "All-inclusive: tolls, congestion charges and gratuity. No surprises later."),
-        ("card", "Reserve and pay", "Apple Pay, Google Pay, Link or card, through Stripe. Confirmed in moments."),
+        ("route", "Choose your journey", "Enter your route or choose how many hours you need."),
+        ("tag", "See your price", "Your price includes tolls, congestion charges and gratuity."),
+        ("card", "Reserve and pay", "Review your trip details. When your reservation is ready for payment, check out with Stripe."),
         ("pin", "Meet your chauffeur", "Your trip page shows your chauffeur, the vehicle, its plate — and its live position."),
     ]
     items = "".join(f'<li><span class="n num">{i}</span>{icon(ic, 26)}<h3>{e(t)}</h3><p>{e(d)}</p></li>'
@@ -236,14 +237,14 @@ def how() -> str:
 <section class="sec tint" id="how" aria-labelledby="how-h">
   <div class="wrap">
     <p class="eyebrow">How it works</p>
-    <h2 id="how-h" class="h2">Reserved in under a minute.</h2>
+    <h2 id="how-h" class="h2">From reservation to pickup.</h2>
     <ol class="steps">{items}</ol>
   </div>
 </section>"""
 
 
 ESTIMATE_NOTE = ("" if P["approved"] else
-                 " Prices shown are estimates until our rates are finalised; your price is confirmed before you pay.")
+                 " These are estimated fares. We confirm your price before you pay.")
 
 
 # The introductory offer on built pages. Pages are generated ahead of time, so every offer price carries its
@@ -300,7 +301,7 @@ def pricing() -> str:
 <section class="sec" id="pricing" aria-labelledby="pricing-h">
   <div class="wrap">
     <p class="eyebrow">Pricing</p>
-    <h2 id="pricing-h" class="h2">The quote is the receipt.</h2>
+    <h2 id="pricing-h" class="h2">Know your fare before you book.</h2>
     <p class="lede">Every price includes tolls, congestion charges and gratuity.{e(note)}{offer_note()}</p>
     <div class="pricing-in">
       <div class="hourly-card">
@@ -318,30 +319,26 @@ def pricing() -> str:
 def secure() -> str:
     """Book with confidence: how payment is protected, in the words clients know from checkout pages."""
     p, hours = data.PAYMENT, data.POLICY["free_cancel_hours"]
-    later = f" — or pay over time with {p['pay_later']}" if p.get("pay_later") else ""
+    later = f" {p['pay_later']} appears at checkout when available." if p.get("pay_later") else ""
     items = [
-        ("shield", f"Secure checkout, powered by {p['processor']}",
-         f"Payments are processed by {p['processor']}, certified to PCI DSS Level 1 — the highest standard in "
-         "the payments industry. Your card details are encrypted and never reach our servers."),
-        ("card", "Pay your way",
-         f"{', '.join(p['wallets'])} and all major cards{later}. With Apple Pay and Google Pay, your card "
-         "number is never shared at all."),
+        ("shield", f"Secure checkout with {p['processor']}",
+         f"{p['processor']} processes your payment. Celeste never receives your card number."),
+        ("card", "Payment methods",
+         f"Checkout shows the cards and wallets available for your trip.{later}"),
         ("calendar", "Free cancellation",
          f"Cancel free of charge up to {hours} hours before pickup. Refunds go straight back to your original "
          "payment method."),
-        ("tag", "Price locked. Receipt instantly.",
-         "The price you see is the price you pay — tolls, congestion charges and gratuity included. Your "
-         "receipt arrives by email the moment you book, and your statement shows your trip reference."),
+        ("tag", "Your payment receipt",
+         "Your confirmed fare includes tolls, congestion charges and gratuity. Your "
+         "receipt arrives by email after payment."),
     ]
     cards = "".join(f'<li>{icon(i, 26)}<h3>{e(t)}</h3><p>{e(d)}</p></li>' for i, t, d in items)
-    marks = "".join(f"<li>{e(m)}</li>" for m in p["wallets"] + p["cards"] + ([p["pay_later"]] if p.get("pay_later") else []))
+    marks = "".join(f"<li>{e(m)}</li>" for m in p["wallets"] + p["cards"])
     return f"""
 <section class="sec" id="secure" aria-labelledby="secure-h">
   <div class="wrap">
     <p class="eyebrow">Book with confidence</p>
-    <h2 id="secure-h" class="h2">Secure from the first tap.</h2>
-    <p class="lede">Every payment is handled by {e(p['processor'])}, the payment platform trusted by millions of
-      businesses worldwide.</p>
+    <h2 id="secure-h" class="h2">Payment and cancellation.</h2>
     <ul class="pillars secure-list">{cards}</ul>
     <ul class="pay-marks" aria-label="Accepted payment methods">{marks}</ul>
   </div>
@@ -354,11 +351,11 @@ def realtime() -> str:
   <div class="wrap trip-in">
     <div>
       <p class="eyebrow">On the day</p>
-      <h2 id="rt-h" class="h2">Know exactly where your car is.</h2>
-      <p class="lede">Your private trip page shows your chauffeur, the vehicle and its plate. Once your chauffeur
-        sets off, you see the car's actual position and exactly when it was last reported — never a guess.</p>
+      <h2 id="rt-h" class="h2">Follow your chauffeur’s arrival.</h2>
+      <p class="lede">Find your chauffeur’s name and license plate on your private trip page. Once your chauffeur is on the way,
+        the map shows the latest location and when it was updated.</p>
       <ul class="ticks">
-        <li>{icon('check', 18)}Share a location-only link with an assistant or whoever is meeting you</li>
+        <li>{icon('check', 18)}Send a location-only link to someone meeting you</li>
         <li>{icon('check', 18)}Add the pickup to your calendar in one tap</li>
         <li>{icon('check', 18)}Location is visible only during your journey, then deleted</li>
       </ul>
@@ -436,8 +433,8 @@ def closing() -> str:
     return f"""
 <section class="sec band-cta" aria-labelledby="cta-h">
   <div class="wrap cta-in">
-    <h2 id="cta-h" class="h2">Your chauffeur is a minute away from confirmed.</h2>
-    <a class="btn btn-dark btn-lg" href="#reserve" data-track="closing_cta">Reserve now</a>
+    <h2 id="cta-h" class="h2">{e(V['tagline'])}</h2>
+    <a class="btn btn-dark btn-lg" href="#reserve" data-track="closing_cta">Reserve</a>
   </div>
 </section>"""
 
