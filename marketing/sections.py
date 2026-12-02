@@ -145,9 +145,9 @@ def hero() -> str:
   <div class="wrap hero-in">
     <div class="hero-copy">
       <div class="hero-logo">{brand.lockup(mode="loop", ids="ch-", pad=0)}</div>
-      <h1 id="hero-h"><span class="eyebrow">Private chauffeur service · Tri-State Area</span> Arrive composed.</h1>
-      <p class="lede">Experience the comfort and distinction of a Cadillac Escalade on every journey.
-        Your professional chauffeur takes care of the drive, from an early flight to an evening in the city.</p>
+      <h1 id="hero-h"><span class="eyebrow">Private chauffeur service · Tri-State Area</span> First class, door&nbsp;to&nbsp;door.</h1>
+      <p class="lede">Your own cabin on the road. A privately appointed Cadillac Escalade, a seasoned chauffeur
+        waiting at your door and room to work or unwind — all at refreshingly transparent fares.</p>
       <ul class="hero-points">
         <li>{icon('route', 18)}Live trip tracking &amp; sharing</li>
         <li>{icon('wifi', 18)}Complimentary onboard Wi-Fi</li>
@@ -196,7 +196,7 @@ def cabin() -> str:
       <div class="cabin-art">{cabin_plan()}</div>
       <div>
         <p class="eyebrow">The Cadillac Escalade</p>
-        <h2 id="cabin-h" class="h2">Space to work or unwind.</h2>
+        <h2 id="cabin-h" class="h2">A private lounge that happens to move.</h2>
         <p class="lede">Tell us how you like the cabin when you reserve. We’ll set the temperature and music before pickup,
           or keep things quiet for a call.</p>
         <ul class="features">{feats}</ul>

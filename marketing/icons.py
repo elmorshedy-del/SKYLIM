@@ -32,6 +32,8 @@ _PATHS = {
     "volume": '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
     "thermo": '<path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z"/>',
     "dot": '<circle cx="12" cy="12" r="3"/>',
+    "cookie": '<path d="M20.45 8.9A9 9 0 1 1 15.1 3.55A4.5 4.5 0 0 0 20.45 8.9z"/><path d="M8.5 9.5h.01M13 12h.01M8.5 15h.01M14 16.5h.01"/>',
+    "newspaper": '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 8.5h10M7 12h4M7 15.5h4M13 12h4M13 15.5h4"/>',
     "bag": '<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4h6v3M9 20v1M15 20v1"/>',
 }
 
@@ -43,7 +45,7 @@ def icon(name: str, size: int = 24, cls: str = "ic") -> str:
 
 AMENITY_ICONS = {"water": "water", "charging": "bolt", "wifi": "wifi", "towels": "towel",
                  "umbrella": "umbrella", "child_seat": "child", "quiet": "volume", "captains": "seat",
-                 "sunroof": "sun", "climate": "thermo", "mints": "dot", "luggage": "bag", "tissues": "towel"}
+                 "sunroof": "sun", "climate": "thermo", "snacks": "cookie", "luggage": "bag", "newspapers": "newspaper"}
 FEATURE_ICONS = {"captains": "seat", "sunroof": "sun", "wifi": "wifi"}
 
 
