@@ -36,7 +36,7 @@ def _money(cents: int) -> str:
 def header(local: frozenset = HOME_IDS) -> str:
     b = data.BRAND
     home = local == HOME_IDS
-    reserve_link = '' if home else '<a class="btn btn-light btn-sm" href="#reserve" data-track="nav_cta">Reserve</a>'
+    reserve_link = '' if home else '<a class="btn btn-dark btn-sm" href="#reserve" data-track="nav_cta">Reserve</a>'
     return f"""
 <header class="nav{' nav-home' if home else ''}" id="top">
   <div class="wrap nav-in">
@@ -144,7 +144,7 @@ def hero() -> str:
 <section class="hero" aria-labelledby="hero-h">
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <div class="hero-logo">{brand.lockup(mode="loop", ids="ch-", pad=0)}</div>
+      <div class="hero-logo">{brand.lockup(alt="Celeste Private Chauffeurs")}</div>
       <h1 id="hero-h"><span class="eyebrow">Private chauffeur service · Tri-State Area</span> First class, door&nbsp;to&nbsp;door.</h1>
       <p class="lede">Your own cabin on the road. A privately appointed Cadillac Escalade, a seasoned chauffeur
         waiting at your door and room to work or unwind — all at refreshingly transparent fares.</p>
@@ -190,7 +190,7 @@ def cabin() -> str:
         if items:
             groups.append(f'<div class="amen"><h4>{e(g)}</h4><ul>{items}</ul></div>')
     return f"""
-<section class="sec dark" id="cabin" aria-labelledby="cabin-h">
+<section class="sec tint" id="cabin" aria-labelledby="cabin-h">
   <div class="wrap">
     <div class="cabin-in">
       <div class="cabin-art">{cabin_plan()}</div>
@@ -308,7 +308,7 @@ def pricing() -> str:
         <p class="eyebrow">By the hour</p>
         <p class="hourly-price num"{_offer_attr(h_offer)}>{_offer_price(P['hourly_cents'], h_today, h_offer)}<span>/hour</span></p>
         <p>All-inclusive, {P['hourly_min_hours']}-hour minimum. Your chauffeur stays with you between appointments.</p>
-        <a class="btn btn-light" href="#reserve" data-service="hourly" data-track="hourly_cta">Reserve by the hour</a>
+        <a class="btn btn-dark" href="#reserve" data-service="hourly" data-track="hourly_cta">Reserve by the hour</a>
       </div>
       <ul class="journeys">{''.join(cards)}</ul>
     </div>
@@ -383,7 +383,7 @@ def bespoke() -> str:
               ("route", "Multi-stop days", "Several appointments, one chauffeur, one all-inclusive price.")]
     items = "".join(f'<li>{icon(i, 24)}<div><h3>{e(t)}</h3><p>{e(d)}</p></div></li>' for i, t, d in points)
     return f"""
-<section class="sec dark" id="bespoke-sec" aria-labelledby="bespoke-h">
+<section class="sec tint" id="bespoke-sec" aria-labelledby="bespoke-h">
   <div class="wrap band-in">
     <div>
       <p class="eyebrow">Bespoke</p>
@@ -411,7 +411,7 @@ def bespoke_form() -> str:
       <label>Details<textarea name="message" rows="3" maxlength="1500" required
         placeholder="Dates, times, places, number of guests"></textarea></label>
       <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn btn-light btn-block" type="submit">Send</button>
+      <button class="btn btn-dark btn-block" type="submit">Send</button>
       <p class="form-out" role="status"></p>
     </form>"""
 
@@ -457,7 +457,7 @@ def footer(local: frozenset = HOME_IDS) -> str:
 <footer class="foot">
   <div class="wrap">
     <div class="foot-top">
-      <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup(mode="once", ids="cf-")}</a>
+      <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup()}</a>
       <nav aria-label="Footer"><a href="{_to('services', local)}">Services</a><a href="{_to('pricing', local)}">Pricing</a>
 <a href="{_to('bespoke', local)}">Bespoke</a>
         <a href="{_to('faq', local)}">FAQ</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav>

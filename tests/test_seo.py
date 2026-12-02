@@ -176,12 +176,13 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
 
 
 def test_logo_on_every_page_without_web_fonts(pages):
-    """Header wordmark and footer lockup are inline outlined SVG: no font request, crisp at any size."""
+    """The supplied navy vector marks are shared across all marketing pages."""
     for path in pages:
         html = site.render() if path == "/" else site.render_landing(landing_pages.BY_PATH[path])
-        assert html.count('class="wm"') == 1, path                                   # header wordmark
-        assert html.count('class="lockup brand-art brand-anim"') == 1, path          # footer: draws once
-        assert html.count('class="lockup brand-art brand-loop"') == (1 if path == "/" else 0), path  # home hero
+        assert 'class="wm" src="/static/brand/celeste-compact-navy.svg"' in html, path
+        assert html.count('src="/static/brand/celeste-primary-navy.svg"') == (2 if path == "/" else 1), path
+        assert '<meta name="theme-color" content="#FFFFFF">' in html
+        assert 'href="/static/favicon.svg"' in html
         assert f'aria-label="{data.BRAND["name"]} home"' in html
         assert "fonts.googleapis.com" not in html
         ids = re.findall(r'\sid="([^"]+)"', html)
