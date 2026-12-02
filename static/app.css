@@ -1,7 +1,7 @@
 /* Celeste app pages (trip, share, admin, policies). Tokens live in tokens.css. */
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;color-scheme:light}
 body{margin:0;font-family:var(--ff);background:var(--bg);color:var(--tx);font-size:16px;line-height:1.5;
   -webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
 a{color:inherit;text-underline-offset:3px}
@@ -13,10 +13,10 @@ p{margin:0 0 .85em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* frame */
-.top{background:var(--black);color:var(--white);height:64px;display:flex;align-items:center}
+.top{background:var(--white);color:var(--tx);border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center}
 .top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
 .logo{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:inherit}
-.logo .wm{height:34px;width:auto}
+.logo .wm{display:block;width:140px;height:auto}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px}
 .wrap.wide{max-width:1200px}
 main{padding:28px 0 72px}
@@ -78,8 +78,6 @@ main{padding:28px 0 72px}
   background:var(--g100);color:var(--black);transition:background .15s}
 .btn:hover{background:var(--g200)}
 .btn-primary{background:var(--black);color:var(--white)} .btn-primary:hover{background:var(--g800)}
-@media (prefers-color-scheme:dark){.btn{background:var(--g800);color:#fff}.btn:hover{background:var(--g700)}
-  .btn-primary{background:#fff;color:var(--black)}.btn-primary:hover{background:var(--g100)}}
 .btn-danger{color:var(--negative)}
 .btn-full{width:100%} .btn-xl{min-height:60px;font-size:1.125rem}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
