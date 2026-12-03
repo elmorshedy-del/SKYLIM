@@ -24,7 +24,8 @@ from ..domain.preferences import JourneyPreferences
 from ..domain.status import OPERATIONAL_NEXT, Status
 from ..errors import AppError
 from ..security import ADMIN_COOKIE, ADMIN_SESSION_SECONDS, make_admin_session, verify_password
-from ..services import bookings, flags, insights, payments, test_trip
+from ..domain.cancellation import MAX_TIERS, CancellationPolicy, PolicyError
+from ..services import bookings, flags, insights, payments, policy, test_trip
 from ..services.notifications import trip_url
 from .deps import TEMPLATES, clock, is_admin, rate_limit, require_admin, same_origin
 
@@ -91,7 +92,11 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
                                  ORDER BY lower(during)""", (now,)).fetchall()
         instant_on = flags.enabled(conn, flags.INSTANT_BOOKING, default=True)
         stats = insights.funnel(conn, now)
+        terms_in_force, terms_saved = policy.current(conn), policy.owner_saved(conn)
     for b in rows:
+        terms = policy.for_booking(b)
+        percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
+        b["policy_refund"] = {"percent": percent, "cents": (b["amount_cents"] * percent + 50) // 100}
         b["next"] = OPERATIONAL_NEXT.get(Status(b["status"]))
         b["checklist"] = JourneyPreferences(**b["preferences"]).checklist() if b["preferences"] else []
         b["trip_url"] = trip_url(b["id"])
@@ -110,6 +115,7 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         "test_trip": {"enabled": test_trip.enabled(), "ready": test_trip.readiness(s)[0],
                       "reason": test_trip.readiness(s)[1], "amount_cents": data.TEST_TRIP["amount_cents"]},
         "blocks": blocks, "instant_on": instant_on, "stats": stats,
+        "terms": terms_in_force, "terms_saved": terms_saved,
         "settings": s, "msg": request.query_params.get("msg"), "err": request.query_params.get("err"),
     }, headers=NO_STORE)
 
@@ -154,16 +160,18 @@ def advance(booking_id: uuid.UUID, target: str = Form(...), now: datetime = Depe
 @router.post("/bookings/{booking_id}/cancel", dependencies=[Depends(require_admin)])
 def cancel(booking_id: uuid.UUID, reason: Optional[str] = Form(None), refund: str = Form("full"),
            now: datetime = Depends(clock)):
+    """The owner cancels: refund in full (default), by the terms the trip was booked with, or not at all."""
     try:
         with tx() as conn:
-            b, outcome = bookings.cancel(conn, booking_id, actor="admin", reason=reason, now=now,
-                                         free_cancel_hours=get_settings().free_cancel_hours)
+            b, outcome = bookings.cancel(conn, booking_id, actor="admin", reason=(reason or "").strip() or None,
+                                         now=now, refund=refund)
     except AppError as e:
         return _back(e.message, error=True)
     note = ""
-    if outcome["refund_due"] and refund == "full":
+    if outcome["refund_due"]:
         ok = payments.refund(outcome["payment_id"], outcome["refund_cents"])
-        note = " Refund sent to Stripe." if ok else " Refund FAILED — see flag."
+        amount = f"${outcome['refund_cents'] / 100:,.2f}"
+        note = f" {amount} refund sent to Stripe." if ok else f" The {amount} refund FAILED — see the flag."
     return _back(f"{b['ref']} cancelled.{note}")
 
 
@@ -208,6 +216,70 @@ def toggle_instant(enabled: str = Form(...)):
     with tx() as conn:
         flags.set_flag(conn, flags.INSTANT_BOOKING, on)
     return _back("Instant booking is on." if on else "Instant booking paused — new reservations come to you for approval.")
+
+
+# --------------------------------------------------------- cancellation policy
+POLICY_EXAMPLE_DAYS = 10        # the preview shows the deadlines for a pickup this far ahead
+
+
+def _policy_page(request: Request, now: datetime, *, rows=None, preview: Optional[CancellationPolicy] = None,
+                 msg: Optional[str] = None, err: Optional[str] = None, status_code: int = 200):
+    with tx() as conn:
+        in_force, saved = policy.current(conn), policy.owner_saved(conn)
+        hist = policy.history(conn)
+    if rows is None:
+        rows = [(t.hours, t.percent) for t in in_force.tiers]
+    rows = list(rows) + [("", "")] * (MAX_TIERS - len(rows))
+    example_pickup = (now + timedelta(days=POLICY_EXAMPLE_DAYS)).astimezone(LOCAL_TZ).replace(
+        hour=15, minute=0, second=0, microsecond=0)
+    shown = preview or in_force
+    example = [{"until": w.until, "percent": w.percent} for w in shown.windows(example_pickup)]
+    return TEMPLATES.TemplateResponse(request, "admin_policy.html", {
+        "in_force": in_force, "saved": saved, "history": hist, "rows": rows, "preview": preview,
+        "example_pickup": example_pickup, "example": example, "max_tiers": MAX_TIERS,
+        "msg": msg or request.query_params.get("msg"), "err": err or request.query_params.get("err"),
+    }, status_code=status_code, headers=NO_STORE)
+
+
+def _policy_rows(form) -> list[tuple]:
+    """The editor's rows as (hours, percent) pairs; blank rows are skipped."""
+    rows = []
+    for i in range(MAX_TIERS):
+        h, pct = (form.get(f"hours_{i}") or "").strip(), (form.get(f"percent_{i}") or "").strip().rstrip("%")
+        if not h and not pct:
+            continue
+        if not h or not pct:
+            raise PolicyError("Fill in both the hours and the refund on each row you use, or clear the row.")
+        try:
+            rows.append((int(h), int(pct)))
+        except ValueError:
+            raise PolicyError("Use whole numbers: hours like 24 or 48, and refunds like 100 or 50.")
+    return rows
+
+
+@router.get("/policy", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def policy_editor(request: Request, now: datetime = Depends(clock)):
+    return _policy_page(request, now)
+
+
+@router.post("/policy", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+async def policy_save(request: Request, now: datetime = Depends(clock)):
+    form = await request.form()
+    raw = [((form.get(f"hours_{i}") or "").strip(), (form.get(f"percent_{i}") or "").strip())
+           for i in range(MAX_TIERS)]
+    try:
+        tiers = _policy_rows(form)
+        draft = CancellationPolicy.build("preview", tiers)
+    except PolicyError as e:
+        return _policy_page(request, now, rows=raw, err=str(e), status_code=422)
+    if form.get("action") != "save":
+        return _policy_page(request, now, rows=[(t.hours, t.percent) for t in draft.tiers], preview=draft)
+    with tx() as conn:
+        saved, changed = policy.save(conn, tiers, now=now)
+    policy.forget()
+    msg = (f"Saved. Reservations made from now on get these terms (version {saved.version}). "
+           "Existing reservations keep theirs." if changed else "No change: these terms are already in force.")
+    return RedirectResponse("/admin/policy?msg=" + quote(msg), status_code=303, headers=NO_STORE)
 
 
 @router.post("/blocks", dependencies=[Depends(require_admin)])

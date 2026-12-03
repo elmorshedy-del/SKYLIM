@@ -117,15 +117,35 @@
 {% endif %}
 
 {% if trip.can_cancel %}
-<section class="card flat">
-  <details>
+{% set c = trip.cancellation %}
+<section class="card flat" id="cancel">
+  <details id="cancel-box">
     <summary>Need to cancel?</summary>
-    <p class="small muted">{{ policy.summary }}</p>
-    {% if trip.free_cancellation %}<p class="small">Cancelling now is free{% if trip.status == 'confirmed' %} — you'll be refunded in full{% endif %}.</p>
-    {% else %}<p class="small">This is inside the {{ policy.free_cancel_hours }}-hour window, so any refund is reviewed individually.</p>{% endif %}
-    <button class="btn btn-danger" id="cancel-btn" type="button">Cancel this trip</button>
+    {% if c.paid %}
+      <p>{% if c.refund_now_cents %}Cancel now and <b class="num">{{ c.refund_now_cents|money }}</b>
+        {%- if c.percent_now == 100 %}, your full fare,{% else %} ({{ c.percent_now }}% of your fare){% endif %}
+        goes straight back to your original payment method.
+      {%- else %}Cancelling now isn't refunded under the terms you booked with.{% endif %}</p>
+      {% if c.windows|selectattr('percent')|list %}
+      <div class="refunds">
+        {% for w in c.windows %}<div class="row"><span>{% if w.until %}By {{ w.until_label }}{% else %}After that{% endif %}</span>
+          <b class="num">{% if w.percent == 100 %}Full refund · {{ w.cents|money }}{% elif w.percent %}{{ w.percent }}% refund · {{ w.cents|money }}{% else %}No refund{% endif %}</b></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% else %}
+      <p>Nothing has been charged, so cancelling costs nothing.</p>
+    {% endif %}
+    <p class="small muted">{{ c.summary }}</p>
+    <button class="btn btn-danger" id="cancel-btn" type="button" data-paid="{{ 1 if c.paid else 0 }}"
+            data-refund="{{ c.refund_now_cents }}">Cancel this trip</button>
     <p class="small" id="cancel-out" role="status"></p>
   </details>
+</section>
+{% elif trip.status in ['en_route', 'arrived'] %}
+<section class="card flat" id="cancel">
+  <p class="small">Need to cancel? Your chauffeur is already on the way, so please call
+    <a href="tel:{{ brand.phone_raw }}">{{ brand.phone_display }}</a>.</p>
 </section>
 {% endif %}
 

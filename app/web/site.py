@@ -9,10 +9,13 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+import data
 import landing_pages
+from marketing import policy_text
 
 from ..config import Settings, get_settings
 from ..db import tx
+from ..services import policy
 from .deps import TEMPLATES
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -49,8 +52,18 @@ def built_html(name: str) -> str:
     return (ROOT / name).read_text().replace(ANALYTICS_SLOT, analytics_snippet(get_settings()))
 
 
+@lru_cache(maxsize=256)
+def _with_policy(name: str, terms) -> str:
+    return policy_text.live(built_html(name), terms)
+
+
+def page_html(name: str) -> str:
+    """A built page with the cancellation policy in force (the owner can change it in /admin at any time)."""
+    return _with_policy(name, policy.cached()[0])
+
+
 def index_html() -> str:
-    return built_html("index.html")
+    return page_html("index.html")
 
 
 PAGE_CACHE = {"Cache-Control": "public, max-age=300"}
@@ -65,7 +78,7 @@ def _landing_route(path: str):
     name = f"pages{path}.html"          # matches marketing.page.landing_file
 
     def handler():
-        return HTMLResponse(built_html(name), headers=PAGE_CACHE)
+        return HTMLResponse(page_html(name), headers=PAGE_CACHE)
     handler.__name__ = "landing" + re.sub(r"\W", "_", path)
     router.add_api_route(path, handler, methods=["GET", "HEAD"], include_in_schema=False)
 
@@ -105,5 +118,8 @@ def health():
 def legal(request: Request, page: str):
     if page not in LEGAL:
         return TEMPLATES.TemplateResponse(request, "error.html", {"message": "Page Not Found."}, status_code=404)
+    terms, _ = policy.cached()
     return TEMPLATES.TemplateResponse(request, f"legal/{page}.html", {
-        "title": LEGAL[page], "approved": get_settings().legal_pages_approved})
+        "title": LEGAL[page], "approved": get_settings().legal_pages_approved,
+        "policy": {"version": terms.version, "summary": terms.summary(), "how_to_cancel": terms.how_to_cancel(),
+                   "wait_included_min": data.POLICY["wait_included_min"]}})

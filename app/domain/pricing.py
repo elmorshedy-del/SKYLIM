@@ -25,8 +25,8 @@ REASONS = {
     "too_soon": "We ask for at least {notice_hours} hours' notice so every detail can be confirmed.",
     "too_far": "We accept reservations up to {max_days} days ahead.",
     "over_capacity": "The Escalade seats up to {max_pax} guests.",
-    "capacity_review": "That is more luggage than our guide shows for this many guests, so we will confirm "
-                       "the arrangement with you before payment.",
+    "capacity_review": "That is more luggage than our guide shows for this many guests, so we will call to "
+                       "confirm the arrangement before your trip, and refund you in full if it can't fit.",
     "hours_range": "Hourly reservations run from {min_hours} to {max_hours} hours.",
     "estimate": "Estimated — confirmed before any payment.",
 }

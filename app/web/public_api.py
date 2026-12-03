@@ -17,7 +17,7 @@ from ..domain.preferences import MODE_DEFAULTS, JourneyPreferences
 from ..domain.pricing import (BLOCKING, TIME_REASONS, QuoteInputError, TripRequest, decide_quote, explain,
                               parse_local_pickup)
 from ..errors import AppError, Invalid
-from ..services import availability, bookings, payments, quotes
+from ..services import availability, bookings, payments, policy, quotes
 from ..services.notifications import trip_url
 from .deps import clock, rate_limit
 
@@ -139,6 +139,11 @@ class InquiryIn(Strict):
 
 
 # ------------------------------------------------------------------- routes
+def _policy_view(terms) -> dict:
+    return {"version": terms.version, "summary": terms.summary(), "headline": terms.headline(),
+            "tiers": terms.pairs()}
+
+
 @router.get("/config")
 def public_config() -> dict:
     """What the website may show. Features that are off are hidden, not faked."""
@@ -151,8 +156,7 @@ def public_config() -> dict:
         "pricing_approved": cat.pricing_approved,
         "min_notice_hours": round(s.min_notice_minutes / 60),
         "hourly": {"cents": p["hourly_cents"], "min_hours": p["hourly_min_hours"], "max_hours": p["hourly_max_hours"]},
-        "policy": {"version": cat.policy["version"], "summary": cat.policy["summary"],
-                   "free_cancel_hours": cat.policy["free_cancel_hours"]},
+        "policy": _policy_view(policy.cached()[0]),
         "vehicle": {"name": cat.vehicle["class_name"], "max_passengers": cat.vehicle["max_passengers"],
                     "luggage_capacity": cat.vehicle["luggage_capacity"], "luggage_guide": cat.vehicle["luggage_guide"]},
         "amenities": {k: v["label"] for k, v in cat.amenities.items() if v["available"]},
@@ -207,21 +211,24 @@ def pickup_slots(body: SlotsIn, now: datetime = Depends(clock)) -> dict:
                                      max_advance_days=s.max_advance_days)
         return result
     with tx() as conn:
-        result["slots"] = availability.day_slots(conn, cat, req, day, now, s, ops["slots"])
+        result["slots"] = availability.day_slots(conn, cat, req, day, now, s, ops["slots"],
+                                                 instant_only=quotes.straight_to_payment(conn, s))
     return result
 
 
 @router.post("/bookings", status_code=201, dependencies=[rate_limit("bookings", 6)])
 def create_booking(body: BookingIn, now: datetime = Depends(clock)) -> dict:
-    """Reserve. Clean trips with enough notice are held and sent straight to payment
-    (instant); anything that needs a human look becomes a request for approval.
+    """Reserve. While payments are live, every online reservation is held and sent straight to
+    payment (instant): times that can't be paid for at once aren't offered. While payments are off,
+    or the owner has paused instant booking, a reservation is a request for the owner to approve.
     The server decides which — never the browser."""
     s = get_settings()
     with tx() as conn:
         q = conn.execute("SELECT * FROM quotes WHERE id = %s", (body.quote_id,)).fetchone()
+        live = quotes.straight_to_payment(conn, s)
+        # Notice is measured from when the price was given: a quote stays good for its whole life.
         instant = bool(q) and q["availability"] == "available" and quotes.instant_allowed(
-            conn, eligible=q["eligible"], needs_review=q["needs_review"],
-                                                     pickup_at=q["pickup_at"], now=now, s=s)
+            conn, eligible=q["eligible"], pickup_at=q["pickup_at"], now=min(now, q["created_at"]), s=s)
         b, token = bookings.create(
             conn, quote_id=body.quote_id,
             contact=bookings.Contact(body.contact.name, body.contact.email, body.contact.phone),
@@ -229,7 +236,8 @@ def create_booking(body: BookingIn, now: datetime = Depends(clock)) -> dict:
                                       body.trip.flight_number, body.trip.notes),
             preferences=body.preferences, remember=body.remember_preferences,
             accepted_policy_version=body.accept_policy_version, source=body.source,
-            cat=get_catalog(), now=now, attribution=_attribution(body.attribution), instant=instant, settings=s)
+            cat=get_catalog(), now=now, attribution=_attribution(body.attribution), instant=instant, settings=s,
+            fallback_to_request=not live)
     checkout_url = None
     if instant:
         try:

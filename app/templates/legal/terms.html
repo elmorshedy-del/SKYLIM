@@ -5,18 +5,25 @@
 reserved in advance; we do not offer street hails or on-demand rides.</p>
 <h2>How a Booking Works</h2>
 <ol>
-  <li>You request a trip with a price shown on our website. A request is not a booking.</li>
-  <li>We check availability, including travel to you and back, and either approve or decline.</li>
-  <li>If approved, the time is held for you while you pay through Stripe. The trip is confirmed only when payment succeeds.</li>
+  <li>You choose a pickup time our website shows as available, and pay the price shown through Stripe.</li>
+  <li>The time is held for you while you pay. Your trip is confirmed when payment succeeds, and we email your
+    confirmation with a link to your private trip page.</li>
+  <li>When online payment is not available, a reservation is a request: we check availability and email you a
+    secure payment link, and the trip is confirmed when payment succeeds.</li>
 </ol>
 <h2>Price</h2>
-<p>The approved price is all-in: tolls, congestion charges, gratuity and up to {{ policy.wait_included_min }} minutes of waiting at
-pickup are included. If we change the price before approval, the reason is shown to you and you decide whether to pay.</p>
+<p>The price is all-in: tolls, congestion charges, gratuity and up to {{ policy.wait_included_min }} minutes of waiting at
+pickup are included. If we change the price of a request before you pay, the reason is shown to you and you decide
+whether to pay.</p>
 <h2>Cancellation and Refunds</h2>
-<p>{{ policy.summary }} If we have to cancel, you are refunded in full.</p>
+<p>{{ policy.summary }} {{ policy.how_to_cancel }} The refund depends on when you cancel, under the terms in force when
+you booked; they are shown before you pay and in your confirmation email, and later changes don't affect your trip.
+If we have to cancel, you are refunded in full.</p>
 <h2>Passengers, Luggage and Child Seats</h2>
 <p>Tell us the true number of riders and large bags. A child seat is available on request; we confirm it suits your
-child before you pay. We may decline or end a trip if it cannot be carried out safely or lawfully.</p>
+child before your trip, and refund you in full if we can't provide one that does. If your luggage is more than our
+guide shows, we call to confirm how it fits, and refund you in full if it can't. We may decline or end a trip if it
+cannot be carried out safely or lawfully.</p>
 <h2>Conduct and Safety</h2>
 <p>Seat belts are required. The chauffeur may refuse to carry anyone who endangers safety, damages the vehicle, or breaks the law.</p>
 <h2>Liability</h2>

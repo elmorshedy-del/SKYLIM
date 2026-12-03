@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 import data
-from . import booking, brand, landing, sections, seo
+from . import booking, brand, landing, policy_text, sections, seo
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 ANALYTICS_SLOT = "<!--ANALYTICS-->"   # replaced at serve time (app/web/site.py) from environment settings
@@ -19,7 +19,7 @@ def page_config() -> str:
     return json.dumps({
         "places": {p["code"]: p["short"] for p in data.PLACES},
         "airports": [p["code"] for p in data.PLACES if p["kind"] in ("airport", "aviation")],
-        "policyVersion": data.POLICY["version"],
+        "policyVersion": policy_text.DEFAULT.version,   # swapped for the policy in force when served
         "maxPassengers": data.VEHICLE["max_passengers"],
         "luggageCapacity": data.VEHICLE["luggage_capacity"],
     }, separators=(",", ":"))

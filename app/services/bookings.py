@@ -24,9 +24,10 @@ from ..domain.pricing import TripRequest
 from ..domain.status import ACTIVE_TRIP, Status, assert_transition
 from ..errors import Conflict, Invalid, NotFound
 from ..security import booking_ref, token_hash, trip_token
-from . import analytics, availability, notifications
+from . import analytics, availability, notifications, policy
 
 MIN_PAYMENT_WINDOW = timedelta(minutes=35)   # Stripe Checkout sessions must live >= 30 minutes
+PAYMENT_REMINDER = timedelta(minutes=10)     # an instant reservation still unpaid this long after gets a reminder
 
 
 @dataclass(frozen=True)
@@ -99,12 +100,15 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
            preferences: JourneyPreferences, remember: bool, accepted_policy_version: str,
            source: Optional[str], cat: Catalog, now: datetime, attribution: Optional[dict] = None,
            instant: bool = False, settings: Optional[Settings] = None, is_test: bool = False,
-           resources: Optional[tuple[uuid.UUID, uuid.UUID]] = None) -> tuple[dict, str]:
+           resources: Optional[tuple[uuid.UUID, uuid.UUID]] = None,
+           fallback_to_request: bool = True) -> tuple[dict, str]:
     """Turn a quote into a reservation. Returns (booking, trip_token).
 
     instant=True (decided by the caller from quotes.instant_allowed) holds the slot
     straight away and moves to payment, with no owner approval in between.
     resources=(vehicle_id, driver_id) chooses what an instant booking holds (default: the fleet's car).
+    If the time turned tight since it was priced, an instant booking becomes a request, or, with
+    fallback_to_request=False (reservations go straight to payment), is refused as taken.
     """
     q = conn.execute("SELECT * FROM quotes WHERE id = %s FOR UPDATE", (quote_id,)).fetchone()
     if not q:
@@ -114,8 +118,9 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
     if not q["eligible"] or q["amount_cents"] is None:
         raise Conflict("This trip can't be requested online. Please send a custom request.",
                        code="not_bookable")
-    if accepted_policy_version != cat.policy["version"]:
-        raise Conflict("Our booking terms have changed. Please review them and try again.",
+    terms = policy.current(conn)
+    if accepted_policy_version != terms.version:
+        raise Conflict("Our cancellation terms have just been updated. Please read them and reserve again.",
                        code="policy_changed")
     if conn.execute("SELECT 1 FROM bookings WHERE quote_id = %s", (quote_id,)).fetchone():
         raise Conflict("This quote has already been used for a request.", code="quote_used")
@@ -137,12 +142,12 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
         """INSERT INTO bookings (id, ref, quote_id, customer_id, contact_name, contact_email, contact_phone,
                status, service, hours, pickup_at, service_start, service_end, pickup_address, dropoff_address,
                flight_number, passengers, large_bags, carry_ons, notes, preferences, remember_preferences,
-               policy_version, amount_cents, access_token_hash, review_flag, source, attribution, instant,
-               is_test, created_at, updated_at)
+               policy_version, refund_tiers, amount_cents, access_token_hash, review_flag, source, attribution,
+               instant, is_test, created_at, updated_at)
            VALUES (%(id)s, %(ref)s, %(quote)s, %(customer)s, %(name)s, %(email)s, %(phone)s, 'requested',
                %(service)s, %(hours)s, %(pickup_at)s, %(start)s, %(end)s, %(pickup)s, %(drop)s, %(flight)s,
                %(pax)s, %(bags)s, %(carry)s,
-               %(notes)s, %(prefs)s, %(remember)s, %(policy)s, %(amount)s, %(token_hash)s, %(flag)s,
+               %(notes)s, %(prefs)s, %(remember)s, %(policy)s, %(tiers)s, %(amount)s, %(token_hash)s, %(flag)s,
                %(source)s, %(attribution)s, %(instant)s, %(is_test)s, %(now)s, %(now)s)
            RETURNING *""",
         {"id": booking_id, "token_hash": token_hash(token), "ref": ref, "quote": q["id"],
@@ -150,7 +155,8 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
          "service": q["service"], "hours": q["hours"], "pickup_at": q["pickup_at"], "start": q["service_start"],
          "end": q["service_end"], "pickup": trip.pickup_address, "drop": trip.dropoff_address,
          "flight": trip.flight_number, "pax": q["passengers"], "bags": q["large_bags"], "carry": q["carry_ons"], "notes": trip.notes,
-         "prefs": Jsonb(preferences.model_dump()), "remember": remember, "policy": cat.policy["version"],
+         "prefs": Jsonb(preferences.model_dump()), "remember": remember, "policy": terms.version,
+         "tiers": Jsonb(terms.pairs()),
          "amount": q["amount_cents"], "flag": _review_flag(q, preferences),
          "source": (source or "")[:120] or None, "attribution": Jsonb(attribution) if attribution else None,
          "instant": instant, "is_test": is_test, "now": now}).fetchone()
@@ -164,11 +170,13 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
         except Conflict as e:
             if e.code != "needs_owner":
                 raise
+            if not fallback_to_request:
+                raise Conflict("That time has just been taken. Please choose another.", code="slot_taken")
             conn.execute("UPDATE bookings SET instant = false WHERE id = %s", (booking["id"],))
             booking, instant = get(conn, booking["id"]), False
-    if not instant:
+    if not instant:                      # instant trips reach the owner once paid (owner_confirmed)
         notifications.enqueue(conn, "request_received", booking)
-    notifications.enqueue(conn, "owner_new_request", booking)
+        notifications.enqueue(conn, "owner_new_request", booking)
     return booking, token
 
 
@@ -186,6 +194,7 @@ def release_expired_holds(conn: psycopg.Connection, now: datetime) -> list[dict]
            RETURNING b.*""", {"now": now}).fetchall()
     for b in rows:
         log_event(conn, b["id"], "system", Status.PAYMENT_PENDING, Status.EXPIRED, "payment hold lapsed")
+        notifications.withdraw(conn, b["id"], "finish_payment")
         notifications.enqueue(conn, "expired", b)
     return rows
 
@@ -249,8 +258,12 @@ def approve(conn: psycopg.Connection, booking_id, *, now: datetime, settings: Se
                           "instant reservation" if actor == "system" else None),
                       vehicle_id=vehicle_id, driver_id=driver_id, amount_cents=amount,
                       price_adjust_reason=(adjust_reason or None), approved_at=now)
-    # For instant reservations this doubles as an abandoned-checkout recovery email.
-    notifications.enqueue(conn, "payment_link", row, hold_until=hold_until)
+    if actor != "system":                # the owner approved a request: here is how to pay
+        notifications.enqueue(conn, "payment_link", row, hold_until=hold_until)
+    elif hold_until - now >= 2 * PAYMENT_REMINDER:
+        # An instant reservation goes straight to Stripe, so no email now. Only if payment still hasn't gone
+        # through a little later does a reminder go, with the way back to pay; paying withdraws it.
+        notifications.enqueue(conn, "finish_payment", row, hold_until=hold_until, send_after=now + PAYMENT_REMINDER)
     return row
 
 
@@ -284,7 +297,10 @@ def confirm_paid(conn: psycopg.Connection, b: dict, *, paid_cents: int, now: dat
     if row["remember_preferences"]:
         conn.execute("UPDATE customers SET saved_preferences = %s, updated_at = %s WHERE id = %s",
                      (Jsonb(row["preferences"]), now, row["customer_id"]))
-    notifications.enqueue(conn, "confirmed", row, paid_cents=paid_cents)
+    notifications.withdraw(conn, row["id"], "finish_payment")
+    notifications.enqueue(conn, "confirmed", row, paid_cents=paid_cents, now=now)
+    if not row["is_test"]:
+        notifications.enqueue(conn, "owner_confirmed", row, paid_cents=paid_cents)
     analytics.enqueue_purchase(conn, row, paid_cents)
     return row
 
@@ -327,24 +343,51 @@ def advance(conn: psycopg.Connection, booking_id, target: Status, *, now: dateti
     return row
 
 
+REFUND_CHOICES = ("policy", "full", "none")
+
+
 def cancel(conn: psycopg.Connection, booking_id, *, actor: str, reason: str | None, now: datetime,
-           free_cancel_hours: int) -> tuple[dict, dict]:
-    """Cancel and release the calendar. Returns (booking, outcome) where outcome
-    says whether an automatic full refund is due. The refund itself is created
-    with Stripe after this transaction commits (see services/payments.py)."""
+           refund: str = "policy", expected_refund_cents: Optional[int] = None) -> tuple[dict, dict]:
+    """Cancel and release the calendar. Returns (booking, outcome).
+
+    refund says how much of a paid fare comes back: "policy" (the refund windows the booking was sold
+    with, see domain/cancellation.py; always the case when the rider cancels), "full" or "none" (the
+    owner's choice in /admin). The rider passes the refund they were shown; if the time has since crossed
+    a deadline, nothing is cancelled and a Conflict ("refund_changed") asks them to look again.
+    The refund itself is created with Stripe after this transaction commits (services/payments.py).
+    """
+    if refund not in REFUND_CHOICES:
+        raise Invalid("Choose how much to refund.")
     b = get(conn, booking_id, lock=True)
-    paid = b["status"] in (Status.CONFIRMED,) or Status(b["status"]) in ACTIVE_TRIP
-    if actor == "customer" and Status(b["status"]) in ACTIVE_TRIP:
-        raise Conflict("Your chauffeur is already on the way — please call to cancel.", code="trip_active")
-    refund_due = paid and (actor == "admin" or b["pickup_at"] - now >= timedelta(hours=free_cancel_hours))
-    row = _set_status(conn, b, Status.CANCELLED, actor, now, reason, cancelled_at=now,
-                      cancel_reason=reason, review_flag=None if refund_due or not paid else "late_cancellation")
-    release_reservation(conn, b["id"], now, "cancelled")
-    conn.execute("DELETE FROM positions WHERE booking_id = %s", (b["id"],))
+    status = Status(b["status"])
+    paid = status == Status.CONFIRMED or status in ACTIVE_TRIP
+    if actor == "customer":
+        if status in ACTIVE_TRIP:
+            raise Conflict("Your chauffeur is already on the way — please call to cancel.", code="trip_active")
+        refund = "policy"
     payment = conn.execute(
         """SELECT * FROM payments WHERE booking_id = %s AND status IN ('paid', 'partially_refunded')""",
         (b["id"],)).fetchone()
-    refund_cents = (payment["amount_cents"] - payment["refunded_cents"]) if (payment and refund_due) else 0
-    notifications.enqueue(conn, "cancelled", row, refund_cents=refund_cents, was_paid=paid)
-    return row, {"refund_due": bool(refund_cents), "refund_cents": refund_cents,
-                 "payment_id": payment["id"] if payment else None}
+    terms = policy.for_booking(b)
+    percent = terms.percent_at(terms.hours_left(b["pickup_at"], now)) if refund == "policy" else (
+        100 if refund == "full" else 0)
+    refund_cents = 0
+    if paid and payment:
+        due = (payment["amount_cents"] * percent + 50) // 100     # the share of the fare refunded in total
+        refund_cents = max(0, due - payment["refunded_cents"])
+    if expected_refund_cents is not None and expected_refund_cents != refund_cents:
+        raise Conflict("The refund for cancelling has changed because a deadline has just passed. "
+                       "Please check the new amount.", code="refund_changed")
+    row = _set_status(conn, b, Status.CANCELLED, actor, now, reason, cancelled_at=now,
+                      cancel_reason=reason, review_flag=None)
+    release_reservation(conn, b["id"], now, "cancelled")
+    conn.execute("DELETE FROM positions WHERE booking_id = %s", (b["id"],))
+    outcome = {"refund_due": bool(refund_cents), "refund_cents": refund_cents, "percent": percent if paid else None,
+               "payment_id": payment["id"] if payment else None}
+    notifications.withdraw(conn, row["id"], "finish_payment")
+    notifications.enqueue(conn, "cancelled", row, refund_cents=refund_cents, was_paid=paid, percent=percent,
+                          actor=actor)
+    if actor == "customer":
+        notifications.enqueue(conn, "owner_cancelled", row, refund_cents=refund_cents, was_paid=paid,
+                              percent=percent)
+    return row, outcome

@@ -21,6 +21,8 @@ import landing_pages
 from app.domain import rates
 from app.domain.catalog import get_catalog
 
+from . import policy_text
+
 ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
 SITE = "https://" + data.BRAND["domain"]
@@ -57,7 +59,8 @@ def fill(text: str) -> str:
     p = data.PRICING
     return (text.replace("{hourly}", money(p["hourly_cents"]))
                 .replace("{hourly_min}", str(p["hourly_min_hours"]))
-                .replace("{airport_wait}", str(p["airport_wait_min"])))
+                .replace("{airport_wait}", str(p["airport_wait_min"]))
+                .replace("{cancellation}", policy_text.DEFAULT.details()))   # swapped for the policy in force
 
 
 def page_title(page: dict) -> str:

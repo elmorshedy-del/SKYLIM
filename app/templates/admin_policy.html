@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Cancellation &amp; Refunds · {{ brand.name }}{% endblock %}
+{% block topright %}<a class="btn" href="/admin">Dashboard</a>{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
+{% if err %}<div class="notice bad" role="alert">{{ err }}</div>{% endif %}
+
+<div class="head">
+  <div>
+    <p class="label">Owner</p>
+    <h1>Cancellation &amp; Refunds</h1>
+  </div>
+</div>
+
+<section class="card">
+  <p class="label">In force{% if not saved %} · built-in default, not yet approved{% endif %}</p>
+  <p>{{ in_force.summary() }}</p>
+  <p class="small muted">Version {{ in_force.version }}{% if history %} · saved {{ history[0].saved_at|et }}{% endif %}.
+    {% if not saved %}Saving here, changed or not, counts as your approval for launch.{% endif %}</p>
+</section>
+
+<section class="card">
+  <p class="label">Refund windows</p>
+  <p class="small muted">If a rider cancels at least this many hours before pickup, they get this share of the fare
+    back, automatically. Cancelling later than your last row refunds nothing. 48 hours is 2 days; 168 is a week.
+    Clear a row to remove it.</p>
+  <form method="post" action="/admin/policy" class="policy-form">
+    <div class="tiers">
+      <span class="small muted">Hours before pickup</span><span class="small muted">Refund</span>
+      {% for h, pct in rows %}
+        <label class="sr-only" for="h{{ loop.index0 }}">Window {{ loop.index }}: hours before pickup</label>
+        <input id="h{{ loop.index0 }}" name="hours_{{ loop.index0 }}" value="{{ h }}" inputmode="numeric"
+               pattern="[0-9]*" maxlength="3" placeholder="{{ 'e.g. 24' if loop.first else '' }}">
+        <label class="sr-only" for="p{{ loop.index0 }}">Window {{ loop.index }}: refund percent</label>
+        <span class="pct"><input id="p{{ loop.index0 }}" name="percent_{{ loop.index0 }}" value="{{ pct }}"
+               inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="{{ 'e.g. 100' if loop.first else '' }}"><span>%</span></span>
+      {% endfor %}
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit" name="action" value="preview">Preview</button>
+      <button class="btn btn-primary" type="submit" name="action" value="save">Save for new reservations</button>
+    </div>
+  </form>
+  <p class="small muted" style="margin-top:12px">Saving applies to reservations made from then on. Reservations
+    already made keep the terms they were booked with, and riders who are booking at that moment are asked to
+    read the new terms before they pay.</p>
+</section>
+
+<section class="card">
+  <p class="label">{{ 'Preview: riders will read' if preview else 'Riders read' }}</p>
+  <p>{{ (preview or in_force).summary() }}</p>
+  <p class="small muted">Website and payment page: “{{ (preview or in_force).headline() }}”</p>
+  <p class="small" style="margin-top:12px">For a pickup on {{ example_pickup|et }}:</p>
+  <div class="refunds">
+  {% for w in example %}
+    <div class="row"><span>{% if w.until %}Cancel by {{ w.until|et }}{% else %}After that{% endif %}</span>
+      <b>{% if w.percent == 100 %}Full refund{% elif w.percent %}{{ w.percent }}% refund{% else %}No refund{% endif %}</b></div>
+  {% endfor %}
+  </div>
+  {% if preview %}<p class="small muted" style="margin-top:10px">Not saved yet.</p>{% endif %}
+</section>
+
+{% if history %}
+<section class="card">
+  <p class="label">Saved versions</p>
+  {% for h in history %}
+    <div class="row"><span>{{ h.saved_at|et }}{% if loop.first %} · in force{% endif %}</span><b>{{ h.policy.summary() }}</b></div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

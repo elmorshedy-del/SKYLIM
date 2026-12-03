@@ -12,7 +12,7 @@ from app.domain.catalog import get_catalog
 from app.domain.pricing import QuoteInputError, parse_local_pickup
 from app.domain.status import Status, TransitionError
 from app.errors import Conflict
-from app.services import bookings
+from app.services import bookings, flags
 from tests.helpers import approve, later, quote, request
 
 
@@ -91,10 +91,16 @@ def test_luggage_beyond_tested_capacity_needs_review(now):
 
 
 def test_notice_and_horizon_enforced(now):
-    soon = quote(now, pickup="2026-11-20T12:00")          # two hours from NOW (10:00 ET)
-    assert not soon["bookable"] and any(m["code"] == "too_soon" for m in soon["messages"])
+    # two hours from NOW (10:00 ET): while reservations go straight to payment, arranged by phone
+    soon = quote(now, pickup="2026-11-20T12:00")
+    codes = [m["code"] for m in soon["messages"]]
+    assert not soon["bookable"] and "short_notice" in codes and "too_soon" not in codes
     far = quote(now, pickup="2027-12-01T09:00")
     assert not far["bookable"] and any(m["code"] == "too_far" for m in far["messages"])
+    with tx() as conn:                                     # with a request step, the request notice applies
+        flags.set_flag(conn, flags.INSTANT_BOOKING, False)
+    soon = quote(now, pickup="2026-11-20T12:00")
+    assert not soon["bookable"] and [m["code"] for m in soon["messages"] if m["code"] != "estimate"] == ["too_soon"]
 
 
 def test_timezone_near_midnight():

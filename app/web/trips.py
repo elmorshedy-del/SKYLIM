@@ -10,12 +10,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 import data
-from ..config import get_settings, payments_live
+from ..config import LOCAL_TZ, get_settings, payments_live
 from ..db import tx
 from ..domain.preferences import JourneyPreferences
 from ..domain.status import ACTIVE_TRIP, LABELS, Status
 from ..errors import AppError, Unavailable
-from ..services import bookings, payments, tracking
+from ..services import bookings, payments, policy, tracking
 from ..services.notifications import trip_url
 from .deps import TEMPLATES, clock, rate_limit
 
@@ -50,7 +50,6 @@ def _view(conn, b: dict, now: datetime) -> dict:
         chauffeur = {"name": d["display_name"], "photo_url": d["photo_url"], "vehicle": v["display_name"],
                      "color": v["color"], "plate": v["plate"]}
     prefs = JourneyPreferences(**b["preferences"]) if b["preferences"] else JourneyPreferences()
-    hours_left = (b["pickup_at"] - now).total_seconds() / 3600
     paid = status in SHOW_CHAUFFEUR
     return {
         "ref": b["ref"], "status": status.value, "status_label": LABELS[status],
@@ -66,10 +65,30 @@ def _view(conn, b: dict, now: datetime) -> dict:
         "payable": status == Status.PAYMENT_PENDING and payments_live(s),
         "hold_until": hold["expires_at"].isoformat() if hold else None,
         "can_cancel": status in (Status.REQUESTED, Status.PAYMENT_PENDING, Status.CONFIRMED),
-        "free_cancellation": (not paid) or hours_left >= s.free_cancel_hours,
+        "cancellation": _cancellation(conn, b, status, now),
         "can_share": s.tracking_enabled and status in ({Status.CONFIRMED} | ACTIVE_TRIP),
         "share_active": bool(b["share_expires_at"] and b["share_expires_at"] > now),
         "tracking": s.tracking_enabled and status in ACTIVE_TRIP,
+    }
+
+
+def _cancellation(conn, b: dict, status: Status, now: datetime) -> dict:
+    """What cancelling would refund now, and the deadlines still ahead, under the terms this trip was sold with."""
+    terms = policy.for_booking(b)
+    paid = conn.execute("""SELECT amount_cents, refunded_cents FROM payments WHERE booking_id = %s
+                           AND status IN ('paid', 'partially_refunded')""", (b["id"],)).fetchone()
+    fare = paid["amount_cents"] if paid else b["amount_cents"]
+    percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
+    refund_now = max(0, (fare * percent + 50) // 100 - paid["refunded_cents"]) if paid else 0
+    return {
+        "paid": bool(paid) and status == Status.CONFIRMED,
+        "summary": terms.summary(),
+        "percent_now": percent,
+        "refund_now_cents": refund_now,
+        "windows": [{"until": w.until.isoformat() if w.until else None,
+                     "until_label": w.until.astimezone(LOCAL_TZ).strftime("%a, %b %-d, %-I:%M %p ET") if w.until else None,
+                     "percent": w.percent, "cents": (fare * w.percent + 50) // 100}
+                    for w in terms.windows(b["pickup_at"], now)],
     }
 
 
@@ -143,6 +162,7 @@ def share_page(request: Request, share_token: str):
 class CancelIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: Optional[str] = Field(default=None, max_length=300)
+    expected_refund_cents: Optional[int] = Field(default=None, ge=0, description="the refund the rider was shown")
 
 
 class ShareIn(BaseModel):
@@ -171,10 +191,11 @@ def cancel_trip(token: str, body: CancelIn, now: datetime = Depends(clock)):
     with tx() as conn:
         b = bookings.by_token(conn, token)
         row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason=body.reason, now=now,
-                                       free_cancel_hours=get_settings().free_cancel_hours)
+                                       expected_refund_cents=body.expected_refund_cents)
     refunded = payments.refund(outcome["payment_id"], outcome["refund_cents"]) if outcome["refund_due"] else False
     return _private_json({"status": row["status"], "refund_cents": outcome["refund_cents"] if refunded else 0,
-                          "review": row["review_flag"] == "late_cancellation"})
+                          "refund_failed": outcome["refund_due"] and not refunded,
+                          "was_paid": outcome["percent"] is not None})
 
 
 @router.post("/api/trips/{token}/share", dependencies=[rate_limit("share", 10)])

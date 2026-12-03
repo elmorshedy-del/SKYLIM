@@ -74,7 +74,7 @@ def test_public_config_hides_inactive_features(client):
     cfg = client.get("/api/config").json()
     assert cfg["places"]["teb"]["airport"] is True
     assert cfg["hourly"]["min_hours"] == 3
-    assert cfg["payment_methods"] == ["card", "apple_pay", "google_pay", "link"]
+    assert cfg["payment_methods"] == ["card", "apple_pay", "google_pay"]      # no Link: no one-time codes
 
 
 def test_admin_requires_login_and_same_origin(client):
@@ -85,8 +85,9 @@ def test_admin_requires_login_and_same_origin(client):
 
 
 def test_admin_approves_and_rejects_cross_site_posts(admin):
-    # six hours' notice: inside the instant window, so it needs the owner's approval
-    q = admin.post("/api/quotes", json=quote_body(pickup_local="2026-11-20T16:00")).json()
+    # with instant booking paused, a reservation is a request for the owner to approve
+    assert admin.post("/admin/instant", data={"enabled": "off"}, follow_redirects=False).status_code == 303
+    q = admin.post("/api/quotes", json=quote_body()).json()
     assert q["bookable"] and not q["instant"]
     b = admin.post("/api/bookings", json=booking_body(q["quote_id"])).json()
     page = admin.get("/admin")

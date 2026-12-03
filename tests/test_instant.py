@@ -22,13 +22,30 @@ def test_clean_trip_is_reserved_and_sent_to_payment(client, gw):
     assert hold["kind"] == "hold"
 
 
-def test_short_notice_or_luggage_review_goes_to_approval(client):
+def test_short_notice_is_arranged_by_phone_with_later_times_offered(client):
+    # six hours away: past the request notice, inside the online (instant) notice of eight hours
     soon = client.post("/api/quotes", json=quote_body(pickup_local="2026-11-20T16:00")).json()
+    assert not soon["bookable"] and not soon["instant"]
+    note = next(m["message"] for m in soon["messages"] if m["code"] == "short_notice")
+    assert "less than 8 hours away are arranged by phone" in note
+    assert soon["alternatives"] and all(a["pickup_local"] >= "2026-11-20T18:00" for a in soon["alternatives"])
+    r = client.post("/api/bookings", json=booking_body(soon["quote_id"]))
+    assert r.status_code == 409 and r.json()["error"] == "not_bookable"   # never a request
+    # inside the request notice too: the same phone line, not a different number of hours
+    sooner = client.post("/api/quotes", json=quote_body(pickup_local="2026-11-20T11:00")).json()
+    assert not sooner["bookable"] and [m["code"] for m in sooner["messages"] if m["code"] != "estimate"] == [
+        "short_notice"]
+    assert sooner["alternatives"]
+
+
+def test_more_luggage_than_the_guide_pays_at_once_and_is_flagged_for_a_call(client, gw):
     heavy = client.post("/api/quotes", json=quote_body(passengers=6, large_bags=3, carry_ons=3)).json()
-    assert soon["bookable"] and not soon["instant"]
-    assert heavy["bookable"] and not heavy["instant"]
-    r = client.post("/api/bookings", json=booking_body(soon["quote_id"])).json()
-    assert r["status"] == "requested" and r["checkout_url"] is None
+    assert heavy["bookable"] and heavy["instant"] and heavy["needs_review"]
+    r = client.post("/api/bookings", json=booking_body(heavy["quote_id"])).json()
+    assert r["instant"] and r["status"] == "payment_pending" and r["checkout_url"]
+    with tx() as conn:
+        flag = conn.execute("SELECT review_flag FROM bookings WHERE id = %s", (r["booking_id"],)).fetchone()
+    assert flag["review_flag"]
 
 
 def test_paused_instant_booking_routes_everything_to_approval(admin):

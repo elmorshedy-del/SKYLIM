@@ -92,6 +92,14 @@
   </section>
 </div>
 
+<section class="card">
+  <p class="label">Cancellation &amp; Refunds{% if not terms_saved %} · <span class="flag">not yet approved</span>{% endif %}</p>
+  <p>{{ terms.summary() }}</p>
+  <p class="small muted">When a rider cancels from their trip page, the refund these terms allow is sent automatically.
+    A change applies to new reservations; existing ones keep their terms.</p>
+  <a class="btn" href="/admin/policy">{{ 'Review and approve' if not terms_saved else 'Change the refund windows' }}</a>
+</section>
+
 {% if g.attention %}
 <div class="sec"><h2>Needs Your Attention</h2><span class="count">{{ g.attention|length }}</span></div>
 {% for b in g.attention %}
@@ -157,7 +165,11 @@
     {% endif %}
     <form method="post" action="/admin/bookings/{{ b.id }}/cancel" class="actions">
       <input name="reason" placeholder="Reason (shown to rider)" maxlength="200" style="flex:1">
-      <select name="refund" style="max-width:190px"><option value="full">Refund in full</option><option value="none">No refund</option></select>
+      <select name="refund" style="max-width:280px" aria-label="Refund">
+        <option value="full">Refund in full ({{ b.amount_cents|money }})</option>
+        <option value="policy">By their terms ({{ b.policy_refund.percent }}% · {{ b.policy_refund.cents|money }})</option>
+        <option value="none">No refund</option>
+      </select>
       <button class="btn btn-danger" type="submit">Cancel trip</button>
     </form>
     <a class="btn" href="{{ b.trip_url }}" target="_blank" rel="noopener" style="margin-top:10px">Rider's page</a>

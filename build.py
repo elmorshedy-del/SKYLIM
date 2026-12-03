@@ -26,9 +26,11 @@ def warnings() -> list[str]:
     if data.BRAND.get("placeholder"):
         out.append("BRAND contains placeholder contact details (data.py) — not launch-ready")
     if not data.PRICING["approved"]:
-        out.append("PRICING['approved'] is False — prices are shown as estimates")
+        out.append("PRICING['approved'] is False — prices are shown as estimates, and payments stay off in "
+                   "production")
     if not data.POLICY.get("approved"):
-        out.append("POLICY not approved — payments stay off in production")
+        out.append("cancellation terms: until the owner saves them in /admin → Cancellation & Refunds, payments "
+                   "stay off in production")
     return out
 
 

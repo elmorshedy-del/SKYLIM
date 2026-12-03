@@ -50,17 +50,22 @@ production, after every required launch gate passes; staging accepts test keys o
 1. **Key**: a restricted key (`rk_live_…`) with write access to Checkout Sessions, Refunds and Webhook
    Endpoints (optionally Payment Method Configurations). Rotate it if it is ever exposed.
 2. **Payment methods** (Dashboard → Settings → Payment methods; Checkout shows whatever is on, no code change):
-   card, Apple Pay, Google Pay, Link, Klarna, Amazon Pay and Cash App Pay are on. Affirm awaits Stripe's
+   card, Apple Pay, Google Pay, Klarna, Amazon Pay and Cash App Pay are on. Affirm awaits Stripe's
    eligibility review. **PayPal** must be requested there. Delayed bank debits are excluded (short holds).
+   **Turn Link off**: it asks returning Link users for a one-time code by email or text before they can pay,
+   the one step a rider should never meet. (The code can't exclude it per session; the Dashboard can.)
 3. **Managed Payments** is off for every Checkout Session the site creates (`managed_payments.enabled=false`):
    it is Stripe's merchant-of-record service for digital products, adds a fee and forbids custom text. Turn it
    off as the account default too: Dashboard → Settings → Managed payments.
-4. **What clients see**: Stripe's page branded "Celeste Luxury Limo" (navy, logo), the free-cancellation note
-   beside the Pay button, the trip reference (`CL-…`) on their card statement, and Stripe's emailed receipt.
+4. **What clients see**: Stripe's page branded "Celeste Luxury Limo" (navy, logo), the cancellation terms in
+   force beside the Pay button (e.g. "Free cancellation up to 24 hours before pickup"), the trip reference
+   (`CL-…`) on their card statement, and Stripe's emailed receipt. Our own confirmation email goes the moment
+   payment clears, with the trip's refund deadlines and a link to cancel.
 5. **Statement name**: Dashboard → Settings → Public details → set the statement descriptor to `CELESTE`
    (the trip reference is appended automatically).
-6. **Test**: before going live, make one real booking, then refund it from `/admin`; replay its webhook from
-   the Dashboard — the site must answer `duplicate`/`already_paid` and never confirm twice.
+6. **Test**: before going live, make one real booking, then cancel it from its trip page (the link in the
+   confirmation email): the refund its terms allow goes back by itself. Replay its webhook from the Dashboard —
+   the site must answer `duplicate`/`already_paid` and never confirm twice.
 
 ### Owner's $1 test trip
 
@@ -85,7 +90,12 @@ to test the refund. Test trips never reach Google Analytics, Google Ads or the f
 ## 5. Email (Postmark)
 
 Create a server, verify the sending domain (SPF/DKIM), set `POSTMARK_SERVER_TOKEN` and `EMAIL_FROM`.
-Without a token, emails wait in `/admin` → "Emails to send by hand" — nothing is lost.
+**Required before payments go live**: every paid reservation is confirmed by email at once, with the refund
+deadlines and the link to cancel. Until then (payments off), emails wait in `/admin` → "Emails to send by hand".
+
+What riders receive: the confirmation (the moment payment clears); a reminder to finish paying only if payment
+hasn't gone through 10 minutes after reserving (taken back the moment they pay); a cancellation note with the
+refund; chauffeur on the way and arrived; a review request. No email asks them to confirm anything.
 
 ## 6. Google tags
 
@@ -94,7 +104,15 @@ tags are injected at serve time with validated IDs and Consent Mode v2 defaults.
 
 ## 7. Daily operation (`/admin`, phone-friendly)
 
-- **New requests**: approve (optionally adjust price with a reason the client sees) or decline.
+- **Paid reservations** arrive confirmed, with an email to you ("Confirmed and paid"): nothing to approve.
+- **New requests** (only while payments are off, or instant booking is paused): approve (optionally adjust
+  the price with a reason the client sees) or decline.
+- **Cancellations**: riders cancel from their trip page at any time before pickup; the refund their terms
+  allow goes back automatically and you get an email. To cancel a trip yourself: Upcoming → Cancel, and
+  choose a full refund, the refund by their terms, or none.
+- **Cancellation & Refunds**: set the refund windows (e.g. 48 hours before pickup → 100%, 24 hours → 50%).
+  Preview, then save: new reservations get the new terms within a minute, everywhere they are shown;
+  reservations already made keep the terms they were booked with.
 - **Upcoming trips**: one big button per step — *En route → Arrived → On board → Completed*.
   Tap before driving; never while moving.
 - **Availability**: pause instant booking at peak; block personal time.
@@ -110,8 +128,11 @@ from the previous drop-off — drive time at that hour, plus a buffer for what c
 | A requested time… | The client sees | You |
 |---|---|---|
 | fits with the buffer | an ordinary time → instant payment | nothing to do |
-| fits only if everything runs on time | "on request" | approve or decline in `/admin` (check the flight and traffic) |
+| fits only if everything runs on time | not offered online (nearest open times suggested, or call) | — |
 | doesn't fit | not offered (nearest open times suggested) | — |
+
+Pickups less than 8 hours away (`INSTANT_MIN_NOTICE_MINUTES`) are arranged by phone too. With instant booking
+paused in `/admin`, or payments off, a tight time is offered "on request" and you approve or decline it.
 
 Heavy-traffic days (`SCHEDULING["heavy_days"]`, e.g. the day before Thanksgiving) stretch every drive and trip.
 The daily cap (`MAX_DAILY_MINUTES`, default 540) counts time on trips; drives come on top. To rest, block time
@@ -126,7 +147,8 @@ in `/admin`. Tune buffers from real trips: if you are often early, shorten them;
 | Brand name or logo letter | `data.BRAND` | `python3 tools/make_images.py`, `python3 build.py` |
 | Pricing inputs, hourly rate, launch offer | `data.PRICING` | `python3 tools/rate_model.py --write`, review, `python3 build.py` |
 | Competitor prices (quarterly re-check), known road distances | `data.BENCHMARKS`, `data.PRICING["road_miles"]` | `python3 tools/rate_model.py --write`, `pytest tests/test_pricing_benchmark.py` |
-| Approve prices (removes "estimate" labels) | `data.PRICING["approved"] = True` | `python3 build.py`, redeploy |
+| Approve prices (removes "estimate" labels; required to take payment) | `data.PRICING["approved"] = True` | `python3 build.py`, redeploy |
+| Cancellation terms (refund windows) | `/admin` → Cancellation & Refunds | nothing: live within a minute; existing reservations keep theirs |
 | Layout | `marketing/` | `python3 build.py` |
 | Styles / behaviour | `static/site.css`, `static/site.js`, `static/tokens.css` | redeploy |
 | Booking rules | `app/domain/` (pure, unit-tested) | `pytest` |

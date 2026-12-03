@@ -103,12 +103,12 @@ AMENITIES = {
     "child_seat": {"group": "Care", "label": "Child seat on request", "available": True},
 }
 
+# Cancellation: the owner sets the refund windows in /admin ("Cancellation & Refunds"); each save is a new
+# version, and every booking keeps the windows it was sold with. These are the terms until the first save.
 POLICY = {
-    "version": "2026-11-v1-draft",            # bump on any change; each booking stores the version accepted
-    "approved": False,                        # owner sign-off required before payments go live
-    "free_cancel_hours": 24,
-    "summary": "Complimentary cancellation up to 24 hours before pickup. Within 24 hours, refunds are reviewed "
-               "individually. Payment is taken only once your reservation is confirmed.",
+    "version": "2026-12-default",             # bump if the default tiers below change
+    "approved": False,                        # or approve by saving the policy in /admin (a launch gate)
+    "refund_tiers": [(24, 100)],              # (cancel at least N hours before pickup, % refunded); later: nothing
     "wait_included_min": 15,
 }
 
@@ -468,7 +468,7 @@ TEST_TRIP = {
 # What clients see at Stripe Checkout (Dashboard -> Settings -> Payment methods). Keep in step with Stripe.
 PAYMENT = {
     "processor": "Stripe",
-    "wallets": ["Apple Pay", "Google Pay", "Link"],
+    "wallets": ["Apple Pay", "Google Pay"],
     "cards": ["Visa", "Mastercard", "American Express", "Discover"],
     "pay_later": "Klarna",                     # instalments; None to hide
 }
@@ -546,14 +546,12 @@ FAQS = [
      "At the airport, your chauffeur waits inside near baggage claim, or at your FBO. For every pickup, your "
      "private trip page shows their name, the vehicle and its plate — and, once they set off, where the car is."),
     ("How quickly is my reservation confirmed?",
-     "Usually the moment payment clears: we only offer times we can keep. Very short notice, unusual luggage or "
-     "journeys we arrange personally are confirmed by us first, typically within the hour."),
+     "The moment payment clears: we only offer times we can keep, and your confirmation arrives by email straight "
+     "away. Journeys we arrange personally are confirmed by us, typically within the hour."),
     ("Is it safe to pay online?",
      "Yes. Stripe processes your payment and emails your receipt; Celeste never sees or stores your card number. "
      "Your details are used only for your journey, and trip links are private and expire."),
-    ("What is your cancellation policy?",
-     "Complimentary cancellation up to 24 hours before pickup. Within 24 hours, refunds are reviewed individually, "
-     "because the time was reserved for you."),
+    ("What is your cancellation policy?", "{cancellation}"),   # worded from the policy in force (/admin)
 ]
 
 # Only real, attributable reviews, published with the client's permission. None yet.

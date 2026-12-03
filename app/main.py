@@ -48,7 +48,7 @@ def sweep_once(now: datetime | None = None) -> None:
     with db.tx() as conn:
         bookings.release_expired_holds(conn, now)
         tracking.purge(conn, now, s.tracking_retention_hours)
-    notifications.deliver_pending(db.tx)
+    notifications.deliver_pending(db.tx, now=now)
     analytics.deliver_pending(db.tx)
     stripe_setup.maintain()
 

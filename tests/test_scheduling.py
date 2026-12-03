@@ -57,7 +57,24 @@ def test_airport_pickups_get_the_longer_buffer(now, settings):
                                 settings) == "available"
 
 
-def test_tight_time_is_a_request_never_an_instant_charge(client, now, settings, admin):
+def test_tight_time_is_not_offered_while_reservations_go_straight_to_payment(client, now):
+    b, _ = request(now, origin="manhattan", destination="jfk", pickup=f"{DAY}T10:00")
+    approve(b["id"], now)
+    slots = client.post("/api/slots", json={"origin": "jfk", "destination": "manhattan", "date": DAY}).json()["slots"]
+    assert slots and all(s["mode"] == "instant" for s in slots)
+    times = [f"{DAY}T{h:02d}:{m:02d}" for h in (10, 11, 12) for m in (0, 15, 30, 45)]
+    quotes = ((at, client.post("/api/quotes", json={"origin": "jfk", "destination": "manhattan", "passengers": 1,
+                                                    "large_bags": 0, "pickup_local": at}).json()) for at in times)
+    at, q = next((at, q) for at, q in quotes if q["availability"] == "tight")   # just after the JFK drop-off
+    assert not q["bookable"] and not q["instant"] and at not in {s["pickup_local"] for s in slots}
+    tight = next(m["message"] for m in q["messages"] if m["code"] == "tight")
+    assert "can't be reserved online" in tight and q["alternatives"]
+    r = client.post("/api/bookings", json=booking_body(q["quote_id"]))
+    assert r.status_code == 409 and r.json()["error"] == "not_bookable"
+
+
+def test_tight_time_is_a_request_while_instant_booking_is_paused(client, now, settings, admin):
+    admin.post("/admin/instant", data={"enabled": "off"})
     b, _ = request(now, origin="manhattan", destination="jfk", pickup=f"{DAY}T10:00")
     approve(b["id"], now)
     slots = client.post("/api/slots", json={"origin": "jfk", "destination": "manhattan", "date": DAY}).json()["slots"]

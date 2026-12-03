@@ -142,7 +142,7 @@
     bar.style.width = Math.max(4, pct) + '%';
     $('#q-fit').classList.toggle('snug', !ok);
     $('#q-fit-tx').textContent = ok ? (pct > 85 ? 'Fits — a full load' : 'Fits comfortably')
-      : 'More than our guide — we will confirm with you before payment';
+      : 'More than our guide — we will call to confirm it fits';
   }
   paintFit();
   var fitHelp = $('#q-fit-help');
@@ -176,7 +176,7 @@
       hours: S.service === 'hourly' ? +$('#q-hours').value : null, pickup_local: when.value,
       passengers: +$('#q-pax').textContent, large_bags: +$('#q-bags').textContent,
       carry_ons: +$('#q-carry').textContent, session_id: session.id, attribution: attribution() };
-    api('POST', '/api/quotes', body).then(function (q) {
+    return api('POST', '/api/quotes', body).then(function (q) {
       S.quote = q; S.trip = body;
       renderQuote(q);
       if (q.amount_cents) trackEcommerce('view_item', q, { bookable: q.bookable, instant: q.instant, availability: q.availability || 'n/a' });
@@ -194,7 +194,7 @@
       + money(q.list_amount_cents) + ' until ' + new Date(q.offer.ends).toLocaleDateString('en-US',
         { month: 'long', day: 'numeric', timeZone: 'America/New_York' }) : '';
     $('#r-meta').textContent = fmtWhen(q.pickup_at) + ' · ' + (q.price_status === 'custom' ? 'We will confirm a price personally'
-      : 'All-inclusive' + (q.price_status === 'estimate' ? ' · confirmed before payment' : ''));
+      : 'All-inclusive' + (q.price_status === 'estimate' && !q.instant ? ' · confirmed before payment' : ''));
     var msgs = $('#r-msgs'); msgs.innerHTML = '';
     q.messages.filter(function (m) { return m.code !== 'estimate'; }).forEach(function (m) {
       var li = document.createElement('li'); li.textContent = m.message; msgs.appendChild(li);
@@ -320,13 +320,16 @@
     $('#book-step').textContent = n <= 3 ? 'Step ' + n + ' of 3' : '';
     $('#book-back').style.visibility = n > 1 && n < 4 ? 'visible' : 'hidden';
     $('#book-skip').hidden = n !== 2;
-    $('#book-next').textContent = n === 3 ? (S.quote.instant ? 'Reserve & Pay ' + money(S.quote.amount_cents) : 'Send request') : 'Continue';
+    nextLabel();
     $('#book-ft').hidden = n === 4; $('#book-sum').hidden = n === 4;
     bookError('');
     if (n === 3) buildReview();
     track('reservation_step', { step: n });
     var first = $('.pane[data-pane="' + n + '"] input:not([type=hidden]):not([type=radio]):not([type=checkbox])', bform);
     if (first && n === 1) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);
+  }
+  function nextLabel() {
+    $('#book-next').textContent = step === 3 ? (S.quote.instant ? 'Reserve & Pay ' + money(S.quote.amount_cents) : 'Send request') : 'Continue';
   }
   function bookError(msg) { var e = $('#book-err'); e.textContent = msg; e.hidden = !msg; }
   function validPane(n) {
@@ -359,6 +362,10 @@
       var dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd);
     });
+    /* The cancellation terms this reservation is made under, and what they mean for this pickup. */
+    var terms = q.policy || {}, note = $('#book-refund-note');
+    if (terms.summary) $('#book-terms-note').textContent = terms.summary;
+    if (note) { note.textContent = terms.note || ''; note.hidden = !terms.note; }
   }
   function submit() {
     var btn = $('#book-next'); btn.disabled = true; btn.textContent = S.quote.instant ? 'Opening secure payment…' : 'Sending…';
@@ -369,7 +376,7 @@
         dropoff_address: S.trip.service === 'transfer' ? field('dropoff_address').value.trim() : 'As directed (hourly)',
         flight_number: field('flight_number').value.trim() || null, notes: field('notes').value.trim() || null },
       preferences: prefs(), remember_preferences: field('remember_preferences').checked,
-      accept_policy_version: (S.cfg && S.cfg.policy.version) || PAGE.policyVersion,
+      accept_policy_version: (S.quote.policy && S.quote.policy.version) || (S.cfg && S.cfg.policy.version) || PAGE.policyVersion,
       source: (attribution().utm_source) || 'direct', attribution: attribution(), website: field('website').value
     };
     api('POST', '/api/bookings', body).then(function (r) {
@@ -386,11 +393,17 @@
       $('#done-link').href = r.trip_url;
       go(4);
     }).catch(function (e) {
+      if (e.code === 'policy_changed') {          /* the owner changed the terms mid-booking: show the new ones */
+        return Promise.resolve(requestQuote()).then(function () {
+          if (S.quote && S.quote.bookable) buildReview();
+          bookError('Our cancellation terms have just been updated. Please read them below, then reserve again.');
+        });
+      }
       bookError(e.code === 'quote_expired' ? 'That price has expired. Close this window and request a new price.'
         : e.code === 'slot_taken' ? 'That time was just reserved by someone else. Close this to see the nearest open times.'
         : e.message);
       if (e.code === 'slot_taken') requestQuote();
-    }).then(function () { btn.disabled = false; if (step === 3) go(3); });
+    }).then(function () { btn.disabled = false; nextLabel(); });
   }
   if (bform) {
     $('#book-next').addEventListener('click', function () {

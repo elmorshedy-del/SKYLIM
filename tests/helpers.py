@@ -8,7 +8,7 @@ from app.db import tx
 from app.domain.catalog import get_catalog
 from app.domain.preferences import JourneyPreferences
 from app.domain.pricing import TripRequest, parse_local_pickup
-from app.services import bookings, quotes
+from app.services import bookings, policy, quotes
 
 
 def quote(now: datetime, *, origin="bergen", destination="jfk", service="transfer", hours=None,
@@ -29,7 +29,7 @@ def request(now: datetime, **kw) -> tuple[dict, str]:
             contact=bookings.Contact("Jordan Ellis", "Jordan@Example.com", "+1 201 555 0147"),
             trip=bookings.TripDetails("12 Prospect Ave, Hackensack NJ", "JFK Terminal 4"),
             preferences=JourneyPreferences(), remember=False,
-            accepted_policy_version=get_catalog().policy["version"], source="test", cat=get_catalog(), now=now)
+            accepted_policy_version=policy.current(conn).version, source="test", cat=get_catalog(), now=now)
 
 
 def approve(booking_id, now: datetime, **kw) -> dict:

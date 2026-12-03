@@ -49,8 +49,10 @@ class Settings:
     stripe_secret_key: str
     stripe_webhook_secret: str
     # Checkout uses Stripe's *dynamic* payment methods: whatever is switched on in the
-    # Dashboard (cards, Apple Pay, Google Pay, Link; Affirm/Klarna/Afterpay or PayPal once
+    # Dashboard (cards, Apple Pay, Google Pay; Affirm/Klarna/Afterpay or PayPal once
     # approved) appears with no code change. Optionally pin a payment method configuration.
+    # Turn Link off in the Dashboard (Settings > Payment methods): it asks returning Link users for a
+    # one-time code before they can pay, and Checkout can't exclude it per session.
     stripe_payment_method_configuration: str
     stripe_excluded_methods: tuple[str, ...]   # delayed bank debits don't suit a short hold
     payment_methods_display: tuple[str, ...]   # what the website may mention — keep in sync with Dashboard
@@ -61,7 +63,6 @@ class Settings:
     max_daily_minutes: int            # cap on committed vehicle time per local day (one chauffeur)
     max_advance_days: int
     quote_ttl_minutes: int
-    free_cancel_hours: int            # customer cancellation with automatic full refund
 
     # tracking
     tracking_enabled: bool
@@ -116,7 +117,7 @@ def get_settings() -> Settings:
         stripe_webhook_secret=_str("STRIPE_WEBHOOK_SECRET"),
         stripe_payment_method_configuration=_str("STRIPE_PAYMENT_METHOD_CONFIGURATION"),
         stripe_excluded_methods=_list("STRIPE_EXCLUDED_METHODS", "us_bank_account"),
-        payment_methods_display=_list("PAYMENT_METHODS_DISPLAY", "card,apple_pay,google_pay,link"),
+        payment_methods_display=_list("PAYMENT_METHODS_DISPLAY", "card,apple_pay,google_pay"),
         hold_minutes=_int("HOLD_MINUTES", 360),
         instant_hold_minutes=_int("INSTANT_HOLD_MINUTES", 35),
         min_notice_minutes=_int("MIN_NOTICE_MINUTES", 180),
@@ -124,7 +125,6 @@ def get_settings() -> Settings:
         max_daily_minutes=_int("MAX_DAILY_MINUTES", 540),   # time on trips; drives between them come on top
         max_advance_days=_int("MAX_ADVANCE_DAYS", 180),
         quote_ttl_minutes=_int("QUOTE_TTL_MINUTES", 45),
-        free_cancel_hours=_int("FREE_CANCEL_HOURS", 24),
         tracking_enabled=_bool("TRACKING_ENABLED", False),
         tracker_phone_id=_str("TRACKER_PHONE_ID"),
         tracker_vehicle_id=_str("TRACKER_VEHICLE_ID"),
@@ -168,7 +168,11 @@ def launch_gates(s: Settings | None = None) -> list[tuple[str, bool, str]]:
         ("Vehicle capacity tested",
          bool(data.VEHICLE.get("capacity_tested")),
          "Run the luggage test and set VEHICLE['capacity_tested'] = True"),
-        ("Cancellation policy approved", bool(data.POLICY.get("approved")), data.POLICY["version"]),
+        ("Prices approved by owner", bool(data.PRICING.get("approved")),
+         "Set PRICING['approved'] = True in data.py: until then prices are shown as estimates confirmed before "
+         "payment, which can't be true once reservations go straight to payment"),
+        ("Cancellation policy approved", bool(data.POLICY.get("approved")) or _policy_saved(),
+         "Review the refund windows in /admin → Cancellation & Refunds and press Save"),
         ("Legal pages approved", s.legal_pages_approved, "LEGAL_PAGES_APPROVED"),
         ("Stripe live key configured", s.stripe_live, "STRIPE_SECRET_KEY must be sk_live_/rk_live_"),
         ("Stripe webhook connected", webhook_secret(s).startswith("whsec_"),
@@ -181,8 +185,8 @@ def launch_gates(s: Settings | None = None) -> list[tuple[str, bool, str]]:
         ("Owner test trip switched off", not data.TEST_TRIP.get("enabled"),
          "Set TEST_TRIP['enabled'] = False in data.py once the $1 test has passed"),
         ("Transactional email configured", bool(s.postmark_token and s.email_from),
-         "Recommended, not required: until POSTMARK_SERVER_TOKEN / EMAIL_FROM are set, clients get Stripe's "
-         "receipt and their on-screen trip page, and trip emails wait in /admin to be sent by hand"),
+         "Set POSTMARK_SERVER_TOKEN and EMAIL_FROM: every paid reservation is confirmed by email at once, with "
+         "the link to cancel, so payment waits for it"),
     ]
     return [(n, bool(ok), d) for (n, ok, d) in gates]
 
@@ -205,8 +209,17 @@ def webhook_secret(s: Settings | None = None) -> str:
     return s.stripe_webhook_secret or _WEBHOOK_SECRETS.get(webhook_secret_slot(s), "")
 
 
+def _policy_saved() -> bool:
+    """The owner saved the cancellation policy in /admin (a cached read; False if the database is down)."""
+    try:
+        from .services import policy
+        return policy.cached()[1]
+    except Exception:
+        return False
+
+
 # Shown in /admin but not required to take payment: without them the site degrades gracefully.
-RECOMMENDED_GATES = frozenset({"Transactional email configured", "Owner test trip switched off"})
+RECOMMENDED_GATES = frozenset({"Owner test trip switched off"})
 
 
 def payments_possible(s: Settings | None = None) -> bool:

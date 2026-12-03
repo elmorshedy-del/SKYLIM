@@ -53,7 +53,7 @@ def test_checkout_uses_approved_amount_and_dynamic_methods(now, gw):
     params = gw.sessions[0]["params"]
     assert params["line_items"][0]["price_data"]["unit_amount"] == b["amount_cents"]
     assert params["line_items"][0]["price_data"]["currency"] == "usd"
-    assert "payment_method_types" not in params          # Dashboard decides: cards, Apple Pay, Link, BNPL…
+    assert "payment_method_types" not in params          # the Dashboard decides (Link is turned off there)
     assert params["excluded_payment_method_types"] == ["us_bank_account"]
     assert params["metadata"]["booking_id"] == str(b["id"])
     assert url.endswith("cs_test_1")
@@ -145,8 +145,7 @@ def test_customer_cancel_refund_recorded_once(now, gw):
     b, _, _ = approved_booking(now, gw)
     payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=now)
     with tx() as conn:
-        row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason="plans changed", now=now,
-                                       free_cancel_hours=24)
+        row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason="plans changed", now=now)
     assert outcome["refund_due"] and outcome["refund_cents"] == b["amount_cents"]
     assert payments.refund(outcome["payment_id"], outcome["refund_cents"])
     assert gw.refunds[0][1] == b["amount_cents"]
@@ -164,14 +163,15 @@ def test_customer_cancel_refund_recorded_once(now, gw):
     assert status_of(b["id"])["status"] == Status.CANCELLED
 
 
-def test_late_customer_cancellation_is_reviewed_not_refunded(now, gw):
+def test_late_customer_cancellation_is_not_refunded(now, gw):
     b, _, _ = approved_booking(now, gw)
     payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=now)
     pickup = status_of(b["id"])["pickup_at"]
-    with tx() as conn:   # cancel 3 hours before pickup, inside the 24-hour window
+    with tx() as conn:   # cancel 3 hours before pickup: past the default policy's 24-hour window
         row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason=None,
-                                       now=pickup - (later(now, 180) - now), free_cancel_hours=24)
-    assert not outcome["refund_due"] and row["review_flag"] == "late_cancellation"
+                                       now=pickup - (later(now, 180) - now))
+    assert not outcome["refund_due"] and outcome["refund_cents"] == 0 and outcome["percent"] == 0
+    assert row["status"] == Status.CANCELLED and row["review_flag"] is None      # nothing for the owner to decide
     assert not gw.refunds
 
 

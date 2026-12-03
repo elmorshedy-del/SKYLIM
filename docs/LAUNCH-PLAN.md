@@ -51,12 +51,18 @@ Payments stay off in production until `OPERATIONS["authority_confirmed"]` and th
 
 1. Client chooses one-way or by-the-hour, places, time, guests and luggage → **price and live availability**.
 2. If the time is taken, the nearest open times are offered as one-tap alternatives (never a dead end).
-3. **Reserve** → three short steps (details → cabin preferences, skippable → review) → Stripe Checkout
-   (Apple Pay, Google Pay, Link, card). The slot is held for 35 minutes during payment.
-4. Stripe's verified webhook confirms the reservation; receipt and trip page follow automatically.
+3. **Reserve** → three short steps (details → cabin preferences, skippable → review, with the cancellation
+   terms and this trip's refund deadline) → Stripe Checkout (Apple Pay, Google Pay, card; Link is off, so
+   no one-time codes). The slot is held for 35 minutes during payment.
+4. Stripe's verified webhook confirms the reservation; the confirmation email (refund deadlines and a link
+   to cancel) and the trip page follow at once. Nothing asks the rider to confirm by email.
+5. To cancel, the rider opens the trip page from that email and presses **Cancel this trip**: the refund the
+   owner's windows allow (set in `/admin`, changeable any time) goes straight back to their payment method.
 
-Owner approval is required only for exceptions: luggage beyond the guide, notice under 8 hours (but over 3),
-or routes "arranged by request". Approval is one tap in `/admin`.
+There is no request step while payments are live: a time that can't be paid for at once (notice under 8
+hours, a time tight against another trip) isn't offered online; the rider sees the nearest open times or
+calls. Luggage beyond the guide is paid at once and flagged for the owner to call. Routes "arranged by
+request" go through the contact form.
 
 ## 5. Capacity plan for one chauffeur
 
@@ -123,8 +129,8 @@ the trip ends.
 | Date | Owner (Ahmed) | Platform |
 |---|---|---|
 | Thu 19 – Fri 20 | Confirm authority/insurance path; domain, phone, inbox; Stripe account + identity; car trim/wheelbase; buy amenities | Done: platform, site, tests |
-| Sat 21 | Stripe Dashboard: enable Apple Pay, Google Pay, Link; request Affirm/Klarna/Afterpay; request PayPal invite | Deploy **staging** (Railway + Postgres), Stripe test mode |
-| Sun 22 | Uber price checks; approve rates & cancellation policy; Google Business Profile application (service-area business) | GTM + GA4 + Search Console; Postmark |
+| Sat 21 | Stripe Dashboard: enable Apple Pay, Google Pay; turn Link off; request Affirm/Klarna/Afterpay; request PayPal invite | Deploy **staging** (Railway + Postgres), Stripe test mode |
+| Sun 22 | Uber price checks; approve rates; set and save the refund windows in `/admin`; Google Business Profile application (service-area business) | GTM + GA4 + Search Console; Postmark |
 | Mon 23 | Install Traccar Client; luggage loading test; photograph the real car and cabin | Real photos into the site; end-to-end test with test cards |
 | Tue 24 | Rehearse a full trip with a friend (test mode) | Production deploy behind launch gates |
 | Wed 25 | Go live when gates pass; take only manageable trips | Monitor admin funnel, webhooks, email |
@@ -134,6 +140,7 @@ Sunday can be sold.
 
 ## 9. Launch gates (enforced in code — see `/admin`)
 
-Real contact details · authority & insurance confirmed · luggage capacity tested · cancellation policy approved ·
-legal pages approved · Stripe live key and webhook secret · HTTPS · admin password · secret key · email provider.
+Real contact details · authority & insurance confirmed · luggage capacity tested · prices approved ·
+cancellation terms saved in `/admin` · legal pages approved · Stripe live key and webhook secret · HTTPS ·
+canonical domain · admin password · secret key · email provider.
 If any gate fails, the site still takes requests and payments stay off — it never pretends to be live.

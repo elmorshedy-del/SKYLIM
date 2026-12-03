@@ -10,9 +10,11 @@ Rules this module enforces:
   * test-mode events can never confirm a production booking, and vice versa
 
 Payment methods are *dynamic*: Checkout shows whatever is enabled in the Stripe
-Dashboard and eligible for the rider (cards, Apple Pay, Google Pay, Link, and
+Dashboard and eligible for the rider (cards, Apple Pay, Google Pay, and
 Affirm / Klarna / Afterpay or PayPal once approved). No code change is needed
-to add one.
+to add one. Link should be switched off in the Dashboard: it stops returning
+Link users for a one-time code before they can pay, and a Checkout Session
+can't exclude it.
 """
 from __future__ import annotations
 
@@ -28,7 +30,7 @@ from ..db import tx
 from ..domain.status import Status
 from ..errors import Conflict, Forbidden, Unavailable
 from ..security import trip_token
-from . import analytics, bookings, notifications
+from . import analytics, bookings, notifications, policy
 
 log = logging.getLogger("celeste.payments")
 STRIPE_MIN_SESSION = timedelta(minutes=31)      # Stripe minimum is 30 minutes; keep a margin
@@ -119,9 +121,8 @@ def checkout_params(b: dict, *, expires_at: datetime, s: Settings) -> dict:
         # it also forbids custom_text and adds a fee.
         "managed_payments": {"enabled": False},
         "custom_text": {
-            "submit": {"message": f"Free cancellation up to {data.POLICY['free_cancel_hours']} hours before "
-                                  "pickup. Your price includes tolls, congestion charges and gratuity — "
-                                  "nothing more is charged."},
+            "submit": {"message": f"{policy.for_booking(b).headline()}. Your price includes tolls, congestion "
+                                  "charges and gratuity — nothing more is charged."},
             "after_submit": {"message": "You will return to your private trip page with your chauffeur's "
                                         "details and live position on the day."},
         },

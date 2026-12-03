@@ -12,7 +12,7 @@ from html import escape as e
 
 import data
 import landing_pages
-from . import brand, images
+from . import brand, images, policy_text
 from .icons import icon
 from .seo import journey_price
 from app.domain import rates
@@ -25,7 +25,7 @@ HOME_IDS = frozenset({"services", "cabin"})
 # The reservation card and Contact us open as panels over every marketing page (reserve_dialog, contact_dialog),
 # from any link to #reserve or #contact (static/site.js).
 HOME_POINTS = ["Live Trip Tracking &amp; Sharing", "Complimentary onboard Wi-Fi", "All-inclusive pricing",
-               f"Free cancellation up to {data.POLICY['free_cancel_hours']} hours before pickup"]
+               policy_text.span("headline")]   # the cancellation policy in force (swapped when served)
 
 
 def _to(anchor: str, local: frozenset) -> str:
@@ -350,7 +350,8 @@ def how() -> str:
     steps = [
         ("Choose Your Journey", "Enter your route or choose how many hours you need."),
         ("See Your Price", "Your price includes tolls, congestion charges and gratuity."),
-        ("Reserve and Pay", "Review your trip details. When your reservation is ready for payment, check out with Stripe."),
+        ("Reserve and Pay", "Choose an open time and pay with Stripe. Your confirmation arrives by email at once, "
+                            "with a link to cancel if plans change."),
         ("Meet Your Chauffeur", "Your trip page shows your chauffeur, the vehicle, its plate — and its live position."),
     ]
     return f"""
@@ -436,21 +437,21 @@ def fares() -> str:
 
 def secure() -> str:
     """Book with confidence: how payment is protected, in the words clients know from checkout pages."""
-    p, hours = data.PAYMENT, data.POLICY["free_cancel_hours"]
+    p = data.PAYMENT
     later = f" {p['pay_later']} appears at checkout when available." if p.get("pay_later") else ""
-    items = [
-        (f"Secure Checkout With {p['processor']}",
-         f"{p['processor']} processes your payment. Celeste never receives your card number."),
+    items = [   # (title, text) as HTML; the cancellation card is worded from the policy in force
+        (e(f"Secure Checkout With {p['processor']}"),
+         e(f"{p['processor']} processes your payment. Celeste never receives your card number.")),
         ("Payment Methods",
-         f"Checkout shows the cards and wallets available for your trip.{later}"),
-        ("Free Cancellation",
-         f"Cancel free of charge up to {hours} hours before pickup. Refunds go straight back to your original "
-         "payment method."),
-        ("Your Payment Receipt",
-         "Your confirmed fare includes tolls, congestion charges and gratuity. Your "
-         "receipt arrives by email after payment."),
+         e(f"Checkout shows the cards and wallets available for your trip.{later}")),
+        (policy_text.span("title"),
+         policy_text.span("summary") + " Cancel online from your trip page; refunds go straight back to your "
+         "original payment method."),
+        ("Your Confirmation",
+         "Your fare includes tolls, congestion charges and gratuity. Your confirmation and receipt arrive by "
+         "email the moment you pay."),
     ]
-    cards = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for t, d in items)
+    cards = "".join(f'<li><h3>{t}</h3><p>{d}</p></li>' for t, d in items)
     marks = "".join(f"<li>{e(m)}</li>" for m in p["wallets"] + p["cards"])
     return f"""
 <section class="sec" id="secure" aria-labelledby="secure-h">
@@ -516,8 +517,8 @@ def arrange_form() -> str:
 
 def faq_items(items: list[tuple[str, str]]) -> str:
     """Questions that open to their answers, the first one open."""
-    return "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{e(a)}</p></details>'
-                   for i, (q, a) in enumerate(items))
+    return "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{policy_text.answer(a)}</p>'
+                   '</details>' for i, (q, a) in enumerate(items))
 
 
 def anything_else() -> str:

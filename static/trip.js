@@ -27,7 +27,7 @@
       body: body ? JSON.stringify(body) : undefined, credentials: 'omit', cache: 'no-store'
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) throw new Error(j.message || j.detail || 'Something went wrong.');
+        if (!r.ok) { var err = new Error(j.message || j.detail || 'Something went wrong.'); err.code = j.error; throw err; }
         return j;
       });
     });
@@ -116,13 +116,30 @@
     api('DELETE', '/api/trips/' + cfg.token + '/share').then(function () { location.reload(); });
   });
   var cancel = $('#cancel-btn');
+  function money(c) { return '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   if (cancel) cancel.addEventListener('click', function () {
-    if (!window.confirm('Cancel this trip? This cannot be undone.')) return;
+    var paid = cancel.dataset.paid === '1', refund = +cancel.dataset.refund || 0, out = $('#cancel-out');
+    var ask = !paid ? 'Cancel this trip? Nothing has been charged.'
+      : refund ? 'Cancel this trip? ' + money(refund) + ' will be refunded to your original payment method.'
+      : 'Cancel this trip? Under the terms you booked with, no refund is due.';
+    if (!window.confirm(ask + ' This cannot be undone.')) return;
     cancel.disabled = true;
-    api('POST', '/api/trips/' + cfg.token + '/cancel', {}).then(function (r) {
-      $('#cancel-out').textContent = r.refund_cents ? 'Cancelled. Your refund is on its way.'
-        : r.review ? 'Cancelled. The owner will review any refund and email you.' : 'Cancelled.';
-      setTimeout(function () { location.reload(); }, 1600);
-    }).catch(function (e) { $('#cancel-out').textContent = e.message; cancel.disabled = false; });
+    api('POST', '/api/trips/' + cfg.token + '/cancel', { expected_refund_cents: paid ? refund : 0 }).then(function (r) {
+      out.textContent = r.refund_cents ? 'Cancelled. ' + money(r.refund_cents) + ' is on its way back to you, and a confirmation is in your inbox.'
+        : r.refund_failed ? 'Cancelled. Your refund is being arranged, and we will email you.'
+        : 'Cancelled. A confirmation is in your inbox.';
+      setTimeout(function () { location.reload(); }, 2400);
+    }).catch(function (e) {
+      out.textContent = e.message;
+      if (e.code === 'refund_changed') { setTimeout(function () { location.reload(); }, 2400); return; }
+      cancel.disabled = false;
+    });
   });
+  /* "Cancel" links in emails land here: open the box. */
+  if (location.hash === '#cancel') {
+    var box = $('#cancel-box');
+    if (box) box.open = true;
+    var sec = $('#cancel');
+    if (sec) sec.scrollIntoView({ block: 'center' });
+  }
 })();

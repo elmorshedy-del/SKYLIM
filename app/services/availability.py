@@ -9,7 +9,9 @@ whether a new trip can sit in the chauffeur's day, looking at its neighbours:
     flight sets the start (data.SCHEDULING).
 
     available    fits with the buffers                    -> reserved and paid instantly
-    tight        fits only if everything runs on time    -> "on request": the owner judges and approves
+    tight        fits only if everything runs on time    -> not offered online while reservations go straight
+                                                            to payment; "on request" (the owner judges and
+                                                            approves) only while there is a request step
     unavailable  does not fit (overlap, or can't get there in time)
     day_full     the day's committed time would pass the cap
 
@@ -24,6 +26,7 @@ from typing import Optional
 
 import psycopg
 
+import data
 from ..config import LOCAL_TZ, Settings
 from ..db import DRIVER_ID, VEHICLE_ID
 from ..domain.catalog import Catalog
@@ -123,12 +126,19 @@ def fit(conn: psycopg.Connection, cat: Catalog, job: Job, now: datetime, s: Sett
 
 def alternatives(conn: psycopg.Connection, cat: Catalog, req: TripRequest, loaded_minutes: int, now: datetime,
                  s: Settings, limit: int = 3) -> list[dict]:
-    """Nearest pickup times that can be reserved instantly, so a busy or tight time is never a dead end."""
+    """Nearest pickup times that can be reserved instantly, so a busy, tight or too-soon time is never a dead
+    end. For a time too soon to reserve online, the first open times once reserving online is possible."""
     found: list[dict] = []
-    earliest = now + timedelta(minutes=s.min_notice_minutes)
-    for offset in ALTERNATIVE_OFFSETS:
-        at = req.pickup_at + timedelta(minutes=offset)
-        if at < earliest:
+    earliest = now + timedelta(minutes=s.instant_min_notice_minutes)
+    hours = data.OPERATIONS["slots"]
+    first, last, step = time.fromisoformat(hours["first"]), time.fromisoformat(hours["last"]), hours["step_minutes"]
+    anchor, offsets = req.pickup_at, ALTERNATIVE_OFFSETS
+    if anchor < earliest:
+        anchor = datetime.fromtimestamp(-(-earliest.timestamp() // (step * 60)) * step * 60, earliest.tzinfo)
+        offsets = range(0, ALTERNATIVE_OFFSETS[-1] + 1, step)
+    for offset in offsets:
+        at = anchor + timedelta(minutes=offset)
+        if at < earliest or not first <= at.astimezone(LOCAL_TZ).time() <= last:   # the hours slots are offered
             continue
         alt = replace(req, pickup_at=at)
         start, end = service_window(cat, alt, loaded_minutes)
@@ -142,13 +152,14 @@ def alternatives(conn: psycopg.Connection, cat: Catalog, req: TripRequest, loade
 
 
 def day_slots(conn: psycopg.Connection, cat: Catalog, req: TripRequest, day: date, now: datetime,
-              s: Settings, slots: dict) -> list[dict]:
+              s: Settings, slots: dict, instant_only: bool = True) -> list[dict]:
     """Every pickup time on `day` (New York) that can be reserved online, appointment-style.
 
     A time is offered if it passes the same rules as a quote — route, capacity, notice, advance limit
     (decide_quote) — and fits the chauffeur's day (`fit`). Each slot says how it is reserved:
-    "instant" (fits with buffers) or "request" (tight: the owner confirms). Times inside the online
-    notice period are not offered. `slots` is data.OPERATIONS["slots"].
+    "instant" (fits with buffers) or "request" (tight: the owner confirms). With instant_only (while
+    reservations go straight to payment, see quotes.straight_to_payment) tight times are not offered.
+    Times inside the online notice period are not offered. `slots` is data.OPERATIONS["slots"].
     """
     earliest = now + timedelta(minutes=s.instant_min_notice_minutes)
     step = timedelta(minutes=int(slots["step_minutes"]))
@@ -161,7 +172,7 @@ def day_slots(conn: psycopg.Connection, cat: Catalog, req: TripRequest, day: dat
             d = decide_quote(cat, slot_req, now=now, min_notice_minutes=s.min_notice_minutes,
                              max_advance_days=s.max_advance_days)
             verdict = fit(conn, cat, job_from_decision(cat, slot_req, d), now, s) if d.eligible else None
-            if verdict in BOOKABLE:
+            if verdict == "available" or (verdict in BOOKABLE and not instant_only):
                 out.append({"pickup_local": at.strftime("%Y-%m-%dT%H:%M"), "label": at.strftime("%-I:%M %p").lower(),
                             "mode": "instant" if verdict == "available" else "request"})
         at += step

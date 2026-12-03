@@ -27,7 +27,7 @@ from ..domain.preferences import JourneyPreferences
 from ..domain.pricing import TripRequest, decide_quote
 from ..errors import Conflict, NotFound, Unavailable
 from ..security import trip_token
-from . import availability, bookings, quotes
+from . import availability, bookings, policy, quotes
 
 SOURCE = "test_trip"
 REOPEN_IF_HELD_FOR = timedelta(minutes=5)   # an unpaid test trip held at least this long is reopened, not duplicated
@@ -91,6 +91,6 @@ def start(conn: psycopg.Connection, *, now: datetime, settings: Settings, cat: C
         contact=bookings.Contact("Owner (test trip)", settings.owner_email, data.BRAND["phone_raw"]),
         trip=bookings.TripDetails("Test trip — no pickup", "Test trip — no drop-off",
                                   notes="The owner's check of the payment path. Not a real ride."),
-        preferences=JourneyPreferences(), remember=False, accepted_policy_version=cat.policy["version"],
+        preferences=JourneyPreferences(), remember=False, accepted_policy_version=policy.current(conn).version,
         source=SOURCE, cat=cat, now=now, settings=settings, is_test=True, instant=True,
         resources=(TEST_VEHICLE_ID, TEST_DRIVER_ID))

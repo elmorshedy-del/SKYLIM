@@ -20,7 +20,7 @@ from ..security import ADMIN_COOKIE, read_admin_session
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
 TEMPLATES.env.globals.update(brand=data.BRAND, brand_wordmark=Markup(lockup("compact", "wm")), driver=data.DRIVER,
-                             vehicle_info=data.VEHICLE, policy=data.POLICY, recommended_gates=RECOMMENDED_GATES,
+                             vehicle_info=data.VEHICLE, recommended_gates=RECOMMENDED_GATES,
                              status_labels={s.value: l for s, l in LABELS.items()})
 TEMPLATES.env.filters["money"] = lambda c: "—" if c is None else f"${c / 100:,.2f}"
 TEMPLATES.env.filters["et"] = lambda d, fmt="%a %b %-d · %-I:%M %p": d.astimezone(LOCAL_TZ).strftime(fmt) if d else "—"
