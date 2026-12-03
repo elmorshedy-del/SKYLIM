@@ -1,0 +1,45 @@
+@font-face{font-family:"Bodoni Moda";src:url(fonts/bodoni-moda-latin-standard-normal.woff2) format("woff2");font-style:normal;font-weight:400 900;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url(fonts/bodoni-moda-latin-standard-italic.woff2) format("woff2");font-style:italic;font-weight:400 900;font-display:swap}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-wght-normal.woff2) format("woff2");font-style:normal;font-weight:200 800;font-display:swap}
+:root{--navy:#101219;--muted:#505258;--line:#dedfe2;--font:Manrope,Arial,sans-serif;--serif:"Bodoni Moda",Georgia,serif;--paper:#fff;--soft:#f5f6f7}
+body,.menu,.mobile-menu,.dialog-inner .dismiss{background:var(--paper)}
+.nav{height:87px}
+.nav nav a,.reserve{font-weight:600;font-size:13px;letter-spacing:.025em}
+.nav-end>span{font-size:11px;letter-spacing:.02em}
+.mast,.eyebrow,.kicker,.field label{font-weight:640;letter-spacing:.19em}
+.mast{height:43px}
+.kicker{color:#565960;margin-bottom:22px;font-size:11px}
+.copy{left:6.4%;max-width:53%}
+.copy h1{font-size:clamp(68px,7.35vw,110px);letter-spacing:-.058em;line-height:.88;font-weight:430}
+.copy h1 em,.section-text h2 em{font-weight:425}
+.copy .eyebrow{font-size:10px}
+.copy>p:last-child{font-size:15px;letter-spacing:.015em}
+.booking{background:rgb(255 255 255 / 95%);border-color:#d7d8dc;box-shadow:0 11px 36px #12121814}
+.reserve.solid:hover{background:#34363d}
+.reserve:hover{background:var(--soft)}
+.eyebrow,.caption{letter-spacing:.2em}
+.experience,.vehicle{padding-block:clamp(90px,9.45vw,140px)}
+.services,.questions{padding-block:clamp(86px,8.45vw,127px)}
+.section-text h2,.section-head h2,.questions h2,.last h2{font-weight:455;letter-spacing:-.05em;line-height:1.04;font-size:clamp(41px,4.7vw,71px)}
+.service-list h3{font-size:clamp(28px,2.85vw,39px);font-weight:465;letter-spacing:-.04em;line-height:1.05}
+.section-text p:not(.kicker),.section-head>p,.service-list p,.questions details p,.dialog-inner>p:not(.kicker){line-height:1.73;font-weight:475}
+.text-link{font-size:14px;border-color:#81838a}
+.text-link:hover{color:#4b4e56}
+.last{background:var(--soft);border:0}
+.dialog-inner h2{font-weight:460}
+@media(max-width:900px){.copy{left:6%;max-width:55%}.copy h1{font-size:clamp(59px,9.4vw,84px)}}
+@media(max-width:640px){
+ .nav{height:68px}.mast{height:35px}.mast span{letter-spacing:.12em}
+ .copy{left:20px;right:15px;max-width:none}
+ .copy h1{font-size:clamp(47px,14.3vw,72px);line-height:.91;letter-spacing:-.05em}
+ .copy .eyebrow{font-size:9px}.copy>p:last-child{font-size:13px}
+ .experience,.vehicle,.services,.questions{padding-block:63px}
+ .section-text h2,.section-head h2,.questions h2,.last h2{font-size:clamp(39px,11vw,52px)}
+ .kicker{margin-bottom:14px}
+}
+/* A modest optical size keeps the hairlines legible over the photograph. */
+.copy h1{font-optical-sizing:none;font-variation-settings:"opsz" 32}
+.copy h1 em{font-optical-sizing:none;font-variation-settings:"opsz" 32}
+@media(max-width:640px){
+ .copy h1,.copy h1 em{font-variation-settings:"opsz" 25}
+}

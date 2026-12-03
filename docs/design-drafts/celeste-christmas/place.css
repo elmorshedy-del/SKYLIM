@@ -1,0 +1,35 @@
+/* Keep the plaza and the chauffeured arrival as separate scenes. */
+.hero.verified-place{background:#131923;display:grid;grid-template-columns:36.5% 63.5%}
+.verified-place::after{display:none}
+.hero-visual{grid-column:2;position:relative;overflow:hidden;background:#20252e}
+.verified-place .hero-visual img{z-index:0;object-position:50% 49%;transform-origin:50% 53%;animation-name:plaza-pan}
+.hero-visual:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0c141c60 0,transparent 18%)}
+@keyframes plaza-pan{0%,100%{transform:scale(1)}50%{transform:scale(1.028)}}
+.verified-place .copy{left:0;right:auto;width:36.5%;max-width:none;padding:0 18px 0 clamp(24px,3.6vw,62px);transform:translateY(-50%);z-index:1}
+.verified-place .copy h1{font-size:clamp(61px,6.35vw,98px)}
+.verified-place .copy>p:last-child{color:#e2e6eb}
+.verified-place .caption,.verified-place .motion{z-index:2}
+.photo-credits{font-size:13px;color:var(--muted);line-height:1.55;padding:0 0 26px}
+.photo-credits summary{cursor:pointer}
+.photo-credits a,.credits-link{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:900px){
+ .hero.verified-place{grid-template-columns:41% 59%}
+ .verified-place .copy{width:41%;padding-inline:23px 10px}
+ .verified-place .copy h1{font-size:clamp(50px,7.5vw,69px)}
+}
+@media(max-width:640px){
+ .hero.verified-place{height:auto;display:grid;grid-template-columns:1fr;grid-template-rows:auto auto}
+ .verified-place .hero-visual{grid-column:1;grid-row:1;aspect-ratio:1.27}
+ .verified-place .copy{width:auto;position:relative;inset:auto;transform:none;padding:22px 21px 27px;grid-column:1;grid-row:2}
+ .verified-place .copy h1{font-size:clamp(46px,12.2vw,70px)}
+ .verified-place .copy h1 br{display:none}
+ .verified-place .copy h1 em:before{content:" "}
+ .verified-place .copy>p:last-child{margin-top:10px}
+ .verified-place .copy .desk{display:none}
+}
+@media(prefers-reduced-motion:reduce){.verified-place .hero-visual img{animation:none}}
+.verified-place .hero-visual img{object-position:68% 87%;transform-origin:66% 82%}
+.verified-place .caption{bottom:42px}
+@media(max-width:640px){.verified-place .hero-visual{aspect-ratio:1.39}.verified-place .hero-visual img{object-position:68% 87%}}
+.verified-place .hero-visual img{object-position:50% 56%;transform-origin:50% 57%}
+.verified-place .caption{text-shadow:0 1px 5px #000,0 1px 12px #000}
