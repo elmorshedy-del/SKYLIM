@@ -3,7 +3,7 @@
 
     python3 build.py
 
-Writes index.html, pages/**.html (search landing pages), pricing.md, robots.txt,
+Writes index.html, pages/**.html (search landing pages, Pricing and the FAQ), pricing.md, robots.txt,
 sitemap.xml, seo_lastmod.json and static/favicon.svg (from the logo). Never hand-edit
 those outputs: change data.py (facts, rates), landing_pages.py (landing copy) or
 marketing/ (layout), then rebuild.
@@ -36,6 +36,8 @@ def main() -> int:
     pages = {"/": ("index.html", page.render())}
     for p in landing_pages.PAGES:
         pages[p["path"]] = (page.landing_file(p), page.render_landing(p))
+    for p in landing_pages.MENU_PAGES:                 # Pricing and the FAQ
+        pages[p["path"]] = (page.landing_file(p), page.render_menu(p))
     outputs = {name: html for name, html in pages.values()}
     outputs.update({"pricing.md": seo.pricing_md(), "robots.txt": seo.robots_txt(),
                     "static/favicon.svg": brand.favicon_svg()})

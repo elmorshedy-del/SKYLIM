@@ -16,6 +16,7 @@ from marketing import images, page as site
 def rendered() -> dict[str, str]:
     out = {"/": site.render()}
     out.update({p["path"]: site.render_landing(p) for p in landing_pages.PAGES})
+    out.update({p["path"]: site.render_menu(p) for p in landing_pages.MENU_PAGES})
     return out
 
 
@@ -55,11 +56,13 @@ def test_hero_slides_are_numbered_from_one_and_shown_in_order(rendered):
 
 
 def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
-    """The home page shows every slot once; each landing page shows the Escalade's cabin, and no other."""
+    """The home page shows every slot once; each landing page shows the Escalade's cabin, and no other; Pricing
+    and the FAQ show none."""
     assert sorted(slots_on(rendered["/"])) == sorted(images.SLOTS)
+    menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
         if path != "/":
-            assert slots_on(html) == ["cabin"], path
+            assert slots_on(html) == ([] if path in menu else ["cabin"]), path
 
 
 def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):

@@ -1,4 +1,5 @@
-"""Search landing pages: one per real search intent (copy in landing_pages.py).
+"""Search landing pages: one per real search intent (copy in landing_pages.py); and, at the end, the Pricing
+and FAQ pages the menu opens.
 
 Each page answers its own question first — prices for its journeys, how the pickup works,
 its own FAQs — and reuses the site's shared sections for the car and reservations, so every
@@ -14,7 +15,7 @@ from . import booking, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
-LOCAL_IDS = frozenset({"cabin", "faq"})
+LOCAL_IDS = frozenset({"cabin"})
 
 
 def _t(text: str) -> str:
@@ -112,7 +113,7 @@ def related(page: dict) -> str:
 
 def body(page: dict) -> str:
     return "".join([
-        sections.header(LOCAL_IDS),
+        sections.header(LOCAL_IDS, page["path"]),
         '<main id="main">',
         hero(page), airports(page), routes(page), sections.secure(), prose(page), steps(page), sections.cabin(),
         sections.faq(faqs(page)), related(page), sections.closing(),
@@ -126,3 +127,56 @@ def body(page: dict) -> str:
 def head(page: dict) -> str:
     return seo.head_meta(seo.page_title(page), page["description"], page["path"],
                          seo.jsonld_page(page, faqs(page)))
+
+
+# ------------------------------------------------------------------ the pages the menu opens
+# Pricing and the FAQ (copy in landing_pages.MENU_PAGES), opened from the menu and the footer on every page. Each
+# opens like a landing page (breadcrumb, kicker, H1) and is set like the home page section it replaced: the fares
+# under the heading, followed by payment and cancellation; the questions beside it.
+def _pricing(page: dict) -> str:
+    return f"""
+<section class="hero-page frame page-top" id="pricing" aria-labelledby="hero-h">
+  {_crumbs(page)}
+  <div class="hero-page-in">
+    <div><p class="kicker">{e(page['eyebrow'])}</p><h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1></div>
+    <p class="lede">{sections.fares_note()}</p>
+  </div>
+  {sections.fares()}
+</section>{sections.secure()}"""
+
+
+def site_faqs() -> list[tuple[str, str]]:
+    """The FAQ page's questions (data.FAQS), with live figures filled."""
+    return [(seo.fill(q), seo.fill(a)) for q, a in data.FAQS]
+
+
+def _faq(page: dict) -> str:
+    return f"""
+<section class="hero-page frame page-top" id="faq" aria-labelledby="hero-h">
+  {_crumbs(page)}
+  <div class="questions">
+    <div><p class="kicker">{e(page['eyebrow'])}</p><h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1>
+      <p class="lede">{sections.anything_else()}</p></div>
+    <div class="faq">{sections.faq_items(site_faqs())}</div>
+  </div>
+</section>"""
+
+
+MENU_MAIN = {landing_pages.PRICING["path"]: _pricing, landing_pages.FAQ["path"]: _faq}
+
+
+def menu_body(page: dict) -> str:
+    return "".join([
+        sections.header(frozenset(), page["path"]),
+        '<main id="main">', MENU_MAIN[page["path"]](page), sections.closing(), "</main>",
+        sections.footer(frozenset()),
+        sections.reserve_dialog(sections.HOME_POINTS), sections.contact_dialog(),
+        booking.dialog(),
+    ])
+
+
+def menu_head(page: dict) -> str:
+    """Structured data for what the page shows: the FAQ page's questions, the Pricing page's rates."""
+    faq = page is landing_pages.FAQ
+    return seo.head_meta(seo.page_title(page), page["description"], page["path"],
+                         seo.jsonld_menu_page(page, faqs=site_faqs() if faq else [], rates=not faq))

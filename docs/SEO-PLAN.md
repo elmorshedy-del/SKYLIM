@@ -17,7 +17,7 @@ missing, it says so. Keyword research: owner's *Search demand and SEO launch pla
 | Anchor text should be "descriptive, reasonably concise"; "every page you care about should have a link from at least one other page" — *Link best practices* | Header "Airports", an in-copy line on the home page ("See how pickups work at Newark, JFK, LaGuardia and Teterboro"), footer columns, breadcrumbs and "Where else we can take you" links. Tested: every page linked from another; every internal link resolves |
 | Sitemaps: "Google ignores `<priority>` and `<changefreq>`"; uses `<lastmod>` only if "consistently and verifiably accurate" — *Build a sitemap*. "Changing the date of pages to make them seem fresh" is a warning sign — *Helpful content* | `changefreq` removed. Each URL's `lastmod` moves only when its content fingerprint changes (`seo_lastmod.json`) |
 | LocalBusiness requires `name` and `address`; use the most specific subtype — *Local business structured data* | `LocalBusiness` with a region-only address (NJ, US) — a service-area business never publishes an invented street address. No ratings or reviews until real ones exist |
-| WebSite structured data (`name`, `url`, `alternateName`) on the home page sets the site name — *Site names* | Home page: Organization (logo 512 × 512), WebSite, LocalBusiness, FAQPage. Landing pages: WebPage, BreadcrumbList, Service (with `Airport` + IATA code), FAQPage |
+| WebSite structured data (`name`, `url`, `alternateName`) on the home page sets the site name — *Site names* | Home page: Organization (logo 512 × 512), WebSite, LocalBusiness. Landing pages: WebPage, BreadcrumbList, Service (with `Airport` + IATA code), FAQPage. `/faq`: WebPage, BreadcrumbList, FAQPage (the site's questions). `/pricing`: WebPage, BreadcrumbList, and the rates as an OfferCatalog once the owner approves them |
 | People-first content: "original information", "first-hand expertise", content "useful… if they came directly to you" — *Helpful content* | Pages lead with what only we know: our live prices per journey, how our pickup works, what fits in the car. Prices come from the booking engine itself, so copy can never contradict checkout |
 
 FAQ rich results are limited to government and health sites (Google, Aug 2023): FAQPage markup is kept for
@@ -27,7 +27,7 @@ understanding and AI answers, with no expectation of FAQ snippets.
 
 | Page | Primary phrase (title, H1, description) | Variants used naturally | Measured US searches/mo |
 |---|---|---|---|
-| `/` | private chauffeur service, New York & New Jersey | black car service (FAQ), Escalade | brand + broad |
+| `/` | private chauffeur service, New York & New Jersey | Escalade | brand + broad |
 | `/nyc-chauffeur-service` | chauffeur service NYC | car service NYC, black car service, limo service, executive | 8,100 · 6,600 · 6,600 · 5,400 · 4,400 · 1,300 |
 | `/nj-limo-service` | limo service NJ | car service New Jersey, Jersey City, Hoboken, Princeton, "not a stretch" | 1,600 · 1,300 · 1,300 · 1,000 · 720 |
 | `/airport-transfers/newark` | Newark Airport car service | car service from Newark Airport, EWR, to Manhattan, town car, limo | 2,400 · 1,900 · 1,600 · 1,300 · 1,000 · 1,000 · 880 |
@@ -35,8 +35,10 @@ understanding and AI answers, with no expectation of FAQ snippets.
 | `/airport-transfers/laguardia` | LaGuardia Airport car service | car service from LaGuardia, LGA | 1,900 · 1,600 · 1,300 |
 | `/airport-transfers/teterboro` | Teterboro car service | private aviation, FBO, tail number | volume gated (autocomplete-confirmed) |
 | `/airport-transfers` | airport car service | Newark, JFK, LaGuardia, Teterboro, Morristown, Westchester, Philadelphia | hub for the hierarchy |
+| `/pricing` | fare ("Know your fare before you book.") | all-inclusive, by the hour, popular journeys | opened from the menu |
+| `/faq` | before you reserve | the questions guests ask (data.FAQS): area, price, car, luggage, flights, payment, cancellation | opened from the menu |
 
-Copy and targets live in `landing_pages.py` (`searches` records the volumes; they never appear on the page).
+Copy and targets live in `landing_pages.py` (`searches` records the volumes; they never appear on the page). Pricing and the FAQ are pages of their own (`MENU_PAGES`), opened from the menu and the footer on every page; the home page links to them rather than repeating them.
 
 ### Where the research plan was adjusted, and why
 

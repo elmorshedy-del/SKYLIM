@@ -28,7 +28,7 @@ app/
   web/                  thin HTTP layer: public_api · trips · admin · integrations · site · deps
   templates/            server-rendered pages (trip, share, admin, policies)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (133 tests, incl. SEO, logo, type and photograph guardrails)
+tests/                  pytest against real PostgreSQL (135 tests, incl. SEO, logo, type and photograph guardrails)
 tools/rate_model.py     pricing proposal for owner review
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
 tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico

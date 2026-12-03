@@ -72,7 +72,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   border-bottom:1px solid var(--line)}
 .links{display:flex;align-items:center;gap:27px}
 .links a{font-size:13px;font-weight:600;letter-spacing:.025em;white-space:nowrap}
-.links a:hover{text-decoration:underline;text-underline-offset:6px}
+.links a:hover,.links a[aria-current="page"]{text-decoration:underline;text-underline-offset:6px}
 .brand{display:block;justify-self:center}
 .brand .wm{display:block;width:auto;height:62px}   /* the name 122px wide, the tagline's capitals 6px tall */
 .nav-end{justify-self:end;display:flex;align-items:center;gap:26px}
@@ -450,6 +450,13 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .hero-page-in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:end;gap:24px clamp(32px,6vw,96px)}
 .h1-page{font:440 clamp(44px,5.2vw,78px)/1.02 var(--serif);letter-spacing:-.05em;text-wrap:balance}
 .hero-page .lede{max-width:44ch;margin:0 0 6px}
+/* the pages the menu opens (Pricing, the FAQ): the fares under the heading, or the questions beside it, closed
+   like a section (its width, its spacing, its rule before another section) */
+.page-top{width:calc(min(100% - 2 * var(--gutter),var(--mx)) - 2 * var(--inset));padding-inline:0;
+  padding-bottom:clamp(86px,8.45vw,127px)}
+.page-top:has(+.sec){border-bottom:1px solid var(--line)}
+.page-top .pricing-in{margin-top:clamp(40px,5vw,64px)}
+.page-top .questions .lede{margin:24px 0 0}
 .prose-grid{display:grid;gap:clamp(48px,6vw,88px)}
 .prose{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:8px clamp(32px,6vw,96px)}
 .prose .h2{font-size:clamp(32px,3.2vw,46px)}
@@ -539,6 +546,8 @@ body.sheet-open{overflow:hidden}
 }
 @media (max-width:640px){
   .sec,.split{padding-block:63px}
+  .page-top{padding-bottom:63px}
+  .page-top .questions .lede{margin-top:15px}
   .split,.split-art-first,.questions{gap:23px}
   .kicker{margin-bottom:14px}
   .h2{font-size:clamp(39px,11vw,52px)}

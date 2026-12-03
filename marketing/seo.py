@@ -101,8 +101,21 @@ def _offers(pairs) -> list[dict]:
     return out
 
 
+def _rates_node(url: str) -> dict:
+    """The Pricing page's rates: the popular journeys and the hourly rate."""
+    offers = _offers(data.POPULAR_JOURNEYS)
+    offers.append({"@type": "Offer", "name": "Chauffeur by the hour",
+                   "priceSpecification": {"@type": "UnitPriceSpecification",
+                                          "price": f"{data.PRICING['hourly_cents'] / 100:.2f}",
+                                          "priceCurrency": "USD", "unitCode": "HUR"}})
+    return {"@type": "Service", "@id": url + "#service", "serviceType": "Private chauffeur service",
+            "provider": {"@id": SITE + "/#business"},
+            "hasOfferCatalog": {"@type": "OfferCatalog", "name": "All-inclusive rates", "itemListElement": offers}}
+
+
 def jsonld() -> str:
-    """Home page: who we are (Organization, WebSite for the site name, LocalBusiness) and the FAQs."""
+    """Home page: who we are (Organization, WebSite for the site name, LocalBusiness). Its rates and questions
+    are on the Pricing and FAQ pages (jsonld_menu_page)."""
     b = data.BRAND
     graph = [
         {"@type": "Organization", "@id": SITE + "/#org", "name": b["name"], "url": SITE + "/", "logo": LOGO,
@@ -112,18 +125,7 @@ def jsonld() -> str:
         {"@type": "WebSite", "@id": SITE + "/#site", "url": SITE + "/", "name": b["name"],
          "alternateName": b["short"], "publisher": {"@id": SITE + "/#org"}, "inLanguage": "en-US"},
         _business_node(full=True),
-        _faq_node(SITE + "/", data.FAQS),
     ]
-    if data.PRICING["approved"]:   # machine-readable offers only once the owner has approved the rates
-        offers = _offers(data.POPULAR_JOURNEYS)
-        offers.append({"@type": "Offer", "name": "Chauffeur by the hour",
-                       "priceSpecification": {"@type": "UnitPriceSpecification",
-                                              "price": f"{data.PRICING['hourly_cents'] / 100:.2f}",
-                                              "priceCurrency": "USD", "unitCode": "HUR"}})
-        graph.append({"@type": "Service", "@id": SITE + "/#service", "serviceType": "Private chauffeur service",
-                      "provider": {"@id": SITE + "/#business"},
-                      "hasOfferCatalog": {"@type": "OfferCatalog", "name": "All-inclusive rates",
-                                          "itemListElement": offers}})
     return json.dumps({"@context": "https://schema.org", "@graph": graph}, separators=(",", ":"))
 
 
@@ -149,6 +151,20 @@ def _served(page: dict) -> list[dict]:
     return out
 
 
+def _page_nodes(page: dict, about: bool) -> list[dict]:
+    """The page itself (WebPage) and where it sits under the home page (BreadcrumbList)."""
+    url = SITE + page["path"]
+    webpage = {"@type": "WebPage", "@id": url + "#webpage", "url": url, "name": page_title(page),
+               "description": page["description"], "isPartOf": {"@id": SITE + "/#site"},
+               "breadcrumb": {"@id": url + "#breadcrumb"}, "inLanguage": "en-US"}
+    if about:
+        webpage["about"] = {"@id": url + "#service"}
+    return [webpage,
+            {"@type": "BreadcrumbList", "@id": url + "#breadcrumb",
+             "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": SITE + p}
+                                 for i, (n, p) in enumerate(breadcrumbs(page), 1)]}]
+
+
 def jsonld_page(page: dict, faqs: list[tuple[str, str]]) -> str:
     url = SITE + page["path"]
     service = {"@type": "Service", "@id": url + "#service", "name": page["link"],
@@ -156,16 +172,20 @@ def jsonld_page(page: dict, faqs: list[tuple[str, str]]) -> str:
                "areaServed": _served(page), "url": url}
     if data.PRICING["approved"] and page["routes"]:
         service["offers"] = _offers(page["routes"])
-    graph = [
-        {"@type": "WebPage", "@id": url + "#webpage", "url": url, "name": page_title(page),
-         "description": page["description"], "isPartOf": {"@id": SITE + "/#site"},
-         "breadcrumb": {"@id": url + "#breadcrumb"}, "about": {"@id": url + "#service"}, "inLanguage": "en-US"},
-        {"@type": "BreadcrumbList", "@id": url + "#breadcrumb",
-         "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": SITE + p}
-                             for i, (n, p) in enumerate(breadcrumbs(page), 1)]},
-        service,
-        _business_node(full=False),
-    ]
+    graph = [*_page_nodes(page, about=True), service, _business_node(full=False)]
+    if faqs:
+        graph.append(_faq_node(url, faqs))
+    return json.dumps({"@context": "https://schema.org", "@graph": graph}, separators=(",", ":"))
+
+
+def jsonld_menu_page(page: dict, faqs: list[tuple[str, str]], rates: bool) -> str:
+    """Pricing or the FAQ: the page, its breadcrumb, and what it shows — the questions (FAQPage), or the rates,
+    machine-readable only once the owner has approved them."""
+    url = SITE + page["path"]
+    rates_node = _rates_node(url) if rates and data.PRICING["approved"] else None
+    graph = [*_page_nodes(page, about=rates_node is not None), _business_node(full=False)]
+    if rates_node:
+        graph.append(rates_node)
     if faqs:
         graph.append(_faq_node(url, faqs))
     return json.dumps({"@context": "https://schema.org", "@graph": graph}, separators=(",", ":"))
@@ -208,7 +228,7 @@ def pricing_md() -> str:
         lines.append(f"| {cat.places[a].name} → {cat.places[b].name} | "
                      f"{money(list_cents) if list_cents else 'on request'} |")
     lines += ["", "## Pages", ""]
-    lines += [f"- [{p['link']}]({SITE}{p['path']})" for p in landing_pages.PAGES]
+    lines += [f"- [{p['link']}]({SITE}{p['path']})" for p in landing_pages.MENU_PAGES + landing_pages.PAGES]
     lines += ["", "Service area: New Jersey, New York City, Westchester, Long Island, Fairfield County (CT) and "
               "Philadelphia, including EWR, JFK, LGA, Teterboro, Morristown and Westchester airports. Journeys "
               "that begin and end within New York State are arranged on request.", "",

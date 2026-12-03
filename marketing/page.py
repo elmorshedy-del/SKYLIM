@@ -61,12 +61,12 @@ def document(head: str, body: str) -> str:
 
 
 def render() -> str:
-    """The home page."""
+    """The home page. Pricing and the FAQ are pages of their own, opened from its menu (render_menu)."""
     body = "".join([
         sections.header(),
         '<main id="main">',
         sections.hero(), sections.services(), sections.cabin(), sections.standard(), sections.how(),
-        sections.pricing(), sections.secure(), sections.realtime(), sections.faq(), sections.closing(),
+        sections.secure(), sections.realtime(), sections.closing(),
         "</main>",
         sections.footer(),
         sections.reserve_dialog(sections.HOME_POINTS), sections.contact_dialog(),
@@ -79,6 +79,11 @@ def render_landing(page: dict) -> str:
     return document(landing.head(page), landing.body(page))
 
 
+def render_menu(page: dict) -> str:
+    """Pricing or the FAQ (landing_pages.MENU_PAGES)."""
+    return document(landing.menu_head(page), landing.menu_body(page))
+
+
 def landing_file(page: dict) -> str:
-    """Where a landing page is written, relative to the repository root: /a/b -> pages/a/b.html"""
+    """Where a landing page (or a menu page) is written, relative to the repository root: /a/b -> pages/a/b.html"""
     return f"pages{page['path']}.html"

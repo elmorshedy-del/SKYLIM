@@ -1,5 +1,6 @@
 """
-Copy for the search landing pages — one page per real search intent.
+Copy for the search landing pages — one page per real search intent — and for the Pricing and FAQ pages the
+menu opens (MENU_PAGES, at the end).
 
 Business facts (places, prices, policy, vehicle) still come from data.py; this file
 holds only the words on each page and the searches it answers.
@@ -424,3 +425,35 @@ NEW_JERSEY = {
 
 PAGES = [AIRPORTS, NEWARK, JFK, LAGUARDIA, TETERBORO, NYC, NEW_JERSEY]
 BY_PATH = {p["path"]: p for p in PAGES}
+
+
+# Pricing and the FAQ are pages of their own, opened from the menu and the footer on every page; the home page
+# links to them rather than repeating them. What they show is the site's own (the fares and data.FAQS, laid out
+# in marketing/landing.py); only the words that frame it live here. Same search rules as above.
+PRICING = {
+    "path": "/pricing",
+    "parent": None,
+    "crumb": "Pricing",
+    "link": "Pricing",
+    "title": "Pricing — All-Inclusive Chauffeur Fares",
+    "description": "Know your fare before you book: a Cadillac Escalade by the hour or by the journey across the "
+                   "tri-state area, with tolls, congestion charges and gratuity included.",
+    "primary": "fare",
+    "eyebrow": "Pricing",
+    "h1": "Know your fare before you book.",
+}
+
+FAQ = {
+    "path": "/faq",
+    "parent": None,
+    "crumb": "FAQ",
+    "link": "Frequently asked questions",
+    "title": "Questions Before You Reserve — Chauffeur Service FAQ",
+    "description": "Before you reserve: where we operate, what the price includes, the car and its luggage space, "
+                   "child seats, flight delays, paying online and cancellation.",
+    "primary": "before you reserve",
+    "eyebrow": "Questions",
+    "h1": "Before you reserve.",
+}
+
+MENU_PAGES = [PRICING, FAQ]

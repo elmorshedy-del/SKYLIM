@@ -24,6 +24,8 @@ Point-to-point prices are per vehicle, in USD, and include tolls, congestion cha
 
 ## Pages
 
+- [Pricing](https://celesteluxurylimousine.com/pricing)
+- [Frequently asked questions](https://celesteluxurylimousine.com/faq)
 - [Airport car service](https://celesteluxurylimousine.com/airport-transfers)
 - [Newark Airport car service](https://celesteluxurylimousine.com/airport-transfers/newark)
 - [JFK Airport car service](https://celesteluxurylimousine.com/airport-transfers/jfk)

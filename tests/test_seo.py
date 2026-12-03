@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import json
 import re
+from itertools import combinations
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -19,7 +21,8 @@ from marketing import page as site, seo
 
 ALLOWED = {k for k, v in data.OPERATIONS["authority"].items() if v}
 BANNED = [w.strip().lower() for w in re.search(r"Never: ([^.]+)\.", data.VOICE["tone"]).group(1).split(",")]
-KNOWN = {"/", "/terms", "/privacy", "/accessibility", "/pricing.md"} | set(landing_pages.BY_PATH)
+MENU = {p["path"]: p for p in landing_pages.MENU_PAGES}                  # Pricing and the FAQ
+KNOWN = {"/", "/terms", "/privacy", "/accessibility", "/pricing.md"} | set(landing_pages.BY_PATH) | set(MENU)
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -28,6 +31,7 @@ class Doc(HTMLParser):
 
     def __init__(self, html: str):
         super().__init__()
+        self.html = html
         self.title = self.description = self.canonical = None
         self.h1s, self.ld, self.hrefs, self.text = [], [], [], []
         self._stack, self._buf = [], None
@@ -73,9 +77,12 @@ class Doc(HTMLParser):
 
 @pytest.fixture(scope="module")
 def pages() -> dict[str, tuple[dict | None, Doc]]:
+    """Every page build.py writes: path -> (its copy in landing_pages.py, None for the home page; the page)."""
     out = {"/": (None, Doc(site.render()))}
     for p in landing_pages.PAGES:
         out[p["path"]] = (p, Doc(site.render_landing(p)))
+    for p in landing_pages.MENU_PAGES:
+        out[p["path"]] = (p, Doc(site.render_menu(p)))
     return out
 
 
@@ -114,10 +121,16 @@ def test_structured_data_is_valid_and_truthful(pages):
         assert "aggregateRating" not in business and "review" not in business
         if p is None:
             assert graph["WebSite"]["name"] == data.BRAND["name"]
+            assert "FAQPage" not in graph and "Service" not in graph   # the questions and rates have pages
             continue
         crumbs = graph["BreadcrumbList"]["itemListElement"]
         assert [c["position"] for c in crumbs] == list(range(1, len(crumbs) + 1))
         assert crumbs[0]["item"] == seo.SITE + "/" and crumbs[-1]["item"] == d.canonical
+        if path in MENU:
+            faqs = data.FAQS if p is landing_pages.FAQ else []
+            assert [q["name"] for q in graph.get("FAQPage", {}).get("mainEntity", [])] == [seo.fill(q) for q, _ in faqs]
+            assert ("Service" in graph) == (p is landing_pages.PRICING and data.PRICING["approved"]), path
+            continue
         faq = graph["FAQPage"]["mainEntity"]
         assert [q["name"] for q in faq] == [seo.fill(q) for q, _ in p["faqs"]]
         if not data.PRICING["approved"]:
@@ -149,8 +162,8 @@ def test_a_capital_follows_every_ampersand(pages):
     """House style: "Airports & Private Aviation", never "Airports & private aviation". Checked in every page's words
     and attributes (the pickup list's group labels among them), the booking script's own words and the app's pages."""
     lower = re.compile(r"(?<!&)&(?:amp;)?\s+[a-z]")
-    for path, (p, _) in pages.items():
-        html = re.sub(r"<style\b.*?</style>", " ", site.render() if p is None else site.render_landing(p), flags=re.S)
+    for path, (_, d) in pages.items():
+        html = re.sub(r"<style\b.*?</style>", " ", d.html, flags=re.S)
         m = lower.search(html)
         assert m is None, (path, html[m.start() - 40:m.end() + 20])
     words = re.findall(r"'([^'\n]*)'", (ROOT / "static" / "site.js").read_text())
@@ -167,7 +180,7 @@ def test_every_page_is_linked_and_every_link_resolves(pages):
                 assert target in KNOWN, (path, href)
                 if target != path:
                     linked_from_elsewhere.add(target)
-    assert set(landing_pages.BY_PATH) <= linked_from_elsewhere
+    assert set(landing_pages.BY_PATH) | set(MENU) <= linked_from_elsewhere
     assert "/airport-transfers" in pages["/"][1].hrefs                 # home links into the hierarchy
 
 
@@ -182,7 +195,7 @@ def test_sitemap_dates_follow_content_not_build_day(tmp_path, monkeypatch):
 
 
 def test_landing_pages_are_served_and_staging_is_noindex(client):
-    for path in ["/", *landing_pages.BY_PATH]:
+    for path in ["/", *landing_pages.BY_PATH, *MENU]:
         r = client.get(path)
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), path
         assert f'<link rel="canonical" href="{seo.SITE}{path}">' in r.text
@@ -194,8 +207,8 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
 def test_logo_on_every_page_without_web_fonts(pages):
     """The logo is inline outlined SVG on every marketing page (no image or font request): the compact lockup
     in the header, playing as the page loads, and the full lockup in the footer, playing as it comes into view."""
-    for path in pages:
-        html = site.render() if path == "/" else site.render_landing(landing_pages.BY_PATH[path])
+    for path, (_, d) in pages.items():
+        html = d.html
         assert html.count('<svg class="wm brand-intro"') == 1, path
         assert html.count('<svg class="lockup brand-reveal"') == 1, path
         assert "/static/brand/" not in html, path
@@ -211,8 +224,8 @@ def test_reserve_and_contact_open_over_the_page(pages):
     """The first screen is the photographs: the reservation card and Contact us open as panels over the page,
     from the header (on phones, a row of two beneath the logo) and every link to #reserve or #contact
     (static/site.js). The card is the same everywhere, with a landing page's journey preselected."""
-    for path, (p, _) in pages.items():
-        html = site.render() if p is None else site.render_landing(p)
+    for path, (p, d) in pages.items():
+        html = d.html
         flow = html.split("<dialog", 1)[0]
         assert 'id="quote-form"' not in flow and 'class="booking"' not in flow, path
         reserve = re.findall(r'<dialog class="panel panel-wide" id="reserve-sheet".*?</dialog>', html, re.S)
@@ -226,6 +239,44 @@ def test_reserve_and_contact_open_over_the_page(pages):
         footer = re.search(r"<footer.*?</footer>", html, re.S).group(0)
         assert b["phone_display"] in footer and b["email"] in footer and "Essex" not in footer, path
         assert "less ordinary" not in html and "#bespoke" not in html, path
-        for select, code in zip(("q-from", "q-to"), p["preset"] if p else ("", "")):
+        for select, code in zip(("q-from", "q-to"), (p or {}).get("preset", ("", ""))):
             options = re.search(rf'<select id="{select}".*?</select>', reserve[0], re.S).group(0)
             assert (f'<option value="{code}" selected>' in options) if code else (" selected>" not in options), path
+
+
+def test_pricing_and_faq_are_pages_of_their_own(pages):
+    """The menu opens Pricing and the FAQ as pages (/pricing, /faq), from every page: the home page no longer
+    repeats them. Pricing shows the hourly rate and every popular journey, with payment and cancellation; the FAQ
+    every question. A landing page keeps its own route prices and questions; its menu opens the pages too."""
+    for path, (p, d) in pages.items():
+        header = re.search(r'<header class="nav".*?</header>', d.html, re.S).group(0)
+        footer = re.search(r"<footer.*?</footer>", d.html, re.S).group(0)
+        for part in (header, footer):
+            assert 'href="/pricing"' in part and 'href="/faq"' in part, path
+            assert "#pricing" not in part and "#faq" not in part, path
+        current = re.findall(r'<a href="([^"]+)" aria-current="page">', header)
+        assert current == ([path] if path in MENU or path == "/airport-transfers" else []), (path, current)
+    home = pages["/"][1].html
+    for gone in ('id="pricing"', 'id="faq"', 'class="faq"', 'class="hourly-card"', 'class="journeys"'):
+        assert gone not in home, gone
+    pricing = pages["/pricing"][1]
+    assert pricing.h1s == ["Know your fare before you book."]
+    assert pricing.html.count('class="hourly-card"') == 1 and 'id="secure"' in pricing.html
+    assert pricing.html.count('class="jr"') == len(data.POPULAR_JOURNEYS)
+    faq = pages["/faq"][1]
+    assert faq.h1s == ["Before you reserve."]
+    assert re.findall(r"<summary>(.*?)</summary>", faq.html) == [escape(seo.fill(q)) for q, _ in data.FAQS]
+    for p in landing_pages.PAGES:
+        assert 'class="faq"' in pages[p["path"]][1].html, p["path"]       # route questions stay on their page
+
+
+def test_the_faq_answers_each_question_once():
+    """The FAQ holds what a guest actually asks, each fact in one answer: no two questions alike, and no two
+    answers sharing a run of five words (the sign of a fact told twice)."""
+    def runs(text: str) -> set[str]:
+        w = re.findall(r"[a-z0-9']+", seo.fill(text).lower())
+        return {" ".join(w[i:i + 5]) for i in range(len(w) - 4)}
+    questions = [q.lower() for q, _ in data.FAQS]
+    assert len(set(questions)) == len(questions)
+    for (q1, a1), (q2, a2) in combinations(data.FAQS, 2):
+        assert not runs(a1) & runs(a2), (q1, q2, sorted(runs(a1) & runs(a2)))

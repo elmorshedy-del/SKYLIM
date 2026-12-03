@@ -19,7 +19,8 @@ from app.domain.catalog import get_catalog
 
 V = data.VOICE
 P = data.PRICING
-HOME_IDS = frozenset({"services", "cabin", "pricing", "faq"})
+HOME_IDS = frozenset({"services", "cabin"})
+# Pricing and the FAQ are pages of their own (landing_pages.MENU_PAGES); the menu and the footer open them.
 # The reservation card and Contact us open as panels over every marketing page (reserve_dialog, contact_dialog),
 # from any link to #reserve or #contact (static/site.js).
 HOME_POINTS = ["Live Trip Tracking &amp; Sharing", "Complimentary onboard Wi-Fi", "All-inclusive pricing",
@@ -42,18 +43,19 @@ def head(kicker: str, h2_id: str, h2: str, aside: str = "") -> str:
             f'<h2 id="{h2_id}" class="h2">{e(h2)}</h2></div>{side}</div>')
 
 
-def header(local: frozenset = HOME_IDS) -> str:
+def header(local: frozenset = HOME_IDS, current: str = "") -> str:
     """Links, the logo at the centre, Contact us and Reserve. On phones the links fold into the menu, and
-    Contact us and Reserve become two tabs under the logo."""
+    Contact us and Reserve become two tabs under the logo. The link to the page itself (current) is marked."""
     b = data.BRAND
+    links = [(_to("services", local), "Services"), ("/airport-transfers", "Airports"),
+             (_to("cabin", local), "The Escalade"), ("/pricing", "Pricing"), ("/faq", "FAQ")]
+    mark = ' aria-current="page"'
+    nav = "".join(f'<a href="{href}"{mark if href == current else ""}>{text}</a>' for href, text in links)
     return f"""
 <header class="nav" id="top">
   <div class="frame nav-in">
     <button class="menu" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu">{icon('menu', 22, stroke=1.25)}</button>
-    <nav class="links" id="menu" aria-label="Primary">
-      <a href="{_to('services', local)}">Services</a><a href="/airport-transfers">Airports</a>
-<a href="{_to('cabin', local)}">The Escalade</a><a href="{_to('pricing', local)}">Pricing</a><a href="{_to('faq', local)}">FAQ</a>
-    </nav>
+    <nav class="links" id="menu" aria-label="Primary">{nav}</nav>
     <a class="brand" href="/" aria-label="{e(b['name'])} home">{brand.lockup("compact", "wm", motion="intro", ids="hd")}</a>
     <div class="nav-end"><a class="nav-contact" href="#contact" data-track="nav_contact">Contact us</a>
       <a class="btn btn-line" href="#reserve" data-track="nav_cta">Reserve{icon('arrow-ne', 13)}</a></div>
@@ -359,13 +361,15 @@ def journey_items(pairs) -> str:
     return "".join(out)
 
 
-def pricing() -> str:
+def fares_note() -> str:
+    """What every price includes, and the introductory offer while one runs (HTML): the Pricing page's lede."""
+    return f"Every price includes tolls, congestion charges and gratuity.{e(ESTIMATE_NOTE)}{offer_note()}"
+
+
+def fares() -> str:
+    """The hourly rate beside the popular journeys, each tappable for its live price: the Pricing page's fares."""
     h_today, h_offer = rates.introductory(get_catalog(), P["hourly_cents"], datetime.now(timezone.utc))
-    aside = f"<p>Every price includes tolls, congestion charges and gratuity.{e(ESTIMATE_NOTE)}{offer_note()}</p>"
-    return f"""
-<section class="sec" id="pricing" aria-labelledby="pricing-h">
-  {head("Pricing", "pricing-h", "Know your fare before you book.", aside)}
-  <div class="pricing-in">
+    return f"""<div class="pricing-in">
     <div class="hourly-card">
       <p class="kicker">By the hour</p>
       <p class="hourly-price num"{_offer_attr(h_offer)}>{_offer_price(P['hourly_cents'], h_today, h_offer)}<span>/hour</span></p>
@@ -373,8 +377,7 @@ def pricing() -> str:
       <a class="btn btn-dark" href="#reserve" data-service="hourly" data-track="hourly_cta">Reserve by the hour</a>
     </div>
     <ul class="journeys">{journey_items(data.POPULAR_JOURNEYS)}</ul>
-  </div>
-</section>"""
+  </div>"""
 
 
 def secure() -> str:
@@ -457,14 +460,24 @@ def arrange_form() -> str:
     </form>"""
 
 
-def faq(items_: list[tuple[str, str]] | None = None, heading: str = "Before you reserve.") -> str:
-    items = "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{e(a)}</p></details>'
-                    for i, (q, a) in enumerate(items_ if items_ is not None else data.FAQS))
+def faq_items(items: list[tuple[str, str]]) -> str:
+    """Questions that open to their answers, the first one open."""
+    return "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{e(a)}</p></details>'
+                   for i, (q, a) in enumerate(items))
+
+
+def anything_else() -> str:
+    """The line under the questions (HTML)."""
+    return f'Anything else? <a href="mailto:{e(data.BRAND["email"])}">{e(data.BRAND["email"])}</a>'
+
+
+def faq(items: list[tuple[str, str]], heading: str = "Before you reserve.") -> str:
+    """A landing page's own questions. The site's questions (data.FAQS) are the FAQ page."""
     return f"""
 <section class="sec questions" id="faq" aria-labelledby="faq-h">
   <div><p class="kicker">Questions</p><h2 id="faq-h" class="h2">{e(heading)}</h2>
-    <p class="lede">Anything else? <a href="mailto:{e(data.BRAND['email'])}">{e(data.BRAND['email'])}</a></p></div>
-  <div class="faq">{items}</div>
+    <p class="lede">{anything_else()}</p></div>
+  <div class="faq">{faq_items(items)}</div>
 </section>"""
 
 
@@ -494,8 +507,8 @@ def footer(local: frozenset = HOME_IDS) -> str:
 <footer class="foot frame">
   <div class="foot-top">
     <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup("primary", motion="reveal", ids="ft")}</a>
-    <nav aria-label="Footer"><a href="{_to('services', local)}">Services</a><a href="{_to('pricing', local)}">Pricing</a>
-      <a href="#contact">Contact</a><a href="{_to('faq', local)}">FAQ</a><a href="/terms">Terms</a>
+    <nav aria-label="Footer"><a href="{_to('services', local)}">Services</a><a href="/pricing">Pricing</a>
+      <a href="#contact">Contact</a><a href="/faq">FAQ</a><a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav>
     <address id="contact"><a href="tel:{e(b['phone_raw'])}">{e(b['phone_display'])}</a><a href="mailto:{e(b['email'])}">{e(b['email'])}</a></address>
   </div>
