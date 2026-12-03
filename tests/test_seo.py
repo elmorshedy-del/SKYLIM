@@ -176,11 +176,13 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
 
 
 def test_logo_on_every_page_without_web_fonts(pages):
-    """The supplied navy vector marks are shared across all marketing pages."""
+    """The logo is inline outlined SVG on every marketing page (no image or font request): the compact lockup
+    in the header, playing as the page loads, and the full lockup in the footer, playing as it comes into view."""
     for path in pages:
         html = site.render() if path == "/" else site.render_landing(landing_pages.BY_PATH[path])
-        assert 'class="wm" src="/static/brand/celeste-compact-navy.svg"' in html, path
-        assert html.count('src="/static/brand/celeste-primary-navy.svg"') == (2 if path == "/" else 1), path
+        assert html.count('<svg class="wm brand-intro"') == 1, path
+        assert html.count('<svg class="lockup brand-reveal"') == 1, path
+        assert "/static/brand/" not in html, path
         assert '<meta name="theme-color" content="#FFFFFF">' in html
         assert 'href="/static/favicon.svg"' in html
         assert f'aria-label="{data.BRAND["name"]} home"' in html

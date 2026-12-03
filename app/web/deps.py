@@ -13,13 +13,13 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 import data
-from marketing.brand import wordmark
+from marketing.brand import lockup
 from ..config import LOCAL_TZ, RECOMMENDED_GATES, get_settings
 from ..domain.status import LABELS, Status
 from ..security import ADMIN_COOKIE, read_admin_session
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
-TEMPLATES.env.globals.update(brand=data.BRAND, brand_wordmark=Markup(wordmark()), driver=data.DRIVER,
+TEMPLATES.env.globals.update(brand=data.BRAND, brand_wordmark=Markup(lockup("compact", "wm")), driver=data.DRIVER,
                              vehicle_info=data.VEHICLE, policy=data.POLICY, recommended_gates=RECOMMENDED_GATES,
                              status_labels={s.value: l for s, l in LABELS.items()})
 TEMPLATES.env.filters["money"] = lambda c: "—" if c is None else f"${c / 100:,.2f}"

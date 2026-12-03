@@ -38,7 +38,7 @@ def main() -> int:
         pages[p["path"]] = (page.landing_file(p), page.render_landing(p))
     outputs = {name: html for name, html in pages.values()}
     outputs.update({"pricing.md": seo.pricing_md(), "robots.txt": seo.robots_txt(),
-                    "static/favicon.svg": brand.monogram_svg()})
+                    "static/favicon.svg": brand.favicon_svg()})
 
     # sitemap dates follow content, not the build date
     contents = {path: html for path, (_, html) in pages.items()}

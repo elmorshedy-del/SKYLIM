@@ -116,12 +116,12 @@ NEWARK = {
     ],
     "steps_h2": "How your Newark pickup works.",
     "steps": [
-        ("plane", "We follow your flight", "Add your flight number when you reserve. Your chauffeur watches it "
-                                           "on the day and times the pickup to your actual landing."),
-        ("pin", "Met in arrivals", "Your chauffeur waits near baggage claim in your terminal. Your trip page shows "
-                                   "when they are in position."),
-        ("bag", "Bags handled", "Every bag carried to the car, parked a short walk away."),
-        ("route", "Straight to your door", "Tolls, tunnel and congestion charge are already in your price."),
+        ("We follow your flight", "Add your flight number when you reserve. Your chauffeur watches it "
+                                  "on the day and times the pickup to your actual landing."),
+        ("Met in arrivals", "Your chauffeur waits near baggage claim in your terminal. Your trip page shows "
+                            "when they are in position."),
+        ("Bags handled", "Every bag carried to the car, parked a short walk away."),
+        ("Straight to your door", "Tolls, tunnel and congestion charge are already in your price."),
     ],
     "faqs": [
         ("How much is a car service from Newark Airport to Manhattan?",
@@ -181,12 +181,12 @@ JFK = {
     ],
     "steps_h2": "How your JFK journey works.",
     "steps": [
-        ("calendar", "Timed to your flight", "Tell us your flight; we suggest a pickup time with the traffic "
-                                             "built in, or follow your arrival on the day."),
-        ("pin", "Met in arrivals", "Your chauffeur waits in the arrivals hall of your terminal, near baggage claim."),
-        ("wifi", "Work on the way", "Captain's chairs, Wi-Fi and fast charging for the longest airport run in "
-                                    "the region."),
-        ("tag", "One price", "Bridges, tolls and gratuity included. The quote is the receipt."),
+        ("Timed to your flight", "Tell us your flight; we suggest a pickup time with the traffic "
+                                 "built in, or follow your arrival on the day."),
+        ("Met in arrivals", "Your chauffeur waits in the arrivals hall of your terminal, near baggage claim."),
+        ("Work on the way", "Captain's chairs, Wi-Fi and fast charging for the longest airport run in "
+                            "the region."),
+        ("One price", "Bridges, tolls and gratuity included. The quote is the receipt."),
     ],
     "faqs": [
         ("How much is a car service from Manhattan to JFK?",
@@ -237,11 +237,11 @@ LAGUARDIA = {
     ],
     "steps_h2": "How your LaGuardia pickup works.",
     "steps": [
-        ("plane", "We follow your flight", "Add your flight number; your pickup is timed to your actual landing."),
-        ("pin", "Met inside", "Your chauffeur waits in the arrivals area of Terminal A, B or C, near baggage "
-                              "claim."),
-        ("bag", "Bags handled", "Every bag carried to the car."),
-        ("route", "Home across the river", "Both crossings and the gratuity are already in your price."),
+        ("We follow your flight", "Add your flight number; your pickup is timed to your actual landing."),
+        ("Met inside", "Your chauffeur waits in the arrivals area of Terminal A, B or C, near baggage "
+                       "claim."),
+        ("Bags handled", "Every bag carried to the car."),
+        ("Home across the river", "Both crossings and the gratuity are already in your price."),
     ],
     "faqs": [
         ("How much is a car service from LaGuardia to New Jersey?",
@@ -287,10 +287,10 @@ TETERBORO = {
     ],
     "steps_h2": "How your Teterboro pickup works.",
     "steps": [
-        ("plane", "Send the tail number", "Add your tail number and FBO when you reserve."),
-        ("clock", "We follow the flight", "Your chauffeur watches the flight and adjusts to your actual arrival."),
-        ("car", "Waiting at the FBO", "At the FBO's door — or planeside, where the FBO permits it."),
-        ("route", "Straight to Manhattan", "Tunnel, tolls and congestion charge already in your price."),
+        ("Send the tail number", "Add your tail number and FBO when you reserve."),
+        ("We follow the flight", "Your chauffeur watches the flight and adjusts to your actual arrival."),
+        ("Waiting at the FBO", "At the FBO's door — or planeside, where the FBO permits it."),
+        ("Straight to Manhattan", "Tunnel, tolls and congestion charge already in your price."),
     ],
     "faqs": [
         ("How much is a car service from Teterboro to Manhattan?",
@@ -345,11 +345,11 @@ NYC = {
     ],
     "steps_h2": "A chauffeur by the hour.",
     "steps": [
-        ("clock", "Reserve the hours", "{hourly} per hour, {hourly_min}-hour minimum, gratuity included."),
-        ("car", "Your chauffeur stays close", "Between meetings the car waits nearby, ready when you are."),
-        ("route", "Change plans freely", "Add a stop or move a meeting within your hours — the price does not "
-                                         "change."),
-        ("briefcase", "Work in between", "Captain's chairs, Wi-Fi and a quiet cabin for calls."),
+        ("Reserve the hours", "{hourly} per hour, {hourly_min}-hour minimum, gratuity included."),
+        ("Your chauffeur stays close", "Between meetings the car waits nearby, ready when you are."),
+        ("Change plans freely", "Add a stop or move a meeting within your hours — the price does not "
+                                "change."),
+        ("Work in between", "Captain's chairs, Wi-Fi and a quiet cabin for calls."),
     ],
     "faqs": [
         ("How much is a chauffeur service in NYC by the hour?",

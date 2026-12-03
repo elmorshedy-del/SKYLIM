@@ -17,7 +17,7 @@ TRUTH RULES (enforced by app/config.py launch gates before payments go live):
 BRAND = {
     "name": "Celeste Luxury Limo",            # the business name (logo: static/brand, tools/make_brand.py)
     "short": "Celeste",                       # the wordmark; also the title suffix " | Celeste"
-    "tagline": "Luxury Limo",                 # set under the wordmark in the logo
+    "tagline": "Luxury Limousine",            # set under the name in the logo (tools/make_brand.py)
     "descriptor": "Private chauffeur service",
     "domain": "celesteluxurylimo.com",        # chosen 2026-11-21; register it, then point it at Render
     "phone_display": "(732) 666-7539",        # reservations line, answered or texted back

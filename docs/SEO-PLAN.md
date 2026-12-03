@@ -61,8 +61,8 @@ Copy and targets live in `landing_pages.py` (`searches` records the volumes; the
   Console: verify the domain, submit `/sitemap.xml`, and request indexing for the eight pages via URL Inspection.
 - Brand: **Celeste Luxury Limo** (`data.BRAND`). The name is used verbatim everywhere — Google Business
   Profile, directories and structured data must match it exactly. The logo is inline outlined SVG (no web-font
-  request); `static/og.png` (link previews) and `static/logo.png` (Organization logo, on its own navy so it reads
-  on Google's white background) are rendered from it by `tools/make_images.py`.
+  request); `static/og.png` (link previews) and `static/logo.png` (Organization logo: the emblem's navy disc,
+  which reads on Google's white background) are rendered from it by `tools/make_images.py`.
 
 ## 4. Content calendar (only what can be fulfilled)
 

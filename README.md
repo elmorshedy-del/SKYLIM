@@ -18,5 +18,6 @@ pytest
 ```
 
 Edit business facts in `data.py` and landing-page copy in `landing_pages.py`, then `python3 build.py`.
-The logo lives in `static/brand/` and `marketing/brand.py` (see docs/ARCHITECTURE.md).
+The logo is drawn in code in `marketing/brand.py`; each photograph has a named slot in `marketing/images.py`
+(files in `static/images/`). See docs/brand/README.md.
 Never hand-edit `index.html` or `pages/`.

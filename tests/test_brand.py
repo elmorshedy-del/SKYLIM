@@ -1,0 +1,141 @@
+"""The logo (marketing/brand.py): its lettering, proportions and motion, and the images drawn from it.
+
+No database needed.
+"""
+from __future__ import annotations
+
+import re
+import struct
+from pathlib import Path
+
+import pytest
+
+import data
+from marketing import brand
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+RASTERS = {"og.png": (1200, 630), "logo.png": (512, 512), "apple-touch-icon.png": (180, 180),
+           "icon-192.png": (192, 192), "icon-512.png": (512, 512)}
+FAVICON_SIZES = [16, 32, 48]
+
+
+def png_info(blob: bytes) -> tuple[int, int, dict[str, str]]:
+    """Width, height and tEXt entries of a PNG."""
+    assert blob[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = struct.unpack(">II", blob[16:24])
+    text, i = {}, 8
+    while i < len(blob):
+        length, kind = struct.unpack(">I4s", blob[i:i + 8])
+        if kind == b"tEXt":
+            key, value = blob[i + 8:i + 8 + length].split(b"\0", 1)
+            text[key.decode("latin-1")] = value.decode("latin-1")
+        i += 12 + length
+    return width, height, text
+
+
+def ico_frames(blob: bytes) -> list[tuple[int, bytes]]:
+    """(size, image bytes) of each frame of a Windows icon, in file order."""
+    _, kind, count = struct.unpack("<HHH", blob[:6])
+    assert kind == 1
+    frames = []
+    for j in range(count):
+        w, _, _, _, _, _, size, offset = struct.unpack("<BBBBHHII", blob[6 + 16 * j:22 + 16 * j])
+        frames.append((w or 256, blob[offset:offset + size]))
+    return frames
+
+
+def test_lettering_spells_the_brand():
+    """tools/make_brand.py outlined the current name and tagline; run it again after changing data.BRAND."""
+    assert brand.art("wordmark")["text"] == data.BRAND["short"]
+    assert brand.art("tagline")["text"] == data.BRAND["tagline"].upper()
+
+
+def test_lockups_keep_the_films_proportions():
+    """Full lockup: the name 1.28 times the disc's width and the tagline exactly as wide, stacked disc, name,
+    tagline without touching. Compact lockup: the disc 0.8 times the name's height, centred on it."""
+    w, t = brand.art("wordmark"), brand.art("tagline")
+    p = brand.layout("primary")
+    disc = 200 * p["emblem"][2]
+    (_, word_y, ks), (_, tag_y, kt) = p["word"], p["tag"]
+    assert (w["x1"] - w["x0"]) * ks == pytest.approx(1.28 * disc)
+    assert (t["x1"] - t["x0"]) * kt == pytest.approx(disc)
+    assert disc / 2 < word_y + w["y0"] * ks < word_y + w["y1"] * ks < tag_y + t["y0"] * kt
+
+    c = brand.layout("compact")
+    _, cy, k = c["emblem"]
+    assert 200 * k == pytest.approx(.8 * (w["y1"] - w["y0"]))
+    assert cy == pytest.approx((w["y0"] + w["y1"]) / 2)
+
+
+@pytest.mark.parametrize("kind", ["primary", "compact"])
+def test_every_moving_part_rests_where_its_motion_ends(kind):
+    """Each animated part is drawn once, with no transform attribute of its own (a CSS transform would replace
+    it), and its own style is where its motion ends: the flare hidden, everything else in place. So the logo
+    is finished wherever the motion does not run."""
+    svg = brand.lockup(kind, motion="intro")
+    for name, keys in brand.MOTION:
+        tags = re.findall(rf'<[a-z]+ class="cl-{name}"[^>]*>', svg)
+        if kind == "compact" and name == "tag":
+            assert not tags                                       # the compact lockup has no tagline
+            continue
+        assert len(tags) == 1, name
+        assert " transform=" not in tags[0], name
+        end = keys[-1][1]
+        assert ('opacity="0"' in tags[0]) == (end.get("opacity") == 0), name
+        assert end.get("transform", "none") == "none", name
+
+
+@pytest.mark.parametrize("kind", ["primary", "compact"])
+def test_a_still_logo_has_no_motion_hooks(kind):
+    svg = brand.lockup(kind)
+    assert 'class="cl-' not in svg and "brand-" not in svg and " id=" not in svg
+
+
+def test_motion_runs_forward_and_ends_with_the_film():
+    """Keyframes move forward in time, nothing eases out of the last one, and all is still within four seconds
+    (the length of docs/brand/rising-star.mp4)."""
+    for name, keys in brand.MOTION:
+        times = [t for t, _, _ in keys]
+        assert times[0] >= 0 and times == sorted(set(times)), name
+        assert keys[-1][2] is None, name
+    assert max(keys[-1][0] for _, keys in brand.MOTION) <= 4.0
+
+
+def test_reduced_motion_shows_the_finished_logo():
+    """With reduced motion every animated part stops, through the motion's own selector (so with the same
+    specificity) placed after it, and a footer logo waiting for its reveal is shown at once."""
+    css = brand.motion_css()
+    reduced = css.index("@media (prefers-reduced-motion:reduce)")
+    assert f"{brand.PLAYING} [class^=cl-]{{animation:none}}" in css[reduced:]
+    assert ".brand-reveal.pre{visibility:visible}" in css[reduced:]
+    for name, _ in brand.MOTION:
+        assert css.index(f"{brand.PLAYING} .cl-{name}{{animation:cl-{name} ") < reduced, name
+
+
+def test_logos_on_one_page_keep_their_ids_apart():
+    """Header and footer logos share a page: each one's ids carry its own prefix and its references stay inside it."""
+    for prefix, svg in (("hd", brand.lockup("compact", motion="intro", ids="hd")),
+                        ("ft", brand.lockup("primary", motion="reveal", ids="ft"))):
+        ids = re.findall(r'\sid="([^"]+)"', svg)
+        assert ids and all(i.startswith(prefix + "-") for i in ids), prefix
+        assert set(re.findall(r"url\(#([^)]+)\)", svg)) <= set(ids), prefix
+
+
+def test_favicon_svg_is_the_emblem():
+    """build.py writes static/favicon.svg from the logo."""
+    assert (STATIC / "favicon.svg").read_text() == brand.favicon_svg()
+
+
+def test_raster_images_are_drawn_from_the_current_logo():
+    """tools/make_images.py records brand.fingerprint() in every image it draws; run it again after changing the logo."""
+    mark = brand.fingerprint()
+    for name, size in RASTERS.items():
+        width, height, text = png_info((STATIC / name).read_bytes())
+        assert (width, height) == size, name
+        assert text.get("Source") == mark, f"static/{name} shows an older logo: run python3 tools/make_images.py"
+    frames = ico_frames((STATIC / "favicon.ico").read_bytes())
+    assert [size for size, _ in frames] == FAVICON_SIZES
+    for size, png in frames:
+        width, height, text = png_info(png)
+        assert (width, height) == (size, size)
+        assert text.get("Source") == mark, "static/favicon.ico shows an older logo: run python3 tools/make_images.py"

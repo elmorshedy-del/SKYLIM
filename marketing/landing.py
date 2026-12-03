@@ -34,35 +34,27 @@ def _crumbs(page: dict) -> str:
 
 
 def hero(page: dict) -> str:
-    points = "".join(f"<li>{icon('check', 18)}{_t(p)}</li>" for p in page["points"])
+    """The page's question in its own words — the search phrase in the H1 — then the reservation card."""
     return f"""
-<section class="hero" aria-labelledby="hero-h">
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      {_crumbs(page)}
-      <p class="eyebrow">{e(page['eyebrow'])}</p>
-      <h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1>
-      <p class="lede">{_t(page['lede'])}</p>
-      <ul class="hero-points">{points}</ul>
-    </div>
-    {sections.quote_panel(page['preset'])}
+<section class="hero-page frame" aria-labelledby="hero-h">
+  {_crumbs(page)}
+  <div class="hero-page-in">
+    <div><p class="kicker">{e(page['eyebrow'])}</p><h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1></div>
+    <p class="lede">{_t(page['lede'])}</p>
   </div>
-</section>"""
+</section>{sections.booking([_t(p) for p in page["points"]], page["preset"])}"""
 
 
 def routes(page: dict) -> str:
     items = sections.journey_items(page["routes"])
     if not items:
         return ""
+    aside = (f"<p>Tolls, congestion charges, airport parking and gratuity included. Tap a journey to see your "
+             f"price for a specific time.{e(sections.ESTIMATE_NOTE)}{sections.offer_note()}</p>")
     return f"""
 <section class="sec" id="prices" aria-labelledby="prices-h">
-  <div class="wrap">
-    <p class="eyebrow">Prices</p>
-    <h2 id="prices-h" class="h2">{e(page['routes_h2'])}</h2>
-    <p class="lede">Tolls, congestion charges, airport parking and gratuity included. Tap a journey to see your
-      price for a specific time.{e(sections.ESTIMATE_NOTE)}{sections.offer_note()}</p>
-    <ul class="journeys">{items}</ul>
-  </div>
+  {sections.head("Prices", "prices-h", page['routes_h2'], aside)}
+  <ul class="journeys">{items}</ul>
 </section>"""
 
 
@@ -74,21 +66,17 @@ def airports(page: dict) -> str:
     cards = []
     for code, path, note, (a, b) in page["airports"]:
         tag = sections.price_tag(a, b)
-        sample = (f'<span class="port-p">{tag}<small>{e(places[a]["short"])} → {e(places[b]["short"])}</small></span>'
-                  if tag else "")
+        sample = f'<span class="port-p">{tag}<small>{sections.route(a, b)}</small></span>' if tag else ""
         if path:
             open_, more = f'<a class="port" href="{path}">', "Pickup details"
         else:
             open_, more = f'<a class="port jr" href="#reserve" data-from="{a}" data-to="{b}">', "See your price"
-        cards.append(f'<li>{open_}{icon("plane", 24)}<h3>{e(places[code]["name"])}</h3><p>{e(note)}</p>'
-                     f'{sample}<span class="more">{more} {icon("arrow", 16)}</span></a></li>')
+        cards.append(f'<li>{open_}<h3>{e(places[code]["name"])}</h3><p>{e(note)}</p>'
+                     f'{sample}<span class="more">{more}</span></a></li>')
     return f"""
 <section class="sec" id="airports" aria-labelledby="ports-h">
-  <div class="wrap">
-    <p class="eyebrow">Airports</p>
-    <h2 id="ports-h" class="h2">Seven airports, one standard.</h2>
-    <ul class="ports">{''.join(cards)}</ul>
-  </div>
+  {sections.head("Airports", "ports-h", "Seven airports, one standard.")}
+  <ul class="ports">{''.join(cards)}</ul>
 </section>"""
 
 
@@ -98,21 +86,16 @@ def prose(page: dict) -> str:
     blocks = "".join(f'<div class="prose"><h2 class="h2">{e(h)}</h2><div class="prose-tx">'
                      + "".join(f"<p>{_t(para)}</p>" for para in paras) + "</div></div>"
                      for h, paras in page["sections"])
-    return f'\n<section class="sec tint" aria-label="Details"><div class="wrap prose-grid">{blocks}</div></section>'
+    return f'\n<section class="sec prose-grid" aria-label="Details">{blocks}</section>'
 
 
 def steps(page: dict) -> str:
     if not page["steps"]:
         return ""
-    items = "".join(f'<li><span class="n num">{i}</span>{icon(ic, 26)}<h3>{e(t)}</h3><p>{_t(d)}</p></li>'
-                    for i, (ic, t, d) in enumerate(page["steps"], 1))
     return f"""
 <section class="sec" id="how" aria-labelledby="how-h">
-  <div class="wrap">
-    <p class="eyebrow">How it works</p>
-    <h2 id="how-h" class="h2">{e(page['steps_h2'])}</h2>
-    <ol class="steps">{items}</ol>
-  </div>
+  {sections.head("How it works", "how-h", page['steps_h2'])}
+  <ol class="steps">{sections.step_items([(e(t), _t(d)) for t, d in page["steps"]])}</ol>
 </section>"""
 
 
@@ -121,11 +104,8 @@ def related(page: dict) -> str:
                     for path in page["related"])
     return f"""
 <section class="sec" aria-labelledby="rel-h">
-  <div class="wrap">
-    <p class="eyebrow">Also</p>
-    <h2 id="rel-h" class="h2">Where else we can take you.</h2>
-    <ul class="related">{links}<li><a href="/">The full service{icon("arrow", 18)}</a></li></ul>
-  </div>
+  {sections.head("Also", "rel-h", "Where else we can take you.")}
+  <ul class="related">{links}<li><a href="/">The full service{icon("arrow", 18)}</a></li></ul>
 </section>"""
 
 

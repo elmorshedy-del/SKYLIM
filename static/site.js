@@ -116,12 +116,14 @@
   }
 
   /* ============================================================ steppers */
+  /* The party changes which pickup times can be offered, so a change reloads them. */
   $$('[data-stepper]').forEach(function (s) {
     var out = $('output', s);
     $$('.step-b', s).forEach(function (b) {
       b.addEventListener('click', function () {
         out.textContent = Math.max(+out.dataset.min, Math.min(+out.dataset.max, +out.textContent + +b.dataset.step));
         paintFit();
+        loadSlots();
       });
     });
   });
@@ -435,6 +437,28 @@
       .then(function () { btn.disabled = false; });
   });
 
+  /* ================================================================ menu */
+  /* Below 1100px the header's links fold into a menu (site.css). */
+  var menuBtn = $('.menu');
+  function setMenu(open) { if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  function menuOpen() { return !!menuBtn && menuBtn.getAttribute('aria-expanded') === 'true'; }
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () { setMenu(!menuOpen()); });
+    document.addEventListener('click', function (e) {
+      if (menuOpen() && (!e.target.closest('.nav-in') || e.target.closest('#menu a'))) setMenu(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menuOpen()) { setMenu(false); menuBtn.focus(); }
+    });
+  }
+
+  /* ========================================================= hero motion */
+  /* The photograph breathes slowly (site.css); this button pauses it and starts it again. */
+  var hero = $('.hero'), motion = $('.motion');
+  if (hero && motion) motion.addEventListener('click', function () {
+    motion.setAttribute('aria-pressed', hero.classList.toggle('paused') ? 'true' : 'false');
+  });
+
   /* ========================================================= page polish */
   $$('[data-year]').forEach(function (n) { n.textContent = new Date().getFullYear(); });
   var mbar = $('#mbar'), quoteBox = $('#reserve');
@@ -445,8 +469,18 @@
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
       }, { rootMargin: '0px 0px -8% 0px' });
-      $$('.sec .h2, .services li, .pillars li, .steps li, .features li, .amen, .cabin-art, .phone, .journeys li, .hourly-card')
+      $$('.sec .h2, .svc-cards li, .svc-more li, .pillars li, .steps li, .features li, .amen, .split-art, .phone, .journeys li, .hourly-card')
         .forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
+
+      /* The footer's logo plays its motion once, when most of it is in view (motion: marketing/brand.py).
+         Without this script, or with reduced motion, it is simply shown. */
+      var logos = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.remove('pre'); en.target.classList.add('play'); logos.unobserve(en.target);
+        });
+      }, { threshold: 0.6 });
+      $$('.brand-reveal').forEach(function (el) { el.classList.add('pre'); logos.observe(el); });
     }
   }
 })();

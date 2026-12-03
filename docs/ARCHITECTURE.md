@@ -5,8 +5,11 @@ data.py                 business source of truth (brand, places, services, prici
 landing_pages.py        copy and search targets for the landing pages (prices filled from the cost model)
 build.py + marketing/   static site generator → index.html, pages/**.html, pricing.md, robots.txt,
                         sitemap.xml, seo_lastmod.json, static/favicon.svg (seo.py: titles, JSON-LD,
-                        sitemap; landing.py: pages; brand.py: the logo — wordmark, lockup, animation)
-static/                 tokens.css (design tokens) · site.css/js (homepage) · app.css · trip.js · fonts
+                        sitemap; landing.py: pages; brand.py: the logo — emblem, lettering, lockups,
+                        motion; images.py: the photographs, one named slot each)
+static/                 tokens.css (design tokens, shared) · site.css/js (marketing pages) · app.css ·
+                        trip.js · images/ (photographs, named after their slots) · brand/ (outlined
+                        lettering) · fonts/ (Manrope, Bodoni Moda; SIL OFL)
 app/
   main.py               app factory: middleware (security headers, gzip), error mapping, background sweeper
   config.py             settings from environment + launch gates + payments_live()
@@ -25,10 +28,10 @@ app/
   web/                  thin HTTP layer: public_api · trips · admin · integrations · site · deps
   templates/            server-rendered pages (trip, share, admin, policies)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (68 tests, incl. SEO guardrails)
+tests/                  pytest against real PostgreSQL (127 tests, incl. SEO, logo and photograph guardrails)
 tools/rate_model.py     pricing proposal for owner review
-tools/make_brand.py     outlines the logo lettering (Pinyon Script, Jost; SIL OFL) → static/brand/*.svg
-tools/make_images.py    renders static/og.png (share image) and static/logo.png from the logo
+tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
+tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico
 ```
 
 ## Invariants and where they are enforced
@@ -64,5 +67,9 @@ tools/make_images.py    renders static/og.png (share image) and static/logo.png 
 - **New landing page**: add a dict to `landing_pages.py` and to `PAGES`, link it from a related page or the
   footer (`sections.FOOTER_GROUPS`), run `python3 build.py && pytest tests/test_seo.py`. The route, sitemap
   entry, breadcrumbs and structured data follow automatically.
+- **Replace a photograph**: overwrite its file in `static/images/` (named after its slot, e.g. `cabin.jpg`;
+  every `<img>` on the page carries `data-slot`), update its alt text and focal point in `marketing/images.py`,
+  run `python3 build.py`. Size and cache-busting follow from the file. A second hero slide is a `hero.2` slot.
+- **Change the logo**: see docs/brand/README.md (lettering, rasters and the tests that keep them current).
 - **Corporate accounts** (later): `inquiries.kind = 'corporate'` exists; add an `accounts` table and invoicing.
 - **Address autocomplete / exact routing**: add a provider behind `domain/geo.py`'s interface.

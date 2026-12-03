@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 import data
-from . import booking, landing, sections, seo
+from . import booking, brand, landing, sections, seo
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 ANALYTICS_SLOT = "<!--ANALYTICS-->"   # replaced at serve time (app/web/site.py) from environment settings
@@ -26,10 +26,11 @@ def page_config() -> str:
 
 
 def inline_css() -> str:
-    """Tokens + site styles inlined: no render-blocking stylesheet requests on first paint."""
+    """Tokens, site styles and the logo's motion inlined: no render-blocking stylesheet requests on first paint."""
     css = (STATIC / "tokens.css").read_text() + (STATIC / "site.css").read_text()
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)                 # comments
-    return re.sub(r"\s*\n\s*", "", css)                             # line breaks and indentation
+    css = re.sub(r"\s*\n\s*", "", css)                              # line breaks and indentation
+    return css + brand.motion_css()
 
 
 def document(head: str, body: str) -> str:
@@ -40,7 +41,8 @@ def document(head: str, body: str) -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 {head}
-<link rel="preload" href="/static/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/bodoni-moda-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>{inline_css()}</style>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
