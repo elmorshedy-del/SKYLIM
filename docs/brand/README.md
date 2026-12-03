@@ -75,7 +75,7 @@ where a file is used, search for its slot.
 |---|---|---|
 | `hero.1` | `hero-1.webp` | home page hero, first slide |
 | `hero.2` | `hero-2.webp` | home page hero, second slide |
-| `services.airport` | `services-airport.jpg` | home page, Services: *Airports & private aviation* |
+| `services.airport` | `services-airport.webp` | home page, Services: *Airports & private aviation* |
 | `services.hourly` | `services-hourly.jpg` | home page, Services: *By the hour* |
 | `services.events` | `services-events.webp` | home page, Services: *Evenings & occasions* |
 | `standard` | `standard.jpg` | home page, *The Celeste Standard* |

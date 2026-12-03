@@ -1,6 +1,6 @@
 """The site's photographs, each in a named slot: the place on the page where it appears.
 
-A slot's file lives in static/images/ and is named after the slot ("services.airport" -> services-airport.jpg),
+A slot's file lives in static/images/ and is named after the slot ("services.airport" -> services-airport.webp),
 so a photograph can be found from the page (every <img> carries data-slot) and the page from the file.
 
 To replace a photograph, overwrite its file (or add one in another format and change `file`), then update its
@@ -71,9 +71,10 @@ SLOTS: dict[str, Photo] = {
         focus="50% 56%", source=DRAFT),
     # Services: one photo card per service that has a slot, in the order of data.SERVICES
     "services.airport": Photo(
-        "services-airport.jpg",
-        "A chauffeur meets a traveller with a suitcase beside a black Escalade at an airport terminal",
-        focus="50% 55%", source=DRAFT),
+        "services-airport.webp",
+        "A chauffeur stands at the door of a black Escalade on the tarmac beside a private jet at sunset",
+        focus="50% 40%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+                                "photographer and licence to be recorded"),
     "services.hourly": Photo(
         "services-hourly.jpg",
         "A black Escalade waits outside a New York townhouse at dusk",
