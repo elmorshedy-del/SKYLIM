@@ -20,10 +20,9 @@ BRAND = {
     "tagline": "Luxury Limousine",            # set under the name in the logo (tools/make_brand.py)
     "descriptor": "Private chauffeur service",
     "domain": "celesteluxurylimo.com",        # chosen 2026-11-21; register it, then point it at Render
-    "phone_display": "(732) 666-7539",        # reservations line, answered or texted back
-    "phone_raw": "+17326667539",
-    "email": "reservations@celesteluxurylimo.com",  # PLACEHOLDER — the real reservations inbox
-    "base_town": "Essex County, New Jersey",  # PLACEHOLDER — public town shown as a service-area business
+    "phone_display": "+1 (862) 425-8150",     # reservations line
+    "phone_raw": "+18624258150",
+    "email": "reserve@celesteluxurylimousine.com",  # the reservations inbox
     "authority_display": "",                  # e.g. "NJ limousine licence #… · USDOT #…" — only once issued
     "review_url": "",                         # Google Business Profile "Ask for reviews" link (g.page/r/...)
     "same_as": [],                            # official profile URLs once live: Google Business Profile, Yelp, LinkedIn…

@@ -66,9 +66,10 @@ def render() -> str:
         sections.header(),
         '<main id="main">',
         sections.hero(), sections.services(), sections.cabin(), sections.standard(), sections.how(),
-        sections.pricing(), sections.secure(), sections.realtime(), sections.bespoke(), sections.faq(), sections.closing(),
+        sections.pricing(), sections.secure(), sections.realtime(), sections.faq(), sections.closing(),
         "</main>",
         sections.footer(),
+        sections.reserve_dialog(sections.HOME_POINTS), sections.contact_dialog(),
         booking.dialog(),
     ])
     return document(seo.head_meta(), body)

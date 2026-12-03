@@ -216,7 +216,7 @@
     form.addEventListener('submit', function (e) { e.preventDefault(); requestQuote(); });
     $('#r-edit').addEventListener('click', function () { result.hidden = true; form.hidden = false; $('#q-from').focus(); });
     $('#r-book').addEventListener('click', function () {
-      if (this.dataset.mode === 'bespoke') { prefillBespoke(); location.hash = '#bespoke'; return; }
+      if (this.dataset.mode === 'bespoke') { showArrange(true); return; }
       openSheet();
     });
     var qs = new URLSearchParams(location.search);
@@ -230,15 +230,15 @@
     if (el.classList.contains('mt')) return;
     el.addEventListener('click', function () {
       var svc = el.dataset.service;
-      if (svc === 'transfer' || svc === 'hourly') { setService(svc); result.hidden = true; form.hidden = false; }
+      if (svc === 'transfer' || svc === 'hourly') { setService(svc); result.hidden = true; form.hidden = false; showArrange(false); }
     });
   });
   $$('.jr').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault(); setService('transfer');
       $('#q-from').value = a.dataset.from; $('#q-to').value = a.dataset.to;
-      result.hidden = true; form.hidden = false;
-      document.getElementById('reserve').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      result.hidden = true; form.hidden = false; showArrange(false);
+      openPanel('reserve');
       track('popular_journey_selected', { journey: a.dataset.from + '-' + a.dataset.to });
       loadSlots();
     });
@@ -410,33 +410,83 @@
     });
     field('child_seat').addEventListener('change', function () { $('[data-child]', bform).hidden = this.value === 'none'; });
     sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
-    sheet.addEventListener('close', function () { document.body.classList.remove('sheet-open'); });
+    sheet.addEventListener('close', function () {
+      if (step === 4 && panels.reserve && panels.reserve.open) panels.reserve.close();   /* the request is sent */
+      lockPage();
+    });
   }
 
-  /* ============================================================ bespoke */
-  function prefillBespoke() {
-    var f = $('#bespoke'); if (!f || !S.quote) return;
-    f.elements.message.value = routeLabel(S.quote) + '\n' + fmtWhen(S.quote.pickup_at) + '\nGuests: ' + S.trip.passengers +
-      ', large bags: ' + S.trip.large_bags + ', carry-ons: ' + S.trip.carry_ons;
-    f.elements.topic.selectedIndex = 3;
-  }
-  var bf = $('#bespoke');
-  if (bf) bf.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var out = $('.form-out', bf), email = bf.elements.email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || !bf.elements.message.value.trim()) {
-      out.textContent = 'Please add your email and a few details.'; return;
+  /* ======================================================= arranged journeys */
+  /* A journey we cannot reserve online is arranged personally, in the reservation panel in place of the card. */
+  var arrange = $('#arrange'), bookingBox = $('#booking');
+  function showArrange(on) {
+    if (!arrange) return;
+    if (on && S.quote) {
+      arrange.elements.message.value = routeLabel(S.quote) + '\n' + fmtWhen(S.quote.pickup_at) + '\nGuests: ' + S.trip.passengers +
+        ', large bags: ' + S.trip.large_bags + ', carry-ons: ' + S.trip.carry_ons;
+      arrange.elements.topic.selectedIndex = 3;
     }
-    var btn = $('button', bf); btn.disabled = true;
-    api('POST', '/api/inquiries', { kind: 'custom_quote', email: email, name: bf.elements.name.value.trim() || null,
-      phone: bf.elements.phone.value.trim() || null,
-      message: bf.elements.topic.value + '\n\n' + bf.elements.message.value.trim(),
-      source: attribution().utm_source || null, website: bf.elements.website.value })
-      .then(function () { bf.reset(); out.textContent = 'Thank you. We will be in touch personally.';
-        track('generate_lead', { lead_type: 'bespoke', currency: 'USD', value: 0 }); })
-      .catch(function (err) { out.textContent = err.message; })
-      .then(function () { btn.disabled = false; });
+    arrange.hidden = !on; bookingBox.hidden = on;
+    if (on) setTimeout(function () { arrange.elements.email.focus({ preventScroll: true }); }, 60);
+  }
+  if (arrange) {
+    $('#arrange-back').addEventListener('click', function () { showArrange(false); });
+    arrange.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var out = $('.form-out', arrange), email = arrange.elements.email.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || !arrange.elements.message.value.trim()) {
+        out.textContent = 'Please add your email and a few details.'; return;
+      }
+      var btn = $('button[type="submit"]', arrange); btn.disabled = true;
+      api('POST', '/api/inquiries', { kind: 'custom_quote', email: email, name: arrange.elements.name.value.trim() || null,
+        phone: arrange.elements.phone.value.trim() || null,
+        message: arrange.elements.topic.value + '\n\n' + arrange.elements.message.value.trim(),
+        source: attribution().utm_source || null, website: arrange.elements.website.value })
+        .then(function () { arrange.reset(); out.textContent = 'Thank you. We will be in touch personally.';
+          track('generate_lead', { lead_type: 'bespoke', currency: 'USD', value: 0 }); })
+        .catch(function (err) { out.textContent = err.message; })
+        .then(function () { btn.disabled = false; });
+    });
+  }
+
+  /* ============================================== reserve and contact panels */
+  /* The reservation card and Contact us open over the page, from the header and every link to #reserve or
+     #contact. An open panel is a step in the browser's history, so Back closes it rather than leaving. */
+  var panels = { reserve: $('#reserve-sheet'), contact: $('#contact-sheet') }, pushed = null;
+  function lockPage() { document.body.classList.toggle('sheet-open', !!document.querySelector('dialog[open]')); }
+  function openPanel(name, push) {
+    var d = panels[name]; if (!d || d.open) return;
+    var other = panels[name === 'reserve' ? 'contact' : 'reserve'];
+    if (other && other.open) { other.close(); history.replaceState(history.state, '', '#' + name); if (pushed) pushed = name; }
+    else if (push !== false && location.hash !== '#' + name) { history.pushState({ panel: name }, '', '#' + name); pushed = name; }
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    lockPage();
+  }
+  Object.keys(panels).forEach(function (name) {
+    var d = panels[name]; if (!d) return;
+    $$('[data-close]', d).forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    d.addEventListener('close', function () {
+      lockPage();
+      if (location.hash !== '#' + name) return;                  /* Back, or the other panel took its place */
+      if (pushed === name) { pushed = null; history.back(); }
+      else history.replaceState(null, '', location.pathname + location.search);
+    });
   });
+  window.addEventListener('popstate', function () {
+    var want = location.hash.slice(1);
+    Object.keys(panels).forEach(function (name) {
+      if (panels[name] && panels[name].open && name !== want) { pushed = null; panels[name].close(); }
+    });
+    if (sheet && sheet.open && want !== 'reserve') sheet.close();
+    if (panels[want]) openPanel(want, false);
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#reserve"], a[href="#contact"]');
+    if (!a) return;
+    e.preventDefault(); openPanel(a.getAttribute('href').slice(1));
+  });
+  if (panels[location.hash.slice(1)]) openPanel(location.hash.slice(1), false);
 
   /* ================================================================ menu */
   /* Below 1100px the header's links fold into a menu (site.css). */
@@ -501,9 +551,11 @@
 
   /* ========================================================= page polish */
   $$('[data-year]').forEach(function (n) { n.textContent = new Date().getFullYear(); });
-  var mbar = $('#mbar'), quoteBox = $('#reserve');
+  /* On phones and tablets Reserve stays within reach: the bar at the foot of the screen appears once the
+     header, with its own Reserve, has scrolled away. */
+  var mbar = $('#mbar'), top = $('#top');
   if ('IntersectionObserver' in window) {
-    if (mbar && quoteBox) new IntersectionObserver(function (es) { mbar.classList.toggle('show', !es[0].isIntersecting); }).observe(quoteBox);
+    if (mbar && top) new IntersectionObserver(function (es) { mbar.classList.toggle('show', !es[0].isIntersecting); }).observe(top);
     if (!reduce) {
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });

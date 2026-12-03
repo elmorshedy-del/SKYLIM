@@ -1,8 +1,8 @@
 """Search landing pages: one per real search intent (copy in landing_pages.py).
 
 Each page answers its own question first — prices for its journeys, how the pickup works,
-its own FAQs — and reuses the site's shared sections for the car, bespoke requests and
-reservations, so every page looks and books exactly like the home page.
+its own FAQs — and reuses the site's shared sections for the car and reservations, so every
+page looks and books exactly like the home page.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from . import booking, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
-LOCAL_IDS = frozenset({"reserve", "cabin", "faq", "bespoke"})
+LOCAL_IDS = frozenset({"cabin", "faq"})
 
 
 def _t(text: str) -> str:
@@ -34,7 +34,8 @@ def _crumbs(page: dict) -> str:
 
 
 def hero(page: dict) -> str:
-    """The page's question in its own words — the search phrase in the H1 — then the reservation card."""
+    """The page's question in its own words — the search phrase in the H1. Its reservation card opens from
+    Reserve with the page's journey already chosen (sections.reserve_dialog)."""
     return f"""
 <section class="hero-page frame" aria-labelledby="hero-h">
   {_crumbs(page)}
@@ -42,7 +43,7 @@ def hero(page: dict) -> str:
     <div><p class="kicker">{e(page['eyebrow'])}</p><h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1></div>
     <p class="lede">{_t(page['lede'])}</p>
   </div>
-</section>{sections.booking([_t(p) for p in page["points"]], page["preset"])}"""
+</section>"""
 
 
 def routes(page: dict) -> str:
@@ -114,9 +115,10 @@ def body(page: dict) -> str:
         sections.header(LOCAL_IDS),
         '<main id="main">',
         hero(page), airports(page), routes(page), sections.secure(), prose(page), steps(page), sections.cabin(),
-        sections.faq(faqs(page)), related(page), sections.bespoke(), sections.closing(),
+        sections.faq(faqs(page)), related(page), sections.closing(),
         "</main>",
         sections.footer(LOCAL_IDS),
+        sections.reserve_dialog([_t(p) for p in page["points"]], page["preset"]), sections.contact_dialog(),
         booking.dialog(),
     ])
 

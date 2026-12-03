@@ -28,7 +28,7 @@ app/
   web/                  thin HTTP layer: public_api · trips · admin · integrations · site · deps
   templates/            server-rendered pages (trip, share, admin, policies)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (128 tests, incl. SEO, logo and photograph guardrails)
+tests/                  pytest against real PostgreSQL (130 tests, incl. SEO, logo and photograph guardrails)
 tools/rate_model.py     pricing proposal for owner review
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
 tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico
@@ -72,5 +72,9 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
   run `python3 build.py`. Size and cache-busting follow from the file. The hero's slides are `hero.1`, `hero.2`,
   …; another slide takes the next number.
 - **Change the logo**: see docs/brand/README.md (lettering, rasters and the tests that keep them current).
+- **Link to the reservation card or Contact us**: both open as panels over every marketing page
+  (`sections.reserve_dialog`, `sections.contact_dialog`), so the first screen stays the photographs. Any
+  `<a href="#reserve">` or `<a href="#contact">` opens its panel (`static/site.js`), `/#reserve` from another page
+  opens it on arrival, and Back closes it. The phone and email come from `data.BRAND`.
 - **Corporate accounts** (later): `inquiries.kind = 'corporate'` exists; add an `accounts` table and invoicing.
 - **Address autocomplete / exact routing**: add a provider behind `domain/geo.py`'s interface.

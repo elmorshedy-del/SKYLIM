@@ -19,7 +19,11 @@ from app.domain.catalog import get_catalog
 
 V = data.VOICE
 P = data.PRICING
-HOME_IDS = frozenset({"services", "cabin", "pricing", "faq", "bespoke", "reserve"})
+HOME_IDS = frozenset({"services", "cabin", "pricing", "faq"})
+# The reservation card and Contact us open as panels over every marketing page (reserve_dialog, contact_dialog),
+# from any link to #reserve or #contact (static/site.js).
+HOME_POINTS = ["Live trip tracking &amp; sharing", "Complimentary onboard Wi-Fi", "All-inclusive pricing",
+               f"Free cancellation up to {data.POLICY['free_cancel_hours']} hours before pickup"]
 
 
 def _to(anchor: str, local: frozenset) -> str:
@@ -39,6 +43,8 @@ def head(kicker: str, h2_id: str, h2: str, aside: str = "") -> str:
 
 
 def header(local: frozenset = HOME_IDS) -> str:
+    """Links, the logo at the centre, Contact us and Reserve. On phones the links fold into the menu, and
+    Contact us and Reserve become two tabs under the logo."""
     b = data.BRAND
     return f"""
 <header class="nav" id="top">
@@ -49,8 +55,10 @@ def header(local: frozenset = HOME_IDS) -> str:
 <a href="{_to('cabin', local)}">The Escalade</a><a href="{_to('pricing', local)}">Pricing</a><a href="{_to('faq', local)}">FAQ</a>
     </nav>
     <a class="brand" href="/" aria-label="{e(b['name'])} home">{brand.lockup("compact", "wm", motion="intro", ids="hd")}</a>
-    <div class="nav-end"><a class="btn btn-line" href="{_to('reserve', local)}" data-track="nav_cta">Reserve{icon('arrow-ne', 13)}</a></div>
+    <div class="nav-end"><a class="nav-contact" href="#contact" data-track="nav_contact">Contact us</a>
+      <a class="btn btn-line" href="#reserve" data-track="nav_cta">Reserve{icon('arrow-ne', 13)}</a></div>
   </div>
+  <div class="frame tabs"><a href="#contact" data-track="tab_contact">Contact us</a><a href="#reserve" data-track="tab_reserve">Reserve</a></div>
 </header>"""
 
 
@@ -158,14 +166,41 @@ def quote_panel(preset: tuple[str, str] = ("", "")) -> str:
     </div>"""
 
 
-def booking(points: list[str], preset: tuple[str, str] = ("", "")) -> str:
-    """The reservation card and, beneath it, the page's short reassurances (each already HTML-safe)."""
+def _close() -> str:
+    return f'<div class="panel-hd"><button class="x" type="button" data-close aria-label="Close">{icon("plus", 22, "ic x-ic")}</button></div>'
+
+
+def reserve_dialog(points: list[str], preset: tuple[str, str] = ("", "")) -> str:
+    """The reservation card and, beneath it, the page's short reassurances (each already HTML-safe), in a panel
+    over the page. Reserve in the header and every link to #reserve open it (static/site.js), so the page
+    itself opens on its photographs. A journey we arrange personally continues in the same panel."""
     items = "".join(f"<li>{p}</li>" for p in points)
     return f"""
-<div class="booking frame">
-  {quote_panel(preset)}
-  <ul class="points">{items}</ul>
-</div>"""
+<dialog class="panel panel-wide" id="reserve-sheet" aria-labelledby="quote-h">
+  {_close()}
+  <div class="booking" id="booking">
+    {quote_panel(preset)}
+    <ul class="points">{items}</ul>
+  </div>
+  {arrange_form()}
+</dialog>"""
+
+
+def contact_dialog() -> str:
+    """Contact us: the reservations line and inbox, a tap away, in a small panel over the page."""
+    b = data.BRAND
+    return f"""
+<dialog class="panel panel-contact" id="contact-sheet" aria-labelledby="contact-h">
+  {_close()}
+  <div class="contact">
+    <p class="kicker">{e(data.OPERATIONS['hours_label'])}</p>
+    <h2 id="contact-h" class="h2">Contact us</h2>
+    <ul class="contact-list">
+      <li><a href="tel:{e(b['phone_raw'])}">{icon('phone', 20, stroke=1.4)}<span><small>Call</small>{e(b['phone_display'])}</span></a></li>
+      <li><a href="mailto:{e(b['email'])}">{icon('mail', 20, stroke=1.4)}<span><small>Email</small>{e(b['email'])}</span></a></li>
+    </ul>
+  </div>
+</dialog>"""
 
 
 def _slide(slot: str, first: bool) -> str:
@@ -179,8 +214,6 @@ def hero() -> str:
     # The H1 carries the descriptive phrase (small line) and the brand line (large): Google reads both,
     # the reader sees the eyebrow over the headline.
     slides = "".join(_slide(s, i == 0) for i, s in enumerate(images.hero_slides()))
-    points = ["Live trip tracking &amp; sharing", "Complimentary onboard Wi-Fi", "All-inclusive pricing",
-              f"Free cancellation up to {data.POLICY['free_cancel_hours']} hours before pickup"]
     return f"""
 <section class="hero frame" aria-labelledby="hero-h">
   <div class="hero-copy">
@@ -190,14 +223,14 @@ def hero() -> str:
   </div>
   <div class="hero-visual">{slides}</div>
   <button type="button" class="motion" aria-pressed="false" aria-label="Pause hero motion">{icon('pause', 16, 'ic i-pause', 1.4)}{icon('play', 16, 'ic i-play', 1.4)}</button>
-</section>{booking(points)}"""
+</section>"""
 
 
 def services() -> str:
     """Services with a photo slot (images.py) as cards, in data.SERVICES order; the rest listed beneath."""
     cards, more = [], []
     for code, title, text, how in data.SERVICES:
-        href, cta = ("#bespoke", "Open an account") if how == "inquiry" else ("#reserve", "Reserve")
+        href, cta = ("#contact", "Open an account") if how == "inquiry" else ("#reserve", "Reserve")
         slot = images.service_slot(code)
         (cards if slot else more).append(
             f'<li><a class="svc" href="{href}" data-service="{how}" data-kind="{code}">'
@@ -400,27 +433,13 @@ def realtime() -> str:
 </section>"""
 
 
-def bespoke() -> str:
-    points = [("Evenings & occasions", "Galas, theatre, weddings — dropped at the door, collected when ready."),
-              ("Long distance", "Philadelphia, the Hamptons, the Shore, Connecticut and beyond."),
-              ("Multi-stop days", "Several appointments, one chauffeur, one all-inclusive price.")]
-    items = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for t, d in points)
-    return f"""
-<section class="sec split" id="bespoke-sec" aria-labelledby="bespoke-h">
-  <div class="split-tx">
-    <p class="kicker">Bespoke</p>
-    <h2 id="bespoke-h" class="h2">Something less ordinary?</h2>
-    <p class="lede">Tell us the occasion. We will plan the timing, the route and the details, and reply
-      personally with a firm price.</p>
-    <ul class="features">{items}</ul>
-  </div>
-  {bespoke_form()}
-</section>"""
-
-
-def bespoke_form() -> str:
-    return """<form class="custom" id="bespoke" novalidate aria-label="Arrange something bespoke">
-      <h3 class="custom-h">Arrange something bespoke</h3>
+def arrange_form() -> str:
+    """A journey we cannot reserve online is arranged personally: site.js writes the trip into the details,
+    the guest adds how to reach them, and it goes to /api/inquiries. Shown in the reservation panel in place
+    of the card."""
+    return """<form class="custom arrange" id="arrange" novalidate aria-labelledby="arrange-h" hidden>
+      <h2 class="quote-h" id="arrange-h">Arrange this journey</h2>
+      <p class="arrange-lede">We will plan the timing, the route and the details, and reply personally with a firm price.</p>
       <label>Occasion<select name="topic">
         <option>An event or occasion</option>
         <option>A long-distance journey</option>
@@ -434,6 +453,7 @@ def bespoke_form() -> str:
       <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="btn btn-dark btn-block" type="submit">Send</button>
       <p class="form-out" role="status"></p>
+      <button class="link" type="button" id="arrange-back">Back to your journey</button>
     </form>"""
 
 
@@ -475,9 +495,9 @@ def footer(local: frozenset = HOME_IDS) -> str:
   <div class="foot-top">
     <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup("primary", motion="reveal", ids="ft")}</a>
     <nav aria-label="Footer"><a href="{_to('services', local)}">Services</a><a href="{_to('pricing', local)}">Pricing</a>
-      <a href="{_to('bespoke', local)}">Bespoke</a><a href="{_to('faq', local)}">FAQ</a><a href="/terms">Terms</a>
+      <a href="#contact">Contact</a><a href="{_to('faq', local)}">FAQ</a><a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav>
-    <address><a href="tel:{e(b['phone_raw'])}">{e(b['phone_display'])}</a><a href="mailto:{e(b['email'])}">{e(b['email'])}</a><span>{e(b['base_town'])}</span></address>
+    <address id="contact"><a href="tel:{e(b['phone_raw'])}">{e(b['phone_display'])}</a><a href="mailto:{e(b['email'])}">{e(b['email'])}</a></address>
   </div>
   <div class="foot-base">
     <div class="foot-links">{groups}</div>

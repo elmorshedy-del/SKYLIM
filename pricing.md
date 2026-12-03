@@ -34,4 +34,4 @@ Point-to-point prices are per vehicle, in USD, and include tolls, congestion cha
 
 Service area: New Jersey, New York City, Westchester, Long Island, Fairfield County (CT) and Philadelphia, including EWR, JFK, LGA, Teterboro, Morristown and Westchester airports. Journeys that begin and end within New York State are arranged on request.
 
-Contact: reservations@celesteluxurylimo.com · (732) 666-7539
+Contact: reserve@celesteluxurylimousine.com · +1 (862) 425-8150

@@ -189,3 +189,27 @@ def test_logo_on_every_page_without_web_fonts(pages):
         assert "fonts.googleapis.com" not in html
         ids = re.findall(r'\sid="([^"]+)"', html)
         assert len(ids) == len(set(ids)), (path, sorted({i for i in ids if ids.count(i) > 1}))
+
+
+def test_reserve_and_contact_open_over_the_page(pages):
+    """The first screen is the photographs: the reservation card and Contact us open as panels over the page,
+    from the header (on phones, a row of two beneath the logo) and every link to #reserve or #contact
+    (static/site.js). The card is the same everywhere, with a landing page's journey preselected."""
+    for path, (p, _) in pages.items():
+        html = site.render() if p is None else site.render_landing(p)
+        flow = html.split("<dialog", 1)[0]
+        assert 'id="quote-form"' not in flow and 'class="booking"' not in flow, path
+        reserve = re.findall(r'<dialog class="panel panel-wide" id="reserve-sheet".*?</dialog>', html, re.S)
+        contact = re.findall(r'<dialog class="panel panel-contact" id="contact-sheet".*?</dialog>', html, re.S)
+        assert len(reserve) == 1 and len(contact) == 1, path
+        assert 'id="quote-form"' in reserve[0] and 'id="arrange"' in reserve[0], path    # arranged journeys too
+        b = data.BRAND
+        assert f'href="tel:{b["phone_raw"]}"' in contact[0] and f'href="mailto:{b["email"]}"' in contact[0]
+        header = re.search(r'<header class="nav".*?</header>', html, re.S).group(0)
+        assert header.count('href="#reserve"') == 2 and header.count('href="#contact"') == 2, path
+        footer = re.search(r"<footer.*?</footer>", html, re.S).group(0)
+        assert b["phone_display"] in footer and b["email"] in footer and "Essex" not in footer, path
+        assert "less ordinary" not in html and "#bespoke" not in html, path
+        for select, code in zip(("q-from", "q-to"), p["preset"] if p else ("", "")):
+            options = re.search(rf'<select id="{select}".*?</select>', reserve[0], re.S).group(0)
+            assert (f'<option value="{code}" selected>' in options) if code else (" selected>" not in options), path
