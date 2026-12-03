@@ -336,7 +336,6 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   -webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .gallery-caption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0}
 .gallery-label{margin:0 0 4px;font-size:11px;font-weight:640;letter-spacing:.19em;text-transform:uppercase;color:var(--kicker)}
-.gallery-label small{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
 .gallery-title{margin:0;font-size:15px;font-weight:600;line-height:1.3}
 .gallery-controls{display:flex;gap:6px}
 .gallery-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);

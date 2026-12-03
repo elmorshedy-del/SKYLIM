@@ -253,7 +253,7 @@ def services() -> str:
 def _gallery() -> str:
     """The cabin's photographs (images.slides("cabin")), one at a time: the arrows, the thumbnails, ←/→ while the
     carousel has focus and a sideways swipe turn them (static/site.js). Each slide's label and title travel on its
-    thumbnail, and the photographs are marked as concept imagery, which they are."""
+    thumbnail."""
     slots = images.slides("cabin")
     first = images.SLOTS[slots[0]]
     photos = "".join(images.img(s, hidden=i > 0) for i, s in enumerate(slots))
@@ -266,7 +266,7 @@ def _gallery() -> str:
     tabindex="0" data-gallery>
     <div class="gallery-image">{photos}</div>
     <figcaption class="gallery-caption">
-      <div><p class="gallery-label"><span data-label>{e(first.label)}</span> <small>· Concept imagery</small></p>
+      <div><p class="gallery-label"><span data-label>{e(first.label)}</span></p>
         <p class="gallery-title" data-title aria-live="polite">{e(first.caption)}</p></div>
       <div class="gallery-controls">
         <button type="button" data-step="-1" aria-label="Previous photo">{icon("chevron-left", 16)}</button>
