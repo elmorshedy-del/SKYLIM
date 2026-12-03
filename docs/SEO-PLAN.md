@@ -55,10 +55,11 @@ Copy and targets live in `landing_pages.py` (`searches` records the volumes; the
 ## 3. Indexing: staging now, the real domain at launch
 
 - **Staging is `noindex`** (`X-Robots-Tag` on every response unless `APP_ENV=production`). Google must not index
-  the onrender.com copy or the placeholder phone number — inconsistent contact details hurt local ranking.
-- **At launch:** set the real domain in `data.BRAND["domain"]` and `PUBLIC_BASE_URL` (a launch gate checks they
-  match, because canonical tags and the sitemap use it), set `APP_ENV=production`, then in Google Search
-  Console: verify the domain, submit `/sitemap.xml`, and request indexing for the eight pages via URL Inspection.
+  the onrender.com copy: the brand's own domain is the one address search should know.
+- **At launch:** point celesteluxurylimousine.com (`data.BRAND["domain"]`, also the reservations inbox's domain)
+  at Render and set `PUBLIC_BASE_URL` to it (a launch gate checks they match, because canonical tags and the
+  sitemap use it), set `APP_ENV=production`, then in Google Search Console: verify the domain, submit
+  `/sitemap.xml`, and request indexing for the eight pages via URL Inspection.
 - Brand: **Celeste Luxury Limo** (`data.BRAND`). The name is used verbatim everywhere — Google Business
   Profile, directories and structured data must match it exactly. The logo is inline outlined SVG (no web-font
   request); `static/og.png` (link previews) and `static/logo.png` (Organization logo: the emblem's navy disc,

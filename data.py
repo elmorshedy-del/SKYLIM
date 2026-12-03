@@ -19,14 +19,14 @@ BRAND = {
     "short": "Celeste",                       # the wordmark; also the title suffix " | Celeste"
     "tagline": "Luxury Limousine",            # set under the name in the logo (tools/make_brand.py)
     "descriptor": "Private chauffeur service",
-    "domain": "celesteluxurylimo.com",        # chosen 2026-11-21; register it, then point it at Render
+    "domain": "celesteluxurylimousine.com",   # the website, on the reservations inbox's domain; point it at Render
     "phone_display": "+1 (862) 425-8150",     # reservations line
     "phone_raw": "+18624258150",
     "email": "reserve@celesteluxurylimousine.com",  # the reservations inbox
     "authority_display": "",                  # e.g. "NJ limousine licence #… · USDOT #…" — only once issued
     "review_url": "",                         # Google Business Profile "Ask for reviews" link (g.page/r/...)
     "same_as": [],                            # official profile URLs once live: Google Business Profile, Yelp, LinkedIn…
-    "placeholder": True,                      # set False once every field above is real
+    "placeholder": False,                     # True while any field above is a stand-in (a launch gate)
 }
 
 OPERATIONS = {
