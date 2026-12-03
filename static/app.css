@@ -13,10 +13,10 @@ p{margin:0 0 .85em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* frame */
-.top{background:var(--paper);color:var(--tx);border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center}
+.top{background:var(--paper);color:var(--tx);border-bottom:1px solid var(--line);height:68px;display:flex;align-items:center}
 .top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
 .logo{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:inherit}
-.logo .wm{display:block;height:34px;width:auto}
+.logo .wm{display:block;height:48px;width:auto}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px}
 .wrap.wide{max-width:1200px}
 main{padding:28px 0 72px}

@@ -52,7 +52,8 @@ def test_lettering_spells_the_brand():
 
 def test_lockups_keep_the_films_proportions():
     """Full lockup: the name 1.28 times the disc's width and the tagline exactly as wide, stacked disc, name,
-    tagline without touching. Compact lockup: the disc 0.8 times the name's height, centred on it."""
+    tagline without touching. Compact lockup: the tagline exactly as wide as the name and under it, the disc
+    0.92 times the height of the two lines, centred on them and clear of them on their left."""
     w, t = brand.art("wordmark"), brand.art("tagline")
     p = brand.layout("primary")
     disc = 200 * p["emblem"][2]
@@ -62,9 +63,16 @@ def test_lockups_keep_the_films_proportions():
     assert disc / 2 < word_y + w["y0"] * ks < word_y + w["y1"] * ks < tag_y + t["y0"] * kt
 
     c = brand.layout("compact")
-    _, cy, k = c["emblem"]
-    assert 200 * k == pytest.approx(.8 * (w["y1"] - w["y0"]))
-    assert cy == pytest.approx((w["y0"] + w["y1"]) / 2)
+    cx, cy, k = c["emblem"]
+    (word_x, word_y, kw), (tag_x, tag_y, kt) = c["word"], c["tag"]
+    left = word_x + w["x0"] * kw
+    assert (t["x1"] - t["x0"]) * kt == pytest.approx((w["x1"] - w["x0"]) * kw)
+    assert tag_x + t["x0"] * kt == pytest.approx(left)
+    assert word_y + w["y1"] * kw < tag_y + t["y0"] * kt
+    top, bottom = word_y + w["y0"] * kw, tag_y + t["y1"] * kt
+    assert 200 * k == pytest.approx(.92 * (bottom - top))
+    assert cy == pytest.approx((top + bottom) / 2)
+    assert cx + 100 * k < left
 
 
 @pytest.mark.parametrize("kind", ["primary", "compact"])
@@ -75,14 +83,26 @@ def test_every_moving_part_rests_where_its_motion_ends(kind):
     svg = brand.lockup(kind, motion="intro")
     for name, keys in brand.MOTION:
         tags = re.findall(rf'<[a-z]+ class="cl-{name}"[^>]*>', svg)
-        if kind == "compact" and name == "tag":
-            assert not tags                                       # the compact lockup has no tagline
-            continue
         assert len(tags) == 1, name
         assert " transform=" not in tags[0], name
         end = keys[-1][1]
         assert ('opacity="0"' in tags[0]) == (end.get("opacity") == 0), name
         assert end.get("transform", "none") == "none", name
+
+
+def test_the_header_logo_shows_the_films_flare_brighter():
+    """The compact lockup is only ever shown small (the site's header), where the film's light is too faint to
+    notice. Its flare has the film's shapes and sizes, so it is no larger and no hazier, only brighter, with the
+    streaks a pixel thick; the full lockup keeps the film's own."""
+    film, small = brand.FLARE["film"], brand.FLARE["small"]
+    assert small["halo"][0] == film["halo"][0] and small["core"][0] == film["core"][0]
+    assert small["vstreak"][1] == film["vstreak"][1] and small["hstreak"][0] == film["hstreak"][0]
+    assert small["halo"][1] > film["halo"][1] and small["core"][1] > film["core"][1]
+    assert small["vstreak"][2] >= film["vstreak"][2] and small["hstreak"][2] >= film["hstreak"][2]
+    assert small["vstreak"][0] > film["vstreak"][0] and small["hstreak"][1] > film["hstreak"][1]
+    for kind, light in (("compact", small), ("primary", film)):
+        streak = re.search(r'<rect class="cl-vs"[^>]* width="([\d.]+)"', brand.lockup(kind, motion="intro"))
+        assert float(streak.group(1)) == light["vstreak"][0], kind
 
 
 @pytest.mark.parametrize("kind", ["primary", "compact"])

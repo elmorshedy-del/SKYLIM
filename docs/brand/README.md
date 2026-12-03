@@ -17,7 +17,7 @@ The Rising Star: a midnight disc, a horizon, a star rising over it with its refl
 | Form | Used in | Proportions |
 |---|---|---|
 | `lockup("primary")` | footer (190 px wide, 160 on phones), share image | emblem over name over tagline. The name is 1.28 times the disc's width; the tagline is exactly as wide as the disc |
-| `lockup("compact")` | site header (44 px tall, 34 on phones), app pages | emblem beside the name; the disc is 0.8 times the name's height |
+| `lockup("compact")` | site header (62 px tall, 52 on phones), app pages (48 px) | emblem beside the name, the tagline beneath it. The tagline is exactly as wide as the name; the disc is 0.92 times the height of the two lines |
 | `favicon_svg()` | browser tabs | the emblem alone |
 | `tile_svg()` | home-screen icons | the emblem's night filling the square |
 
@@ -39,6 +39,10 @@ The film's choreography is replayed in CSS, built from `brand.MOTION` by `motion
 The header logo plays as the page loads (`motion="intro"`). The footer logo plays once, when most of it has
 scrolled into view (`motion="reveal"`, started by `static/site.js`). With reduced motion, or without CSS
 animation, the finished logo shows at once.
+
+The header logo is small (its disc 47 to 56 px across), where the film's light is too faint to notice. Its
+flare is drawn brighter: the same shapes, sizes and timing as the film's, with the two streaks a pixel thick
+(`brand.FLARE["small"]`). The footer and the share image keep the film's own light.
 
 ### Files made from the logo
 

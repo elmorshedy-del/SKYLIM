@@ -7,7 +7,7 @@ replays the same motion. The lettering is outlined from open-licence fonts by to
 (static/brand/*.svg): Pinyon Script for the name, Bodoni Moda capitals for the tagline.
 
     lockup("primary")        emblem over name over tagline: footer, share image
-    lockup("compact")        emblem beside the name: site and app headers
+    lockup("compact")        emblem beside the name, the tagline beneath it: site and app headers
     favicon_svg(), tile_svg()   the emblem alone, for browser and home-screen icons
     fingerprint()            a digest of the artwork, recorded in the raster images drawn from it
     motion_css()             the film's choreography as CSS, inlined with the site styles (page.py)
@@ -33,11 +33,17 @@ STAR = {"side": 45.267, "diagonal": 31.0, "top": 77.406, "inner": 10.069}   # fr
 REFLECTIONS = ((47.149, 2.705, 84.04, .536),        # top, height, width, white opacity
                (62.135, 1.974, 36.05, .287))
 # The flare, centred on the star: a broad halo and a bright core of white light that bloom outwards
-# together, and two streaks.
-HALO = (65.79, .236)                                # radius, opacity at the centre (fades linearly)
-CORE = (30.70, .755, 1.4)                           # radius, opacity at the centre, falloff exponent
-VSTREAK = (1.754, 61.4, .77)                        # width, length down the water, opacity at the star
-HSTREAK = (179.8, 2.2, .8)                          # length along the horizon, thickness, opacity at the star
+# together, and two streaks. "film" is the film's light. "small" is the same light for the compact lockup,
+# whose disc is only 47 to 56 pixels across in the site's header, where the film's is too faint to notice and
+# its streaks are finer than a pixel: the same shapes, sizes and timing, brighter, the streaks a pixel thick.
+#   halo     radius, opacity at the centre (fades linearly)
+#   core     radius, opacity at the centre, falloff exponent
+#   vstreak  width, length down the water, opacity at the star
+#   hstreak  length along the horizon, thickness, opacity at the star
+FLARE = {"film": {"halo": (65.79, .236), "core": (30.70, .755, 1.4), "vstreak": (1.754, 61.4, .77),
+                  "hstreak": (179.8, 2.2, .8)},
+         "small": {"halo": (65.79, .34), "core": (30.70, 1.0, 1.1), "vstreak": (4.5, 61.4, 1.0),
+                   "hstreak": (179.8, 6.5, 1.0)}}
 RISE = 113.6                                        # how far below its resting place the star sets out
 
 
@@ -58,12 +64,13 @@ def _star() -> str:
     return "M" + "L".join(points) + "Z"
 
 
-def _scene(p: str = "", animated: bool = False) -> str:
+def _scene(p: str = "", animated: bool = False, light: str = "film") -> str:
     """Everything on the disc: reflections, horizon, star and, when animated, the flare.
 
     Animated elements carry the cl-* classes that motion_css() drives; each one's transform origin is its
     local origin (the disc's centre, or the star's on the horizon), and none has a transform attribute of
-    its own, which a CSS transform would replace. `p` prefixes ids, unique per logo on a page.
+    its own, which a CSS transform would replace. `p` prefixes ids, unique per logo on a page; `light` picks
+    the flare (FLARE).
     """
     bw, bh = BAR
     sea = "".join(f'<rect x="{_n(-w / 2)}" y="{_n(y)}" width="{_n(w)}" height="{_n(h)}" fill-opacity="{a}"/>'
@@ -73,8 +80,8 @@ def _scene(p: str = "", animated: bool = False) -> str:
     if not animated:
         return f'<g fill="{PAPER}">{sea}<g transform="translate(0 {_n(HORIZON)})">{bar}{star}</g></g>'
 
-    (hr, ha), (cr, ca, ce) = HALO, CORE
-    (vw, vl, va), (hl, ht, hla) = VSTREAK, HSTREAK
+    f = FLARE[light]
+    (hr, ha), (cr, ca, ce), (vw, vl, va), (hl, ht, hla) = f["halo"], f["core"], f["vstreak"], f["hstreak"]
     stop = lambda o, a: f'<stop offset="{_n(o)}" stop-color="{PAPER}" stop-opacity="{_n(a)}"/>'  # noqa: E731
     defs = (f'<defs><clipPath id="{p}sky"><rect x="-100" y="{_n(-100 - HORIZON)}" width="200" '
             f'height="{_n(100 + HORIZON)}"/></clipPath>'
@@ -98,9 +105,9 @@ def _scene(p: str = "", animated: bool = False) -> str:
             f'</g>')
 
 
-def _emblem(p: str = "", animated: bool = False) -> str:
+def _emblem(p: str = "", animated: bool = False, light: str = "film") -> str:
     disc = f'<circle r="100" fill="{NAVY}"/>'
-    return (f'<g class="cl-disc">{disc}</g>' if animated else disc) + _scene(p, animated)
+    return (f'<g class="cl-disc">{disc}</g>' if animated else disc) + _scene(p, animated, light)
 
 
 # ------------------------------------------------------------------ lettering and layouts
@@ -124,7 +131,9 @@ def layout(kind: str) -> dict:
     primary: the name 1.28 times as wide as the disc and the tagline exactly as wide, as in the film; the
              gaps (0.15 and 0.16 of the disc's diameter) follow the film's spacing, opened slightly for the
              script's ascenders and the flourish of its C.
-    compact: the disc 0.8 times the name's height, centred on it, a fifth of its diameter away.
+    compact: the tagline beneath the name, exactly as wide and centred under it, its top a tenth of the
+             name's width below the name's baseline; the disc 0.92 times the height of the two lines,
+             centred on them, a fifth of its diameter to their left.
     """
     w = art("wordmark")
     if kind == "primary":
@@ -138,13 +147,16 @@ def layout(kind: str) -> dict:
         x0, x1 = min(-100, -(w["x1"] - w["x0"]) / 2 * ks), max(100, (w["x1"] - w["x0"]) / 2 * ks)
         y0, y1 = -100, max(base + w["y1"] * ks, tag_base + t["y1"] * kt)
     elif kind == "compact":
-        height = w["y1"] - w["y0"]
-        k = .8 * height / 200
-        cx = w["x0"] - .2 * 200 * k - 100 * k
-        cy = (w["y0"] + w["y1"]) / 2
-        parts = {"emblem": (cx, cy, k), "word": (0.0, 0.0, 1.0)}
-        x0, x1 = cx - 100 * k, w["x1"]
-        y0, y1 = min(w["y0"], cy - 100 * k), max(w["y1"], cy + 100 * k)
+        t = art("tagline")
+        kt = (w["x1"] - w["x0"]) / (t["x1"] - t["x0"])
+        tag_base = .1 * (w["x1"] - w["x0"]) - t["y0"] * kt
+        top, bottom = w["y0"], tag_base + t["y1"] * kt
+        d = .92 * (bottom - top)
+        cx, cy = w["x0"] - .2 * d - d / 2, (top + bottom) / 2
+        parts = {"emblem": (cx, cy, d / 200), "word": (0.0, 0.0, 1.0),
+                 "tag": ((w["x0"] + w["x1"]) / 2 - (t["x0"] + t["x1"]) / 2 * kt, tag_base, kt)}
+        x0, x1 = cx - d / 2, w["x1"]
+        y0, y1 = min(top, cy - d / 2), max(bottom, cy + d / 2)
     else:
         raise ValueError(f"unknown lockup {kind!r}")
     pad = PAD * parts["emblem"][2]
@@ -158,7 +170,7 @@ def lockup(kind: str = "primary", cls: str = "lockup", *, motion: str = "static"
            label: str = "") -> str:
     """The logo as inline SVG: navy on white, no font requests, crisp at any size.
 
-    kind    "primary" (emblem, name, tagline) or "compact" (emblem beside the name).
+    kind    "primary" (emblem over name over tagline) or "compact" (emblem beside the name and tagline).
     motion  "static": the finished logo. "intro": plays the film as the page loads (header).
             "reveal": plays it once, when the logo scrolls into view (footer; static/site.js starts it).
     ids     prefixes the logo's internal ids; give each logo on a page its own.
@@ -169,10 +181,10 @@ def lockup(kind: str = "primary", cls: str = "lockup", *, motion: str = "static"
     hook = (lambda name: f' class="cl-{name}"') if animated else (lambda name: "")
     place = lambda xyk: f'translate({_n(xyk[0])} {_n(xyk[1])}) scale({xyk[2]:.5f})'  # noqa: E731
     a11y = f'role="img" aria-label="{e(label)}"' if label else 'aria-hidden="true" focusable="false"'
-    body = (f'<g transform="{place(L["emblem"])}">{_emblem(ids + "-", animated)}</g>'
-            f'<g transform="{place(L["word"])}"><path{hook("word")} fill="{NAVY}" d="{w["d"]}"/></g>')
-    if "tag" in L:
-        body += f'<g transform="{place(L["tag"])}"><path{hook("tag")} fill="{NAVY}" d="{art("tagline")["d"]}"/></g>'
+    light = "small" if kind == "compact" else "film"
+    body = (f'<g transform="{place(L["emblem"])}">{_emblem(ids + "-", animated, light)}</g>'
+            f'<g transform="{place(L["word"])}"><path{hook("word")} fill="{NAVY}" d="{w["d"]}"/></g>'
+            f'<g transform="{place(L["tag"])}"><path{hook("tag")} fill="{NAVY}" d="{art("tagline")["d"]}"/></g>')
     box = " ".join(_n(v) for v in L["box"])
     return f'<svg class="{e(cls)}{MOTIONS[motion]}" viewBox="{box}" {a11y}>{body}</svg>'
 
