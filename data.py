@@ -118,41 +118,39 @@ POLICY = {
 # Service lines shown on the site. "booking" says how each is reserved online.
 # Later phase (not offered yet): ("corporate", "Corporate accounts", "...", "inquiry").
 SERVICES = [
-    ("airport", "Airports & private aviation",
+    ("airport", "Airports & Private Aviation",
      "Newark, JFK and LaGuardia — and Teterboro, Morristown and Westchester for private flights. "
      "Met at the terminal or planeside, bags handled.", "transfer"),
-    ("hourly", "By the hour",
+    ("hourly", "By the Hour",
      "A car and chauffeur at your disposal for meetings, roadshows and the in-between. "
      "Plans change; your chauffeur waits.", "hourly"),
-    ("transfer", "Point to point",
-     "Office to dinner, home to the city, hotel to the next appointment — any address across the region.",
-     "transfer"),
-    ("events", "Evenings & occasions",
+    ("transfer", "Across Town & Beyond",
+     "Office to dinner, hotel to the next appointment, or out to the Hamptons, the Shore, Philadelphia and "
+     "Connecticut — any address, door to door.", "transfer"),
+    ("events", "Evenings & Occasions",
      "Galas, Broadway, the Garden, weddings. Dropped at the door, collected when you are ready.", "hourly"),
-    ("long", "Long distance",
-     "Philadelphia, the Hamptons, the Shore and Connecticut — door to door, in comfort.", "transfer"),
 ]
 
 # ------------------------------------------------------------------ places
 # Bookable pickup and destination areas. Exact addresses are taken at booking; these
 # drive price, timing and authority. mta = MTA bridge/tunnel crossings each way from NJ.
-PLACE_GROUPS = ["Airports & private aviation", "New York City", "New Jersey", "Long Island",
-                "Westchester & Hudson Valley", "Connecticut", "Further afield"]
+PLACE_GROUPS = ["Airports & Private Aviation", "New York City", "New Jersey", "Long Island",
+                "Westchester & Hudson Valley", "Connecticut", "Further Afield"]
 PLACES = [
     {"code": "ewr", "name": "Newark Liberty International (EWR)", "short": "Newark (EWR)", "kind": "airport",
-     "state": "NJ", "group": "Airports & private aviation", "lat": 40.6895, "lon": -74.1745, "crossing_min": 10},
+     "state": "NJ", "group": "Airports & Private Aviation", "lat": 40.6895, "lon": -74.1745, "crossing_min": 10},
     {"code": "jfk", "name": "JFK International", "short": "JFK", "kind": "airport", "state": "NY", "nyc": True,
-     "group": "Airports & private aviation", "lat": 40.6413, "lon": -73.7781, "crossing_min": 25, "mta": 1},
+     "group": "Airports & Private Aviation", "lat": 40.6413, "lon": -73.7781, "crossing_min": 25, "mta": 1},
     {"code": "lga", "name": "LaGuardia (LGA)", "short": "LaGuardia", "kind": "airport", "state": "NY", "nyc": True,
-     "group": "Airports & private aviation", "lat": 40.7769, "lon": -73.8740, "crossing_min": 20, "mta": 1},
+     "group": "Airports & Private Aviation", "lat": 40.7769, "lon": -73.8740, "crossing_min": 20, "mta": 1},
     {"code": "teb", "name": "Teterboro (TEB) — private aviation", "short": "Teterboro", "kind": "aviation",
-     "state": "NJ", "group": "Airports & private aviation", "lat": 40.8501, "lon": -74.0608, "crossing_min": 5},
+     "state": "NJ", "group": "Airports & Private Aviation", "lat": 40.8501, "lon": -74.0608, "crossing_min": 5},
     {"code": "mmu", "name": "Morristown (MMU) — private aviation", "short": "Morristown", "kind": "aviation",
-     "state": "NJ", "group": "Airports & private aviation", "lat": 40.7994, "lon": -74.4149, "crossing_min": 5},
+     "state": "NJ", "group": "Airports & Private Aviation", "lat": 40.7994, "lon": -74.4149, "crossing_min": 5},
     {"code": "hpn", "name": "Westchester County (HPN)", "short": "Westchester (HPN)", "kind": "airport",
-     "state": "NY", "group": "Airports & private aviation", "lat": 41.0670, "lon": -73.7076, "crossing_min": 10},
+     "state": "NY", "group": "Airports & Private Aviation", "lat": 41.0670, "lon": -73.7076, "crossing_min": 10},
     {"code": "phl", "name": "Philadelphia International (PHL)", "short": "Philadelphia (PHL)", "kind": "airport",
-     "state": "PA", "group": "Airports & private aviation", "lat": 39.8744, "lon": -75.2424, "crossing_min": 15},
+     "state": "PA", "group": "Airports & Private Aviation", "lat": 39.8744, "lon": -75.2424, "crossing_min": 15},
     {"code": "manhattan", "name": "Manhattan", "short": "Manhattan", "kind": "city", "state": "NY", "nyc": True,
      "group": "New York City", "lat": 40.7549, "lon": -73.9840, "crossing_min": 20,
      "towns": ["Midtown", "Downtown", "Upper East Side", "Upper West Side", "Tribeca", "Financial District"]},
@@ -246,7 +244,7 @@ PLACES = [
      "state": "CT", "group": "Connecticut", "lat": 41.7470, "lon": -73.1890, "crossing_min": 10, "mta": 1,
      "towns": ["Litchfield", "Washington", "Kent", "New Milford", "Salisbury", "Woodbury"]},
     {"code": "philadelphia", "name": "Philadelphia, PA", "short": "Philadelphia", "kind": "city", "state": "PA",
-     "group": "Further afield", "lat": 39.9526, "lon": -75.1652, "crossing_min": 15},
+     "group": "Further Afield", "lat": 39.9526, "lon": -75.1652, "crossing_min": 15},
 ]
 
 # Shown on the site as "from" prices. Each must be a route the authority rules allow.

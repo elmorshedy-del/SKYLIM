@@ -58,7 +58,10 @@ proportions above, the order of the motion, and the finished logo shown under re
 
 ## Type
 
-- **Bodoni Moda** for display: headings and prices, with the italic for emphasis.
+- **Bodoni Moda** for display: headings and prices, with the italic for emphasis. It is set in its smaller
+  optical sizes (18 for headlines, 12 for titles): the display cuts the browser would pick at heading sizes thin
+  its hairlines to a fifth of a pixel (`static/site.css`, *hairlines*; `tests/test_brand.py` keeps every serif
+  rule covered).
 - **Manrope** for text, controls and small capitals.
 
 Both are self-hosted Latin subsets in `static/fonts/`, under the SIL Open Font License (`OFL-*.txt`). Neither
@@ -75,9 +78,10 @@ where a file is used, search for its slot.
 |---|---|---|
 | `hero.1` | `hero-1.webp` | home page hero, first slide |
 | `hero.2` | `hero-2.webp` | home page hero, second slide |
-| `services.airport` | `services-airport.webp` | home page, Services: *Airports & private aviation* |
-| `services.hourly` | `services-hourly.jpg` | home page, Services: *By the hour* |
-| `services.events` | `services-events.webp` | home page, Services: *Evenings & occasions* |
+| `services.airport` | `services-airport.webp` | home page, Services: *Airports & Private Aviation* |
+| `services.hourly` | `services-hourly.jpg` | home page, Services: *By the Hour* |
+| `services.transfer` | `services-transfer.webp` | home page, Services: *Across Town & Beyond* |
+| `services.events` | `services-events.webp` | home page, Services: *Evenings & Occasions* |
 | `standard` | `standard.jpg` | home page, *The Celeste Standard* |
 | `cabin` | `cabin.jpg` | *The Cadillac Escalade*, on the home page and every landing page |
 
@@ -95,5 +99,5 @@ JavaScript, the first slide stays.
 - `tests/test_images.py` checks every slot: its file exists and is named after it, it has a description and a
   recorded source, and it appears where its section is. It also checks that no file goes unused.
 
-The current photographs are AI-generated concept images from the Celeste Christmas design draft (each slot's
-`source` records this).
+The Services photographs of airports, journeys and evenings were supplied by the owner; the others are
+AI-generated concept images from the Celeste Christmas design draft. Each slot's `source` records which.

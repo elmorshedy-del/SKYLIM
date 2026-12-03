@@ -116,7 +116,7 @@
         <div><label for="why-{{ b.id }}">Reason the rider will see</label><input id="why-{{ b.id }}" name="reason" maxlength="200"></div>
       </div>
     </details>
-    <button class="btn btn-primary btn-full btn-xl" type="submit">Approve &amp; send payment link</button>
+    <button class="btn btn-primary btn-full btn-xl" type="submit">Approve &amp; Send Payment Link</button>
   </form>
   <form method="post" action="/admin/bookings/{{ b.id }}/decline" class="actions">
     <input name="reason" placeholder="Reason (optional, shown to rider)" maxlength="200" style="flex:1">
@@ -167,7 +167,7 @@
 
 <div class="grid2">
   <section class="card">
-    <p class="label">Car &amp; chauffeur shown to riders</p>
+    <p class="label">Car &amp; Chauffeur shown to riders</p>
     <form method="post" action="/admin/fleet">
       <label for="plate">Plate</label><input id="plate" name="plate" value="{{ vehicle.plate or '' }}" maxlength="12">
       <label for="color">Colour</label><input id="color" name="color" value="{{ vehicle.color or '' }}" maxlength="30" placeholder="Black">

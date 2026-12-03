@@ -159,3 +159,20 @@ def test_raster_images_are_drawn_from_the_current_logo():
         width, height, text = png_info(png)
         assert (width, height) == (size, size)
         assert text.get("Source") == mark, "static/favicon.ico shows an older logo: run python3 tools/make_images.py"
+
+
+def test_serif_type_is_set_in_cuts_whose_hairlines_show():
+    """Bodoni Moda's display cuts, which the browser picks at heading sizes, thin its hairlines to a fifth of a pixel
+    (static/site.css, hairlines). Every rule that sets the serif with the font shorthand, which resets the optical
+    size, is followed by an optical size of 18 or less for each of its selectors: in the same rule or a later one."""
+    for name in ("site.css", "app.css"):
+        css = re.sub(r"/\*.*?\*/", "", (STATIC / name).read_text(), flags=re.S)
+        rules = [([s.strip() for s in m.group(1).split(",")], m.group(2)) for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css)]
+        for i, (selectors, body) in enumerate(rules):
+            font = re.search(r"(?:^|;)\s*font:[^;]*var\(--serif\)", body)
+            if not font:
+                continue
+            for s in selectors:
+                after = [body[font.end():]] + [b for later, b in rules[i + 1:] if s in later]
+                sizes = [int(n) for b in after for n in re.findall(r'font-variation-settings:\s*"opsz" (\d+)', b)]
+                assert sizes and sizes[-1] <= 18, f"{name}: {s} has no optical size after its font shorthand"

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
 
@@ -19,6 +20,7 @@ from marketing import page as site, seo
 ALLOWED = {k for k, v in data.OPERATIONS["authority"].items() if v}
 BANNED = [w.strip().lower() for w in re.search(r"Never: ([^.]+)\.", data.VOICE["tone"]).group(1).split(",")]
 KNOWN = {"/", "/terms", "/privacy", "/accessibility", "/pricing.md"} | set(landing_pages.BY_PATH)
+ROOT = Path(__file__).resolve().parent.parent
 
 
 class Doc(HTMLParser):
@@ -141,6 +143,20 @@ def test_copy_has_no_unfilled_tokens_or_banned_words(pages):
         for w in BANNED:
             assert not re.search(rf"\b{re.escape(w)}\b", text, re.I), (path, w)
 
+
+
+def test_a_capital_follows_every_ampersand(pages):
+    """House style: "Airports & Private Aviation", never "Airports & private aviation". Checked in every page's words
+    and attributes (the pickup list's group labels among them), the booking script's own words and the app's pages."""
+    lower = re.compile(r"(?<!&)&(?:amp;)?\s+[a-z]")
+    for path, (p, _) in pages.items():
+        html = re.sub(r"<style\b.*?</style>", " ", site.render() if p is None else site.render_landing(p), flags=re.S)
+        m = lower.search(html)
+        assert m is None, (path, html[m.start() - 40:m.end() + 20])
+    words = re.findall(r"'([^'\n]*)'", (ROOT / "static" / "site.js").read_text())
+    assert [w for w in words if lower.search(w)] == []
+    for f in (ROOT / "app" / "templates").rglob("*.html"):
+        assert lower.search(re.sub(r"<script\b.*?</script>", " ", f.read_text(), flags=re.S)) is None, f.name
 
 def test_every_page_is_linked_and_every_link_resolves(pages):
     linked_from_elsewhere = set()

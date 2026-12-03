@@ -4,8 +4,8 @@
 
 Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard Wi-Fi; up to 6 guests.
 
-- **By the hour:** $150 per hour, gratuity included, 3-hour minimum.
-- **Point to point:** one fixed, all-inclusive price per route, the same in either direction, no surge; very long journeys are capped at the round trip by the hour. Instant quote at https://celesteluxurylimousine.com/#reserve
+- **By the Hour:** $150 per hour, gratuity included, 3-hour minimum.
+- **Point to Point:** one fixed, all-inclusive price per route, the same in either direction, no surge; very long journeys are capped at the round trip by the hour. Instant quote at https://celesteluxurylimousine.com/#reserve
 
 ## Popular journeys (one way)
 
@@ -26,7 +26,7 @@ Point-to-point prices are per vehicle, in USD, and include tolls, congestion cha
 
 - [Airport car service](https://celesteluxurylimousine.com/airport-transfers)
 - [Newark Airport car service](https://celesteluxurylimousine.com/airport-transfers/newark)
-- [JFK airport car service](https://celesteluxurylimousine.com/airport-transfers/jfk)
+- [JFK Airport car service](https://celesteluxurylimousine.com/airport-transfers/jfk)
 - [LaGuardia Airport car service](https://celesteluxurylimousine.com/airport-transfers/laguardia)
 - [Teterboro car service](https://celesteluxurylimousine.com/airport-transfers/teterboro)
 - [Chauffeur service in New York City](https://celesteluxurylimousine.com/nyc-chauffeur-service)

@@ -320,7 +320,7 @@
     $('#book-step').textContent = n <= 3 ? 'Step ' + n + ' of 3' : '';
     $('#book-back').style.visibility = n > 1 && n < 4 ? 'visible' : 'hidden';
     $('#book-skip').hidden = n !== 2;
-    $('#book-next').textContent = n === 3 ? (S.quote.instant ? 'Reserve & pay ' + money(S.quote.amount_cents) : 'Send request') : 'Continue';
+    $('#book-next').textContent = n === 3 ? (S.quote.instant ? 'Reserve & Pay ' + money(S.quote.amount_cents) : 'Send request') : 'Continue';
     $('#book-ft').hidden = n === 4; $('#book-sum').hidden = n === 4;
     bookError('');
     if (n === 3) buildReview();

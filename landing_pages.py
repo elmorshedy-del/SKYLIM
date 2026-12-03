@@ -31,7 +31,7 @@ AIRPORTS = {
     "serves": ["ewr", "jfk", "lga", "teb", "mmu", "hpn", "phl"],
     "searches": [("airport car service newark airport", 1600), ("car service at jfk airport", 880),
                  ("laguardia airport car service", 1300)],
-    "eyebrow": "Airports & private aviation",
+    "eyebrow": "Airports & Private Aviation",
     "h1": "Airport car service for New York and New Jersey.",
     "lede": "Seven airports, one standard. Your chauffeur follows your flight, meets you inside and carries "
             "every bag to a Cadillac Escalade — with tolls, parking and gratuity already in the price.",
@@ -151,9 +151,9 @@ JFK = {
     "path": "/airport-transfers/jfk",
     "parent": "/airport-transfers",
     "crumb": "JFK",
-    "link": "JFK airport car service",
+    "link": "JFK Airport car service",
     "title": "JFK Airport Car Service — Manhattan and New Jersey",
-    "description": "JFK airport car service in a Cadillac Escalade to and from Manhattan, Brooklyn, Long Island and "
+    "description": "JFK Airport car service in a Cadillac Escalade to and from Manhattan, Brooklyn, Long Island and "
                    "New Jersey. Met in arrivals, flight followed, tolls and gratuity included.",
     "primary": "jfk airport car service",
     "serves": ["jfk"],
@@ -161,7 +161,7 @@ JFK = {
                  ("car service from jfk to manhattan", 720), ("car service nyc to jfk", 720),
                  ("jfk airport limousine service", 590)],
     "eyebrow": "John F. Kennedy International · JFK",
-    "h1": "JFK airport car service, from Manhattan or New Jersey.",
+    "h1": "JFK Airport car service, from Manhattan or New Jersey.",
     "lede": "From a Midtown lobby, a Brooklyn brownstone or a house in Bergen County to any JFK terminal, and back. "
             "It can be the longest airport journey in the region, so the cabin matters: captain's chairs, Wi-Fi "
             "and quiet for calls, with every toll and the gratuity in the price.",

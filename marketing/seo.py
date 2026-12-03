@@ -199,9 +199,9 @@ def pricing_md() -> str:
         "Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking "
         "and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard "
         "Wi-Fi; up to 6 guests.",
-        "", f"- **By the hour:** ${data.PRICING['hourly_cents'] // 100} per hour, gratuity included, "
+        "", f"- **By the Hour:** ${data.PRICING['hourly_cents'] // 100} per hour, gratuity included, "
         f"{data.PRICING['hourly_min_hours']}-hour minimum.",
-        "- **Point to point:** one fixed, all-inclusive price per route, the same in either direction, no surge; "
+        "- **Point to Point:** one fixed, all-inclusive price per route, the same in either direction, no surge; "
         f"very long journeys are capped at the round trip by the hour. Instant quote at {SITE}/#reserve", "", "## Popular journeys (one way)", "", "| Journey | From |", "|---|---|"]
     for a, b in data.POPULAR_JOURNEYS:
         list_cents, _, _ = journey_price(a, b)

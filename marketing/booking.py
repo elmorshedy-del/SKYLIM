@@ -1,6 +1,6 @@
 """The reservation sheet: a native <dialog> with three short steps.
 
-Details -> Cabin (optional) -> Review & pay. The browser only returns the
+Details -> Cabin (optional) -> Review & Pay. The browser only returns the
 server's quote id; the server owns the amount and decides instant vs request.
 """
 from __future__ import annotations

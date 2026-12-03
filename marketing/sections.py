@@ -22,7 +22,7 @@ P = data.PRICING
 HOME_IDS = frozenset({"services", "cabin", "pricing", "faq"})
 # The reservation card and Contact us open as panels over every marketing page (reserve_dialog, contact_dialog),
 # from any link to #reserve or #contact (static/site.js).
-HOME_POINTS = ["Live trip tracking &amp; sharing", "Complimentary onboard Wi-Fi", "All-inclusive pricing",
+HOME_POINTS = ["Live Trip Tracking &amp; Sharing", "Complimentary onboard Wi-Fi", "All-inclusive pricing",
                f"Free cancellation up to {data.POLICY['free_cancel_hours']} hours before pickup"]
 
 

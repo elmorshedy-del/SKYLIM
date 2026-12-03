@@ -107,8 +107,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:36.5% 63.5%;
   height:clamp(460px,43vw,620px);background:var(--night);color:var(--paper)}
 .hero-copy{position:relative;z-index:1;align-self:center;padding:0 18px 0 clamp(24px,3.6vw,62px)}
-.hero h1{font:430 clamp(44px,4.55vw,70px)/.94 var(--serif);letter-spacing:-.058em;
-  font-optical-sizing:none;font-variation-settings:"opsz" 32}
+.hero h1{font:430 clamp(44px,4.55vw,70px)/.94 var(--serif);letter-spacing:-.058em}
 .hero h1 em{font-weight:425}
 .eyebrow{display:block;margin:0 0 20px;font:640 10px/1.5 var(--ff);letter-spacing:.2em;text-transform:uppercase}
 .eyebrow::before{content:"";display:inline-block;vertical-align:middle;width:23px;height:1px;margin-right:11px;
@@ -142,7 +141,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   .hero{grid-template-columns:1fr;height:auto}
   .hero-visual{grid-row:1;aspect-ratio:1.39}
   .hero-copy{grid-row:2;padding:22px 21px 27px}
-  .hero h1{font-size:clamp(40px,11.4vw,58px);line-height:.91;letter-spacing:-.05em;font-variation-settings:"opsz" 25}
+  .hero h1{font-size:clamp(40px,11.4vw,58px);line-height:.91;letter-spacing:-.05em}
   .hero h1 br{display:none}
   .eyebrow{margin-bottom:13px;font-size:9px}
   .eyebrow::before{width:17px;margin-right:8px}
@@ -301,12 +300,12 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .split-tx>.lede:last-child{margin-bottom:0}
 
 /* services */
-.svc-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.svc-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .svc{display:flex;flex-direction:column;align-items:flex-start;height:100%;padding-bottom:25px;border-bottom:1px solid var(--line)}
 .svc img{width:100%;height:auto;aspect-ratio:1.48;margin-bottom:22px;object-fit:cover;object-position:var(--pos,50% 50%);
   background:var(--soft)}
 .svc h3{font:465 clamp(28px,2.85vw,39px)/1.05 var(--serif);letter-spacing:-.04em}
-.svc p{max-width:25ch;margin:10px 0 21px}
+.svc p{max-width:34ch;margin:10px 0 21px}
 .svc .more{margin-top:auto}
 .svc-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:38px}
 .svc-more .svc{padding-bottom:0;border-bottom:0}
@@ -314,6 +313,10 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .svc-more .svc p{max-width:40ch}
 .svc-links{margin:34px 0 0;font-size:15px;color:var(--muted)}
 .svc-links a{font-weight:600;color:var(--ink)}
+@media (min-width:1200px){                                      /* the four cards in one row */
+  .svc-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .svc h3{font-size:clamp(26px,2.1vw,32px)}
+}
 
 /* short titled passages under a rule */
 .pillars{display:grid;margin-top:34px}
@@ -558,3 +561,12 @@ body.sheet-open{overflow:hidden}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}}
+
+/* ============================================================= hairlines
+   Bodoni Moda changes its cut with the size it is set at (its optical size). At heading sizes the browser picks the
+   display cuts, whose hairlines come out a fifth of a pixel wide and all but vanish on white. The same typeface's
+   smaller cuts keep the letterforms and give the hairlines half a pixel to a pixel: 18 for headlines (40px and up),
+   12 for titles. Last in the file, because the font shorthand above resets these properties. */
+.hero h1,.h1-page,.h2,.result-price,.hourly-price,.steps .n{font-optical-sizing:none;font-variation-settings:"opsz" 18}
+.svc h3,.pillars h3,.features h3,.steps h3,.port h3,.quote-h,.jr-p b,.sheet-hd h2,.done h3{font-optical-sizing:none;
+  font-variation-settings:"opsz" 12}

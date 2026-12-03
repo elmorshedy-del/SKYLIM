@@ -79,11 +79,16 @@ SLOTS: dict[str, Photo] = {
         "services-hourly.jpg",
         "A black Escalade waits outside a New York townhouse at dusk",
         focus="50% 60%", source=DRAFT),
+    "services.transfer": Photo(
+        "services-transfer.webp",
+        "A black Cadillac Escalade on a winding two-lane road through pine woods in the low evening sun",
+        focus="50% 62%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+                                "photographer and licence to be recorded"),
     "services.events": Photo(
         "services-events.webp",
-        "Broadway at night: the Hamilton marquee at the Richard Rodgers Theatre, neon signs and a black Escalade "
-        "at the curb",
-        focus="50% 55%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "Guests step into a black Escalade at the curb on Broadway at night, beneath the Hamilton marquee at the "
+        "Richard Rodgers Theatre",
+        focus="50% 30%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
                                 "photographer and licence to be recorded"),
     # The Cadillac Escalade (home page and every landing page)
     "cabin": Photo(
