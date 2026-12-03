@@ -48,9 +48,10 @@ def test_each_photograph_is_described_and_sourced():
         assert photo.source, f"{slot}: record where the photograph comes from"
 
 
-def test_hero_slides_are_numbered_from_one():
+def test_hero_slides_are_numbered_from_one_and_shown_in_order(rendered):
     slides = images.hero_slides()
     assert slides and slides == [f"hero.{i}" for i in range(1, len(slides) + 1)]
+    assert slots_on(rendered["/"])[:len(slides)] == slides
 
 
 def test_slots_appear_on_the_pages_that_show_their_sections(rendered):

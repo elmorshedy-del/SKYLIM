@@ -47,7 +47,7 @@ class Photo:
 
 
 SLOTS: dict[str, Photo] = {
-    # Home page hero, first slide (the hero will rotate through hero.1, hero.2, …)
+    # Home page hero: the slides take turns in this order (static/site.js)
     "hero.1": Photo(
         "hero-1.webp",
         "A chauffeur holds the rear door of a black Cadillac Escalade for a guest on Fifth Avenue, "
@@ -56,6 +56,14 @@ SLOTS: dict[str, Photo] = {
         source=f"{DRAFT}. Layout referenced, as visual references only, “Rockefeller Center Christmas Tree "
                "2021” by Anthony Quintano (CC BY 2.0) and a 2024 photograph of 30 Rockefeller Plaza from Fifth "
                "Avenue (Wikimedia Commons)."),
+    "hero.2": Photo(
+        "hero-2.webp",
+        "A black Cadillac Escalade on Fifth Avenue at dusk, the Channel Gardens and the Rockefeller Center "
+        "Christmas tree beyond",
+        focus="64% 62%", caption="Fifth Avenue · Rockefeller Center",
+        source=f"{DRAFT}. Composition referenced, as visual references only, a 2024 photograph of 30 "
+               "Rockefeller Plaza viewed from Fifth Avenue (Wikimedia Commons) and “Rockefeller Center Christmas "
+               "Tree 2021” by Anthony Quintano (CC BY 2.0)."),
     # The Celeste Standard
     "standard": Photo(
         "standard.jpg",

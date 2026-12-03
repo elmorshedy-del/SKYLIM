@@ -11,6 +11,7 @@
   var PAGE = JSON.parse(($('#page-config') || {}).textContent || '{}');
   var ET = 'America/New_York';
   var S = { service: 'transfer', quote: null, trip: null, cfg: null };
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ============================================================ analytics */
   var store = {
@@ -453,16 +454,54 @@
   }
 
   /* ========================================================= hero motion */
-  /* The photograph breathes slowly (site.css); this button pauses it and starts it again. */
-  var hero = $('.hero'), motion = $('.motion');
+  /* The photographs breathe slowly (site.css) and take turns, hero.1, hero.2, … (marketing/images.py): each
+     holds for HOLD, then the next fades in over it. A photograph is fetched when its turn first comes, not
+     with the page, and the turn waits until it is ready. The button pauses and resumes both. With reduced
+     motion the first photograph simply stays. Turning waits while the hero is out of view or the page is
+     hidden, and the current slide gets its full time again when it resumes. */
+  var hero = $('.hero'), motion = $('.motion'), slides = $$('.hero-slide');
+  var HOLD = 8000, turnTimer = 0, current = 0, heroInView = true;
+  function turning() { return !hero.classList.contains('paused') && heroInView && !document.hidden; }
+  function schedule() { clearTimeout(turnTimer); if (turning()) turnTimer = setTimeout(turn, HOLD); }
+  function turn() {
+    var next = (current + 1) % slides.length, slide = slides[next], img = $('img', slide);
+    slides.forEach(function (s) { s.classList.remove('was'); });   /* all beneath the slide on show */
+    slide.classList.add('next');                               /* displayed but clear: it loads now */
+    img.loading = 'eager';
+    (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
+      if (!img.naturalWidth || !turning()) { schedule(); return; }  /* not loaded, or paused: try later */
+      void getComputedStyle(slide).opacity;                    /* settle it clear, so the fade starts there */
+      slides[current].classList.remove('on');
+      slides[current].classList.add('was');                    /* stays beneath while the next fades in */
+      slide.classList.remove('next');
+      slide.classList.add('on');
+      current = next;
+      schedule();
+    });
+  }
   if (hero && motion) motion.addEventListener('click', function () {
     motion.setAttribute('aria-pressed', hero.classList.toggle('paused') ? 'true' : 'false');
+    if (slides.length > 1) schedule();
   });
+  if (hero && slides.length > 1 && !reduce) {
+    slides[0].classList.add('on');
+    $('.hero-visual').classList.add('turning');
+    slides.forEach(function (s) {
+      s.addEventListener('transitionend', function (e) {        /* once covered, the last slide can go */
+        if (e.target === s && e.propertyName === 'opacity' && s.classList.contains('on')) {
+          slides.forEach(function (x) { if (x !== s) x.classList.remove('was'); });
+        }
+      });
+    });
+    document.addEventListener('visibilitychange', schedule);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { heroInView = es[0].isIntersecting; schedule(); }).observe(hero);
+    } else schedule();
+  }
 
   /* ========================================================= page polish */
   $$('[data-year]').forEach(function (n) { n.textContent = new Date().getFullYear(); });
   var mbar = $('#mbar'), quoteBox = $('#reserve');
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if ('IntersectionObserver' in window) {
     if (mbar && quoteBox) new IntersectionObserver(function (es) { mbar.classList.toggle('show', !es[0].isIntersecting); }).observe(quoteBox);
     if (!reduce) {

@@ -69,19 +69,25 @@ where a file is used, search for its slot.
 
 | Slot | File | Where it appears |
 |---|---|---|
-| `hero.1` | `hero-1.webp` | home page hero, first slide. It moves very slowly; the button in its corner pauses it |
+| `hero.1` | `hero-1.webp` | home page hero, first slide |
+| `hero.2` | `hero-2.webp` | home page hero, second slide |
 | `services.airport` | `services-airport.jpg` | home page, Services: *Airports & private aviation* |
 | `services.hourly` | `services-hourly.jpg` | home page, Services: *By the hour* |
 | `services.events` | `services-events.webp` | home page, Services: *Evenings & occasions* |
 | `standard` | `standard.jpg` | home page, *The Celeste Standard* |
 | `cabin` | `cabin.jpg` | *The Cadillac Escalade*, on the home page and every landing page |
 
+The hero's slides take turns. Each shows for eight seconds, then the next fades in over it, and every slide moves
+very slowly while it shows. The button in the hero's corner pauses both. Only the first slide's photograph is
+fetched with the page; each of the others is fetched when its turn first comes. With reduced motion, or without
+JavaScript, the first slide stays.
+
 - **To replace a photograph:** overwrite its file under the same name, or add one in another format and change
   `file`. Update its alt text and focal point (`focus`, the spot kept in view when a frame crops it). Then run
   `python3 build.py`. The width, height and cache-busting URL follow from the file.
   Use at least twice the size it is shown at: about 1800 px wide for the hero, 1300 px for the others.
-- **To add hero slides:** add `hero.2`, `hero.3`, and so on. The hero shows its slides in that order, and its
-  markup is ready for a slider.
+- **To add a hero slide:** add `hero.3` (then `hero.4`, …) with its file, `hero-3.webp`. The slides show in
+  number order. The first is what visitors see as the page opens, so keep the strongest photograph there.
 - `tests/test_images.py` checks every slot: its file exists and is named after it, it has a description and a
   recorded source, and it appears where its section is. It also checks that no file goes unused.
 
