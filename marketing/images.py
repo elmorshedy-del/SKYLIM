@@ -80,8 +80,10 @@ SLOTS: dict[str, Photo] = {
         focus="50% 60%", source=DRAFT),
     "services.events": Photo(
         "services-events.webp",
-        "The Christmas tree and the lights of the Channel Gardens at Rockefeller Center in the evening",
-        focus="50% 48%", source=f"{DRAFT}, a detail of the hero scene"),
+        "Broadway at night: the Hamilton marquee at the Richard Rodgers Theatre, neon signs and a black Escalade "
+        "at the curb",
+        focus="50% 55%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+                                "photographer and licence to be recorded"),
     # The Cadillac Escalade (home page and every landing page)
     "cabin": Photo(
         "cabin.jpg",
