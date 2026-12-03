@@ -63,6 +63,12 @@ proportions above, the order of the motion, and the finished logo shown under re
   its hairlines to a fifth of a pixel (`static/site.css`, *hairlines*; `tests/test_brand.py` keeps every serif
   rule covered).
 - **Manrope** for text, controls and small capitals.
+- **Headlines are capitalised**: every heading and sub-heading, on the marketing pages and the app's, in headline
+  style. Every word takes a capital except the short articles, conjunctions and prepositions inside it (*a, the,
+  and, or, to, of, in, on, for, by, at…*): "A Private Lounge That Happens to Move." The first and last words, the
+  first after a full stop or dash, and both halves of a hyphenated word always do ("All-Inclusive Pricing").
+  Questions, buttons, links and body text stay in sentence case, and a capital follows every "&" wherever it
+  appears ("Seating & Luggage"). `tests/test_seo.py` checks both.
 
 Both are self-hosted Latin subsets in `static/fonts/`, under the SIL Open Font License (`OFL-*.txt`). Neither
 has an arrow glyph, so arrows are drawn as icons (`marketing/icons.py`). Colours, spacing and type come from the
@@ -83,12 +89,23 @@ where a file is used, search for its slot.
 | `services.transfer` | `services-transfer.webp` | home page, Services: *Across Town & Beyond* |
 | `services.events` | `services-events.webp` | home page, Services: *Evenings & Occasions* |
 | `standard` | `standard.jpg` | home page, *The Celeste Standard* |
-| `cabin` | `cabin.jpg` | *The Cadillac Escalade*, on the home page and every landing page |
+| `cabin.1` | `cabin-1.webp` | *The Cadillac Escalade* carousel, first slide (*The Cabin*), on the home page and every landing page |
+| `cabin.2` | `cabin-2.webp` | the same carousel's second slide (*Work*) |
+| `cabin.3` | `cabin-3.webp` | the same carousel's third slide (*Unwind*) |
+| `cabin.4` | `cabin-4.webp` | the same carousel's fourth slide (*Refresh*) |
 
 The hero's slides take turns. Each shows for eight seconds, then the next fades in over it, and every slide moves
 very slowly while it shows. The button in the hero's corner pauses both. Only the first slide's photograph is
 fetched with the page; each of the others is fetched when its turn first comes. With reduced motion, or without
 JavaScript, the first slide stays.
+
+The Escalade's cabin photographs (the Cabin First design, `docs/design-drafts/celeste-cabin-first` on the
+`design/celeste-christmas-draft` branch) show one at a time under the section's centred heading. The arrows, the
+thumbnails, the left and right arrow keys while the carousel has focus, and a sideways swipe change the photograph.
+Each slide has a label and a title (`label`, `caption`) and a small copy for its thumbnail, named after the slot
+with `-thumb` (`cabin-1-thumb.webp`). Only the first photograph and the thumbnails are fetched with the section;
+the others follow once the carousel is first touched, hovered or focused. They are AI-generated concept images,
+and the caption says so.
 
 - **To replace a photograph:** overwrite its file under the same name, or add one in another format and change
   `file`. Update its alt text and focal point (`focus`, the spot kept in view when a frame crops it). Then run
@@ -96,6 +113,8 @@ JavaScript, the first slide stays.
   Use at least twice the size it is shown at: about 1800 px wide for the hero, 1300 px for the others.
 - **To add a hero slide:** add `hero.3` (then `hero.4`, …) with its file, `hero-3.webp`. The slides show in
   number order. The first is what visitors see as the page opens, so keep the strongest photograph there.
+- **To add a cabin slide:** add `cabin.5` with its file, `cabin-5.webp`, its thumbnail, `cabin-5-thumb.webp`
+  (about 200 px wide), a label and a title.
 - `tests/test_images.py` checks every slot: its file exists and is named after it, it has a description and a
   recorded source, and it appears where its section is. It also checks that no file goes unused.
 

@@ -5,6 +5,7 @@ No database needed.
 from __future__ import annotations
 
 import re
+from html import escape
 
 import pytest
 
@@ -24,6 +25,10 @@ def slots_on(html: str) -> list[str]:
     return re.findall(r'<img [^>]*data-slot="([^"]+)"', html)
 
 
+def thumbs_on(html: str) -> list[str]:
+    return re.findall(r'<img [^>]*data-thumb="([^"]+)"', html)
+
+
 @pytest.mark.parametrize("slot", sorted(images.SLOTS))
 def test_each_slot_has_a_file_named_after_it(slot):
     photo = images.SLOTS[slot]
@@ -32,11 +37,16 @@ def test_each_slot_has_a_file_named_after_it(slot):
     assert photo.path.is_file(), photo.file
     width, height = photo.size
     assert width > 0 and height > 0 and 1 / 3 < width / height < 3, (photo.file, photo.size)
+    if photo.thumb:
+        assert photo.thumb == f"{stem}-thumb.{ext}" and photo.thumb_path.is_file(), photo.thumb
+        tw, th = images.image_size(photo.thumb_path)
+        assert tw < width and abs(tw / th - width / height) < 0.3, (photo.thumb, (tw, th))
 
 
 def test_no_file_in_the_images_folder_goes_unused():
     on_disk = {p.name for p in images.DIR.iterdir() if not p.name.startswith(".")}
-    assert on_disk == {photo.file for photo in images.SLOTS.values()}
+    assert on_disk == ({photo.file for photo in images.SLOTS.values()}
+                       | {photo.thumb for photo in images.SLOTS.values() if photo.thumb})
 
 
 def test_each_photograph_is_described_and_sourced():
@@ -56,13 +66,39 @@ def test_hero_slides_are_numbered_from_one_and_shown_in_order(rendered):
 
 
 def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
-    """The home page shows every slot once; each landing page shows the Escalade's cabin, and no other; Pricing
-    and the FAQ show none."""
+    """The home page shows every slot once; each landing page shows the Escalade's cabin photographs, and no
+    other; Pricing and the FAQ show none."""
     assert sorted(slots_on(rendered["/"])) == sorted(images.SLOTS)
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
         if path != "/":
-            assert slots_on(html) == ([] if path in menu else ["cabin"]), path
+            assert slots_on(html) == ([] if path in menu else images.slides("cabin")), path
+
+
+def test_the_cabin_carousel_shows_its_slides_in_order(rendered):
+    """The Escalade's cabin photographs (sections.cabin): numbered from one, each with a label, a title and a
+    thumbnail. The first is shown and the others wait, hidden, until chosen (static/site.js); each thumbnail
+    carries its slide's label and title, and the caption opens on the first's."""
+    slides = images.slides("cabin")
+    assert slides == [f"cabin.{i}" for i in range(1, len(slides) + 1)] and len(slides) >= 2
+    for slot in slides:
+        photo = images.SLOTS[slot]
+        assert photo.label and photo.caption and photo.thumb, slot
+    menu = {p["path"] for p in landing_pages.MENU_PAGES}
+    for path, html in rendered.items():
+        if path in menu:
+            continue
+        gallery = re.search(r'<figure class="gallery".*?</figure>', html, re.S).group()
+        assert slots_on(gallery) == slides and thumbs_on(gallery) == slides, path
+        shown = [s for s in slides if re.search(rf'<img (?![^>]* hidden)[^>]*data-slot="{s}"', gallery)]
+        assert shown == slides[:1], path
+        for i, slot in enumerate(slides):
+            photo = images.SLOTS[slot]
+            button = re.search(rf'<button [^>]*data-slide="{i}"[^>]*>', gallery).group()
+            assert f'data-label="{escape(photo.label)}"' in button and f'data-title="{escape(photo.caption)}"' in button
+            assert f'aria-pressed="{"true" if i == 0 else "false"}"' in button, (path, slot)
+        first = images.SLOTS[slides[0]]
+        assert f"<span data-label>{escape(first.label)}</span>" in gallery and f">{escape(first.caption)}</p>" in gallery
 
 
 def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):
@@ -74,7 +110,13 @@ def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):
         assert eager == [i for i in imgs if 'fetchpriority="high"' in i], path
         assert [slots_on(i) for i in eager] == ([["hero.1"]] if path == "/" else []), path
         for i in imgs:
-            slot = slots_on(i)[0]
-            w, h = images.SLOTS[slot].size
-            assert f'width="{w}" height="{h}"' in i and f'src="{images.SLOTS[slot].src}"' in i, (path, slot)
-            assert re.search(r'\?v=[0-9a-f]{10}"', i), (path, slot)
+            if thumbs_on(i):
+                photo = images.SLOTS[thumbs_on(i)[0]]
+                w, h = images.image_size(photo.thumb_path)
+                assert f'width="{w}" height="{h}"' in i and f"/static/images/{photo.thumb}?v=" in i, (path, i)
+                assert 'alt=""' in i, (path, i)
+            else:
+                slot = slots_on(i)[0]
+                w, h = images.SLOTS[slot].size
+                assert f'width="{w}" height="{h}"' in i and f'src="{images.SLOTS[slot].src}"' in i, (path, slot)
+            assert re.search(r'\?v=[0-9a-f]{10}"', i), (path, i)

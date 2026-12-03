@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 from itertools import combinations
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -171,6 +171,57 @@ def test_a_capital_follows_every_ampersand(pages):
     for f in (ROOT / "app" / "templates").rglob("*.html"):
         assert lower.search(re.sub(r"<script\b.*?</script>", " ", f.read_text(), flags=re.S)) is None, f.name
 
+# Headline style: every word capitalised but the short articles, conjunctions and prepositions inside a headline
+# (three letters or fewer); the first and last words, and the first after a full stop, colon, question mark or dash,
+# always; both halves of a hyphenated compound. A short word may still be capitalised (a phrasal verb's particle).
+MINOR = {"a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off", "on",
+         "per", "to", "up", "via", "vs", "if", "en"}
+
+
+def title_cased(text: str) -> bool:
+    words = text.split()
+    start = True
+    for n, word in enumerate(words):
+        parts = re.split(r"[-/]", word.lstrip("“\"‘'([").rstrip(".,:;!?”\"’')]…"))
+        for i, part in enumerate(parts):
+            if not part[:1].isalpha():
+                continue
+            edge = (start and i == 0) or (n == len(words) - 1 and i == len(parts) - 1)
+            if part.lower() in MINOR and not edge:
+                continue
+            if not part[0].isupper() and not any(c.isupper() for c in part[1:]):     # LaGuardia, JFK as written
+                return False
+        start = word.endswith((".", ":", "?", "!", "—", "–", "·"))
+    return True
+
+
+def test_every_headline_is_in_title_case(pages):
+    """House style: headlines and sub-headlines are capitalised: "A Private Lounge That Happens to Move.", never
+    "A private lounge that happens to move.". Checked in every heading on every page, the footer's group titles and
+    the cabin's slide titles, the booking sheet's titles in its script, the app's pages (trip, sharing, legal,
+    owner) and the trip statuses their headings show. Questions, buttons and links keep sentence case."""
+    from app.domain.status import LABELS
+    from app.web.site import LEGAL
+
+    found = []
+    for path, (_, d) in pages.items():
+        html = re.sub(r"<(script|style)\b.*?</\1>", " ", d.html, flags=re.S)
+        for m in re.finditer(r"<(h[1-6])\b[^>]*>(.*?)</\1>|<p class=\"foot-h\">(.*?)</p>|data-title=\"([^\"]*)\"", html, re.S):
+            inner = m.group(2) or m.group(3) or m.group(4) or ""
+            found.append((path, " ".join(unescape(re.sub(r"<[^>]+>", " ", inner)).split())))
+    js = (ROOT / "static" / "site.js").read_text()
+    titles = re.search(r"var TITLES = \{([^}]*)\}", js).group(1)
+    done = re.search(r"\$\('#done-h'\)\.textContent = ([^;]*);", js).group(1)
+    found += [("site.js", t) for t in re.findall(r"'([^']+)'", titles + done)]
+    for f in (ROOT / "app" / "templates").rglob("*.html"):
+        found += [(f.name, t.strip()) for t in re.findall(r"<h[1-6][^>]*>([^<{]+)</h[1-6]>", f.read_text())]
+    found += [("LEGAL", t) for t in LEGAL.values()] + [("LABELS", t) for t in LABELS.values()]
+    for f in (ROOT / "app" / "web").glob("*.py"):
+        found += [(f.name, t) for t in re.findall(r'"error\.html", \{"message": "([^"]+)"\}', f.read_text())]
+    assert len(found) > 100
+    assert [(where, t) for where, t in found if t and not title_cased(t)] == []
+
+
 def test_every_page_is_linked_and_every_link_resolves(pages):
     linked_from_elsewhere = set()
     for path, (_, d) in pages.items():
@@ -260,11 +311,11 @@ def test_pricing_and_faq_are_pages_of_their_own(pages):
     for gone in ('id="pricing"', 'id="faq"', 'class="faq"', 'class="hourly-card"', 'class="journeys"'):
         assert gone not in home, gone
     pricing = pages["/pricing"][1]
-    assert pricing.h1s == ["Know your fare before you book."]
+    assert pricing.h1s == ["Know Your Fare Before You Book."]
     assert pricing.html.count('class="hourly-card"') == 1 and 'id="secure"' in pricing.html
     assert pricing.html.count('class="jr"') == len(data.POPULAR_JOURNEYS)
     faq = pages["/faq"][1]
-    assert faq.h1s == ["Before you reserve."]
+    assert faq.h1s == ["Before You Reserve."]
     assert re.findall(r"<summary>(.*?)</summary>", faq.html) == [escape(seo.fill(q)) for q, _ in data.FAQS]
     for p in landing_pages.PAGES:
         assert 'class="faq"' in pages[p["path"]][1].html, p["path"]       # route questions stay on their page

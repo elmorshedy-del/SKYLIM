@@ -7,7 +7,8 @@ To replace a photograph, overwrite its file (or add one in another format and ch
 alt text and focal point here. Width and height are read from the file, and its URL changes with its content,
 so browsers never show the old one. To add a photograph, add a slot here and show it from the section it
 belongs to with img(slot). A service shows a photo card when it has a services.<code> slot; the others are
-listed in text. The hero takes its slides in order: hero.1, hero.2, …
+listed in text. The hero takes its slides in order: hero.1, hero.2, …; the Escalade's cabin carousel likewise
+takes cabin.1, cabin.2, …, each with a small copy for its thumbnail (cabin-1-thumb.webp), a label and a title.
 
 tests/test_images.py checks every slot: its file exists and is named after it, the alt text describes it, it
 appears on the pages that show its section, and no file in static/images goes unused.
@@ -23,6 +24,8 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent.parent / "static" / "images"
 CENTRE = "50% 50%"
 DRAFT = "AI-generated concept image from the Celeste Christmas design draft (December 2026)"
+CABIN_DRAFT = ("AI-generated concept image from the Celeste Escalade cabin design draft, Cabin First "
+               "(December 2026)")
 
 
 @dataclass(frozen=True)
@@ -30,8 +33,10 @@ class Photo:
     file: str                 # in static/images/, named after its slot
     alt: str                  # what it shows, for screen readers and search engines
     focus: str = CENTRE       # the point kept in view when a frame crops it, as a CSS position
-    caption: str = ""         # a short line set over the photograph, where its section shows one
+    caption: str = ""         # a short line set over the photograph, or a carousel slide's title
     source: str = ""          # provenance: photographer and licence, or how it was made
+    label: str = ""           # a carousel slide's name, on its thumbnail and over its title
+    thumb: str = ""           # a carousel slide's thumbnail: a small copy, named after the slot with -thumb
 
     @property
     def path(self) -> Path:
@@ -44,6 +49,10 @@ class Photo:
     @property
     def src(self) -> str:
         return f"/static/images/{self.file}?v={_digest(self.path)}"
+
+    @property
+    def thumb_path(self) -> Path:
+        return DIR / self.thumb
 
 
 SLOTS: dict[str, Photo] = {
@@ -90,17 +99,35 @@ SLOTS: dict[str, Photo] = {
         "Richard Rodgers Theatre",
         focus="50% 30%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
                                 "photographer and licence to be recorded"),
-    # The Cadillac Escalade (home page and every landing page)
-    "cabin": Photo(
-        "cabin.jpg",
-        "Black leather captain's chairs under the panoramic roof of a Cadillac Escalade",
-        focus="50% 56%", source=DRAFT),
+    # The Cadillac Escalade (home page and every landing page): the cabin carousel's slides, in this order
+    "cabin.1": Photo(
+        "cabin-1.webp",
+        "Sunlight through the Escalade’s panoramic roof falling on two black leather captain’s chairs",
+        label="The Cabin", caption="Settle In.", thumb="cabin-1-thumb.webp", source=CABIN_DRAFT),
+    "cabin.2": Photo(
+        "cabin-2.webp",
+        "A traveler using a laptop on their lap in an Escalade captain’s chair, viewed through the open rear door",
+        label="Work", caption="Use the Time Between Meetings.", thumb="cabin-2-thumb.webp", source=CABIN_DRAFT),
+    "cabin.3": Photo(
+        "cabin-3.webp",
+        "A passenger watching the waterfront at sunset from a rear captain’s chair",
+        label="Unwind", caption="Take a Moment for Yourself.", thumb="cabin-3-thumb.webp", source=CABIN_DRAFT),
+    "cabin.4": Photo(
+        "cabin-4.webp",
+        "A chilled bottle of still water, a folded towel, and a wrapped snack with an airport softly out of focus",
+        label="Refresh", caption="Something Chilled After the Flight.", thumb="cabin-4-thumb.webp",
+        source=CABIN_DRAFT),
 }
+
+
+def slides(name: str) -> list[str]:
+    """A carousel's slots in order: <name>.1, <name>.2, …"""
+    return sorted((s for s in SLOTS if s.startswith(f"{name}.")), key=lambda s: int(s.split(".")[1]))
 
 
 def hero_slides() -> list[str]:
     """The hero's slots in order: hero.1, hero.2, …"""
-    return sorted((s for s in SLOTS if s.startswith("hero.")), key=lambda s: int(s.split(".")[1]))
+    return slides("hero")
 
 
 def service_slot(code: str) -> str | None:
@@ -109,9 +136,10 @@ def service_slot(code: str) -> str | None:
     return slot if slot in SLOTS else None
 
 
-def img(slot: str, cls: str = "", *, priority: bool = False) -> str:
+def img(slot: str, cls: str = "", *, priority: bool = False, hidden: bool = False) -> str:
     """The <img> for a slot: intrinsic size (no layout shift), alt text, focal point (--pos, used by the
-    section's object-position) and lazy loading, unless it is the first thing on screen (`priority`)."""
+    section's object-position) and lazy loading, unless it is the first thing on screen (`priority`). A
+    carousel's slides after the first start `hidden`, and so are not fetched until shown (static/site.js)."""
     photo = SLOTS[slot]
     w, h = photo.size
     attrs = [f'class="{e(cls)}"'] if cls else []
@@ -119,8 +147,20 @@ def img(slot: str, cls: str = "", *, priority: bool = False) -> str:
     if photo.focus != CENTRE:
         attrs.append(f'style="--pos:{e(photo.focus)}"')
     attrs.append('fetchpriority="high"' if priority else 'loading="lazy" decoding="async"')
+    if hidden:
+        attrs.append("hidden")
     attrs.append(f'data-slot="{slot}"')
     return f"<img {' '.join(attrs)}>"
+
+
+def thumb(slot: str) -> str:
+    """A carousel slide's thumbnail: its small copy, sized and lazy; no alt text, as the button it sits in is
+    named after the slide."""
+    photo = SLOTS[slot]
+    w, h = image_size(photo.thumb_path)
+    src = f"/static/images/{photo.thumb}?v={_digest(photo.thumb_path)}"
+    return (f'<img src="{src}" width="{w}" height="{h}" alt="" loading="lazy" decoding="async" '
+            f'data-thumb="{slot}">')
 
 
 @lru_cache(maxsize=None)

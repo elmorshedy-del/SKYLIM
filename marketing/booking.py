@@ -29,7 +29,7 @@ def dialog() -> str:
 <dialog class="sheet" id="book" aria-labelledby="book-h">
   <form method="dialog" class="sheet-in" id="book-form" novalidate>
     <header class="sheet-hd">
-      <div><p class="sheet-step" id="book-step">Step 1 of 3</p><h2 id="book-h">Your details</h2></div>
+      <div><p class="sheet-step" id="book-step">Step 1 of 3</p><h2 id="book-h">Your Details</h2></div>
       <button class="x" value="close" aria-label="Close" formnovalidate>{icon('plus', 22, 'ic x-ic')}</button>
     </header>
     <div class="sheet-sum" id="book-sum"></div>
@@ -75,7 +75,7 @@ def dialog() -> str:
 
     <section class="pane done" data-pane="4" hidden>
       {icon('check', 40, 'ic done-ic')}
-      <h3 id="done-h">Request received</h3>
+      <h3 id="done-h">Request Received</h3>
       <p id="done-text"></p>
       <a class="btn btn-dark btn-block btn-lg" id="done-link" href="#">View your trip</a>
     </section>

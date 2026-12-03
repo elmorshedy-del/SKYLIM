@@ -80,7 +80,7 @@ PUBLIC_FILES = {
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8", 3600),
     "/sitemap.xml": ("sitemap.xml", "application/xml", 3600),
 }
-LEGAL = {"terms": "Terms of service", "privacy": "Privacy policy", "accessibility": "Accessibility"}
+LEGAL = {"terms": "Terms of Service", "privacy": "Privacy Policy", "accessibility": "Accessibility"}
 
 
 def _file_route(path: str, name: str, media: str, max_age: int):
@@ -104,6 +104,6 @@ def health():
 @router.get("/{page}", response_class=HTMLResponse, include_in_schema=False)
 def legal(request: Request, page: str):
     if page not in LEGAL:
-        return TEMPLATES.TemplateResponse(request, "error.html", {"message": "Page not found."}, status_code=404)
+        return TEMPLATES.TemplateResponse(request, "error.html", {"message": "Page Not Found."}, status_code=404)
     return TEMPLATES.TemplateResponse(request, f"legal/{page}.html", {
         "title": LEGAL[page], "approved": get_settings().legal_pages_approved})

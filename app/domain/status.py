@@ -42,16 +42,16 @@ OPERATIONAL_NEXT = {
 }
 
 LABELS = {
-    Status.REQUESTED: "Request received",
-    Status.PAYMENT_PENDING: "Approved — awaiting payment",
+    Status.REQUESTED: "Request Received",
+    Status.PAYMENT_PENDING: "Approved — Awaiting Payment",
     Status.CONFIRMED: "Confirmed",
-    Status.EN_ROUTE: "Chauffeur on the way",
-    Status.ARRIVED: "Chauffeur has arrived",
-    Status.IN_VEHICLE: "On your journey",
+    Status.EN_ROUTE: "Chauffeur on the Way",
+    Status.ARRIVED: "Chauffeur Has Arrived",
+    Status.IN_VEHICLE: "On Your Journey",
     Status.COMPLETED: "Completed",
     Status.CANCELLED: "Cancelled",
-    Status.DECLINED: "Not available",
-    Status.EXPIRED: "Hold expired",
+    Status.DECLINED: "Not Available",
+    Status.EXPIRED: "Hold Expired",
 }
 
 

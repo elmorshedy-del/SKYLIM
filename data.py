@@ -62,13 +62,11 @@ VEHICLE = {
     "trim": None,                             # Luxury / Premium Luxury / Sport / Platinum — CONFIRM
     "wheelbase": None,                        # "standard" or "ESV" — CONFIRM (changes luggage space a lot)
     "max_passengers": 6,                      # second-row captain's chairs + third row
-    # Signature features of the actual vehicle (shown large on the site).
+    # Signature features of the actual vehicle: the three under the cabin's photographs.
     "features": [
-        ("captains", "Captain's chairs", "Two individual second-row seats with an aisle between them. Your own "
-                                         "space to work, take a call or close your eyes."),
-        ("sunroof", "Panoramic sunroof", "Open sky over the rear cabin — or the shade drawn for privacy and rest."),
-        ("wifi", "Onboard Wi-Fi", "Connected from the moment the door closes. Network details are on the "
-                                  "card beside your seat."),
+        ("captains", "Captain's Chairs", "Two individual leather seats in the second row."),
+        ("sunroof", "Panoramic Sunroof", "Open the shade for the view, or close it for privacy."),
+        ("wifi", "Onboard Wi-Fi", "Network details are on the card beside your seat."),
     ],
     "child_seats": [{"type": "TO CONFIRM (e.g. convertible / booster)", "count": 1}],
     # What fits, in luggage "units": a large checked bag = 2, a carry-on = 1.
@@ -78,9 +76,9 @@ VEHICLE = {
     # [(3, 22), (4, 18), (6, 13)]. Anything beyond capacity is confirmed with the client, never refused.
     "luggage_capacity": [(3, 16), (4, 12), (6, 8)],      # (up to N guests, units available)
     "luggage_guide": [
-        ("Up to 6 guests", "2 large + 3 carry-ons", "All three rows in use"),
-        ("4 guests", "4 large + 4 carry-ons", "Part of the third row folded"),
-        ("Up to 3 guests", "6 large + 4 carry-ons", "Third row folded"),
+        ("Up to 6 Guests", "2 large + 3 carry-ons", "All three rows in use"),
+        ("4 Guests", "4 large + 4 carry-ons", "Part of the third row folded"),
+        ("Up to 3 Guests", "6 large + 4 carry-ons", "Third row folded"),
     ],
     "capacity_tested": False,                 # set True after a real loading test confirms the guide
 }
@@ -143,9 +141,9 @@ PLACES = [
      "group": "Airports & Private Aviation", "lat": 40.6413, "lon": -73.7781, "crossing_min": 25, "mta": 1},
     {"code": "lga", "name": "LaGuardia (LGA)", "short": "LaGuardia", "kind": "airport", "state": "NY", "nyc": True,
      "group": "Airports & Private Aviation", "lat": 40.7769, "lon": -73.8740, "crossing_min": 20, "mta": 1},
-    {"code": "teb", "name": "Teterboro (TEB) — private aviation", "short": "Teterboro", "kind": "aviation",
+    {"code": "teb", "name": "Teterboro (TEB) — Private Aviation", "short": "Teterboro", "kind": "aviation",
      "state": "NJ", "group": "Airports & Private Aviation", "lat": 40.8501, "lon": -74.0608, "crossing_min": 5},
-    {"code": "mmu", "name": "Morristown (MMU) — private aviation", "short": "Morristown", "kind": "aviation",
+    {"code": "mmu", "name": "Morristown (MMU) — Private Aviation", "short": "Morristown", "kind": "aviation",
      "state": "NJ", "group": "Airports & Private Aviation", "lat": 40.7994, "lon": -74.4149, "crossing_min": 5},
     {"code": "hpn", "name": "Westchester County (HPN)", "short": "Westchester (HPN)", "kind": "airport",
      "state": "NY", "group": "Airports & Private Aviation", "lat": 41.0670, "lon": -73.7076, "crossing_min": 10},
@@ -478,19 +476,19 @@ PAYMENT = {
 # ------------------------------------------------------------------- voice
 VOICE = {
     "mantra": "No surprises.",                   # internal test for every decision
-    "tagline": "Travel beautifully. Arrive composed.",
+    "tagline": "Travel Beautifully. Arrive Composed.",
     "tagline_alternatives": ["Set before you sit.", "Your time, attended to."],
-    "promise": "What you can expect on every ride.",
+    "promise": "What You Can Expect on Every Ride.",
     "tone": "Five-star hospitality: composed, precise, warm, discreet. Short sentences. No exclamation marks. "
             "Never: cheap, deal, luxury, elevate, VIP, seamless, world-class. (The registered name "
             "Celeste Luxury Limo is the one exception.)",
     "standard": [
-        ("A Cadillac Escalade, every time", "Second-row captain's chairs, a panoramic sunroof and onboard Wi-Fi."),
-        ("All-inclusive pricing", "Your fare includes tolls, congestion charges and gratuity."),
-        ("Only times we can keep", "Every time offered is checked against the calendar — the drive to you, "
+        ("A Cadillac Escalade, Every Time", "Second-row captain's chairs, a panoramic sunroof and onboard Wi-Fi."),
+        ("All-Inclusive Pricing", "Your fare includes tolls, congestion charges and gratuity."),
+        ("Only Times We Can Keep", "Every time offered is checked against the calendar — the drive to you, "
                                    "your journey and the drive back."),
-        ("Discretion as standard", "Your itinerary, your calls and your conversations stay in the car."),
-        ("Live trip sharing", "Send a private link so the person meeting you can follow your arrival."),
+        ("Discretion as Standard", "Your itinerary, your calls and your conversations stay in the car."),
+        ("Live Trip Sharing", "Send a private link so the person meeting you can follow your arrival."),
     ],
     "lines": [
         "Your office between appointments.",

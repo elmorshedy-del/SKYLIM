@@ -6,6 +6,7 @@ behaviour in static/site.js.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from html import escape as e
 
@@ -57,10 +58,10 @@ def header(local: frozenset = HOME_IDS, current: str = "") -> str:
     <button class="menu" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu">{icon('menu', 22, stroke=1.25)}</button>
     <nav class="links" id="menu" aria-label="Primary">{nav}</nav>
     <a class="brand" href="/" aria-label="{e(b['name'])} home">{brand.lockup("compact", "wm", motion="intro", ids="hd")}</a>
-    <div class="nav-end"><a class="nav-contact" href="#contact" data-track="nav_contact">Contact us</a>
+    <div class="nav-end"><a class="nav-contact" href="#contact" data-track="nav_contact">Contact Us</a>
       <a class="btn btn-line" href="#reserve" data-track="nav_cta">Reserve{icon('arrow-ne', 13)}</a></div>
   </div>
-  <div class="frame tabs"><a href="#contact" data-track="tab_contact">Contact us</a><a href="#reserve" data-track="tab_reserve">Reserve</a></div>
+  <div class="frame tabs"><a href="#contact" data-track="tab_contact">Contact Us</a><a href="#reserve" data-track="tab_reserve">Reserve</a></div>
 </header>"""
 
 
@@ -109,7 +110,7 @@ def quote_panel(preset: tuple[str, str] = ("", "")) -> str:
     return f"""<div class="quote" id="reserve">
       <form id="quote-form" class="quote-form" novalidate aria-labelledby="quote-h">
         <div class="quote-top">
-          <h2 id="quote-h" class="quote-h">Reserve your chauffeur</h2>
+          <h2 id="quote-h" class="quote-h">Reserve Your Chauffeur</h2>
           <div class="mode-tabs" role="tablist" aria-label="Type of reservation">
             <button type="button" role="tab" class="mt on" aria-selected="true" data-service="transfer">One way</button>
             <button type="button" role="tab" class="mt" aria-selected="false" data-service="hourly">By the hour</button>
@@ -196,7 +197,7 @@ def contact_dialog() -> str:
   {_close()}
   <div class="contact">
     <p class="kicker">{e(data.OPERATIONS['hours_label'])}</p>
-    <h2 id="contact-h" class="h2">Contact us</h2>
+    <h2 id="contact-h" class="h2">Contact Us</h2>
     <ul class="contact-list">
       <li><a href="tel:{e(b['phone_raw'])}">{icon('phone', 20, stroke=1.4)}<span><small>Call</small>{e(b['phone_display'])}</span></a></li>
       <li><a href="mailto:{e(b['email'])}">{icon('mail', 20, stroke=1.4)}<span><small>Email</small>{e(b['email'])}</span></a></li>
@@ -219,7 +220,7 @@ def hero() -> str:
     return f"""
 <section class="hero frame" aria-labelledby="hero-h">
   <div class="hero-copy">
-    <h1 id="hero-h"><span class="eyebrow">Private chauffeur service · <span class="nw">Tri-State Area</span></span> First class, <br><em>door&nbsp;to&nbsp;door.</em></h1>
+    <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br><em>Door&nbsp;to&nbsp;Door.</em></h1>
     <p class="lede">Your own cabin on the road. A privately appointed Cadillac Escalade, a seasoned chauffeur
       waiting at your door and room to work or unwind — all at refreshingly transparent fares.</p>
   </div>
@@ -241,7 +242,7 @@ def services() -> str:
     rest = f'<ul class="svc-more">{"".join(more)}</ul>' if more else ""
     return f"""
 <section class="sec" id="services" aria-labelledby="svc-h">
-  {head("Services", "svc-h", "Wherever the day takes you.")}
+  {head("Services", "svc-h", "Wherever the Day Takes You.")}
   <ul class="svc-cards">{"".join(cards)}</ul>{rest}
   <p class="svc-links">Flying? See how pickups work at <a href="/airport-transfers/newark">Newark</a>,
     <a href="/airport-transfers/jfk">JFK</a>, <a href="/airport-transfers/laguardia">LaGuardia</a> and
@@ -249,27 +250,80 @@ def services() -> str:
 </section>"""
 
 
-def cabin() -> str:
-    feats = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for _, t, d in data.VEHICLE["features"])
+def _gallery() -> str:
+    """The cabin's photographs (images.slides("cabin")), one at a time: the arrows, the thumbnails, ←/→ while the
+    carousel has focus and a sideways swipe turn them (static/site.js). Each slide's label and title travel on its
+    thumbnail, and the photographs are marked as concept imagery, which they are."""
+    slots = images.slides("cabin")
+    first = images.SLOTS[slots[0]]
+    photos = "".join(images.img(s, hidden=i > 0) for i, s in enumerate(slots))
+    thumbs = "".join(
+        f'<button type="button" data-slide="{i}" data-label="{e(p.label)}" data-title="{e(p.caption)}" '
+        f'aria-label="Show {e(p.label)} photo" aria-pressed="{"true" if i == 0 else "false"}">'
+        f'{images.thumb(s)}<span>{e(p.label)}</span></button>'
+        for i, (s, p) in enumerate((s, images.SLOTS[s]) for s in slots))
+    return f"""<figure class="gallery" role="region" aria-roledescription="carousel" aria-label="The Escalade’s cabin"
+    tabindex="0" data-gallery>
+    <div class="gallery-image">{photos}</div>
+    <figcaption class="gallery-caption">
+      <div><p class="gallery-label"><span data-label>{e(first.label)}</span> <small>· Concept imagery</small></p>
+        <p class="gallery-title" data-title aria-live="polite">{e(first.caption)}</p></div>
+      <div class="gallery-controls">
+        <button type="button" data-step="-1" aria-label="Previous photo">{icon("chevron-left", 16)}</button>
+        <button type="button" data-step="1" aria-label="Next photo">{icon("chevron-right", 16)}</button>
+      </div>
+    </figcaption>
+    <div class="gallery-thumbs" role="group" aria-label="Choose a photo">{thumbs}</div>
+  </figure>"""
+
+
+def _fit_cards() -> str:
+    """What fits for each party (data.VEHICLE["luggage_guide"]), the counts set large."""
+    cards = []
+    for guests, fits, setup in data.VEHICLE["luggage_guide"]:
+        large, carry = re.findall(r"\d+", fits)
+        cards.append(f'<li><h4>{e(guests)}</h4><p><b class="num">{large}</b> large <i>+</i> '
+                     f'<b class="num">{carry}</b> carry-ons</p><small>{e(setup)}</small></li>')
+    return "".join(cards)
+
+
+def _amenities() -> str:
+    """Everything on board (data.AMENITIES), folded away until asked for."""
     groups = []
     for g in data.AMENITY_GROUPS:
         items = "".join(f'<li>{e(a["label"])}</li>'
                         for a in data.AMENITIES.values() if a["available"] and a["group"] == g)
         if items:
-            groups.append(f'<div class="amen"><h3 class="kicker">{e(g)}</h3><ul>{items}</ul></div>')
+            groups.append(f'<div><h3 class="kicker">{e(g)}</h3><ul>{items}</ul></div>')
+    return (f'<details class="amenities"><summary>See every onboard amenity</summary>'
+            f'<div class="amen-grid">{"".join(groups)}</div></details>')
+
+
+def cabin() -> str:
+    """The Escalade (the Cabin First design, docs/design-drafts/celeste-cabin-first): the heading centred over the
+    cabin's photographs, then its signatures, what fits and every amenity. On every landing page too."""
+    feats = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for _, t, d in data.VEHICLE["features"])
     return f"""
-<section class="sec split split-art-first" id="cabin" aria-labelledby="cabin-h">
-  <figure class="split-art">{images.img("cabin")}</figure>
-  <div class="split-tx">
+<section class="sec cabin" id="cabin" aria-labelledby="cabin-h">
+  <div class="cabin-head">
     <p class="kicker">The Cadillac Escalade</p>
-    <h2 id="cabin-h" class="h2">A private lounge that happens to move.</h2>
-    <p class="lede">Tell us how you like the cabin when you reserve. We’ll set the temperature and music before pickup,
-      or keep things quiet for a call.</p>
-    <ul class="features">{feats}</ul>
+    <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
+    <p class="lede">Take a call before your next meeting, catch up on work with onboard Wi-Fi and fast charging, or settle
+      in with chilled water after a long flight. Your chauffeur handles the luggage and sets the cabin to your preferred
+      temperature, with your choice of music or quiet.</p>
+    <div class="cabin-go"><a class="btn btn-dark" href="#reserve" data-track="cabin_cta">Reserve your Escalade</a>
+      <a class="more" href="#fits">See what fits</a></div>
   </div>
-  <div class="amenities">{''.join(groups)}
-    <div class="amen fits"><h3 class="kicker">What fits</h3>{luggage_guide()}</div>
+  {_gallery()}
+  <ul class="pillars row">{feats}</ul>
+  <div class="fits" id="fits">
+    <div class="sec-head"><div><p class="kicker">Seating &amp; Luggage</p><h3 class="h2">What Fits.</h3></div>
+      <div class="sec-aside"><p>The more seats you need, the less room there is for luggage.</p></div></div>
+    <ul class="fit-cards">{_fit_cards()}</ul>
+    <p class="fit-note">Large cases are checked bags up to about 28 in. Carry-ons are cabin-size roll-aboards or holdalls.
+      Bringing golf clubs, skis or a stroller? Add them in your reservation notes so we can confirm the fit.</p>
   </div>
+  {_amenities()}
 </section>"""
 
 
@@ -294,14 +348,14 @@ def step_items(steps: list[tuple[str, str]]) -> str:
 
 def how() -> str:
     steps = [
-        ("Choose your journey", "Enter your route or choose how many hours you need."),
-        ("See your price", "Your price includes tolls, congestion charges and gratuity."),
-        ("Reserve and pay", "Review your trip details. When your reservation is ready for payment, check out with Stripe."),
-        ("Meet your chauffeur", "Your trip page shows your chauffeur, the vehicle, its plate — and its live position."),
+        ("Choose Your Journey", "Enter your route or choose how many hours you need."),
+        ("See Your Price", "Your price includes tolls, congestion charges and gratuity."),
+        ("Reserve and Pay", "Review your trip details. When your reservation is ready for payment, check out with Stripe."),
+        ("Meet Your Chauffeur", "Your trip page shows your chauffeur, the vehicle, its plate — and its live position."),
     ]
     return f"""
 <section class="sec" id="how" aria-labelledby="how-h">
-  {head("How it works", "how-h", "From reservation to pickup.")}
+  {head("How it works", "how-h", "From Reservation to Pickup.")}
   <ol class="steps">{step_items([(e(t), e(d)) for t, d in steps])}</ol>
 </section>"""
 
@@ -385,14 +439,14 @@ def secure() -> str:
     p, hours = data.PAYMENT, data.POLICY["free_cancel_hours"]
     later = f" {p['pay_later']} appears at checkout when available." if p.get("pay_later") else ""
     items = [
-        (f"Secure checkout with {p['processor']}",
+        (f"Secure Checkout With {p['processor']}",
          f"{p['processor']} processes your payment. Celeste never receives your card number."),
-        ("Payment methods",
+        ("Payment Methods",
          f"Checkout shows the cards and wallets available for your trip.{later}"),
-        ("Free cancellation",
+        ("Free Cancellation",
          f"Cancel free of charge up to {hours} hours before pickup. Refunds go straight back to your original "
          "payment method."),
-        ("Your payment receipt",
+        ("Your Payment Receipt",
          "Your confirmed fare includes tolls, congestion charges and gratuity. Your "
          "receipt arrives by email after payment."),
     ]
@@ -400,7 +454,7 @@ def secure() -> str:
     marks = "".join(f"<li>{e(m)}</li>" for m in p["wallets"] + p["cards"])
     return f"""
 <section class="sec" id="secure" aria-labelledby="secure-h">
-  {head("Book with confidence", "secure-h", "Payment and cancellation.")}
+  {head("Book with confidence", "secure-h", "Payment and Cancellation.")}
   <ul class="pillars row">{cards}</ul>
   <ul class="pay-marks" aria-label="Accepted payment methods">{marks}</ul>
 </section>"""
@@ -411,7 +465,7 @@ def realtime() -> str:
 <section class="sec split" id="realtime" aria-labelledby="rt-h">
   <div class="split-tx">
     <p class="kicker">On the day</p>
-    <h2 id="rt-h" class="h2">Follow your chauffeur’s arrival.</h2>
+    <h2 id="rt-h" class="h2">Follow Your Chauffeur’s Arrival.</h2>
     <p class="lede">Find your chauffeur’s name and license plate on your private trip page. Once your chauffeur is on the way,
       the map shows the latest location and when it was updated.</p>
     <ul class="ticks">
@@ -422,7 +476,7 @@ def realtime() -> str:
   </div>
   <figure class="phone" aria-label="Example of a trip page">
     <span class="example">Example</span>
-    <div class="ph-top"><b>Chauffeur on the way</b><span class="live"><i></i>Live</span></div>
+    <div class="ph-top"><b>Chauffeur on the Way</b><span class="live"><i></i>Live</span></div>
     <svg class="ph-map" viewBox="0 0 300 200" aria-hidden="true">
       <path class="road" d="M-10 150 C 60 140, 90 90, 150 95 S 250 60, 310 40"/>
       <path class="road thin" d="M40 -10 C 60 60, 80 120, 70 210"/><path class="road thin" d="M200 -10 C 210 70, 230 140, 260 210"/>
@@ -441,7 +495,7 @@ def arrange_form() -> str:
     the guest adds how to reach them, and it goes to /api/inquiries. Shown in the reservation panel in place
     of the card."""
     return """<form class="custom arrange" id="arrange" novalidate aria-labelledby="arrange-h" hidden>
-      <h2 class="quote-h" id="arrange-h">Arrange this journey</h2>
+      <h2 class="quote-h" id="arrange-h">Arrange This Journey</h2>
       <p class="arrange-lede">We will plan the timing, the route and the details, and reply personally with a firm price.</p>
       <label>Occasion<select name="topic">
         <option>An event or occasion</option>
@@ -471,7 +525,7 @@ def anything_else() -> str:
     return f'Anything else? <a href="mailto:{e(data.BRAND["email"])}">{e(data.BRAND["email"])}</a>'
 
 
-def faq(items: list[tuple[str, str]], heading: str = "Before you reserve.") -> str:
+def faq(items: list[tuple[str, str]], heading: str = "Before You Reserve.") -> str:
     """A landing page's own questions. The site's questions (data.FAQS) are the FAQ page."""
     return f"""
 <section class="sec questions" id="faq" aria-labelledby="faq-h">
@@ -492,7 +546,7 @@ def closing() -> str:
 FOOTER_GROUPS = [
     ("Airports", ["/airport-transfers/newark", "/airport-transfers/jfk", "/airport-transfers/laguardia",
                   "/airport-transfers/teterboro"]),
-    ("Chauffeur service", ["/nyc-chauffeur-service", "/nj-limo-service", "/airport-transfers"]),
+    ("Chauffeur Service", ["/nyc-chauffeur-service", "/nj-limo-service", "/airport-transfers"]),
 ]
 
 

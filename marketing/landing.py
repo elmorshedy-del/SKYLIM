@@ -77,7 +77,7 @@ def airports(page: dict) -> str:
                      f'{sample}<span class="more">{more}</span></a></li>')
     return f"""
 <section class="sec" id="airports" aria-labelledby="ports-h">
-  {sections.head("Airports", "ports-h", "Seven airports, one standard.")}
+  {sections.head("Airports", "ports-h", "Seven Airports, One Standard.")}
   <ul class="ports">{''.join(cards)}</ul>
 </section>"""
 
@@ -106,7 +106,7 @@ def related(page: dict) -> str:
                     for path in page["related"])
     return f"""
 <section class="sec" aria-labelledby="rel-h">
-  {sections.head("Also", "rel-h", "Where else we can take you.")}
+  {sections.head("Also", "rel-h", "Where Else We Can Take You.")}
   <ul class="related">{links}<li><a href="/">The full service{icon("arrow", 18)}</a></li></ul>
 </section>"""
 

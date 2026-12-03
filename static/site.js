@@ -292,7 +292,7 @@
 
   /* ======================================================== reservation */
   var sheet = $('#book'), bform = $('#book-form'), step = 1;
-  var TITLES = { 1: 'Your details', 2: 'Your cabin', 3: 'Review', 4: 'Done' };
+  var TITLES = { 1: 'Your Details', 2: 'Your Cabin', 3: 'Review', 4: 'Done' };
   var MODE_DEFAULTS = { quiet: ['normal', 'off', 'minimal'], work: ['cool', 'off', 'minimal'],
     relax: ['cool', 'soft', 'minimal'], family: ['normal', 'soft', 'normal'] };
   function field(n) { return bform.elements[n]; }
@@ -379,7 +379,7 @@
         return;
       }
       trackEcommerce('generate_lead', S.quote, { reservation_ref: r.ref, instant: r.instant });
-      $('#done-h').textContent = r.instant ? 'Reserved — payment pending' : 'Request received';
+      $('#done-h').textContent = r.instant ? 'Reserved — Payment Pending' : 'Request Received';
       $('#done-text').textContent = r.instant
         ? 'Reference ' + r.ref + '. Your time is held — complete payment from your trip page to confirm.'
         : 'Reference ' + r.ref + '. We are confirming the details and will email you shortly — no payment has been taken.';
@@ -549,6 +549,46 @@
     } else schedule();
   }
 
+  /* ====================================================== cabin carousel */
+  /* The Escalade's cabin photographs (sections.cabin), one at a time: the arrows, the thumbnails, ←/→ while the
+     carousel has focus, and a sideways swipe on the photograph. The others are fetched once the carousel is first
+     touched, hovered or focused, and a photograph is shown once it has loaded, its label and title with it. */
+  $$('[data-gallery]').forEach(function (g) {
+    var photos = $$('.gallery-image img', g), thumbs = $$('[data-slide]', g), pic = $('.gallery-image', g);
+    var label = $('[data-label]', g), title = $('[data-title]', g), want = 0, swipe = null;
+    function fetchAll() { photos.forEach(function (img) { img.loading = 'eager'; }); }
+    function show(n) {
+      var i = want = (n + photos.length) % photos.length, img = photos[i];
+      thumbs.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+      img.loading = 'eager';
+      (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
+        if (i !== want) return;                                  /* a later choice took its place */
+        photos.forEach(function (p, k) { p.hidden = k !== i; });
+        label.textContent = thumbs[i].getAttribute('data-label');
+        title.textContent = thumbs[i].getAttribute('data-title');
+      });
+    }
+    ['pointerenter', 'focusin', 'touchstart'].forEach(function (t) {
+      g.addEventListener(t, fetchAll, { once: true, passive: true });
+    });
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-slide')) show(+b.getAttribute('data-slide'));
+      else if (b.hasAttribute('data-step')) show(want + +b.getAttribute('data-step'));
+    });
+    g.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); show(want + (e.key === 'ArrowRight' ? 1 : -1));
+    });
+    pic.addEventListener('pointerdown', function (e) { swipe = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; });
+    pic.addEventListener('pointercancel', function () { swipe = null; });
+    pic.addEventListener('pointerup', function (e) {
+      if (!swipe) return;
+      var dx = e.clientX - swipe[0], dy = e.clientY - swipe[1]; swipe = null;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > 1.4 * Math.abs(dy)) show(want + (dx < 0 ? 1 : -1));
+    });
+  });
+
   /* ========================================================= page polish */
   $$('[data-year]').forEach(function (n) { n.textContent = new Date().getFullYear(); });
   /* On phones and tablets Reserve stays within reach: the bar at the foot of the screen appears once the
@@ -560,7 +600,7 @@
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
       }, { rootMargin: '0px 0px -8% 0px' });
-      $$('.sec .h2, .svc-cards li, .svc-more li, .pillars li, .steps li, .features li, .amen, .split-art, .phone, .journeys li, .hourly-card')
+      $$('.sec .h2, .svc-cards li, .svc-more li, .pillars li, .steps li, .gallery, .fit-cards, .split-art, .phone, .journeys li, .hourly-card')
         .forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
 
       /* The footer's logo plays its motion once, when most of it is in view (motion: marketing/brand.py).

@@ -28,7 +28,7 @@ app/
   web/                  thin HTTP layer: public_api · trips · admin · integrations · site · deps
   templates/            server-rendered pages (trip, share, admin, policies)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (135 tests, incl. SEO, logo, type and photograph guardrails)
+tests/                  pytest against real PostgreSQL (140 tests, incl. SEO, logo, type and photograph guardrails)
 tools/rate_model.py     pricing proposal for owner review
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
 tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico
@@ -67,10 +67,11 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 - **New landing page**: add a dict to `landing_pages.py` and to `PAGES`, link it from a related page or the
   footer (`sections.FOOTER_GROUPS`), run `python3 build.py && pytest tests/test_seo.py`. The route, sitemap
   entry, breadcrumbs and structured data follow automatically.
-- **Replace a photograph**: overwrite its file in `static/images/` (named after its slot, e.g. `cabin.jpg`;
+- **Replace a photograph**: overwrite its file in `static/images/` (named after its slot, e.g. `standard.jpg`;
   every `<img>` on the page carries `data-slot`), update its alt text and focal point in `marketing/images.py`,
   run `python3 build.py`. Size and cache-busting follow from the file. The hero's slides are `hero.1`, `hero.2`,
-  …; another slide takes the next number.
+  …, and the Escalade's cabin carousel's `cabin.1`, `cabin.2`, … (each with a `-thumb` copy); another slide takes
+  the next number.
 - **Change the logo**: see docs/brand/README.md (lettering, rasters and the tests that keep them current).
 - **Link to the reservation card or Contact us**: both open as panels over every marketing page
   (`sections.reserve_dialog`, `sections.contact_dialog`), so the first screen stays the photographs. Any

@@ -33,7 +33,7 @@ AIRPORTS = {
     "searches": [("airport car service newark airport", 1600), ("car service at jfk airport", 880),
                  ("laguardia airport car service", 1300)],
     "eyebrow": "Airports & Private Aviation",
-    "h1": "Airport car service for New York and New Jersey.",
+    "h1": "Airport Car Service for New York and New Jersey.",
     "lede": "Seven airports, one standard. Your chauffeur follows your flight, meets you inside and carries "
             "every bag to a Cadillac Escalade — with tolls, parking and gratuity already in the price.",
     "points": ["{airport_wait} minutes of waiting included", "Flight or tail number followed",
@@ -54,7 +54,7 @@ AIRPORTS = {
     ],
     "routes": [],
     "sections": [
-        ("What every airport journey includes", [
+        ("What Every Airport Journey Includes", [
             "Your flight number tells your chauffeur when you actually land, not when you were scheduled to. "
             "{airport_wait} minutes of waiting are part of every airport pickup — time for the aircraft, passport "
             "control and baggage — and the airport parking is ours to pay.",
@@ -93,7 +93,7 @@ NEWARK = {
                  ("car service from newark airport", 880), ("newark airport limo service nj", 720),
                  ("car service from newark airport to manhattan", 210), ("newark airport to manhattan", 5400)],
     "eyebrow": "Newark Liberty International · EWR",
-    "h1": "Newark Airport car service, met at baggage claim.",
+    "h1": "Newark Airport Car Service, Met at Baggage Claim.",
     "lede": "Your chauffeur follows your flight, waits in the arrivals hall at Terminal A, B or C and carries your "
             "bags to a Cadillac Escalade. Manhattan, Brooklyn or anywhere in New York City, with the tunnel, "
             "the congestion charge and gratuity already in the price.",
@@ -102,7 +102,7 @@ NEWARK = {
     "preset": ("ewr", ""),
     "routes": [("ewr", "manhattan"), ("manhattan", "ewr"), ("ewr", "brooklyn"), ("brooklyn", "ewr"),
                ("ewr", "queens"), ("queens", "ewr"), ("staten", "ewr"), ("bronx", "ewr")],
-    "routes_h2": "All-inclusive prices, Newark and New York City.",
+    "routes_h2": "All-Inclusive Prices, Newark and New York City.",
     "sections": [
         ("Newark Airport to Manhattan", [
             "Newark is often the quickest way into Manhattan from the air, but the Hudson decides the journey. By "
@@ -115,14 +115,14 @@ NEWARK = {
             "booked ahead, met inside, one price, door to door.",
         ]),
     ],
-    "steps_h2": "How your Newark pickup works.",
+    "steps_h2": "How Your Newark Pickup Works.",
     "steps": [
-        ("We follow your flight", "Add your flight number when you reserve. Your chauffeur watches it "
+        ("We Follow Your Flight", "Add your flight number when you reserve. Your chauffeur watches it "
                                   "on the day and times the pickup to your actual landing."),
-        ("Met in arrivals", "Your chauffeur waits near baggage claim in your terminal. Your trip page shows "
+        ("Met in Arrivals", "Your chauffeur waits near baggage claim in your terminal. Your trip page shows "
                             "when they are in position."),
-        ("Bags handled", "Every bag carried to the car, parked a short walk away."),
-        ("Straight to your door", "Tolls, tunnel and congestion charge are already in your price."),
+        ("Bags Handled", "Every bag carried to the car, parked a short walk away."),
+        ("Straight to Your Door", "Tolls, tunnel and congestion charge are already in your price."),
     ],
     "faqs": [
         ("How much is a car service from Newark Airport to Manhattan?",
@@ -162,7 +162,7 @@ JFK = {
                  ("car service from jfk to manhattan", 720), ("car service nyc to jfk", 720),
                  ("jfk airport limousine service", 590)],
     "eyebrow": "John F. Kennedy International · JFK",
-    "h1": "JFK Airport car service, from Manhattan or New Jersey.",
+    "h1": "JFK Airport Car Service, From Manhattan or New Jersey.",
     "lede": "From a Midtown lobby, a Brooklyn brownstone or a house in Bergen County to any JFK terminal, and back. "
             "It can be the longest airport journey in the region, so the cabin matters: captain's chairs, Wi-Fi "
             "and quiet for calls, with every toll and the gratuity in the price.",
@@ -170,9 +170,9 @@ JFK = {
     "preset": ("", "jfk"),
     "routes": [("manhattan", "jfk"), ("jfk", "manhattan"), ("brooklyn", "jfk"), ("nassau", "jfk"),
                ("bergen", "jfk"), ("hudson", "jfk"), ("essex", "jfk"), ("westchester", "jfk")],
-    "routes_h2": "All-inclusive prices to and from JFK.",
+    "routes_h2": "All-Inclusive Prices to and From JFK.",
     "sections": [
-        ("Planning the drive to JFK", [
+        ("Planning the Drive to JFK", [
             "From North Jersey, allow 60 to 90 minutes outside rush hour, and more on Friday afternoons or the day "
             "before a holiday. We build that margin into the pickup time we offer — and into the price, which "
             "does not change if the Van Wyck does.",
@@ -180,14 +180,14 @@ JFK = {
             "flight and we suggest a pickup time with the margin already in it.",
         ]),
     ],
-    "steps_h2": "How your JFK journey works.",
+    "steps_h2": "How Your JFK Journey Works.",
     "steps": [
-        ("Timed to your flight", "Tell us your flight; we suggest a pickup time with the traffic "
+        ("Timed to Your Flight", "Tell us your flight; we suggest a pickup time with the traffic "
                                  "built in, or follow your arrival on the day."),
-        ("Met in arrivals", "Your chauffeur waits in the arrivals hall of your terminal, near baggage claim."),
-        ("Work on the way", "Captain's chairs, Wi-Fi and fast charging for the longest airport run in "
+        ("Met in Arrivals", "Your chauffeur waits in the arrivals hall of your terminal, near baggage claim."),
+        ("Work on the Way", "Captain's chairs, Wi-Fi and fast charging for the longest airport run in "
                             "the region."),
-        ("One price", "Bridges, tolls and gratuity included. The quote is the receipt."),
+        ("One Price", "Bridges, tolls and gratuity included. The quote is the receipt."),
     ],
     "faqs": [
         ("How much is a car service from Manhattan to JFK?",
@@ -220,14 +220,14 @@ LAGUARDIA = {
     "searches": [("car service nyc laguardia airport", 1900), ("car service from laguardia airport", 1600),
                  ("laguardia airport car service", 1300), ("laguardia airport car service to manhattan", 390)],
     "eyebrow": "LaGuardia · LGA",
-    "h1": "LaGuardia Airport car service, from the city or New Jersey.",
+    "h1": "LaGuardia Airport Car Service, From the City or New Jersey.",
     "lede": "The closest airport to Midtown, and the most unpredictable to reach. We plan the route and the "
             "timing, follow your flight, and meet you inside — with both crossings and the gratuity in the price.",
     "points": ["Terminals A, B and C", "Flight followed on arrival", "{airport_wait} minutes of waiting included"],
     "preset": ("", "lga"),
     "routes": [("manhattan", "lga"), ("lga", "manhattan"), ("brooklyn", "lga"), ("hudson", "lga"),
                ("bergen", "lga"), ("essex", "lga"), ("fairfield", "lga"), ("lga", "bergen")],
-    "routes_h2": "All-inclusive prices to and from LaGuardia.",
+    "routes_h2": "All-Inclusive Prices to and From LaGuardia.",
     "sections": [
         ("Timing LaGuardia", [
             "From Midtown, LaGuardia can be twenty-five minutes or well over an hour, depending on the hour and "
@@ -236,13 +236,13 @@ LAGUARDIA = {
             "parking and gratuity included.",
         ]),
     ],
-    "steps_h2": "How your LaGuardia pickup works.",
+    "steps_h2": "How Your LaGuardia Pickup Works.",
     "steps": [
-        ("We follow your flight", "Add your flight number; your pickup is timed to your actual landing."),
-        ("Met inside", "Your chauffeur waits in the arrivals area of Terminal A, B or C, near baggage "
+        ("We Follow Your Flight", "Add your flight number; your pickup is timed to your actual landing."),
+        ("Met Inside", "Your chauffeur waits in the arrivals area of Terminal A, B or C, near baggage "
                        "claim."),
-        ("Bags handled", "Every bag carried to the car."),
-        ("Home across the river", "Both crossings and the gratuity are already in your price."),
+        ("Bags Handled", "Every bag carried to the car."),
+        ("Home Across the River", "Both crossings and the gratuity are already in your price."),
     ],
     "faqs": [
         ("How much is a car service from LaGuardia to New Jersey?",
@@ -271,7 +271,7 @@ TETERBORO = {
     "searches": [("teterboro airport car service", None), ("car service teterboro airport", None),
                  ("teterboro car service", None)],          # autocomplete-confirmed; volume not available
     "eyebrow": "Teterboro · TEB",
-    "h1": "Teterboro car service, timed to your tail number.",
+    "h1": "Teterboro Car Service, Timed to Your Tail Number.",
     "lede": "Private flights keep their own schedule. Give us your tail number and FBO; your chauffeur follows "
             "the flight and is waiting when the door opens. Midtown is about twelve miles away, and your price "
             "already includes the tunnel and the congestion charge.",
@@ -279,17 +279,17 @@ TETERBORO = {
     "preset": ("teb", "manhattan"),
     "routes": [("teb", "manhattan"), ("manhattan", "teb"), ("teb", "brooklyn"), ("brooklyn", "teb"),
                ("teb", "queens"), ("mmu", "manhattan"), ("manhattan", "mmu"), ("manhattan", "hpn")],
-    "routes_h2": "All-inclusive prices, to and from Teterboro.",
+    "routes_h2": "All-Inclusive Prices, to and From Teterboro.",
     "sections": [
         ("Also Morristown and Westchester", [
             "The same service runs between Manhattan and Morristown (MMU) or Westchester County (HPN). Choose "
             "either airport in the form above and add your tail number when you reserve.",
         ]),
     ],
-    "steps_h2": "How your Teterboro pickup works.",
+    "steps_h2": "How Your Teterboro Pickup Works.",
     "steps": [
-        ("Send the tail number", "Add your tail number and FBO when you reserve."),
-        ("We follow the flight", "Your chauffeur watches the flight and adjusts to your actual arrival."),
+        ("Send the Tail Number", "Add your tail number and FBO when you reserve."),
+        ("We Follow the Flight", "Your chauffeur watches the flight and adjusts to your actual arrival."),
         ("Waiting at the FBO", "At the FBO's door — or planeside, where the FBO permits it."),
         ("Straight to Manhattan", "Tunnel, tolls and congestion charge already in your price."),
     ],
@@ -325,7 +325,7 @@ NYC = {
                  ("black car service nyc", 1300), ("luxury chauffeur service nyc", 720),
                  ("private chauffeur service nyc", 390), ("nyc executive limo service", 480)],
     "eyebrow": "New York City",
-    "h1": "New York City chauffeur service, on your schedule.",
+    "h1": "New York City Chauffeur Service, on Your Schedule.",
     "lede": "A Cadillac Escalade and a professional chauffeur for the city's long days — roadshows, client dinners, "
             "the run to JFK, LaGuardia or Newark. Book by the hour and your chauffeur waits between appointments; "
             "book by the journey and the price is fixed before you go.",
@@ -333,9 +333,9 @@ NYC = {
     "preset": ("manhattan", "ewr"),
     "routes": [("manhattan", "jfk"), ("manhattan", "lga"), ("manhattan", "ewr"), ("manhattan", "teb"),
                ("manhattan", "brooklyn"), ("brooklyn", "jfk"), ("hudson", "manhattan"), ("manhattan", "philadelphia")],
-    "routes_h2": "All-inclusive prices, the city and beyond.",
+    "routes_h2": "All-Inclusive Prices, the City and Beyond.",
     "sections": [
-        ("How we serve the city", [
+        ("How We Serve the City", [
             "Manhattan to JFK before a red-eye, a day of meetings between Midtown and the Financial District, "
             "dinner in Brooklyn, the run to Teterboro for a private flight. By the journey or by the hour, every "
             "trip that starts in the city, or ends in it, is priced and reserved in the form above.",
@@ -344,13 +344,13 @@ NYC = {
             "the Lincoln and the Holland at five o'clock.",
         ]),
     ],
-    "steps_h2": "A chauffeur by the hour.",
+    "steps_h2": "A Chauffeur by the Hour.",
     "steps": [
-        ("Reserve the hours", "{hourly} per hour, {hourly_min}-hour minimum, gratuity included."),
-        ("Your chauffeur stays close", "Between meetings the car waits nearby, ready when you are."),
-        ("Change plans freely", "Add a stop or move a meeting within your hours — the price does not "
+        ("Reserve the Hours", "{hourly} per hour, {hourly_min}-hour minimum, gratuity included."),
+        ("Your Chauffeur Stays Close", "Between meetings the car waits nearby, ready when you are."),
+        ("Change Plans Freely", "Add a stop or move a meeting within your hours — the price does not "
                                 "change."),
-        ("Work in between", "Captain's chairs, Wi-Fi and a quiet cabin for calls."),
+        ("Work in Between", "Captain's chairs, Wi-Fi and a quiet cabin for calls."),
     ],
     "faqs": [
         ("How much is a chauffeur service in NYC by the hour?",
@@ -384,7 +384,7 @@ NEW_JERSEY = {
                  ("car service nj", 1000), ("car service new jersey", 720), ("car service jersey city nj", 170),
                  ("car service hoboken nj", 110), ("limo service in princeton nj", 110)],
     "eyebrow": "New Jersey",
-    "h1": "New Jersey limo service, in a Cadillac Escalade.",
+    "h1": "New Jersey Limo Service, in a Cadillac Escalade.",
     "lede": "Not a stretch limousine — a Cadillac Escalade with captain's chairs, Wi-Fi and a panoramic sunroof, "
             "driven by a professional chauffeur. From every county into Manhattan, Brooklyn, JFK or LaGuardia, "
             "with tolls, the congestion charge and gratuity in the price.",
@@ -392,9 +392,9 @@ NEW_JERSEY = {
     "preset": ("", "ewr"),
     "routes": [("hudson", "manhattan"), ("bergen", "manhattan"), ("essex", "manhattan"), ("morris", "manhattan"),
                ("essex", "jfk"), ("bergen", "lga"), ("monmouth", "manhattan"), ("mercer", "manhattan")],
-    "routes_h2": "All-inclusive prices, New Jersey to the city.",
+    "routes_h2": "All-Inclusive Prices, New Jersey to the City.",
     "sections": [
-        ("Car service across New Jersey", [
+        ("Car Service Across New Jersey", [
             "Whether you start in Jersey City or Hoboken, Montclair, Morristown, Summit or Princeton, each journey is "
             "priced by its own road miles — so a short run into Midtown costs what it should, and a long "
             "one to JFK is quoted before you go. Journeys that stay within New Jersey, such as home to Newark, "
@@ -440,7 +440,7 @@ PRICING = {
                    "tri-state area, with tolls, congestion charges and gratuity included.",
     "primary": "fare",
     "eyebrow": "Pricing",
-    "h1": "Know your fare before you book.",
+    "h1": "Know Your Fare Before You Book.",
 }
 
 FAQ = {
@@ -453,7 +453,7 @@ FAQ = {
                    "child seats, flight delays, paying online and cancellation.",
     "primary": "before you reserve",
     "eyebrow": "Questions",
-    "h1": "Before you reserve.",
+    "h1": "Before You Reserve.",
 }
 
 MENU_PAGES = [PRICING, FAQ]

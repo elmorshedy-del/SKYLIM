@@ -93,7 +93,7 @@
 </div>
 
 {% if g.attention %}
-<div class="sec"><h2>Needs your attention</h2><span class="count">{{ g.attention|length }}</span></div>
+<div class="sec"><h2>Needs Your Attention</h2><span class="count">{{ g.attention|length }}</span></div>
 {% for b in g.attention %}
 <section class="card">
   {{ trip_summary(b) }}
@@ -105,7 +105,7 @@
 {% endfor %}
 {% endif %}
 
-<div class="sec"><h2>New requests</h2><span class="count">{{ g.requests|length }}</span></div>
+<div class="sec"><h2>New Requests</h2><span class="count">{{ g.requests|length }}</span></div>
 {% for b in g.requests %}
 <section class="card">
   {{ trip_summary(b) }}
@@ -125,7 +125,7 @@
 </section>
 {% else %}<p class="muted">No new requests.</p>{% endfor %}
 
-<div class="sec"><h2>Awaiting payment</h2><span class="count">{{ g.awaiting|length }}</span></div>
+<div class="sec"><h2>Awaiting Payment</h2><span class="count">{{ g.awaiting|length }}</span></div>
 {% for b in g.awaiting %}
 <section class="card">
   {{ trip_summary(b) }}
@@ -137,7 +137,7 @@
 </section>
 {% else %}<p class="muted">Nothing waiting on payment.</p>{% endfor %}
 
-<div class="sec"><h2>Upcoming trips</h2><span class="count">{{ g.upcoming|length }}</span></div>
+<div class="sec"><h2>Upcoming Trips</h2><span class="count">{{ g.upcoming|length }}</span></div>
 {% for b in g.upcoming %}
 <section class="card">
   {{ trip_summary(b) }}
@@ -186,7 +186,7 @@
 </div>
 
 {% if outbox %}
-<div class="sec"><h2>Emails to send by hand</h2><span class="count">{{ outbox|length }}</span></div>
+<div class="sec"><h2>Emails to Send by Hand</h2><span class="count">{{ outbox|length }}</span></div>
 {% for m in outbox %}
 <section class="card">
   <p class="label">{{ m.kind.replace('_', ' ') }} → {{ m.to_email }}</p>
@@ -199,7 +199,7 @@
 {% endif %}
 
 {% if inquiries %}
-<div class="sec"><h2>Custom requests</h2><span class="count">{{ inquiries|length }}</span></div>
+<div class="sec"><h2>Custom Requests</h2><span class="count">{{ inquiries|length }}</span></div>
 {% for q in inquiries %}
 <section class="card">
   <p class="label">{{ q.kind.replace('_', ' ') }} · {{ q.created_at|et }}</p>

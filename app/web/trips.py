@@ -89,7 +89,7 @@ def trip_page(request: Request, token: str, now: datetime = Depends(clock)):
         try:
             b = bookings.by_token(conn, token)
         except AppError:
-            return _private(TEMPLATES.TemplateResponse(request, "error.html", {"message": "This trip link isn't valid."},
+            return _private(TEMPLATES.TemplateResponse(request, "error.html", {"message": "This Trip Link Isn't Valid."},
                                                        status_code=404))
         view = _view(conn, b, now)
     s = get_settings()

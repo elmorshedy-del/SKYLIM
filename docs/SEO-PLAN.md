@@ -9,7 +9,7 @@ missing, it says so. Keyword research: owner's *Search demand and SEO launch pla
 | Google says (Search Central) | What the site does |
 |---|---|
 | A good title is "unique to the page, clear and concise, and accurately describes the contents"; avoid keyword stuffing; "brand your titles concisely" with a delimiter — *SEO Starter Guide*, *Influencing title links* | One distinct title per page, search phrase first, brand as a short ` \| Celeste` suffix. Tested: unique, 30–70 chars |
-| Google uses "the main visual title, heading elements" for title links; make the main title "the first visible `<h1>`" — *Influencing title links* | Exactly one H1 per page, containing the page's search phrase. Home: the H1's small line reads "Chauffeur service · New York City & New Jersey" above the large brand line "Arrive composed." |
+| Google uses "the main visual title, heading elements" for title links; make the main title "the first visible `<h1>`" — *Influencing title links* | Exactly one H1 per page, containing the page's search phrase. Home: the H1's small line reads "Private Chauffeur Service · Tri-State Area" above the large line "First Class, Door to Door." |
 | Meta descriptions: "unique to one particular page"; "long strings of keywords… are less likely to be displayed" — *Meta descriptions* | A written summary per page, 90–170 chars, with real facts (met inside, flight followed, tolls and gratuity included) |
 | Keyword stuffing includes "blocks of text that list cities and regions" and "repeating the same words… so often that it sounds unnatural" — *Spam policies* | No city lists. Each page's phrase appears in title, H1, description and a few natural places; density is tested ≤ 3 % (actual 0.4–2.3 %) |
 | Doorway abuse: "pages targeted at specific regions or cities that funnel users to one page"; "substantially similar pages" — *Spam policies* | Seven pages, each for a different search intent, each with its own prices, pickup procedure, FAQs and booking form. No county or town pages |
@@ -35,7 +35,7 @@ understanding and AI answers, with no expectation of FAQ snippets.
 | `/airport-transfers/laguardia` | LaGuardia Airport car service | car service from LaGuardia, LGA | 1,900 · 1,600 · 1,300 |
 | `/airport-transfers/teterboro` | Teterboro car service | private aviation, FBO, tail number | volume gated (autocomplete-confirmed) |
 | `/airport-transfers` | airport car service | Newark, JFK, LaGuardia, Teterboro, Morristown, Westchester, Philadelphia | hub for the hierarchy |
-| `/pricing` | fare ("Know your fare before you book.") | all-inclusive, by the hour, popular journeys | opened from the menu |
+| `/pricing` | fare ("Know Your Fare Before You Book.") | all-inclusive, by the hour, popular journeys | opened from the menu |
 | `/faq` | before you reserve | the questions guests ask (data.FAQS): area, price, car, luggage, flights, payment, cancellation | opened from the menu |
 
 Copy and targets live in `landing_pages.py` (`searches` records the volumes; they never appear on the page). Pricing and the FAQ are pages of their own (`MENU_PAGES`), opened from the menu and the footer on every page; the home page links to them rather than repeating them.
