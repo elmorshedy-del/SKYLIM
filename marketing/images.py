@@ -114,9 +114,11 @@ SLOTS: dict[str, Photo] = {
         label="Unwind", caption="Take a Moment for Yourself.", thumb="cabin-3-thumb.webp", source=CABIN_DRAFT),
     "cabin.4": Photo(
         "cabin-4.webp",
-        "A chilled bottle of still water, a folded towel, and a wrapped snack with an airport softly out of focus",
+        "A chilled bottle of VOSS water, a folded towel, and a pack of Sahale cashews, with an airport softly "
+        "out of focus",
         label="Refresh", caption="Something Chilled After the Flight.", thumb="cabin-4-thumb.webp",
-        source=CABIN_DRAFT),
+        source="Image supplied by the owner (December 2026), replacing the cabin draft's Refresh image; "
+               "licence to be recorded"),
 }
 
 
