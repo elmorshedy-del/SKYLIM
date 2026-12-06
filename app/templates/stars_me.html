@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}My Stars · {{ brand.name }}{% endblock %}
+{% block topright %}<a class="btn" href="/stars">How it works</a>{% endblock %}
+
+{% block content %}
+<div class="head">
+  <div>
+    <p class="label">{{ terms.name }}</p>
+    <h1>My Stars</h1>
+  </div>
+</div>
+
+{% if me %}
+<section class="card stars-balance">
+  <p class="label">Your Balance</p>
+  <p class="stars-big num">{{ me.balance|thousands }} <span>Stars</span></p>
+  <p class="muted">Worth {{ me.balance_cents|dollars }} towards your next ride{% if me.expires_at %} · kept until
+    {{ me.expires_at|et("%B %-d, %Y") }}, and longer with every ride{% endif %}.</p>
+  {% if sw.spend %}
+    {% if me.usable %}<p class="small">Choose “Use my Stars” when you reserve.</p>
+    {% else %}<p class="small muted">Stars can be used from {{ terms.label(terms.spend_min_stars) }}.</p>{% endif %}
+  {% endif %}
+  <div class="actions"><a class="btn btn-primary" href="/#reserve">Reserve a ride</a></div>
+</section>
+
+<section class="card">
+  <p class="label">Status</p>
+  <div class="row"><span>{{ me.tier }}</span><b>{{ me.tier_rate }} back on every ride</b></div>
+  {% if me.perks %}<p class="small">{{ me.perks }}</p>{% endif %}
+  <div class="row"><span>Paid in the last {{ me.window_months }} months</span><b class="num">{{ me.spend_cents|dollars }}</b></div>
+  {% if me.next %}
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ me.next.progress }}"
+       aria-label="Progress to {{ me.next.name }}"><span style="width:{{ me.next.progress }}%"></span></div>
+  <p class="small muted">{{ me.next.to_go_cents|dollars }} more in rides reaches {{ me.next.name }} ({{ me.next.rate }} back).</p>
+  {% endif %}
+</section>
+
+{% if me.referral_url %}
+<section class="card">
+  <p class="label">Share the Ride</p>
+  <p>{{ terms.referral_line() }}</p>
+  <div class="copy-row"><input id="ref-link" value="{{ me.referral_url }}" readonly aria-label="Your referral link">
+    <button class="btn" id="ref-copy" type="button">Copy</button></div>
+  <p class="small muted" id="ref-out" role="status"></p>
+</section>
+{% endif %}
+
+<section class="card">
+  <p class="label">Activity</p>
+  {% for a in me.activity %}
+  <div class="row"><span>{{ a.words }}<br><span class="small muted">{{ a.created_at|et("%b %-d, %Y") }}</span></span>
+    <b class="num">{{ '+' if a.stars > 0 else '−' }}{{ (a.stars|abs)|thousands }}</b></div>
+  {% else %}
+  <p class="muted">Nothing yet. Stars arrive once a ride is complete.</p>
+  {% endfor %}
+</section>
+
+<p class="small muted">Signed in as {{ me.email }} on this device. <button class="linkish" id="forget" type="button">Not you?</button></p>
+
+{% else %}
+<section class="card">
+  {% if expired_link %}<div class="notice warn" role="status">That link has expired. Enter your email for a new one.</div>{% endif %}
+  <p>Your Stars belong to the email you book with. We'll email you a link that shows your balance on this device:
+    there is no password to remember.</p>
+  <form id="stars-link-form" class="stack" novalidate>
+    <label class="label" for="stars-email">Email</label>
+    <input id="stars-email" name="email" type="email" autocomplete="email" required maxlength="254">
+    <button class="btn btn-primary" type="submit">Email me a link</button>
+  </form>
+  <p class="small" id="stars-link-out" role="status"></p>
+</section>
+<p class="small muted">{{ terms.summary() }} <a href="/stars">How it works</a></p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  function post(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.message || 'Something went wrong. Please try again.'); return j; }); });
+  }
+  var form = document.getElementById('stars-link-form');
+  if (form) form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var out = document.getElementById('stars-link-out'), email = document.getElementById('stars-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(email)) { out.textContent = 'Enter a valid email address.'; return; }
+    form.querySelector('button').disabled = true;
+    post('/api/stars/link', { email: email }).then(function (r) { out.textContent = r.message; })
+      .catch(function (err) { out.textContent = err.message; form.querySelector('button').disabled = false; });
+  });
+  var copy = document.getElementById('ref-copy');
+  if (copy) copy.addEventListener('click', function () {
+    var link = document.getElementById('ref-link').value, out = document.getElementById('ref-out');
+    if (navigator.share) { navigator.share({ title: '{{ brand.short }}', url: link }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { out.textContent = 'Copied.'; });
+  });
+  var forget = document.getElementById('forget');
+  if (forget) forget.addEventListener('click', function () {
+    post('/api/stars/forget').then(function () { location.reload(); });
+  });
+})();
+</script>
+{% endblock %}

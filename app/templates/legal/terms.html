@@ -26,6 +26,33 @@ guide shows, we call to confirm how it fits, and refund you in full if it can't.
 cannot be carried out safely or lawfully.</p>
 <h2>Conduct and Safety</h2>
 <p>Seat belts are required. The chauffeur may refuse to carry anyone who endangers safety, damages the vehicle, or breaks the law.</p>
+{% if stars %}{% set st = stars.terms %}
+<h2 id="stars">{{ st.name }}</h2>
+<p>{{ st.name }} is our thank-you programme, under these rules ({% if st.version == 'default' %}launch version{% else %}version {{ st.version }}{% endif %}). There is nothing to join:
+Stars belong to the email a trip is booked with, including when you book for someone else.</p>
+<ul>
+  <li><b>Earning.</b> A trip earns Stars once it is completed and paid, on what was actually paid after any Stars,
+    discounts and refunds; cancelled or unpaid trips earn none. Your level depends on what you paid for completed
+    trips in the last {{ st.status_window_months }} months:
+    <ul>{% for line in st.tier_lines() %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% if st.welcome_stars %}Your first completed ride adds a one-time welcome {{ st.label(st.welcome_stars) }}.{% endif %}</li>
+  <li><b>Value.</b> Each Star is worth {{ st.star_value_cents }}¢ towards a fare with us. Stars have no cash value
+    and can't be sold, transferred or exchanged for money.</li>
+  {% if stars.sw.spend %}<li><b>Using Stars.</b> {{ st.spending_line() }} We first confirm the email is yours with a
+    link or a 6-digit code sent to it, and you always pay part of the fare by card.</li>{% endif %}
+  {% if stars.sw.referrals %}<li><b>Referrals.</b> {{ st.referral_line() }} A friend is new if no earlier trip was
+    booked with their email or phone. Referral Stars are added after the friend's trip is completed and paid, up to
+    {{ st.label(st.referrer_cap_per_year) }} a year from all friends, and are taken back if that trip is refunded.
+    You can't refer yourself, and we may switch off a referral code that is shared publicly or misused.</li>{% endif %}
+  <li><b>Refunds.</b> Stars follow the money. When a trip is refunded in full or in part, Stars used on it come back
+    in the same share, and Stars earned on it are taken back in the same share. A trip cancelled before payment
+    returns all its Stars; one cancelled too late for a refund keeps them used.</li>
+  <li><b>Expiry.</b> {{ st.expiry_line() }}</li>
+  <li><b>Fairness.</b> Our own test trips never earn Stars. We may correct a balance that is wrong and remove Stars
+    gained by misuse. We may change these rules or end the programme with {{ stars.notice_days }} days' notice on
+    this page.</li>
+</ul>
+{% endif %}
 <h2>Liability</h2>
 <p>We are not responsible for delays caused by events outside our reasonable control, such as severe weather, road closures or
 incidents. Nothing in these terms limits rights you have under applicable consumer law.</p>

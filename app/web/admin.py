@@ -25,7 +25,7 @@ from ..domain.status import OPERATIONAL_NEXT, Status
 from ..errors import AppError
 from ..security import ADMIN_COOKIE, ADMIN_SESSION_SECONDS, make_admin_session, verify_password
 from ..domain.cancellation import MAX_TIERS, CancellationPolicy, PolicyError
-from ..services import bookings, flags, insights, payments, policy, test_trip
+from ..services import bookings, flags, insights, payments, policy, rewards, test_trip
 from ..services.notifications import trip_url
 from .deps import TEMPLATES, clock, is_admin, rate_limit, require_admin, same_origin
 
@@ -93,6 +93,12 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         instant_on = flags.enabled(conn, flags.INSTANT_BOOKING, default=True)
         stats = insights.funnel(conn, now)
         terms_in_force, terms_saved = policy.current(conn), policy.owner_saved(conn)
+        stars_sw = rewards.switches(conn)
+        stars_terms = rewards.current(conn)
+        stars_owed = rewards.totals(conn, now) if stars_sw.on else None
+        for b in rows:
+            b["stars_offer"] = (rewards.owner_offer(conn, b, stars_terms)
+                                if stars_sw.on and b["status"] == Status.REQUESTED else None)
     for b in rows:
         terms = policy.for_booking(b)
         percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
@@ -116,6 +122,7 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
                       "reason": test_trip.readiness(s)[1], "amount_cents": data.TEST_TRIP["amount_cents"]},
         "blocks": blocks, "instant_on": instant_on, "stats": stats,
         "terms": terms_in_force, "terms_saved": terms_saved,
+        "stars": {"sw": stars_sw, "terms": stars_terms, "owed": stars_owed},
         "settings": s, "msg": request.query_params.get("msg"), "err": request.query_params.get("err"),
     }, headers=NO_STORE)
 
@@ -123,14 +130,15 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
 # ------------------------------------------------------------------ actions
 @router.post("/bookings/{booking_id}/approve", dependencies=[Depends(require_admin)])
 def approve(booking_id: uuid.UUID, amount: Optional[str] = Form(None), reason: Optional[str] = Form(None),
-            now: datetime = Depends(clock)):
+            use_stars: Optional[str] = Form(None), now: datetime = Depends(clock)):
     s = get_settings()
     if not payments_live(s):
         return _back("Online payment isn't live yet — finish the launch gates first.", error=True)
     try:
         cents = round(float(amount) * 100) if amount and amount.strip() else None
         with tx() as conn:
-            b = bookings.approve(conn, booking_id, now=now, settings=s, amount_cents=cents, adjust_reason=reason)
+            b = bookings.approve(conn, booking_id, now=now, settings=s, amount_cents=cents, adjust_reason=reason,
+                                 use_stars=use_stars == "on")
     except (AppError, ValueError) as e:
         return _back(getattr(e, "message", str(e)), error=True)
     return _back(f"{b['ref']} approved — payment link emailed.")

@@ -118,6 +118,14 @@ tags are injected at serve time with validated IDs and Consent Mode v2 defaults.
 - **Availability**: pause instant booking at peak; block personal time.
 - **Needs attention**: late payments, refund failures, luggage or child-seat checks.
 - **Last 30 days**: funnel, revenue, lost demand, channels; Google Ads conversion CSV.
+- **Celeste Stars** (`/admin/stars`, linked from the dashboard): three switches, all off until you turn them on —
+  *Celeste Stars* (riders earn and see their Stars), *Using Stars when reserving*, *Referrals*. Below them: what
+  you owe riders in dollars, a rider search (add or take away Stars with a reason, combine two emails, correct an
+  email, switch a referral code off), and Change the Rules (levels, Stars per $1, the most a rider may use, the
+  friend's discount and the referrer's caps, expiry). Preview, then save: live within a minute, everywhere
+  riders read them; Stars already earned or used stay as they are.
+- **Using a rider's Stars for them** (before *Using Stars when reserving* is on, or when a rider asks by phone):
+  on a request awaiting approval, tick "Use … of the rider's Stars" on the approve form. Only if they asked.
 
 ## 7a. How availability works (back-to-back trips)
 
@@ -149,6 +157,8 @@ in `/admin`. Tune buffers from real trips: if you are often early, shorten them;
 | Competitor prices (quarterly re-check), known road distances | `data.BENCHMARKS`, `data.PRICING["road_miles"]` | `python3 tools/rate_model.py --write`, `pytest tests/test_pricing_benchmark.py` |
 | Approve prices (removes "estimate" labels; required to take payment) | `data.PRICING["approved"] = True` | `python3 build.py`, redeploy |
 | Cancellation terms (refund windows) | `/admin` → Cancellation & Refunds | nothing: live within a minute; existing reservations keep theirs |
+| Celeste Stars rules (levels, rates, caps, friend's discount, expiry) and switches | `/admin/stars` | nothing: live within a minute; Stars already earned or used stay |
+| Celeste Stars name, value of a Star, rider FAQs, built-in default rules | `data.STARS` | `python3 build.py`, `pytest tests/test_stars.py`, redeploy |
 | Layout | `marketing/` | `python3 build.py` |
 | Styles / behaviour | `static/site.css`, `static/site.js`, `static/tokens.css` | redeploy |
 | Booking rules | `app/domain/` (pure, unit-tested) | `pytest` |

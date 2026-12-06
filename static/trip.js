@@ -135,6 +135,14 @@
       cancel.disabled = false;
     });
   });
+  /* Celeste Stars: the balance is shown only after the rider opens the link we email to the booking address. */
+  var starsBtn = $('#stars-link-btn');
+  if (starsBtn) starsBtn.addEventListener('click', function () {
+    starsBtn.disabled = true;
+    api('POST', '/api/stars/link', { trip_token: cfg.token }).then(function (r) {
+      $('#stars-link-out').textContent = r.message;
+    }).catch(function (e) { $('#stars-link-out').textContent = e.message; starsBtn.disabled = false; });
+  });
   /* "Cancel" links in emails land here: open the box. */
   if (location.hash === '#cancel') {
     var box = $('#cancel-box');

@@ -30,7 +30,7 @@ from ..db import tx
 from ..domain.status import Status
 from ..errors import Conflict, Forbidden, Unavailable
 from ..security import trip_token
-from . import analytics, bookings, notifications, policy
+from . import analytics, bookings, notifications, policy, rewards
 
 log = logging.getLogger("celeste.payments")
 STRIPE_MIN_SESSION = timedelta(minutes=31)      # Stripe minimum is 30 minutes; keep a margin
@@ -293,8 +293,9 @@ def _charge_refunded(conn, charge: dict, now: datetime) -> str:
     if b["status"] not in (Status.CANCELLED, Status.COMPLETED):
         _flag(conn, b["id"], "refunded_outside_cancellation",
               "refund issued while trip still active — cancel it in admin if the trip is off", now)
+    back = rewards.settle(conn, b, now=now, actor="stripe")     # Stars follow the money
     notifications.enqueue(conn, "refunded", b, dedupe=f"refunded:{pay['id']}:{refunded}",
-                          refund_cents=refunded - pay["refunded_cents"])
+                          refund_cents=refunded - pay["refunded_cents"], stars_returned=back["returned"])
     analytics.enqueue_refund(conn, b, pay["id"], refunded, refunded - pay["refunded_cents"])
     return "refund_recorded"
 

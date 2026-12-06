@@ -22,6 +22,31 @@ def _seg(name: str, options: list[tuple[str, str]], checked: str) -> str:
                    f'<label for="{name}-{v}">{e(lbl)}</label>' for v, lbl in options)
 
 
+def stars_box() -> str:
+    """Celeste Stars on the Review step, hidden until the server says the programme is on (static/site.js). It
+    only asks — "use my Stars", a referral code — and the server works out every amount (/api/stars/preview)."""
+    name = e(data.STARS["name"])
+    return f"""<div class="stars-box" id="book-stars" hidden>
+        <label class="check" id="stars-use-row" hidden><input type="checkbox" id="stars-use">
+          <span id="stars-use-label">Use my {name}</span></label>
+        <div id="stars-code" hidden>
+          <p class="fine" id="stars-code-msg" role="status"></p>
+          <div class="code-row"><input id="stars-code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+            placeholder="6-digit code" aria-label="6-digit code"><button type="button" class="btn btn-line"
+            id="stars-verify">Confirm</button></div>
+          <button type="button" class="linkish fine" id="stars-resend">Send a new code</button>
+        </div>
+        <p class="fine" id="stars-note" hidden></p>
+        <div id="ref-row" hidden>
+          <p class="fine" id="ref-msg" role="status" hidden></p>
+          <details id="ref-box"><summary class="fine">Have a referral code?</summary>
+            <div class="code-row"><input id="ref-in" maxlength="40" autocapitalize="characters" spellcheck="false"
+              aria-label="Referral code"><button type="button" class="btn btn-line" id="ref-apply">Apply</button></div>
+          </details>
+        </div>
+      </div>"""
+
+
 def dialog() -> str:
     modes = "".join(
         f'<input type="radio" name="mode" id="mode-{v}" value="{v}"{" checked" if v == "quiet" else ""}>'
@@ -68,6 +93,8 @@ def dialog() -> str:
 
     <section class="pane" data-pane="3" hidden>
       <dl class="review" id="book-review"></dl>
+      {stars_box()}
+      <dl class="review price" id="book-price"></dl>
       <p class="fine" id="book-refund-note" hidden></p>
       <p class="fine" id="book-terms-note">{policy_text.span("summary")}</p>
       <label class="check"><input type="checkbox" name="accept" required> I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a></label>

@@ -21,7 +21,8 @@ import psycopg
 import data
 from ..config import LOCAL_TZ, Settings, get_settings
 from ..domain.cancellation import CancellationPolicy
-from ..security import trip_token
+from ..domain.rewards import dollars
+from ..security import make_stars_token, trip_token
 from . import policy as policies
 
 log = logging.getLogger("celeste.email")
@@ -46,13 +47,55 @@ def _signature() -> str:
     return f"\n\n— The {b['name']} team\n{b['phone_display']} · {b['email']}\n"
 
 
+def my_stars_url(customer_id, email: str) -> str:
+    """The rider's own "My Stars" page, from a link that proves they own the email (it works for a while)."""
+    token = make_stars_token("link", customer_id, email, data.STARS["link_days"] * 86400)
+    return f"{get_settings().public_base_url}/stars/me?t={token}"
+
+
+def _price_lines(b: dict) -> str:
+    """The price, and what Celeste Stars and a friend's referral took off it."""
+    if not (b.get("stars_cents") or b.get("referral_cents")):
+        return f"Price:     {money(b['amount_cents'])} all-in"
+    lines = [f"Fare:      {money(b.get('fare_cents') or b['amount_cents'])} all-in"]
+    if b.get("referral_cents"):
+        lines.append(f"Referral:  −{money(b['referral_cents'])} (a friend's welcome on your first ride)")
+    if b.get("stars_cents"):
+        lines.append(f"Stars:     −{money(b['stars_cents'])} ({b['stars_spent']:,} {data.STARS['name']})")
+    lines.append(f"You pay:   {money(b['amount_cents'])}")
+    return "\n".join(lines)
+
+
 def _summary(b: dict) -> str:
     return (f"Reference: {b['ref']}\n"
             f"Pickup:    {local_time(b['pickup_at'])}\n"
             f"From:      {b['pickup_address']}\n"
             f"To:        {b['dropoff_address']}\n"
             f"Guests:    {b['passengers']} · {b['large_bags']} large bags · {b.get('carry_ons', 0)} carry-ons\n"
-            f"Price:     {money(b['amount_cents'])} all-in")
+            + _price_lines(b))
+
+
+def _stars_back(extra: dict) -> str:
+    """A line for the Stars a cancelled, declined or lapsed trip gave back, if any."""
+    back = extra.get("stars_returned")
+    if not back:
+        return ""
+    return (f"\n\n{back:,} {data.STARS['name']} ({dollars(back * data.STARS['star_value_cents'])}) used on this "
+            f"trip are back in your balance.")
+
+
+def _stars_section(stars: dict | None) -> str:
+    """The confirmation's Celeste Stars lines (services/rewards.confirmation)."""
+    if not stars:
+        return ""
+    lines = [f"\n\n{data.STARS['name']}"]
+    if stars.get("earn_label"):
+        lines.append(f"This trip earns about {stars['earn_label']} once it is complete.")
+    if stars.get("balance_label"):
+        lines.append(f"Your balance: {stars['balance_label']}.")
+    if stars.get("url"):
+        lines.append(f"See your Stars: {stars['url']}")
+    return "\n".join(lines)
 
 
 def refund_lines(terms: CancellationPolicy, b: dict, now: datetime) -> list[str]:
@@ -117,7 +160,8 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             f"Hi {first},\n\nYou're confirmed. This email is your receipt.\n\n{_summary(b)}\n"
             f"Paid:      {money(extra['paid_cents'])} (card via Stripe)\n\n"
             f"Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — "
-            f"the car's live position: {url}\n\n{_cancellation(b, url, now)}" + _signature())
+            f"the car's live position: {url}\n\n{_cancellation(b, url, now)}{_stars_section(extra.get('stars'))}"
+            + _signature())
     if kind == "owner_confirmed":
         return get_settings().owner_email, f"Confirmed and paid: {b['ref']} — {local_time(b['pickup_at'])}", (
             f"{_summary(b)}\nPaid:      {money(extra['paid_cents'])}\n\n"
@@ -136,20 +180,30 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             f"{extra.get('vehicle_line', '')}\nYour price includes {data.POLICY['wait_included_min']} minutes "
             f"of waiting.\n\nTrip page: {url}" + _signature())
     if kind == "review_request":
-        return rider, "How was your journey?", (
-            f"Hi {first},\n\nThank you for travelling with us. If everything was as it should be, a short Google "
-            f"review helps others find us — it takes a minute:\n{data.BRAND['review_url']}\n\n"
-            f"If anything fell short, simply reply to this email. It comes straight to us." + _signature())
+        stars = extra.get("stars") or {}
+        parts = [f"Hi {first},\n\nThank you for travelling with us."]
+        if stars.get("lines"):
+            parts.append("\n".join(stars["lines"]))
+        if stars.get("referral_url"):
+            parts.append(f"Know someone who would enjoy the ride? {stars['referral_line']}\n{stars['referral_url']}")
+        if data.BRAND.get("review_url"):
+            parts.append(f"If everything was as it should be, a short Google review helps others find us — it takes "
+                         f"a minute:\n{data.BRAND['review_url']}")
+        parts.append("If anything fell short, simply reply to this email. It comes straight to us.")
+        subject = (f"Thank you — {stars['earned_label']} earned" if stars.get("earned_label")
+                   else "How was your journey?")
+        return rider, subject, "\n\n".join(parts) + _signature()
     if kind == "declined":
         return rider, f"About your request {b['ref']}", (
             f"Hi {first},\n\nWe're sorry — we can't take this trip"
             f"{': ' + extra['reason'] if extra.get('reason') else ''}. No payment was taken.\n\n"
-            f"{_summary(b)}\n\nIf another time works, reply to this email and we'll check it for you." + _signature())
+            f"{_summary(b)}{_stars_back(extra)}\n\nIf another time works, reply to this email and we'll check it for "
+            f"you." + _signature())
     if kind == "expired":
         return rider, f"Your hold has lapsed — {b['ref']}", (
             f"Hi {first},\n\nThe time held for your trip has been released because payment wasn't completed. "
             f"No payment was taken. If you still need the ride, book it again on our website: "
-            f"{get_settings().public_base_url}\n\n{_summary(b)}" + _signature())
+            f"{get_settings().public_base_url}\n\n{_summary(b)}{_stars_back(extra)}" + _signature())
     if kind == "cancelled":
         refund, percent = extra.get("refund_cents"), extra.get("percent")
         share = "your full fare" if percent == 100 else f"{percent}% of your fare"
@@ -164,7 +218,8 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
         else:
             refund_line = "No refund is due for this cancellation. Reply to this email with any questions."
         return rider, f"Cancelled: {b['ref']}", (
-            f"Hi {first},\n\nYour trip has been cancelled.\n\n{_summary(b)}\n\n{refund_line}" + _signature())
+            f"Hi {first},\n\nYour trip has been cancelled.\n\n{_summary(b)}\n\n{refund_line}{_stars_back(extra)}"
+            + _signature())
     if kind == "owner_cancelled":
         refund = extra.get("refund_cents")
         line = (f"Refund sent automatically: {money(refund)} ({extra.get('percent')}% of the fare, per the terms "
@@ -176,7 +231,36 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
     if kind == "refunded":
         return rider, f"Refund issued — {b['ref']}", (
             f"Hi {first},\n\nA refund of {money(extra['refund_cents'])} has been issued to your card. It usually "
-            f"appears within 5–10 business days.\n\n{_summary(b)}" + _signature())
+            f"appears within 5–10 business days.\n\n{_summary(b)}{_stars_back(extra)}" + _signature())
+    raise ValueError(f"unknown email kind {kind}")
+
+
+def _compose_customer(kind: str, c: dict, extra: dict) -> tuple[str, str, str]:
+    """Return (to, subject, body) for a Celeste Stars message about a rider rather than a trip."""
+    name = data.STARS["name"]
+    first = (c.get("full_name") or "").split()[0] if (c.get("full_name") or "").split() else "there"
+    to = c["email"]
+    if kind == "stars_code":
+        return to, f"Your code for {name}: {extra['code']}", (
+            f"Hi {first},\n\nYour code is {extra['code']}. Enter it where you are reserving to use your Stars. "
+            f"It works once, for the next {data.STARS['code_minutes']} minutes.\n\nIf you didn't ask for it, you can "
+            f"ignore this email: nothing changes without the code." + _signature())
+    if kind == "stars_link":
+        return to, f"Your {name}", (
+            f"Hi {first},\n\nHere is the link to your {name}: your balance, your status and your referral link."
+            f"\n{extra['url']}\n\nIt works for {data.STARS['link_days']} days. If you didn't ask for it, you can "
+            f"ignore this email." + _signature())
+    if kind == "stars_expiry_reminder":
+        return to, f"Your {name} expire on {extra['expires_at'].astimezone(LOCAL_TZ):%B %-d}", (
+            f"Hi {first},\n\nA reminder that your {extra['balance_label']} expire on "
+            f"{extra['expires_at'].astimezone(LOCAL_TZ):%A, %B %-d, %Y}, as it will soon be a year since your last ride "
+            f"with us. Your next completed ride keeps them, and every Star you hold can go towards it.\n\n"
+            f"Reserve: {get_settings().public_base_url}\nYour Stars: {my_stars_url(c['id'], to)}" + _signature())
+    if kind == "stars_referral":
+        return to, f"A friend rode with us — {extra['earned_label']} for you", (
+            f"Hi {first},\n\nA friend you referred has ridden with {data.BRAND['short']}. Thank you: you earned "
+            f"{extra['earned_label']}.\nYour balance: {extra['balance_label']}.\n\n"
+            f"Your Stars: {my_stars_url(c['id'], to)}" + _signature())
     raise ValueError(f"unknown email kind {kind}")
 
 
@@ -195,6 +279,36 @@ def enqueue(conn: psycopg.Connection, kind: str, booking: dict, *, dedupe: str |
            VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (dedupe_key) DO NOTHING""",
         (dedupe or f"{kind}:{booking['id']}", booking["id"], kind, to, subject, body, send_after),
     )
+
+
+def enqueue_customer(conn: psycopg.Connection, kind: str, customer: dict, *, dedupe: str,
+                     send_after: datetime | None = None, now: datetime | None = None, **extra) -> None:
+    """Queue a Celeste Stars message to a rider, not tied to one trip. `now` stamps it with the caller's clock
+    (the expiry job and the link limit read that stamp back)."""
+    to, subject, body = _compose_customer(kind, customer, extra)
+    s = get_settings()
+    if s.app_env != "production":
+        subject = f"[{s.app_env.upper()}] {subject}"
+    conn.execute(
+        """INSERT INTO outbox (dedupe_key, booking_id, kind, to_email, subject, body_text, send_after, created_at)
+           VALUES (%s, NULL, %s, %s, %s, %s, %s, COALESCE(%s, now())) ON CONFLICT (dedupe_key) DO NOTHING""",
+        (dedupe, kind, to, subject, body, send_after, now))
+
+
+def deliver_now(conn_factory, dedupe_key: str, settings: Settings | None = None) -> str | None:
+    """Send one queued message straight away (a sign-in code shouldn't wait for the minute sweep). Returns its
+    status, or None if it isn't pending (already sent, or never queued). Call after the queuing commits."""
+    s = settings or get_settings()
+    with conn_factory() as conn:
+        row = conn.execute("SELECT * FROM outbox WHERE dedupe_key = %s AND status = 'pending' "
+                           "FOR UPDATE SKIP LOCKED", (dedupe_key,)).fetchone()
+        if not row:
+            return None
+        status, error = _send(row, s)
+        conn.execute("""UPDATE outbox SET status = %s, attempts = attempts + 1, last_error = %s,
+                            sent_at = CASE WHEN %s = 'sent' THEN now() ELSE sent_at END WHERE id = %s""",
+                     (status, error, status, row["id"]))
+        return status
 
 
 def withdraw(conn: psycopg.Connection, booking_id, kind: str) -> None:

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ c.email }} · {{ terms.name }} · {{ brand.name }}{% endblock %}
+{% block topright %}<a class="btn" href="/admin/stars">{{ terms.name }}</a>{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
+{% if err %}<div class="notice bad" role="alert">{{ err }}</div>{% endif %}
+
+<div class="head">
+  <div>
+    <p class="label">{{ terms.name }} · rider</p>
+    <h1 style="font-size:clamp(1.6rem,5vw,2.2rem);word-break:break-word">{{ c.email }}</h1>
+    {% if c.full_name or c.phone %}<p class="muted">{{ c.full_name or '' }}{% if c.phone %} · <a href="tel:{{ c.phone }}">{{ c.phone }}</a>{% endif %}</p>{% endif %}
+  </div>
+</div>
+
+{% if kept %}
+<div class="notice warn">This email was combined into <a href="/admin/stars/customers/{{ kept.id }}">{{ kept.email }}</a>:
+  its Stars and trips are there.</div>
+{% endif %}
+
+<section class="card">
+  <p class="label">Standing</p>
+  <p class="stars-big num">{{ me.balance|thousands }} <span>Stars · {{ me.balance_cents|money }}</span></p>
+  <div class="row"><span>Level</span><b>{{ me.tier }} · {{ me.tier_rate }} back</b></div>
+  <div class="row"><span>Paid in the last {{ me.window_months }} months</span><b class="num">{{ me.spend_cents|money }}</b></div>
+  {% if me.next %}<div class="row"><span>To reach {{ me.next.name }}</span><b class="num">{{ me.next.to_go_cents|money }} more</b></div>{% endif %}
+  <div class="row"><span>Expires</span><b>{% if me.expires_at %}{{ me.expires_at|et('%b %-d, %Y') }}, unless they ride before{% else %}—{% endif %}</b></div>
+  {% if referrer %}<div class="row"><span>Referred by</span><b><a href="/admin/stars/customers/{{ referrer.id }}">{{ referrer.email }}</a>{% if c.referred_at %} · {{ c.referred_at|et('%b %-d, %Y') }}{% endif %}</b></div>{% endif %}
+  {% if merged_from %}<div class="row"><span>Also collects for</span><b>{% for m in merged_from %}{{ m.email }}{% if not loop.last %}, {% endif %}{% endfor %}</b></div>{% endif %}
+</section>
+
+{% if not kept %}
+<section class="card">
+  <p class="label">Add or Take Away Stars</p>
+  <form method="post" action="/admin/stars/customers/{{ c.id }}/adjust">
+    <div class="grid2">
+      <div><label for="adj-n">Stars (a minus number takes away)</label><input id="adj-n" name="stars" inputmode="numeric" placeholder="e.g. 500 or -500" required></div>
+      <div><label for="adj-why">Reason the rider will see</label><input id="adj-why" name="reason" maxlength="160" required placeholder="e.g. Sorry for the late pickup"></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Save adjustment</button></div>
+  </form>
+  <p class="small muted" style="margin-top:8px">100 Stars is {{ terms.money(100) }}. A take-away can't go below zero.</p>
+</section>
+
+<section class="card">
+  <p class="label">Referral Code</p>
+  {% if code %}
+  <div class="row"><span>{{ code }}</span><b>{% if c.referral_active %}<span class="pill ok">Active</span>{% else %}<span class="pill bad">Switched off</span>{% endif %}</b></div>
+  {% if code_url and c.referral_active %}<p class="small muted">{{ code_url }}</p>{% endif %}
+  {% else %}<p class="small muted">No code yet: one is made the first time this rider opens My Stars while referrals are on.</p>{% endif %}
+  <form method="post" action="/admin/stars/customers/{{ c.id }}/code" class="actions">
+    {% if c.referral_active %}<button class="btn btn-danger" type="submit" name="active" value="off">Switch the code off</button>
+    {% else %}<button class="btn" type="submit" name="active" value="on">Switch the code on</button>{% endif %}
+  </form>
+  {% if friends %}
+  <p class="small" style="margin-top:12px"><b>Friends referred</b></p>
+  {% for f in friends %}
+  <div class="row"><span><a href="/admin/stars/customers/{{ f.id }}">{{ f.email }}</a>{% if f.referred_at %} · {{ f.referred_at|et('%b %-d, %Y') }}{% endif %}</span><b class="num">{{ f.label }}</b></div>
+  {% endfor %}
+  {% endif %}
+</section>
+
+<section class="card">
+  <p class="label">Combine With Another Email</p>
+  <p class="small muted">For a rider who books with two emails (work and personal). The other email's Stars move here,
+    its trips count towards this rider's level, and future reservations with it collect Stars here.</p>
+  <form method="post" action="/admin/stars/customers/{{ c.id }}/merge" class="copy-row">
+    <input name="other_email" type="email" required placeholder="the other email" aria-label="The other email">
+    <button class="btn" type="submit">Combine</button>
+  </form>
+</section>
+
+<section class="card">
+  <p class="label">Correct the Email</p>
+  <form method="post" action="/admin/stars/customers/{{ c.id }}/email" class="copy-row">
+    <input name="new_email" type="email" required value="{{ c.email }}" aria-label="New email">
+    <button class="btn" type="submit">Change</button>
+  </form>
+  <p class="small muted" style="margin-top:8px">The Stars stay with the rider. If the new email already has its own
+    account, combine the two instead.</p>
+</section>
+{% endif %}
+
+<section class="card">
+  <p class="label">Trips</p>
+  {% for t in trips %}
+  <div class="row"><span>{{ t.ref }} · {{ t.pickup_at|et('%b %-d, %Y') }} · {{ status_labels[t.status] }}{% if t.is_test %} · <span class="flag">Test</span>{% endif %}</span>
+    <b class="num">{{ t.amount_cents|money }}{% if t.stars_spent %} · {{ t.stars_spent|thousands }} Stars used{% endif %}{% if t.referral_cents %} · friend's welcome{% endif %}</b></div>
+  {% else %}<p class="muted">No trips.</p>{% endfor %}
+</section>
+
+<section class="card">
+  <p class="label">Every Star, In and Out</p>
+  {% for r in ledger %}
+  <div class="row"><span>{{ r.words }}<br><span class="small">{{ r.created_at|et }}{% if r.actor != 'system' %} · by {{ r.actor }}{% endif %}{% if r.note and r.kind != 'adjusted' %} · {{ r.note }}{% endif %}</span></span>
+    <b class="num">{{ '+' if r.stars > 0 else '−' }}{{ (r.stars|abs)|thousands }}</b></div>
+  {% else %}<p class="muted">Nothing yet.</p>{% endfor %}
+</section>
+{% endblock %}

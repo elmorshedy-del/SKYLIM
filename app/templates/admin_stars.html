@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ terms.name }} · Owner · {{ brand.name }}{% endblock %}
+{% block topright %}<a class="btn" href="/admin">Dashboard</a>{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
+{% if err %}<div class="notice bad" role="alert">{{ err }}</div>{% endif %}
+
+<div class="head">
+  <div>
+    <p class="label">Owner</p>
+    <h1>{{ terms.name }}</h1>
+  </div>
+</div>
+
+<section class="card">
+  <p class="label">Switches</p>
+  {% for key, name in switches.items() %}
+  <form method="post" action="/admin/stars/switch" class="switch-row">
+    <input type="hidden" name="key" value="{{ key }}">
+    <div>
+      <b>{{ name }}</b>
+      {% if raw[key] and (loop.first or sw.on) %}<span class="pill ok"><span class="dot"></span>On</span>
+      {% elif raw[key] %}<span class="pill warn">On, waiting for {{ switches['stars'] }}</span>
+      {% else %}<span class="pill warn">Off</span>{% endif %}
+      <p class="small muted">{{ switch_help[key] }}</p>
+    </div>
+    <button class="btn{{ '' if raw[key] else ' btn-primary' }}" type="submit" name="on" value="{{ 'off' if raw[key] else 'on' }}">
+      Turn {{ 'off' if raw[key] else 'on' }}</button>
+  </form>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <p class="label">The Numbers</p>
+  <div class="row"><span>Owed to riders now</span><b class="num">{{ numbers.outstanding_cents|money }} · {{ numbers.outstanding|thousands }} Stars · {{ numbers.holders }} rider{{ '' if numbers.holders == 1 else 's' }}</b></div>
+  <div class="row"><span>Issued, last {{ numbers.days }} days</span><b class="num">{{ terms.label(numbers.issued.recent) }}</b></div>
+  <div class="row"><span>Used, last {{ numbers.days }} days</span><b class="num">{{ terms.label(numbers.spent.recent) }}</b></div>
+  <div class="row"><span>Expired, last {{ numbers.days }} days</span><b class="num">{{ terms.label(numbers.expired.recent) }}</b></div>
+  <div class="row"><span>Cost, last {{ numbers.days }} days</span><b class="num">{{ numbers.cost_cents|money }}{% if numbers.cost_percent is not none %} · {{ numbers.cost_percent }}% of {{ numbers.revenue_cents|money }} paid{% endif %}</b></div>
+  <div class="row"><span>Riders who came by referral</span><b class="num">{{ numbers.referred }}</b></div>
+  <p class="small muted" style="margin-top:10px">Cost counts the Stars issued (at {{ terms.star_value_cents }}¢ each) and
+    friends' discounts. All time: {{ terms.label(numbers.issued.all_time) }} issued, {{ terms.label(numbers.spent.all_time) }}
+    used, {{ terms.label(numbers.expired.all_time) }} expired.</p>
+</section>
+
+<section class="card">
+  <p class="label">Find a Rider</p>
+  <form method="get" action="/admin/stars" class="copy-row">
+    <input name="q" value="{{ q }}" placeholder="Email, name, phone or referral code" aria-label="Find a rider">
+    <button class="btn" type="submit">Find</button>
+  </form>
+  {% if found %}
+  <div style="margin-top:8px">
+  {% for c in found %}
+    <a class="row rowlink" href="/admin/stars/customers/{{ c.id }}"><span>{{ c.email }}{% if c.full_name %} · {{ c.full_name }}{% endif %}
+      {% if c.merged_into %} · merged{% endif %}</span><b class="num">{{ terms.label(c.stars_balance) }}</b></a>
+  {% endfor %}
+  </div>
+  {% else %}<p class="small muted" style="margin-top:10px">{{ 'No rider matches that.' if q else 'No riders yet.' }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <p class="label">{{ 'Preview: riders will read' if preview else 'Rules in force' }}</p>
+  <p>{{ shown.summary() }}</p>
+  <ul class="check">
+    {% for line in shown.tier_lines() %}<li>{{ line }}</li>{% endfor %}
+    <li>{{ shown.spending_line() }}{% if not sw.spend %} <span class="muted">(shown once using Stars is on)</span>{% endif %}</li>
+    <li>{{ shown.referral_line() }}{% if not sw.referrals %} <span class="muted">(shown once referrals are on)</span>{% endif %}</li>
+    <li>{{ shown.expiry_line() }}</li>
+  </ul>
+  <p class="small" style="margin-top:12px"><b>Worked example</b></p>
+  <ul class="check small">{% for line in example %}<li>{{ line }}</li>{% endfor %}</ul>
+  <p class="small muted" style="margin-top:10px">{% if preview %}Not saved yet.{% else %}Version {{ terms.version }}{% if history %} · saved {{ history[0].saved_at|et }}{% else %} · the built-in defaults{% endif %}.{% endif %}</p>
+</section>
+
+<section class="card">
+  <p class="label">Change the Rules</p>
+  <p class="small muted">Every number riders see — on the website, in emails and in the terms — comes from here.
+    Preview first; saving applies from then on, and Stars already earned or used stay as they are.</p>
+  <form method="post" action="/admin/stars/settings">
+    <h3 style="margin:16px 0 6px">Status Levels</h3>
+    <p class="small muted">The first level starts at $0. 1 Star per $1 is {{ (terms.star_value_cents)|string }}% back.
+      To add a level, fill in an empty one; to remove one, clear its boxes. Perks are shown to riders beside the
+      level: leave empty unless you can always keep them.</p>
+    <div class="tier-head" aria-hidden="true"><span>Name</span><span>Paid in the window ($)</span><span>Stars per $1</span><span>Perks (optional)</span></div>
+    {% for name, spend, rate, perks in tier_rows %}{% set i = loop.index0 %}
+    <fieldset class="tier-row{{ ' spare' if not (name or spend or rate) else '' }}">
+      <legend class="tier-legend">Level {{ loop.index }}{% if not (name or spend or rate) %} · empty, fill in to add a level{% endif %}</legend>
+      <label><span class="tier-l">Name</span><input name="tier_name_{{ i }}" value="{{ name }}" maxlength="20"></label>
+      <label><span class="tier-l">Paid in the window ($)</span><input name="tier_spend_{{ i }}" value="{{ spend }}" inputmode="decimal"{% if loop.first %} readonly{% endif %}></label>
+      <label><span class="tier-l">Stars per $1</span><input name="tier_rate_{{ i }}" value="{{ rate }}" inputmode="decimal"></label>
+      <label><span class="tier-l">Perks (optional)</span><input name="tier_perks_{{ i }}" value="{{ perks }}" maxlength="160"></label>
+    </fieldset>
+    {% endfor %}
+    {% for section, rows in editor %}
+    <h3 style="margin:20px 0 6px">{{ section }}</h3>
+    <div class="grid2">
+      {% for key, label, help, kind in rows %}
+      {% if kind == 'yesno' %}
+      <label class="check-line" style="grid-column:1/-1"><input type="checkbox" name="{{ key }}"{% if values[key] == 'on' %} checked{% endif %}>
+        <span>{{ label }}{% if help %}<br><span class="small muted">{{ help }}</span>{% endif %}</span></label>
+      {% else %}
+      <div><label for="f-{{ key }}">{{ label }}</label>
+        <input id="f-{{ key }}" name="{{ key }}" value="{{ values[key] }}" inputmode="{{ 'decimal' if kind in ('dollars', 'rate') else 'numeric' }}">
+        {% if help %}<p class="small muted" style="margin-top:4px">{{ help }}</p>{% endif %}</div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="actions">
+      <button class="btn" type="submit" name="action" value="preview">Preview</button>
+      <button class="btn btn-primary" type="submit" name="action" value="save">Save the new rules</button>
+    </div>
+  </form>
+  <p class="small muted" style="margin-top:12px">Not here on purpose: the value of a Star ({{ terms.star_value_cents }}¢),
+    because changing it would change every balance riders already hold. It lives in data.py (STARS).</p>
+</section>
+
+<section class="card">
+  <p class="label">Recent Activity</p>
+  {% for r in recent %}
+  <div class="row"><span><a href="/admin/stars/customers/{{ r.customer_id }}">{{ r.email }}</a> · {{ r.words }}
+    <br><span class="small">{{ r.created_at|et }}{% if r.actor != 'system' %} · by {{ r.actor }}{% endif %}</span></span>
+    <b class="num">{{ '+' if r.stars > 0 else '−' }}{{ (r.stars|abs)|thousands }}</b></div>
+  {% else %}<p class="muted">Nothing yet.</p>{% endfor %}
+</section>
+
+{% if history %}
+<section class="card">
+  <p class="label">Saved Versions</p>
+  {% for h in history %}
+    <details><summary>{{ h.saved_at|et }}{% if loop.first %} · in force{% endif %}</summary>
+      <ul class="check small">{% for line in h.terms.tier_lines() %}<li>{{ line }}</li>{% endfor %}
+        <li>{{ h.terms.spending_line() }}</li><li>{{ h.terms.referral_line() }}</li><li>{{ h.terms.expiry_line() }}</li></ul>
+    </details>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

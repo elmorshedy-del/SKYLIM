@@ -144,3 +144,22 @@ Real contact details · authority & insurance confirmed · luggage capacity test
 cancellation terms saved in `/admin` · legal pages approved · Stripe live key and webhook secret · HTTPS ·
 canonical domain · admin password · secret key · email provider.
 If any gate fails, the site still takes requests and payments stay off — it never pretends to be live.
+
+## 10. Celeste Stars (loyalty) — off until switched on
+
+Riders earn 1 Star per $1 paid on completed trips (more at Gold and Black, from what they paid in the last 12
+months), plus a welcome bonus on the first ride. 1 Star is worth 5¢, always shown with its dollar value. Every
+number is a setting in `/admin/stars`; the defaults are in `data.STARS`.
+
+| Phase | Switches | What riders get | Before turning it on |
+|---|---|---|---|
+| 1 | *Celeste Stars* | Stars earned and shown (My Stars, emails, terms); the owner can use a rider's Stars on a request when they ask | payments live; read the Celeste Stars section of the Terms page |
+| 2 | + *Using Stars when reserving* | riders use Stars themselves on the reservation card, after a 6-digit code to their email | **lawyer review of the programme terms** (Terms page → Celeste Stars) |
+| 2 | + *Referrals* | a share link; the friend's discount on a first ride; the referrer earns on the friend's rides for a year, within the caps | the same lawyer review |
+
+Owner decisions built in as the defaults (each can be changed in `/admin/stars` without a deploy): Stars may pay
+up to 50% of a fare, even when that takes the card charge below the usual minimum; status from the last 12
+months, rolling; the referrer's cap 20,000 Stars a year; Stars go to the booking email; no credit for rides
+before launch; no perks that touch the calendar. Changes to the programme take 30 days' notice
+(`data.STARS["notice_days"]`, quoted in the terms).
+

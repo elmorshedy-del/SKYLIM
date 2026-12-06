@@ -40,6 +40,9 @@ def enqueue_purchase(conn: psycopg.Connection, booking: dict, paid_cents: int) -
     payload = {"client_id": _client_id(booking), "events": [{"name": "purchase", "params": {
         "transaction_id": booking["ref"], "currency": "USD", "value": value, "items": [_item(booking, value)],
         "booking_type": "instant" if booking.get("instant") else "approved",
+        # Celeste Stars: what Stars and a friend's referral took off (value is already what was paid)
+        "stars_cents": booking.get("stars_cents") or 0, "referral_cents": booking.get("referral_cents") or 0,
+        "coupon": "referral" if booking.get("referral_cents") else None,
         "campaign_source": attribution.get("utm_source"), "campaign_medium": attribution.get("utm_medium"),
         "campaign_name": attribution.get("utm_campaign")}}]}
     _enqueue(conn, f"purchase:{booking['id']}", payload)

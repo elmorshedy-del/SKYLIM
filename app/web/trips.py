@@ -15,7 +15,7 @@ from ..db import tx
 from ..domain.preferences import JourneyPreferences
 from ..domain.status import ACTIVE_TRIP, LABELS, Status
 from ..errors import AppError, Unavailable
-from ..services import bookings, payments, policy, tracking
+from ..services import bookings, payments, policy, rewards, tracking
 from ..services.notifications import trip_url
 from .deps import TEMPLATES, clock, rate_limit
 
@@ -57,6 +57,8 @@ def _view(conn, b: dict, now: datetime) -> dict:
         "dropoff_address": b["dropoff_address"], "passengers": b["passengers"], "large_bags": b["large_bags"],
         "carry_ons": b["carry_ons"],
         "flight_number": b["flight_number"], "amount_cents": b["amount_cents"],
+        "fare_cents": b["fare_cents"], "stars_cents": b["stars_cents"], "stars_spent": b["stars_spent"],
+        "referral_cents": b["referral_cents"],
         "price_adjust_reason": b["price_adjust_reason"],
         "timeline": [{"status": t.value, "label": LABELS[t],
                       "at": reached[t.value].isoformat() if t.value in reached else None} for t in TIMELINE],
@@ -80,16 +82,49 @@ def _cancellation(conn, b: dict, status: Status, now: datetime) -> dict:
     fare = paid["amount_cents"] if paid else b["amount_cents"]
     percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
     refund_now = max(0, (fare * percent + 50) // 100 - paid["refunded_cents"]) if paid else 0
+    spent = b["stars_spent"] or 0          # Stars follow the money: back in the share refunded (all, if unpaid)
+    stars_back = (rewards.StarsTerms.share(spent, (fare * percent + 50) // 100, fare) if paid else spent)
     return {
         "paid": bool(paid) and status == Status.CONFIRMED,
         "summary": terms.summary(),
         "percent_now": percent,
         "refund_now_cents": refund_now,
+        "stars_back_now": stars_back,
         "windows": [{"until": w.until.isoformat() if w.until else None,
                      "until_label": w.until.astimezone(LOCAL_TZ).strftime("%a, %b %-d, %-I:%M %p ET") if w.until else None,
                      "percent": w.percent, "cents": (fare * w.percent + 50) // 100}
                     for w in terms.windows(b["pickup_at"], now)],
     }
+
+
+def _stars(conn, b: dict, request: Request, now: datetime) -> Optional[dict]:
+    """The trip page's Celeste Stars card. This trip's own Stars are shown to anyone with the trip link; the
+    balance only to a device that has proved it owns the booking email (web/stars.py)."""
+    from .stars import verified_customer
+
+    if b["is_test"]:
+        return None
+    sw = rewards.switches(conn)
+    if not sw.on:
+        return None
+    terms = rewards.current(conn)
+    status = Status(b["status"])
+    earned = conn.execute("""SELECT COALESCE(sum(stars), 0) AS n FROM stars_ledger WHERE booking_id = %s
+                             AND customer_id = %s AND kind IN ('earned', 'welcome')""",
+                          (b["id"], b["customer_id"])).fetchone()["n"]
+    view = {"name": terms.name, "used_label": terms.label(b["stars_spent"]) if b["stars_spent"] else None,
+            "earned_label": terms.label(earned) if earned else None, "estimate_label": None,
+            "verified": False, "summary": terms.summary()}
+    if status in SHOW_CHAUFFEUR and status != Status.COMPLETED:
+        tier = terms.tier_for(rewards.paid_in_window(conn, b["customer_id"], terms, now, excluding=b["id"]))
+        est = terms.earned(b["amount_cents"], tier)
+        view["estimate_label"] = terms.label(est) if est else None
+    cid = verified_customer(conn, request)
+    if cid and str(cid) == str(rewards.resolve(conn, b["customer_id"])):
+        st = rewards.standing(conn, cid, now, terms)
+        view.update(verified=True, balance_label=st["balance_label"], tier=st["tier"], tier_rate=st["tier_rate"],
+                    next=st["next"])
+    return view
 
 
 def _private(resp: Response) -> Response:
@@ -111,9 +146,10 @@ def trip_page(request: Request, token: str, now: datetime = Depends(clock)):
             return _private(TEMPLATES.TemplateResponse(request, "error.html", {"message": "This Trip Link Isn't Valid."},
                                                        status_code=404))
         view = _view(conn, b, now)
+        stars = _stars(conn, b, request, now)
     s = get_settings()
     return _private(TEMPLATES.TemplateResponse(request, "trip.html", {
-        "trip": view, "token": token, "tiles": s.map_tile_url, "attribution": s.map_attribution,
+        "trip": view, "stars": stars, "token": token, "tiles": s.map_tile_url, "attribution": s.map_attribution,
         "stale_after": s.stale_after_seconds, "notice": request.query_params.get("checkout"),
         "methods": [METHOD_LABELS.get(m, m.replace("_", " ").title()) for m in s.payment_methods_display],
         "pay_error": request.query_params.get("pay_error")}))

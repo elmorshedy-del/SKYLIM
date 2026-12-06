@@ -23,8 +23,8 @@ from . import db
 from .config import get_settings, on_canonical_domain
 from .domain.status import TransitionError
 from .errors import AppError
-from .services import analytics, bookings, notifications, stripe_setup, tracking
-from .web import admin, integrations, public_api, site, trips
+from .services import analytics, bookings, notifications, rewards, stripe_setup, tracking
+from .web import admin, admin_stars, integrations, public_api, site, stars, trips
 
 log = logging.getLogger("celeste")
 SWEEP_SECONDS = 60
@@ -48,6 +48,8 @@ def sweep_once(now: datetime | None = None) -> None:
     with db.tx() as conn:
         bookings.release_expired_holds(conn, now)
         tracking.purge(conn, now, s.tracking_retention_hours)
+    with db.tx() as conn:
+        rewards.daily(conn, now)                 # Celeste Stars reminders and expiry: acts once a day
     notifications.deliver_pending(db.tx, now=now)
     analytics.deliver_pending(db.tx)
     stripe_setup.maintain()
@@ -114,7 +116,7 @@ def create_app() -> FastAPI:
     async def transition_error(_: Request, e: TransitionError):
         return JSONResponse({"error": "invalid_transition", "message": str(e)}, status_code=409)
 
-    for r in (public_api.router, trips.router, integrations.router, admin.router):
+    for r in (public_api.router, trips.router, stars.router, integrations.router, admin.router, admin_stars.router):
         app.include_router(r)
     static_dir = site.ROOT / "static"
     static_dir.mkdir(exist_ok=True)

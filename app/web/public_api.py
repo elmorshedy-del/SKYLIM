@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import data
@@ -17,7 +17,7 @@ from ..domain.preferences import MODE_DEFAULTS, JourneyPreferences
 from ..domain.pricing import (BLOCKING, TIME_REASONS, QuoteInputError, TripRequest, decide_quote, explain,
                               parse_local_pickup)
 from ..errors import AppError, Invalid
-from ..services import availability, bookings, payments, policy, quotes
+from ..services import availability, bookings, payments, policy, quotes, rewards
 from ..services.notifications import trip_url
 from .deps import clock, rate_limit
 
@@ -121,6 +121,10 @@ class BookingIn(Strict):
     source: Optional[str] = Field(default=None, max_length=120)
     attribution: Optional[dict] = None
     website: str = Field(default="", max_length=0, description="honeypot — must stay empty")
+    # Celeste Stars: the browser only asks; the server decides every amount (services/rewards.py)
+    use_stars: bool = False
+    referral_code: Optional[str] = Field(default=None, max_length=40)
+    expected_amount_cents: Optional[int] = Field(default=None, ge=0, description="the total the rider was shown")
 
 
 class InquiryIn(Strict):
@@ -144,6 +148,17 @@ def _policy_view(terms) -> dict:
             "tiers": terms.pairs()}
 
 
+def _stars_view() -> dict:
+    """What the website shows of Celeste Stars: nothing at all while the programme is off."""
+    terms, sw = rewards.cached()
+    if not sw.on:
+        return {"on": False}
+    return {**sw.view(), "name": terms.name, "summary": terms.summary(), "star_value_cents": terms.star_value_cents,
+            "percent_back": terms.percent_back(), "spend_min": terms.spend_min_stars,
+            "friend_percent": terms.friend_percent, "friend_max_cents": terms.friend_max_cents,
+            "referral_days": data.STARS["referral_link_days"]}
+
+
 @router.get("/config")
 def public_config() -> dict:
     """What the website may show. Features that are off are hidden, not faked."""
@@ -157,6 +172,7 @@ def public_config() -> dict:
         "min_notice_hours": round(s.min_notice_minutes / 60),
         "hourly": {"cents": p["hourly_cents"], "min_hours": p["hourly_min_hours"], "max_hours": p["hourly_max_hours"]},
         "policy": _policy_view(policy.cached()[0]),
+        "stars": _stars_view(),
         "vehicle": {"name": cat.vehicle["class_name"], "max_passengers": cat.vehicle["max_passengers"],
                     "luggage_capacity": cat.vehicle["luggage_capacity"], "luggage_guide": cat.vehicle["luggage_guide"]},
         "amenities": {k: v["label"] for k, v in cat.amenities.items() if v["available"]},
@@ -217,15 +233,18 @@ def pickup_slots(body: SlotsIn, now: datetime = Depends(clock)) -> dict:
 
 
 @router.post("/bookings", status_code=201, dependencies=[rate_limit("bookings", 6)])
-def create_booking(body: BookingIn, now: datetime = Depends(clock)) -> dict:
+def create_booking(body: BookingIn, request: Request, now: datetime = Depends(clock)) -> dict:
     """Reserve. While payments are live, every online reservation is held and sent straight to
     payment (instant): times that can't be paid for at once aren't offered. While payments are off,
     or the owner has paused instant booking, a reservation is a request for the owner to approve.
     The server decides which — never the browser."""
+    from .stars import verified_customer          # the device pass that lets Stars be used
+
     s = get_settings()
     with tx() as conn:
         q = conn.execute("SELECT * FROM quotes WHERE id = %s", (body.quote_id,)).fetchone()
         live = quotes.straight_to_payment(conn, s)
+        stars_customer = verified_customer(conn, request, body.contact.email) if body.use_stars else None
         # Notice is measured from when the price was given: a quote stays good for its whole life.
         instant = bool(q) and q["availability"] == "available" and quotes.instant_allowed(
             conn, eligible=q["eligible"], pickup_at=q["pickup_at"], now=min(now, q["created_at"]), s=s)
@@ -237,7 +256,8 @@ def create_booking(body: BookingIn, now: datetime = Depends(clock)) -> dict:
             preferences=body.preferences, remember=body.remember_preferences,
             accepted_policy_version=body.accept_policy_version, source=body.source,
             cat=get_catalog(), now=now, attribution=_attribution(body.attribution), instant=instant, settings=s,
-            fallback_to_request=not live)
+            fallback_to_request=not live, use_stars=body.use_stars, referral_code=body.referral_code,
+            stars_customer=stars_customer, expected_amount_cents=body.expected_amount_cents)
     checkout_url = None
     if instant:
         try:
@@ -245,8 +265,9 @@ def create_booking(body: BookingIn, now: datetime = Depends(clock)) -> dict:
         except AppError:
             checkout_url = None          # the trip page offers "Pay securely" with the same hold
     return {"booking_id": str(b["id"]), "ref": b["ref"], "status": b["status"], "instant": instant,
-            "amount_cents": b["amount_cents"], "trip_url": trip_url(b["id"]), "trip_token": token,
-            "checkout_url": checkout_url}
+            "amount_cents": b["amount_cents"], "fare_cents": b["fare_cents"], "stars_spent": b["stars_spent"],
+            "stars_cents": b["stars_cents"], "referral_cents": b["referral_cents"],
+            "trip_url": trip_url(b["id"]), "trip_token": token, "checkout_url": checkout_url}
 
 
 @router.post("/inquiries", status_code=201, dependencies=[rate_limit("inquiries", 5)])

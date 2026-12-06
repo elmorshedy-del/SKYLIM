@@ -15,7 +15,7 @@ from marketing import policy_text
 
 from ..config import Settings, get_settings
 from ..db import tx
-from ..services import policy
+from ..services import policy, rewards
 from .deps import TEMPLATES
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -119,7 +119,10 @@ def legal(request: Request, page: str):
     if page not in LEGAL:
         return TEMPLATES.TemplateResponse(request, "error.html", {"message": "Page Not Found."}, status_code=404)
     terms, _ = policy.cached()
+    stars, sw = rewards.cached()
     return TEMPLATES.TemplateResponse(request, f"legal/{page}.html", {
         "title": LEGAL[page], "approved": get_settings().legal_pages_approved,
         "policy": {"version": terms.version, "summary": terms.summary(), "how_to_cancel": terms.how_to_cancel(),
-                   "wait_included_min": data.POLICY["wait_included_min"]}})
+                   "wait_included_min": data.POLICY["wait_included_min"]},
+        # the programme's terms appear only while it is switched on, worded from the settings in force
+        "stars": {"terms": stars, "sw": sw, "notice_days": data.STARS["notice_days"]} if sw.on else None})

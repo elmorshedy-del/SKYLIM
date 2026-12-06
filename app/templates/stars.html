@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block robots %}index,follow{% endblock %}
+{% block title %}{{ terms.name }} · {{ brand.name }}{% endblock %}
+{% block head %}<meta name="description" content="{{ terms.summary() }}">
+<link rel="canonical" href="https://{{ brand.domain }}/stars">{% endblock %}
+{% block topright %}<a class="btn" href="/stars/me">My Stars</a>{% endblock %}
+
+{% block content %}
+<article class="legal stars-page">
+  <h1>{{ terms.name }}</h1>
+  <p class="lead">{{ terms.summary() }}</p>
+
+  <section class="card">
+    <p class="label">How You Earn</p>
+    {% for t in terms.tiers %}
+    <div class="row"><span><b>{{ t.name }}</b><br><span class="small muted">{% if t.min_spend_cents %}{{ t.min_spend_cents|dollars }}+ paid in the last {{ terms.status_window_months }} months{% else %}Everyone starts here{% endif %}{% if t.perks %} · {{ t.perks }}{% endif %}</span></span>
+      <b>{{ terms.percent_back(t) }} back</b></div>
+    {% endfor %}
+    {% if terms.welcome_stars %}<p class="small" style="margin-top:12px">Your first completed ride adds a welcome {{ terms.label(terms.welcome_stars) }}.</p>{% endif %}
+  </section>
+
+  {% if sw.spend %}
+  <section class="card">
+    <p class="label">How You Use Them</p>
+    <p>{{ terms.spending_line() }} You see the dollars taken off and your new total before you pay.</p>
+  </section>
+  {% endif %}
+
+  {% if sw.referrals %}
+  <section class="card">
+    <p class="label">Share the Ride</p>
+    <p>{{ terms.referral_line() }}</p>
+    <p class="small muted">Your link is on your My Stars page.</p>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <p class="label">Keeping Them</p>
+    <p>{{ terms.expiry_line() }} Stars follow the money: a refunded trip brings back the Stars used on it, in the same
+      share.</p>
+  </section>
+
+  <h2>Questions</h2>
+  {% for q, a in faqs %}
+  <details class="faq"><summary>{{ q }}</summary><p>{{ a }}</p></details>
+  {% endfor %}
+
+  <p class="small muted" style="margin-top:24px">{{ terms.name }} is a thank-you from {{ brand.name }}: Stars have no
+    cash value, can't be sold or transferred, and are governed by the <a href="/terms#stars">programme terms</a>.</p>
+  <div class="actions"><a class="btn btn-primary" href="/#reserve">Reserve a ride</a><a class="btn" href="/stars/me">See My Stars</a></div>
+</article>
+{% endblock %}

@@ -65,9 +65,10 @@
   });
 
   /* ================================================================== api */
-  function api(method, url, body) {
+  /* Cookies stay out of API calls, except where a Celeste Stars device pass matters (withPass). */
+  function api(method, url, body, withPass) {
     return fetch(url, { method: method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: body ? JSON.stringify(body) : undefined, credentials: 'omit' }).then(function (r) {
+      body: body ? JSON.stringify(body) : undefined, credentials: withPass ? 'same-origin' : 'omit' }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) {
           var d = j.detail;
@@ -79,7 +80,17 @@
       });
     });
   }
-  api('GET', '/api/config').then(function (c) { S.cfg = c; }).catch(function () {});
+  api('GET', '/api/config').then(function (c) {
+    S.cfg = c;
+    if (c.stars && c.stars.on) $$('[data-stars-link]').forEach(function (a) { a.hidden = false; });
+  }).catch(function () {});
+
+  /* A shared referral link (/?ref=CODE) is remembered on this device for the days the server allows. */
+  var REF_KEY = 'cs_ref';
+  (function captureReferral() {
+    var code = new URLSearchParams(location.search).get('ref');
+    if (code && /^[A-Za-z0-9-]{4,24}$/.test(code)) store.set(REF_KEY, { code: code.toUpperCase(), at: Date.now() });
+  })();
 
   // Built pages carry the introductory offer's end date; once it has passed, show the regular price.
   $$('[data-offer-ends]').forEach(function (el) {
@@ -329,7 +340,93 @@
     if (first && n === 1) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);
   }
   function nextLabel() {
-    $('#book-next').textContent = step === 3 ? (S.quote.instant ? 'Reserve & Pay ' + money(S.quote.amount_cents) : 'Send request') : 'Continue';
+    $('#book-next').textContent = step === 3 ? (S.quote.instant ? 'Reserve & Pay ' + money(toPay()) : 'Send request') : 'Continue';
+  }
+  function fillRows(dl, rows) {
+    dl.innerHTML = '';
+    rows.forEach(function (r) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = r[0]; dd.textContent = r[1]; if (r[2]) dd.className = r[2];
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+  }
+
+  /* ------------------------------------------------ Celeste Stars on the Review step */
+  /* The browser only asks ("use my Stars", a referral code); /api/stars/preview prices it exactly as the server will
+     charge it, and a reservation made with a different amount is refused (amount_changed). A balance appears only
+     on a device that has proved the email, by a "My Stars" link or the 6-digit code asked for here. */
+  var ST = { use: false, typed: null, view: null, seq: 0, codeFor: null };
+  function starsCfg() { var c = S.cfg && S.cfg.stars; return c && c.on && (c.spend || c.referrals) ? c : null; }
+  function referral() {
+    if (ST.typed) return ST.typed;
+    var r = store.get(REF_KEY), days = (starsCfg() || {}).referral_days || 60;
+    return r && r.code && Date.now() - r.at < days * 864e5 ? r.code : null;
+  }
+  function toPay() { return ST.view ? ST.view.amount_cents : S.quote.amount_cents; }
+  function starsEmail() { return field('email').value.trim(); }
+  function starsPreview() {
+    var box = $('#book-stars');
+    if (!box) return Promise.resolve();
+    if (!starsCfg() || !S.quote) { ST.view = null; box.hidden = true; paintPrice(); return Promise.resolve(); }
+    var seq = ++ST.seq;
+    return api('POST', '/api/stars/preview', { quote_id: S.quote.quote_id, email: starsEmail(),
+      phone: field('phone').value.trim() || null, use_stars: ST.use, referral_code: referral() }, true)
+      .then(function (v) { if (seq === ST.seq) { ST.view = v.on ? v : null; paintStars(); } })
+      .catch(function () { if (seq === ST.seq) { ST.view = null; paintStars(); } });
+  }
+  function paintStars() {
+    var v = ST.view, box = $('#book-stars');
+    box.hidden = !v || !(v.spend || v.referrals);
+    if (!box.hidden) {
+      var s = v.stars || {}, note = $('#stars-note'), canUse = !v.verified || s.available > 0;
+      $('#stars-use-row').hidden = !v.spend || !canUse;
+      $('#stars-use').checked = ST.use;
+      $('#stars-use-label').textContent = v.verified && s.available_label
+        ? 'Use ' + s.available_label + ' of your ' + s.balance_label : 'Use my ' + v.name;
+      note.textContent = v.spend && v.verified && !s.available
+        ? 'You have ' + s.balance_label + '. Stars can be used once you have ' + s.usable_from + '.' : '';
+      note.hidden = !note.textContent;
+      showCode(v.spend && ST.use && !v.verified);
+      var r = v.referral || {}, msg = $('#ref-msg');
+      $('#ref-row').hidden = !v.referrals;
+      msg.textContent = r.applied ? 'A friend\u2019s welcome: ' + (starsCfg() || {}).friend_percent + '% off your first ride, '
+        + 'with code ' + r.code + '.' : (r.message || '');
+      msg.hidden = !msg.textContent;
+      $('#ref-box').hidden = !!r.applied;
+    }
+    paintPrice();
+  }
+  function paintPrice() {
+    var v = ST.view, q = S.quote, rows = [];
+    if (v && (v.referral_cents || (v.stars && v.stars.cents))) {
+      rows.push(['Fare', money(v.fare_cents)]);
+      if (v.referral_cents) rows.push(['Friend\u2019s welcome', '\u2212' + money(v.referral_cents), 'credit']);
+      if (v.stars && v.stars.cents) rows.push([v.name + ' \u00b7 ' + v.stars.label, '\u2212' + money(v.stars.cents), 'credit']);
+      rows.push(['Total', money(v.amount_cents) + ' all-inclusive']);
+    } else rows.push(['Total', money(q.amount_cents) + ' all-inclusive']);
+    fillRows($('#book-price'), rows);
+    nextLabel();
+  }
+  function showCode(on) {
+    $('#stars-code').hidden = !on;
+    if (on && ST.codeFor !== starsEmail()) sendCode();
+  }
+  function sendCode() {
+    var msg = $('#stars-code-msg');
+    ST.codeFor = starsEmail();
+    msg.textContent = 'Sending a code to ' + ST.codeFor + '\u2026';
+    api('POST', '/api/stars/code', { email: ST.codeFor }, true)
+      .then(function (r) { msg.textContent = r.message + ' Enter it here to use your Stars.'; })
+      .catch(function (e) { msg.textContent = e.message; ST.codeFor = null; });
+  }
+  function verifyCode() {
+    var code = $('#stars-code-in').value.replace(/\D/g, ''), msg = $('#stars-code-msg'), btn = $('#stars-verify');
+    if (code.length !== 6) { msg.textContent = 'Enter the 6 digits from the email.'; return; }
+    btn.disabled = true;
+    api('POST', '/api/stars/verify', { email: starsEmail(), code: code }, true)
+      .then(function () { $('#stars-code-in').value = ''; ST.codeFor = null; return starsPreview(); })
+      .catch(function (e) { msg.textContent = e.message; })
+      .then(function () { btn.disabled = false; });
   }
   function bookError(msg) { var e = $('#book-err'); e.textContent = msg; e.hidden = !msg; }
   function validPane(n) {
@@ -356,18 +453,20 @@
     else rows.push(['Duration', S.trip.hours + ' hours']);
     rows.push(['Guests', S.trip.passengers + ' · ' + S.trip.large_bags + ' large · ' + S.trip.carry_ons + ' carry-on'],
       ['Cabin', pr.mode + ' · ' + pr.temperature + (pr.child_seat !== 'none' ? ' · child seat' : '')],
-      ['Contact', field('name').value], ['Total', money(q.amount_cents) + ' all-inclusive']);
-    var dl = $('#book-review'); dl.innerHTML = '';
-    rows.forEach(function (r) {
-      var dt = document.createElement('dt'), dd = document.createElement('dd');
-      dt.textContent = r[0]; dd.textContent = r[1]; dl.appendChild(dt); dl.appendChild(dd);
-    });
+      ['Contact', field('name').value]);
+    fillRows($('#book-review'), rows);
+    ST.view = null;                       /* priced afresh for this quote, email and phone */
+    paintPrice();
+    starsPreview();
     /* The cancellation terms this reservation is made under, and what they mean for this pickup. */
     var terms = q.policy || {}, note = $('#book-refund-note');
     if (terms.summary) $('#book-terms-note').textContent = terms.summary;
     if (note) { note.textContent = terms.note || ''; note.hidden = !terms.note; }
   }
   function submit() {
+    if (ST.use && ST.view && ST.view.spend && !ST.view.verified) {
+      bookError('Enter the 6-digit code we emailed you, or untick \u201cUse my Stars\u201d.'); return;
+    }
     var btn = $('#book-next'); btn.disabled = true; btn.textContent = S.quote.instant ? 'Opening secure payment…' : 'Sending…';
     var body = {
       quote_id: S.quote.quote_id,
@@ -377,9 +476,12 @@
         flight_number: field('flight_number').value.trim() || null, notes: field('notes').value.trim() || null },
       preferences: prefs(), remember_preferences: field('remember_preferences').checked,
       accept_policy_version: (S.quote.policy && S.quote.policy.version) || (S.cfg && S.cfg.policy.version) || PAGE.policyVersion,
-      source: (attribution().utm_source) || 'direct', attribution: attribution(), website: field('website').value
+      source: (attribution().utm_source) || 'direct', attribution: attribution(), website: field('website').value,
+      use_stars: !!(ST.view && ST.view.verified && ST.use),
+      referral_code: ST.view && ST.view.referral && ST.view.referral.applied ? ST.view.referral.code : null,
+      expected_amount_cents: ST.view ? ST.view.amount_cents : null
     };
-    api('POST', '/api/bookings', body).then(function (r) {
+    api('POST', '/api/bookings', body, true).then(function (r) {
       if (r.checkout_url) {
         trackEcommerce('add_payment_info', S.quote, { payment_type: 'stripe_checkout', reservation_ref: r.ref });
         window.location.assign(r.checkout_url);
@@ -393,6 +495,12 @@
       $('#done-link').href = r.trip_url;
       go(4);
     }).catch(function (e) {
+      if (e.code === 'amount_changed' || e.code === 'stars_unverified') {   /* Stars or a code changed since the preview */
+        return starsPreview().then(function () {
+          bookError(e.code === 'amount_changed' ? 'Your total has just changed. Please check it below, then reserve again.'
+            : 'Please confirm your email to use your Stars.');
+        });
+      }
       if (e.code === 'policy_changed') {          /* the owner changed the terms mid-booking: show the new ones */
         return Promise.resolve(requestQuote()).then(function () {
           if (S.quote && S.quote.bookable) buildReview();
@@ -422,6 +530,19 @@
       });
     });
     field('child_seat').addEventListener('change', function () { $('[data-child]', bform).hidden = this.value === 'none'; });
+    if ($('#book-stars')) {
+      $('#stars-use').addEventListener('change', function () { ST.use = this.checked; starsPreview(); });
+      $('#stars-verify').addEventListener('click', verifyCode);
+      $('#stars-resend').addEventListener('click', sendCode);
+      $('#ref-apply').addEventListener('click', function () {
+        ST.typed = $('#ref-in').value.trim().toUpperCase() || null; starsPreview();
+      });
+      [['#stars-code-in', '#stars-verify'], ['#ref-in', '#ref-apply']].forEach(function (p) {
+        $(p[0]).addEventListener('keydown', function (e) {    /* Enter would submit (close) the dialog form */
+          if (e.key === 'Enter') { e.preventDefault(); $(p[1]).click(); }
+        });
+      });
+    }
     sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
     sheet.addEventListener('close', function () {
       if (step === 4 && panels.reserve && panels.reserve.open) panels.reserve.close();   /* the request is sent */

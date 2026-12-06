@@ -112,6 +112,80 @@ POLICY = {
     "wait_included_min": 15,
 }
 
+# ----------------------------------------------------------- Celeste Stars
+# The rewards and referral programme (rules: app/domain/rewards.py; ledger: app/services/rewards.py). These are
+# the starting values. The owner changes any of "settings" in /admin → Celeste Stars, where each save is a new
+# version, and switches the programme, spending and referrals on or off. Riders see nothing until it is on.
+STARS = {
+    "name": "Celeste Stars",
+    # A Star is always worth this, and always shown with its dollar value: "1,240 Stars ($62)". Not in the /admin
+    # editor, because changing it changes the dollar value of every balance riders already hold.
+    "star_value_cents": 5,
+    "settings": {
+        # Status comes from what a rider paid in the last status_window_months; it sets how many Stars each $1
+        # earns. Perks are shown to riders beside each level — leave empty unless the business can keep them.
+        "tiers": [
+            {"name": "Member", "min_spend_cents": 0, "stars_per_dollar": "1", "perks": ""},           # 5% back
+            {"name": "Gold", "min_spend_cents": 150_000, "stars_per_dollar": "1.2", "perks": ""},     # 6%: above a family's ~$1,400 a year
+            {"name": "Black", "min_spend_cents": 500_000, "stars_per_dollar": "1.4", "perks": ""},    # 7%: above an executive's ~$4,500
+        ],
+        "status_window_months": 12,
+        "welcome_stars": 500,                 # once, after a rider's first completed ride ($25)
+        "spend_min_stars": 500,               # Stars can be used once a rider has this many…
+        "spend_step_stars": 100,              # …in steps of this many ($5)
+        "spend_max_percent": 50,              # Stars pay at most this share of a fare, so a real payment remains
+        "spend_below_min_fare": True,         # may Stars take the amount charged below PRICING["min_fare_cents"]?
+        "friend_percent": 15,                 # a referred friend's first ride: this much off…
+        "friend_max_cents": 5_000,            # …up to $50
+        "referrer_stars_per_dollar": "1",     # the referrer earns this many Stars per $1 the friend pays…
+        "referrer_months": 12,                # …during the friend's first 12 months…
+        "referrer_cap_per_friend": 5_000,     # …up to 5,000 Stars ($250) per friend…
+        "referrer_cap_per_year": 20_000,      # …and 20,000 Stars ($1,000) a year in all
+        "expiry_months": 12,                  # a balance expires after this long without a ride…
+        "reminder_days": 30,                  # …and the rider is reminded this many days before
+    },
+    "code_minutes": 10,                       # the emailed code for using Stars on a new device lasts this long
+    "link_days": 30,                          # a "My Stars" link in an email works this long
+    "pass_days": 30,                          # a device stays verified this long after a link or code
+    "referral_link_days": 60,                 # a referral link opened on a device is remembered this long
+    "notice_days": 30,                        # the programme terms promise this much notice before rules change
+    # Questions on the /stars page. Words in {braces} are filled in from the settings in force (the list is
+    # StarsTerms.words() in app/domain/rewards.py), so changing a number in /admin changes every answer. "when"
+    # shows a question only while spending or referrals are switched on.
+    "faqs": [
+        {"q": "What are Celeste Stars?",
+         "a": "Our thank-you for riding with us. You earn {earn_rate} for every $1 you pay ({percent_back} back), and "
+              "each Star is worth {star_value}, so your balance always reads in dollars. There is no account or "
+              "password: your Stars belong to the email you book with."},
+        {"q": "How do I earn them?",
+         "a": "Stars are added once your ride is complete, on what you actually paid, after any Stars, discounts or "
+              "refunds. Your first completed ride adds a welcome {welcome}. Riders who travel more earn more: "
+              "{tiers}, based on what you paid in the last {status_months} months."},
+        {"q": "How do I use them?", "when": "spend",
+         "a": "Once you have {spend_min}, choose “Use my Stars” when you reserve. They go towards your fare in steps "
+              "of {spend_step}, up to {spend_max_percent} of a fare, and you see the dollars taken off and the new "
+              "total before you pay."},
+        {"q": "Why am I asked for a code?", "when": "spend",
+         "a": "To keep your Stars yours. The first time you use them on a new phone or computer, we email a 6-digit "
+              "code to the address you book with. Opening the Stars link in any of our emails does the same."},
+        {"q": "What happens to my Stars if I cancel?",
+         "a": "Stars follow the money. If your trip is refunded in full, every Star you used comes back; a partial "
+              "refund brings back the same share. A trip cancelled before payment returns them all."},
+        {"q": "Do Stars expire?",
+         "a": "Only after {expiry_months} months without a completed ride, and we email you {reminder_days} days "
+              "before. Any completed ride keeps your whole balance."},
+        {"q": "How do referrals work?", "when": "referrals",
+         "a": "Share your link from My Stars. A friend new to {brand} gets {friend_percent} off their first ride, up "
+              "to {friend_max}. You earn {referrer_rate} for every $1 they pay in their first {referrer_months} "
+              "months, up to {referrer_cap_friend} per friend and {referrer_cap_year} a year."},
+        {"q": "Can I swap Stars for cash or give them to someone?",
+         "a": "Stars have no cash value and can't be sold or transferred. A family sharing one email shares one "
+              "balance, and if you book with both a work and a personal email, ask us and we'll combine them."},
+        {"q": "Who collects the Stars when someone books for me?",
+         "a": "The Stars go to the email on the booking."},
+    ],
+}
+
 # ---------------------------------------------------------------- services
 # Service lines shown on the site. "booking" says how each is reserved online.
 # Later phase (not offered yet): ("corporate", "Corporate accounts", "...", "inquiry").

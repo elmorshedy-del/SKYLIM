@@ -628,3 +628,14 @@ body.sheet-open{overflow:hidden}
   font-variation-settings:"opsz" 18}
 .svc h3,.pillars h3,.steps h3,.port h3,.quote-h,.jr-p b,.sheet-hd h2,.done h3{font-optical-sizing:none;
   font-variation-settings:"opsz" 12}
+
+/* Celeste Stars on the Review step (marketing/booking.py stars_box) */
+.stars-box{margin:2px 0 6px;padding:12px 14px;border:1px solid var(--line)}
+.stars-box label.check{margin-top:0}
+.stars-box .fine{margin:8px 0 0}
+.stars-box details summary{cursor:pointer;margin-top:8px}
+.code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.review.price{grid-template-columns:minmax(0,1fr) auto;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.review.price dd{white-space:nowrap}
+.review dd.credit{color:var(--positive)}

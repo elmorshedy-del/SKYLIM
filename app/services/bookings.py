@@ -24,7 +24,7 @@ from ..domain.pricing import TripRequest
 from ..domain.status import ACTIVE_TRIP, Status, assert_transition
 from ..errors import Conflict, Invalid, NotFound
 from ..security import booking_ref, token_hash, trip_token
-from . import analytics, availability, notifications, policy
+from . import analytics, availability, notifications, policy, rewards
 
 MIN_PAYMENT_WINDOW = timedelta(minutes=35)   # Stripe Checkout sessions must live >= 30 minutes
 PAYMENT_REMINDER = timedelta(minutes=10)     # an instant reservation still unpaid this long after gets a reminder
@@ -101,8 +101,14 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
            source: Optional[str], cat: Catalog, now: datetime, attribution: Optional[dict] = None,
            instant: bool = False, settings: Optional[Settings] = None, is_test: bool = False,
            resources: Optional[tuple[uuid.UUID, uuid.UUID]] = None,
-           fallback_to_request: bool = True) -> tuple[dict, str]:
+           fallback_to_request: bool = True, use_stars: bool = False, referral_code: Optional[str] = None,
+           stars_customer: Optional[str] = None, expected_amount_cents: Optional[int] = None) -> tuple[dict, str]:
     """Turn a quote into a reservation. Returns (booking, trip_token).
+
+    Celeste Stars (services/rewards.py): use_stars spends as many Stars as the fare allows, only if
+    stars_customer (the customer this device has verified) owns the email; referral_code gives a new rider a
+    friend's first-ride discount. The server works out every amount; if the total differs from
+    expected_amount_cents (what the rider was shown), nothing is reserved ("amount_changed").
 
     instant=True (decided by the caller from quotes.instant_allowed) holds the slot
     straight away and moves to payment, with no owner approval in between.
@@ -130,6 +136,16 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
         """INSERT INTO customers (email, full_name, phone) VALUES (%s, %s, %s)
            ON CONFLICT (email) DO UPDATE SET updated_at = customers.updated_at
            RETURNING id""", (email, contact.name, contact.phone)).fetchone()
+    customer_id = rewards.resolve(conn, customer["id"])      # an email the owner merged collects Stars there
+    offer = None
+    if (use_stars or referral_code) and not is_test:
+        offer = rewards.offer(conn, fare_cents=q["amount_cents"], email=email, phone=contact.phone,
+                              use_stars=use_stars, verified_customer=stars_customer,
+                              referral_code_given=referral_code, lock=True)
+    credits = offer.credits if offer else rewards.Credits(q["amount_cents"])
+    if expected_amount_cents is not None and expected_amount_cents != credits.amount_cents:
+        raise Conflict("The total has changed since it was shown. Please check it and reserve again.",
+                       code="amount_changed")
 
     # Retry on the (astronomically unlikely) reference collision.
     for _ in range(5):
@@ -143,24 +159,30 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
                status, service, hours, pickup_at, service_start, service_end, pickup_address, dropoff_address,
                flight_number, passengers, large_bags, carry_ons, notes, preferences, remember_preferences,
                policy_version, refund_tiers, amount_cents, access_token_hash, review_flag, source, attribution,
-               instant, is_test, created_at, updated_at)
+               instant, is_test, fare_cents, stars_spent, stars_cents, referral_code, referral_cents,
+               created_at, updated_at)
            VALUES (%(id)s, %(ref)s, %(quote)s, %(customer)s, %(name)s, %(email)s, %(phone)s, 'requested',
                %(service)s, %(hours)s, %(pickup_at)s, %(start)s, %(end)s, %(pickup)s, %(drop)s, %(flight)s,
                %(pax)s, %(bags)s, %(carry)s,
                %(notes)s, %(prefs)s, %(remember)s, %(policy)s, %(tiers)s, %(amount)s, %(token_hash)s, %(flag)s,
-               %(source)s, %(attribution)s, %(instant)s, %(is_test)s, %(now)s, %(now)s)
+               %(source)s, %(attribution)s, %(instant)s, %(is_test)s, %(fare)s, %(stars)s, %(stars_cents)s,
+               %(ref_code)s, %(ref_cents)s, %(now)s, %(now)s)
            RETURNING *""",
         {"id": booking_id, "token_hash": token_hash(token), "ref": ref, "quote": q["id"],
-         "customer": customer["id"], "name": contact.name, "email": email, "phone": contact.phone,
+         "customer": customer_id, "name": contact.name, "email": email, "phone": contact.phone,
          "service": q["service"], "hours": q["hours"], "pickup_at": q["pickup_at"], "start": q["service_start"],
          "end": q["service_end"], "pickup": trip.pickup_address, "drop": trip.dropoff_address,
          "flight": trip.flight_number, "pax": q["passengers"], "bags": q["large_bags"], "carry": q["carry_ons"], "notes": trip.notes,
          "prefs": Jsonb(preferences.model_dump()), "remember": remember, "policy": terms.version,
          "tiers": Jsonb(terms.pairs()),
-         "amount": q["amount_cents"], "flag": _review_flag(q, preferences),
+         "amount": credits.amount_cents, "flag": _review_flag(q, preferences),
          "source": (source or "")[:120] or None, "attribution": Jsonb(attribution) if attribution else None,
-         "instant": instant, "is_test": is_test, "now": now}).fetchone()
+         "instant": instant, "is_test": is_test, "fare": credits.fare_cents, "stars": credits.stars,
+         "stars_cents": credits.stars_cents, "ref_code": offer.referral_code if offer and credits.referral_cents else None,
+         "ref_cents": credits.referral_cents, "now": now}).fetchone()
     log_event(conn, booking["id"], "customer", None, Status.REQUESTED)
+    if offer:
+        rewards.on_reserved(conn, booking, offer, now=now)
     if instant:
         held = {"vehicle_id": resources[0], "driver_id": resources[1]} if resources else {}
         try:
@@ -194,8 +216,9 @@ def release_expired_holds(conn: psycopg.Connection, now: datetime) -> list[dict]
            RETURNING b.*""", {"now": now}).fetchall()
     for b in rows:
         log_event(conn, b["id"], "system", Status.PAYMENT_PENDING, Status.EXPIRED, "payment hold lapsed")
+        back = rewards.settle(conn, b, now=now)              # Stars spent on an unpaid trip come back
         notifications.withdraw(conn, b["id"], "finish_payment")
-        notifications.enqueue(conn, "expired", b)
+        notifications.enqueue(conn, "expired", b, stars_returned=back["returned"])
     return rows
 
 
@@ -211,7 +234,7 @@ def _job(conn: psycopg.Connection, cat: Catalog, b: dict) -> availability.Job:
 def approve(conn: psycopg.Connection, booking_id, *, now: datetime, settings: Settings,
             amount_cents: Optional[int] = None, adjust_reason: Optional[str] = None,
             vehicle_id=VEHICLE_ID, driver_id=DRIVER_ID, actor: str = "admin",
-            hold_minutes: Optional[int] = None) -> dict:
+            hold_minutes: Optional[int] = None, use_stars: bool = False) -> dict:
     """Owner accepts a request: hold the vehicle and driver, then offer payment.
 
     Overlap safety comes from the reservations exclusion constraints: if two
@@ -223,10 +246,11 @@ def approve(conn: psycopg.Connection, booking_id, *, now: datetime, settings: Se
     """
     b = get(conn, booking_id, lock=True)
     assert_transition(b["status"], Status.PAYMENT_PENDING)
-    amount = b["amount_cents"] if amount_cents is None else amount_cents
-    if amount <= 0:
+    # amount_cents is the owner's price for the trip (the fare); Stars and a friend's discount still come off it
+    fare = b["fare_cents"] if amount_cents is None else amount_cents
+    if fare <= 0:
         raise Invalid("Price must be positive.")
-    if amount != b["amount_cents"] and not (adjust_reason or "").strip():
+    if fare != b["fare_cents"] and not (adjust_reason or "").strip():
         raise Invalid("Give a reason when changing the quoted price — the rider will see the new total.")
 
     release_expired_holds(conn, now)
@@ -254,10 +278,14 @@ def approve(conn: psycopg.Connection, booking_id, *, now: datetime, settings: Se
     except psycopg.errors.ExclusionViolation:
         raise Conflict("The car or driver is already reserved for an overlapping time.", code="slot_taken")
 
+    priced = rewards.reprice(conn, b, fare, now=now) if fare != b["fare_cents"] else {}
+    if use_stars:                        # the owner applies the rider's Stars by hand (services/rewards.py)
+        priced.update(rewards.apply_by_owner(conn, b, fare_cents=fare, now=now,
+                                             referral_cents=priced.get("referral_cents", b["referral_cents"])))
     row = _set_status(conn, b, Status.PAYMENT_PENDING, actor, now, note=adjust_reason or (
                           "instant reservation" if actor == "system" else None),
-                      vehicle_id=vehicle_id, driver_id=driver_id, amount_cents=amount,
-                      price_adjust_reason=(adjust_reason or None), approved_at=now)
+                      vehicle_id=vehicle_id, driver_id=driver_id,
+                      price_adjust_reason=(adjust_reason or None), approved_at=now, **priced)
     if actor != "system":                # the owner approved a request: here is how to pay
         notifications.enqueue(conn, "payment_link", row, hold_until=hold_until)
     elif hold_until - now >= 2 * PAYMENT_REMINDER:
@@ -271,7 +299,8 @@ def decline(conn: psycopg.Connection, booking_id, *, reason: str | None, now: da
     b = get(conn, booking_id, lock=True)
     row = _set_status(conn, b, Status.DECLINED, "admin", now, note=reason, cancelled_at=now,
                       cancel_reason=reason)
-    notifications.enqueue(conn, "declined", row, reason=reason)
+    back = rewards.settle(conn, row, now=now, actor="admin")
+    notifications.enqueue(conn, "declined", row, reason=reason, stars_returned=back["returned"])
     return row
 
 
@@ -297,8 +326,10 @@ def confirm_paid(conn: psycopg.Connection, b: dict, *, paid_cents: int, now: dat
     if row["remember_preferences"]:
         conn.execute("UPDATE customers SET saved_preferences = %s, updated_at = %s WHERE id = %s",
                      (Jsonb(row["preferences"]), now, row["customer_id"]))
+    rewards.on_paid(conn, row, now=now)            # a referred first ride: the referrer is recorded
     notifications.withdraw(conn, row["id"], "finish_payment")
-    notifications.enqueue(conn, "confirmed", row, paid_cents=paid_cents, now=now)
+    notifications.enqueue(conn, "confirmed", row, paid_cents=paid_cents, now=now,
+                          stars=rewards.confirmation(conn, row, now=now))
     if not row["is_test"]:
         notifications.enqueue(conn, "owner_confirmed", row, paid_cents=paid_cents)
     analytics.enqueue_purchase(conn, row, paid_cents)
@@ -336,8 +367,18 @@ def advance(conn: psycopg.Connection, booking_id, target: Status, *, now: dateti
                               driver_name=(d or {}).get("display_name"))
     if target == Status.COMPLETED:
         release_reservation(conn, b["id"], now, "completed")
-        if data.BRAND.get("review_url"):     # reviews drive local ranking and conversion (see docs/SEO-PLAN.md)
-            notifications.enqueue(conn, "review_request", row)
+        earned = rewards.on_completed(conn, row, now=now)      # Celeste Stars, if the programme is on
+        stars = rewards.thank_you(conn, row, earned, now=now)
+        # reviews drive local ranking and conversion (see docs/SEO-PLAN.md); Stars say what the ride earned
+        if data.BRAND.get("review_url") or stars:
+            notifications.enqueue(conn, "review_request", row, stars=stars)
+        if earned and earned.get("referrer"):
+            ref = earned["referrer"]
+            terms = rewards.current(conn)
+            friend_of = rewards.customer(conn, ref["id"])
+            notifications.enqueue_customer(conn, "stars_referral", friend_of, dedupe=f"stars_referral:{row['id']}",
+                                           earned_label=terms.label(ref["stars"]),
+                                           balance_label=terms.label(friend_of["stars_balance"]))
         if retention_hours <= 0:
             conn.execute("DELETE FROM positions WHERE booking_id = %s", (b["id"],))
     return row
@@ -371,7 +412,7 @@ def cancel(conn: psycopg.Connection, booking_id, *, actor: str, reason: str | No
     terms = policy.for_booking(b)
     percent = terms.percent_at(terms.hours_left(b["pickup_at"], now)) if refund == "policy" else (
         100 if refund == "full" else 0)
-    refund_cents = 0
+    refund_cents, due = 0, None
     if paid and payment:
         due = (payment["amount_cents"] * percent + 50) // 100     # the share of the fare refunded in total
         refund_cents = max(0, due - payment["refunded_cents"])
@@ -382,11 +423,13 @@ def cancel(conn: psycopg.Connection, booking_id, *, actor: str, reason: str | No
                       cancel_reason=reason, review_flag=None)
     release_reservation(conn, b["id"], now, "cancelled")
     conn.execute("DELETE FROM positions WHERE booking_id = %s", (b["id"],))
+    # Stars follow the money: all of them back if nothing was paid, else the share of the fare refunded
+    back = rewards.settle(conn, row, now=now, refunded_cents=due, actor=actor)
     outcome = {"refund_due": bool(refund_cents), "refund_cents": refund_cents, "percent": percent if paid else None,
-               "payment_id": payment["id"] if payment else None}
+               "payment_id": payment["id"] if payment else None, "stars_returned": back["returned"]}
     notifications.withdraw(conn, row["id"], "finish_payment")
     notifications.enqueue(conn, "cancelled", row, refund_cents=refund_cents, was_paid=paid, percent=percent,
-                          actor=actor)
+                          actor=actor, stars_returned=back["returned"])
     if actor == "customer":
         notifications.enqueue(conn, "owner_cancelled", row, refund_cents=refund_cents, was_paid=paid,
                               percent=percent)

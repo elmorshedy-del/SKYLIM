@@ -95,6 +95,38 @@ def read_admin_session(cookie: str | None) -> bool:
     return int(data.get("exp", 0)) > time.time()
 
 
+# ------------------------------------------------------- Celeste Stars proof
+# Bookings carry no password: a rider proves they own an email by opening a "My Stars" link sent to it, or by
+# typing a six-digit code sent to it. Either gives this device a signed, HttpOnly pass naming the customer and the
+# email, so Stars can be used and a balance shown on it. Nothing is stored server-side; rotating SECRET_KEY ends
+# every pass and link.
+STARS_COOKIE = "cs_stars"
+
+
+def make_stars_token(purpose: str, customer_id, email: str, seconds: int) -> str:
+    """A signed token for 'pass' (the device cookie) or 'link' (the emailed My Stars link)."""
+    body = base64.urlsafe_b64encode(json.dumps(
+        {"p": purpose, "c": str(customer_id), "e": email.strip().lower(), "exp": int(time.time()) + seconds},
+        separators=(",", ":")).encode()).decode().rstrip("=")
+    return body + "." + _sign(f"stars:{body}".encode())
+
+
+def read_stars_token(token: str | None, purpose: str) -> tuple[str, str] | None:
+    """(customer id, email) from a valid, unexpired token made for this purpose; otherwise None."""
+    if not token or "." not in token or not get_settings().secret_key or len(token) > 600:
+        return None
+    body, sig = token.rsplit(".", 1)
+    if not hmac.compare_digest(sig, _sign(f"stars:{body}".encode())):
+        return None
+    try:
+        data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except Exception:
+        return None
+    if data.get("p") != purpose or int(data.get("exp", 0)) <= time.time():
+        return None
+    return str(data.get("c") or ""), str(data.get("e") or "")
+
+
 if __name__ == "__main__":  # pragma: no cover - operator utility
     import getpass
 

@@ -49,7 +49,7 @@ NOW = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)   # Fri Nov 20 2026, 10
 
 DATA_TABLES = ["positions", "outbox", "analytics_outbox", "stripe_events", "payments", "reservations",
                "booking_events", "bookings", "quotes", "customers", "inquiries", "app_secrets",
-               "cancellation_policies"]
+               "cancellation_policies", "stars_ledger", "stars_codes", "stars_settings", "job_runs"]
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -68,10 +68,12 @@ def _clean():
         conn.execute("TRUNCATE " + ", ".join(DATA_TABLES) + " RESTART IDENTITY CASCADE")
         conn.execute("UPDATE vehicles SET plate = NULL, color = NULL")
         conn.execute("UPDATE flags SET enabled = true WHERE key = 'instant_booking'")
-    from app.services import policy
+        conn.execute("DELETE FROM flags WHERE key <> 'instant_booking'")
+    from app.services import policy, rewards
     from app.web import site
 
     policy.forget()                      # the owner's saved terms are cached for 30 s
+    rewards.forget()                     # so are the Stars settings and switches
     site._with_policy.cache_clear()
     yield
 

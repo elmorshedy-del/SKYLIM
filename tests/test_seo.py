@@ -23,6 +23,9 @@ ALLOWED = {k for k, v in data.OPERATIONS["authority"].items() if v}
 BANNED = [w.strip().lower() for w in re.search(r"Never: ([^.]+)\.", data.VOICE["tone"]).group(1).split(",")]
 MENU = {p["path"]: p for p in landing_pages.MENU_PAGES}                  # Pricing and the FAQ
 KNOWN = {"/", "/terms", "/privacy", "/accessibility", "/pricing.md"} | set(landing_pages.BY_PATH) | set(MENU)
+# /stars is served by the app only while Celeste Stars is on, so it isn't in the sitemap; its footer link stays
+# hidden until the server says the programme is on (site.js).
+LINKABLE = KNOWN | {"/stars"}
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -228,7 +231,7 @@ def test_every_page_is_linked_and_every_link_resolves(pages):
         for href in d.hrefs:
             if href.startswith("/") and not href.startswith(("/static/", "/api/")):
                 target = href.split("#")[0] or "/"
-                assert target in KNOWN, (path, href)
+                assert target in LINKABLE, (path, href)
                 if target != path:
                     linked_from_elsewhere.add(target)
     assert set(landing_pages.BY_PATH) | set(MENU) <= linked_from_elsewhere

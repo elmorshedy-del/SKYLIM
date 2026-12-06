@@ -14,6 +14,10 @@
     <b class="num" style="font-size:1.15rem">{{ b.amount_cents|money }}</b>
   </div>
   {% if b.review_flag %}<p><span class="flag">{{ b.review_flag.replace('_', ' ') }}</span></p>{% endif %}
+  {% if b.stars_cents or b.referral_cents %}<div class="row"><span>Price</span><b>{{ b.fare_cents|money }} fare
+    {%- if b.referral_cents %} − {{ b.referral_cents|money }} friend's welcome{% endif %}
+    {%- if b.stars_cents %} − {{ b.stars_spent|thousands }} Stars ({{ b.stars_cents|money }}){% endif %}
+    = {{ b.amount_cents|money }}</b></div>{% endif %}
   <div class="row"><span>From</span><b>{{ b.pickup_address }}</b></div>
   <div class="row"><span>To</span><b>{{ b.dropoff_address }}</b></div>
   <div class="row"><span>Rider</span><b>{{ b.contact_name }} · <a href="tel:{{ b.contact_phone }}">{{ b.contact_phone }}</a></b></div>
@@ -100,6 +104,15 @@
   <a class="btn" href="/admin/policy">{{ 'Review and approve' if not terms_saved else 'Change the refund windows' }}</a>
 </section>
 
+<section class="card">
+  <p class="label">{{ stars.terms.name }}</p>
+  <div class="pills">{% for on, what in [(stars.sw.on, stars.terms.name), (stars.sw.spend, 'Using Stars'), (stars.sw.referrals, 'Referrals')] %}
+    <span class="pill {{ 'ok' if on else 'warn' }}">{% if on %}<span class="dot"></span>{% endif %}{{ what }} {{ 'on' if on else 'off' }}</span>{% endfor %}</div>
+  {% if stars.owed %}<p>Riders hold {{ stars.owed.outstanding|thousands }} Stars, worth <b>{{ stars.owed.outstanding_cents|money }}</b>
+    towards future rides.</p>{% else %}<p>{{ stars.terms.summary() }}</p>{% endif %}
+  <a class="btn" href="/admin/stars">Open {{ stars.terms.name }}</a>
+</section>
+
 {% if g.attention %}
 <div class="sec"><h2>Needs Your Attention</h2><span class="count">{{ g.attention|length }}</span></div>
 {% for b in g.attention %}
@@ -120,10 +133,14 @@
   <form method="post" action="/admin/bookings/{{ b.id }}/approve">
     <details><summary>Change the price</summary>
       <div class="grid2">
-        <div><label for="amt-{{ b.id }}">New all-in price ($)</label><input id="amt-{{ b.id }}" name="amount" inputmode="decimal" placeholder="{{ '%.2f'|format(b.amount_cents / 100) }}"></div>
+        <div><label for="amt-{{ b.id }}">New all-in fare ($)</label><input id="amt-{{ b.id }}" name="amount" inputmode="decimal" placeholder="{{ '%.2f'|format(b.fare_cents / 100) }}"></div>
         <div><label for="why-{{ b.id }}">Reason the rider will see</label><input id="why-{{ b.id }}" name="reason" maxlength="200"></div>
       </div>
+      {% if b.stars_cents or b.referral_cents %}<p class="small muted">The rider's Stars and friend's welcome still come off the new fare.</p>{% endif %}
     </details>
+    {% if b.stars_offer %}<label class="check-line"><input type="checkbox" name="use_stars">
+      Use {{ b.stars_offer.label }} of the rider's {{ b.stars_offer.balance_label }} — they pay {{ (b.amount_cents - b.stars_offer.cents)|money }}.
+      Only if they asked.</label>{% endif %}
     <button class="btn btn-primary btn-full btn-xl" type="submit">Approve &amp; Send Payment Link</button>
   </form>
   <form method="post" action="/admin/bookings/{{ b.id }}/decline" class="actions">

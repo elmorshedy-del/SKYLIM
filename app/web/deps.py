@@ -15,6 +15,7 @@ from markupsafe import Markup
 import data
 from marketing.brand import lockup
 from ..config import LOCAL_TZ, RECOMMENDED_GATES, get_settings
+from ..domain.rewards import dollars
 from ..domain.status import LABELS, Status
 from ..security import ADMIN_COOKIE, read_admin_session
 
@@ -23,6 +24,8 @@ TEMPLATES.env.globals.update(brand=data.BRAND, brand_wordmark=Markup(lockup("com
                              vehicle_info=data.VEHICLE, recommended_gates=RECOMMENDED_GATES,
                              status_labels={s.value: l for s, l in LABELS.items()})
 TEMPLATES.env.filters["money"] = lambda c: "—" if c is None else f"${c / 100:,.2f}"
+TEMPLATES.env.filters["dollars"] = lambda c: "—" if c is None else dollars(c)      # $62, $8.25
+TEMPLATES.env.filters["thousands"] = lambda n: f"{int(n or 0):,}"
 TEMPLATES.env.filters["et"] = lambda d, fmt="%a %b %-d · %-I:%M %p": d.astimezone(LOCAL_TZ).strftime(fmt) if d else "—"
 
 

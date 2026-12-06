@@ -32,10 +32,21 @@
     or contact us.{% endif %}</div>
 {% endif %}
 
+{% macro price_rows(trip) %}
+  {% if trip.stars_cents or trip.referral_cents %}
+  <div class="row"><span>All-in fare</span><b class="num">{{ trip.fare_cents|money }}</b></div>
+  {% if trip.referral_cents %}<div class="row"><span>A friend's welcome</span><b class="num">−{{ trip.referral_cents|money }}</b></div>{% endif %}
+  {% if trip.stars_cents %}<div class="row"><span>Celeste Stars · {{ "{:,}".format(trip.stars_spent) }}</span><b class="num">−{{ trip.stars_cents|money }}</b></div>{% endif %}
+  <div class="row"><span>You pay</span><b class="num">{{ trip.amount_cents|money }}</b></div>
+  {% else %}
+  <div class="row"><span>All-in price</span><b class="num">{{ trip.amount_cents|money }}</b></div>
+  {% endif %}
+{% endmacro %}
+
 {% if trip.payable %}
 <section class="card">
   <p class="label">Approved — pay to confirm</p>
-  <div class="row"><span>All-in price</span><b class="num">{{ trip.amount_cents|money }}</b></div>
+  {{ price_rows(trip) }}
   {% if trip.price_adjust_reason %}<p class="small muted">Price note: {{ trip.price_adjust_reason }}</p>{% endif %}
   <p class="small muted" data-local-time="{{ trip.hold_until }}" data-prefix="Your car is held until ">Your car is held for you.</p>
   <a class="btn btn-primary btn-full btn-xl" href="/trip/{{ token }}/pay">Pay securely</a>
@@ -81,9 +92,27 @@
   <div class="row"><span>To</span><b>{{ trip.dropoff_address }}</b></div>
   <div class="row"><span>Guests</span><b>{{ trip.passengers }} · {{ trip.large_bags }} large · {{ trip.carry_ons }} carry-on</b></div>
   {% if trip.flight_number %}<div class="row"><span>Flight</span><b>{{ trip.flight_number }}</b></div>{% endif %}
-  <div class="row"><span>All-in price</span><b class="num">{{ trip.amount_cents|money }}</b></div>
+  {{ price_rows(trip) }}
   <div class="actions"><a class="btn" href="/trip/{{ token }}/calendar.ics">Add to calendar</a></div>
 </section>
+
+{% if stars %}
+<section class="card" id="stars">
+  <p class="label">{{ stars.name }}</p>
+  {% if stars.used_label %}<div class="row"><span>Used on this trip</span><b class="num">{{ stars.used_label }}</b></div>{% endif %}
+  {% if stars.earned_label %}<div class="row"><span>Earned on this trip</span><b class="num">{{ stars.earned_label }}</b></div>
+  {% elif stars.estimate_label %}<div class="row"><span>Earned once complete</span><b class="num">about {{ stars.estimate_label }}</b></div>{% endif %}
+  {% if stars.verified %}
+    <div class="row"><span>Your balance</span><b class="num">{{ stars.balance_label }}</b></div>
+    <div class="row"><span>Status</span><b>{{ stars.tier }} · {{ stars.tier_rate }} back</b></div>
+    <div class="actions"><a class="btn" href="/stars/me">My Stars</a></div>
+  {% else %}
+    {% if not stars.used_label and not stars.earned_label and not stars.estimate_label %}<p class="small">{{ stars.summary }}</p>{% endif %}
+    <div class="actions"><button class="btn" id="stars-link-btn" type="button">Email me my Stars balance</button></div>
+    <p class="small muted" id="stars-link-out" role="status">For your privacy, your balance is shown once you open the link we email to the address on this trip.</p>
+  {% endif %}
+</section>
+{% endif %}
 
 <div class="grid2">
   <section class="card">
@@ -136,6 +165,9 @@
     {% else %}
       <p>Nothing has been charged, so cancelling costs nothing.</p>
     {% endif %}
+    {% if trip.stars_spent %}<p class="small">{% if c.stars_back_now %}{{ "{:,}".format(c.stars_back_now) }} of the
+      {{ "{:,}".format(trip.stars_spent) }} Celeste Stars you used come back to your balance.{% else %}The Celeste Stars
+      you used follow the refund, so none come back if you cancel now.{% endif %}</p>{% endif %}
     <p class="small muted">{{ c.summary }}</p>
     <button class="btn btn-danger" id="cancel-btn" type="button" data-paid="{{ 1 if c.paid else 0 }}"
             data-refund="{{ c.refund_now_cents }}">Cancel this trip</button>
