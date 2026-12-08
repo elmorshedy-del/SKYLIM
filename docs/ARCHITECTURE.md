@@ -60,6 +60,7 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | Payments off in production until launch gates pass | `config.payments_live()` |
 | A landing page never advertises a journey we cannot sell online | `tests/test_seo.py` (authority check on every listed route and price token) |
 | The owner's test trip never blocks a client or counts as revenue | hidden test vehicle/driver; `bookings.is_test` excluded from analytics, Ads export and funnel (`tests/test_test_trip.py`) |
+| The test trip shows the real car on its map, but a client's trip under way always gets the car's position first | `tracking.ingest` takes trips on the tracker's car or chauffeur, or the test trip, client trips first (`tests/test_tracking.py`, `e2e/test_explore.py`) |
 | Only the public pages on celesteluxurylimo.com are indexed; staging, onrender.com, private pages and errors never | `X-Robots-Tag: noindex, nofollow` unless `site.is_indexable` (`main.py`); every sitemap address indexable (`tests/test_seo.py`) |
 | A Stars balance never goes below zero, and no ledger row is ever changed or deleted | `customers.stars_balance` CHECK ≥ 0, kept by a trigger on each ledger insert; append-only trigger on `stars_ledger` (`migrations/007_celeste_stars.sql`) |
 | One ledger row per business event: a replayed webhook or a double tap posts nothing | unique `stars_ledger.event_key`, `INSERT … ON CONFLICT DO NOTHING` (`rewards.post`) |

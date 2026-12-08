@@ -429,12 +429,15 @@ class Lifecycle(RuleBasedStateMachine):
     def a_position_comes_in(self, source, spot, late):
         """The car's tracker (through the Traccar server) or the chauffeur's phone reports where it is, as they do
         all day, trip or no trip; now and then a report arrives late (held while out of signal) or timed ahead
-        (a phone's clock off). The site keeps it only for the trip under way, and only if taken during it."""
+        (a phone's clock off). The site keeps it only for the trip under way, and only if taken during it: a
+        client's trip first; the owner's test trip, which runs on hidden stand-ins, borrows the real trackers while
+        no client's trip is under way."""
         s = get_settings()
         lat, lon = SPOTS[spot]
         now = self.stage.clock.now()
         taken = now - timedelta(seconds=late)
-        under_way = [t for t in self.known.values() if not t.test and Status(self._booking(t)["status"]) in ACTIVE_TRIP]
+        under_way = sorted((t for t in self.known.values() if Status(self._booking(t)["status"]) in ACTIVE_TRIP),
+                           key=lambda t: (t.test, self._booking(t)["pickup_at"]))
         expected = "no_active_trip"
         if under_way:
             started = self._booking(under_way[0])["trip_started_at"]
@@ -642,9 +645,10 @@ class Lifecycle(RuleBasedStateMachine):
     def location_kept_only_while_the_trip_is_under_way(self):
         """The car's positions are kept for a trip only while it is under way (on the way, arrived, on board) —
         undone, cancelled or completed, they are deleted — and only those the site said it kept. The rider's map
-        shows the newest position taken (not the newest received), and says when it is old."""
+        shows the newest position taken (not the newest received), and says when it is old. The owner's test trip
+        is held to the same: it borrows the real trackers (see a_position_comes_in)."""
         under_way = [t for t in self.known.values() if not t.test and Status(self._booking(t)["status"]) in ACTIVE_TRIP]
-        assert len(under_way) <= 1, f"two trips under way at once, for one chauffeur: {[t.ref for t in under_way]}"
+        assert len(under_way) <= 1, f"two clients' trips under way at once, for one chauffeur: {[t.ref for t in under_way]}"
         now, stale_after = self.stage.clock.now(), get_settings().stale_after_seconds
         for t in self.known.values():
             status = Status(self._booking(t)["status"])
