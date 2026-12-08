@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
+from hashlib import sha256
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -21,6 +22,7 @@ from .deps import TEMPLATES
 ROOT = Path(__file__).resolve().parent.parent.parent
 router = APIRouter(tags=["site"])
 ANALYTICS_SLOT = "<!--ANALYTICS-->"
+SITE_JS_VERSION = sha256((ROOT / "static/site.js").read_bytes()).hexdigest()[:12]
 
 # Consent Mode v2 defaults. Analytics is on; advertising signals are withheld when the
 # browser sends Global Privacy Control (a recognised opt-out under several US state laws).
@@ -42,14 +44,18 @@ def analytics_snippet(s: Settings) -> str:
     if re.fullmatch(r"G-[A-Z0-9]{4,15}", s.ga4_measurement_id or ""):
         return CONSENT + (
             f'<script async src="https://www.googletagmanager.com/gtag/js?id={s.ga4_measurement_id}"></script>'
-            f"<script>window.__mrDirectGA=true;gtag('js',new Date());gtag('config','{s.ga4_measurement_id}');</script>")
+            "<script>window.__mrDirectGA=true;gtag('js',new Date());"
+            f"gtag('config','{s.ga4_measurement_id}',{{allow_google_signals:false,"
+            "allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,"
+            "page_referrer:document.referrer?new URL(document.referrer).origin:''});</script>")
     return ""
 
 
 @lru_cache(maxsize=None)
 def built_html(name: str) -> str:
     """A built page with the analytics tags for this environment (cached per process)."""
-    return (ROOT / name).read_text().replace(ANALYTICS_SLOT, analytics_snippet(get_settings()))
+    html = (ROOT / name).read_text().replace(ANALYTICS_SLOT, analytics_snippet(get_settings()))
+    return re.sub(r'/static/site\.js\?v=[^"]+', f"/static/site.js?v={SITE_JS_VERSION}", html)
 
 
 @lru_cache(maxsize=256)

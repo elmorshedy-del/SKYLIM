@@ -30,8 +30,11 @@
   }
   function trackEcommerce(event, q, extra) {
     window.dataLayer.push({ ecommerce: null });
-    var item = { item_id: q.route.service === 'hourly' ? 'hourly-' + q.route.hours + 'h' : S.trip.origin + '-' + S.trip.destination,
-      item_name: routeLabel(q), item_category: q.route.service, price: (q.amount_cents || 0) / 100, quantity: 1 };
+    // Use service-level items only. Quote endpoints can include private street addresses.
+    var hourly = q.route.service === 'hourly';
+    var item = { item_id: hourly ? 'hourly-' + q.route.hours + 'h' : 'private-transfer',
+      item_name: hourly ? 'Hourly chauffeur service' : 'Private transfer',
+      item_category: hourly ? 'hourly' : 'transfer', price: (q.amount_cents || 0) / 100, quantity: 1 };
     var p = { ecommerce: { currency: 'USD', value: (q.amount_cents || 0) / 100, items: [item] } };
     for (var k in extra || {}) p[k] = extra[k];
     track(event, p);
@@ -483,11 +486,11 @@
     };
     api('POST', '/api/bookings', body, true).then(function (r) {
       if (r.checkout_url) {
-        trackEcommerce('add_payment_info', S.quote, { payment_type: 'stripe_checkout', reservation_ref: r.ref });
+        trackEcommerce('add_payment_info', S.quote, { payment_type: 'stripe_checkout' });
         window.location.assign(r.checkout_url);
         return;
       }
-      trackEcommerce('generate_lead', S.quote, { reservation_ref: r.ref, instant: r.instant });
+      trackEcommerce('generate_lead', S.quote, { instant: r.instant });
       $('#done-h').textContent = r.instant ? 'Reserved — Payment Pending' : 'Request Received';
       $('#done-text').textContent = r.instant
         ? 'Reference ' + r.ref + '. Your time is held — complete payment from your trip page to confirm.'
