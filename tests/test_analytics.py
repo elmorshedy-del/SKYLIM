@@ -37,6 +37,8 @@ def test_tag_ids_are_validated_before_injection(settings):
     assert "GTM-ABC1234" in gtm and "consent" in gtm and "globalPrivacyControl" in gtm
     ga4 = analytics_snippet(replace(settings, gtm_container_id="", ga4_measurement_id="G-XYZ12345"))
     assert "gtag/js?id=G-XYZ12345" in ga4 and "__mrDirectGA" in ga4
+    assert "allow_google_signals:false" in ga4 and "allow_ad_personalization_signals:false" in ga4
+    assert "page_location:location.origin+location.pathname" in ga4
 
 
 def test_homepage_served_compressed(client):
