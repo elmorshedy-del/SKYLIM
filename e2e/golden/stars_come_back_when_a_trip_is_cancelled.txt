@@ -80,7 +80,7 @@ Subject: Thank you — 770 Stars ($38.50) earned
 
 Hi Jordan,
 
-Thank you for travelling with us.
+Thank you for travelling with us — trip {ref-1}, Wed Nov 25, 2026 at 6:30 AM ET.
 
 This trip earned you 270 Stars ($13.50).
 Welcome to Celeste Stars: 500 Stars ($25) are on us after your first ride.
@@ -181,7 +181,7 @@ Fare:      $270.00 all-in
 Stars:     −$35.00 (700 Celeste Stars)
 You pay:   $235.00
 
-A refund of $235.00 (your full fare) is on its way to your original payment method. It usually appears within 5–10 business days.
+A refund of $235.00 (everything you paid) is on its way to your original payment method. It usually appears within 5–10 business days.
 
 700 Celeste Stars ($35) used on this trip are back in your balance.
 
@@ -203,7 +203,7 @@ You pay:   $235.00
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Reason: —
 
-Refund sent automatically: $235.00 (100% of the fare, per the terms booked).
+Refund sent automatically: $235.00 (100% of what they paid, per the terms booked).
 The time is free again on your calendar.
 
 ==== 11. refunded → jordan@e2e.test

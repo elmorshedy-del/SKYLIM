@@ -70,3 +70,15 @@ Trip page: {site}/trip/{trip-1}
 
 — The Celeste Luxury Limo team
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 5. review_request → jordan@e2e.test
+Subject: How was your journey?
+
+Hi Jordan,
+
+Thank you for travelling with us — trip {ref-1}, Wed Nov 25, 2026 at 6:30 AM ET.
+
+If anything fell short, simply reply to this email. It comes straight to us.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com

@@ -56,3 +56,34 @@ Look for: 2021 Cadillac Escalade.
 
 — The Celeste Luxury Limo team
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 4. en_route_undone → jordan@e2e.test
+Subject: Correction: your chauffeur hasn't set off yet — {ref-1}
+
+Hi Jordan,
+
+We emailed you that your chauffeur was on the way. That was a mistake, and we're sorry for the confusion: your chauffeur hasn't set off yet. Your trip is confirmed as before, and we will email you again when your chauffeur is on the way.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+Trip page: {site}/trip/{trip-1}
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 5. en_route → jordan@e2e.test
+Subject: Your chauffeur is on the way — {ref-1}
+
+Hi Jordan,
+
+Ahmed has set off for your Wed Nov 25, 2026 at 6:30 AM ET pickup. Follow the car on your trip page: {site}/trip/{trip-1}
+
+Look for: 2021 Cadillac Escalade.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
