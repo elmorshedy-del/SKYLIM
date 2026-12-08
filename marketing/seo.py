@@ -25,7 +25,7 @@ from . import policy_text
 
 ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
-SITE = "https://" + data.BRAND["domain"]
+SITE = "https://" + data.BRAND["website_domain"]
 TODAY = datetime.date.today().isoformat()
 TITLE = f"Private Chauffeur Service in the Tri-State Area | {data.BRAND['short']}"
 DESCRIPTION = ("Private chauffeur service across the New York tri-state area. Travel in a Cadillac Escalade for "

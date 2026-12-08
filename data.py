@@ -19,7 +19,8 @@ BRAND = {
     "short": "Celeste",                       # the wordmark; also the title suffix " | Celeste"
     "tagline": "Luxury Limousine",            # set under the name in the logo (tools/make_brand.py)
     "descriptor": "Private chauffeur service",
-    "domain": "celesteluxurylimousine.com",   # the website, on the reservations inbox's domain; point it at Render
+    "website_domain": "celesteluxurylimo.com",  # public marketing and indexing
+    "domain": "celesteluxurylimousine.com",   # existing operational host gate; migrate with Stripe and email setup
     "phone_display": "+1 (862) 425-8150",     # reservations line
     "phone_raw": "+18624258150",
     "email": "reserve@celesteluxurylimousine.com",  # the reservations inbox

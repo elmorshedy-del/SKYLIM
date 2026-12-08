@@ -253,9 +253,22 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
         r = client.get(path)
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), path
         assert f'<link rel="canonical" href="{seo.SITE}{path}">' in r.text
-        assert r.headers["x-robots-tag"] == "noindex, nofollow"         # APP_ENV=test is not production
+        assert r.headers["x-robots-tag"] == "noindex, nofollow"         # testserver is not the branded host
     assert client.head("/airport-transfers/newark").status_code == 200
     assert client.get("/sitemap.xml").text.count("<url>") == len(KNOWN)
+
+
+def test_only_public_marketing_pages_are_indexable_on_the_branded_host(client):
+    domain = "celesteluxurylimo.com"
+    assert seo.SITE == f"https://{domain}"
+    for path in ("/", "/nyc-chauffeur-service", "/sitemap.xml", "/robots.txt"):
+        response = client.get(path, headers={"Host": domain})
+        assert response.status_code == 200
+        assert "x-robots-tag" not in response.headers
+    assert all(url.startswith(f"https://{domain}/")
+               for url in re.findall(r"<loc>([^<]+)</loc>", client.get("/sitemap.xml").text))
+    for path in ("/api/config", "/admin/login", "/not-a-real-page"):
+        assert client.get(path, headers={"Host": domain}).headers["x-robots-tag"] == "noindex, nofollow"
 
 
 def test_logo_on_every_page_without_web_fonts(pages):

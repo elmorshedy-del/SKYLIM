@@ -20,4 +20,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://celesteluxurylimousine.com/sitemap.xml
+Sitemap: https://celesteluxurylimo.com/sitemap.xml

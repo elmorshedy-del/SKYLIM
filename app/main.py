@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import db
-from .config import get_settings, on_canonical_domain
+from .config import get_settings
 from .domain.status import TransitionError
 from .errors import AppError
 from .services import analytics, bookings, notifications, rewards, stripe_setup, tracking
@@ -102,9 +102,9 @@ def create_app() -> FastAPI:
         h.setdefault("Content-Security-Policy", CSP)
         if s.cookie_secure:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-        if not (s.is_production and on_canonical_domain(s)):
-            # Only production on the brand's own domain is indexed: staging, previews and the hosting
-            # address never compete with it in search. Crawling stays allowed so the rule is seen.
+        if not site.is_indexable(request.method, request.url.hostname, request.url.path, resp.status_code):
+            # Only public marketing pages on the branded host are indexable. The booking stage,
+            # alternate hosts, private pages and API responses do not affect this decision.
             h.setdefault("X-Robots-Tag", "noindex, nofollow")
         return resp
 
