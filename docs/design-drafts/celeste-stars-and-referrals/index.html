@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Celeste Stars | Homepage section concept</title>
+<meta name="description" content="Private design draft for a Celeste Stars homepage section.">
+<style>
+@font-face{font-family:Manrope;src:url(assets/manrope-latin-wght-normal.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Bodoni;src:url(assets/bodoni-moda-latin-standard-normal.woff2);font-weight:400 900;font-display:swap}
+@font-face{font-family:Bodoni;src:url(assets/bodoni-moda-latin-standard-italic.woff2);font-weight:400 900;font-style:italic;font-display:swap}
+:root{--ink:#101219;--paper:#fff;--muted:#505258;--line:#dedfe2;--soft:#f5f6f7;--kicker:#565960;--focus:#597a9a;--night:#131923;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:500 1rem/1.65 Manrope,Arial,sans-serif}
+main{width:min(1300px,calc(100% - 128px));margin:auto}.context{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid var(--line);color:var(--kicker);font-size:.8125rem}.context strong{color:var(--ink);font-size:.875rem}
+.stars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,6vw,100px);align-items:center;padding:clamp(48px,7vw,100px) 0;border-bottom:1px solid var(--line)}
+.copy{min-width:0}.label{display:flex;align-items:center;gap:.7rem;color:var(--kicker);font-size:.875rem;letter-spacing:.14em;text-transform:uppercase;font-weight:750;margin:0 0 1.3rem}
+.label svg{width:1.15rem;height:1.15rem;flex:none;color:var(--ink)}
+h1{font:465 clamp(3rem,5.8vw,5.5rem)/.99 Bodoni,Georgia,serif;letter-spacing:-.042em;margin:0 0 1.4rem}h1 em{font-weight:465;display:block}h1 span{display:block}
+.lead{font-size:clamp(1rem,1.43vw,1.125rem);line-height:1.62;color:var(--muted);max-width:32rem;margin:0}
+.rewards{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);margin:2rem 0 1.4rem}
+.metric{padding:1.05rem 1rem 1.13rem 0}.metric+.metric{border-left:1px solid var(--line);padding-left:1.5rem}
+.metric strong{font:500 clamp(2.3rem,3.3vw,3.5rem)/.95 Bodoni,Georgia,serif;letter-spacing:-.045em;display:block;margin-bottom:.32rem}.metric span{display:block;color:var(--muted);line-height:1.38;font-size:.875rem}.metric b{font-weight:750;color:var(--ink)}
+details summary{cursor:pointer;list-style:none;min-height:46px;display:inline-flex;align-items:center;gap:.68rem;background:var(--night);color:#fff;padding:.62rem 1rem;font-weight:700;font-size:.875rem}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:3px solid var(--focus);outline-offset:4px}.plus{width:12px;height:12px;position:relative}.plus:before,.plus:after{content:"";position:absolute;inset:5px 0 auto;height:1px;background:currentColor}.plus:after{transform:rotate(90deg)}details[open] .plus:after{transform:none}
+.detail-body{padding:1rem 1.05rem;margin:.8rem 0 0;background:var(--soft);color:var(--muted);font-size:.9375rem}.detail-body p{margin:0 0 .65rem}.detail-body p:last-child{margin:0}.detail-body b{color:var(--ink)}
+figure{margin:0;position:relative}figure img{width:100%;height:auto;aspect-ratio:1.12;object-fit:cover;object-position:50% 51%;display:block;background:var(--night)}
+figcaption{position:absolute;left:1rem;bottom:1rem;background:#131923de;color:#fff;padding:.38rem .7rem;font-size:.75rem;letter-spacing:.075em;text-transform:uppercase}
+aside{padding:20px 0 38px;font-size:.8125rem;color:var(--kicker)}
+@media(max-width:1000px){main{width:calc(100% - 64px)}.stars{gap:36px}.metric+.metric{padding-left:1rem}}
+@media(max-width:720px){main{width:calc(100% - 40px)}.stars{grid-template-columns:1fr;padding:38px 0 24px;gap:24px}.copy{display:contents}.intro{order:0}figure{order:1}.benefits{order:2}.label{margin-bottom:.95rem}h1{font-size:clamp(2.75rem,10vw,4.25rem);margin-bottom:.95rem}.rewards{margin:0 0 1.15rem}.context{padding:14px 0}figure img{aspect-ratio:1.24}figcaption{bottom:.7rem;left:.7rem}aside{padding:13px 0 24px}}
+
+.referral{background:var(--night);color:#fff;margin:0 0 4px;padding:clamp(24px,4.5vw,65px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;column-gap:clamp(24px,5vw,75px)}
+.referral .label{color:#cdd2de;margin:0 0 .78rem}.referral h2{font:465 clamp(2.25rem,4.1vw,4.2rem)/1 Bodoni,Georgia,serif;letter-spacing:-.04em;margin:0 0 .9rem}
+.referral p{margin-top:0}.referral-intro{color:#d7dbe4;max-width:31rem;margin-bottom:0}
+.referral-offer{display:grid;grid-template-columns:1fr 1fr;column-gap:0;margin:0}
+.referral-offer>div{padding:.25rem 1rem .25rem 0}.referral-offer>div+div{border-left:1px solid #58616f;padding-left:1.25rem;padding-right:0}
+.referral-offer dt{color:#cdd2de;text-transform:uppercase;font-size:.8125rem;letter-spacing:.11em;font-weight:750}
+.referral-offer dd{margin:0;color:#e2e6eb;font-size:.875rem;line-height:1.48}
+.referral-offer dd strong{color:#fff;display:block;font:500 clamp(1.65rem,2.75vw,2.8rem)/1.11 Bodoni,Georgia,serif;letter-spacing:-.03em;margin:.45rem 0 .35rem}
+.referral-terms{grid-column:1/-1;border-top:1px solid #58616f;padding-top:.7rem;margin-top:1.25rem}
+.referral-terms summary{padding:0;min-height:44px;background:transparent;color:#e2e6eb;text-decoration:underline;text-underline-offset:4px;font-size:.875rem}
+.referral-terms p{color:#d7dbe4;font-size:.875rem;line-height:1.6;margin:.25rem 0 .5rem}
+@media(max-width:850px){.referral{grid-template-columns:minmax(0,1fr);row-gap:1.35rem}.referral-terms{margin-top:0}.referral-offer>div+div{padding-left:.95rem}.referral-intro{font-size:.9375rem}}
+</style>
+</head>
+<body>
+<main>
+<header class="context"><strong>Celeste Luxury Limousine</strong><span>Homepage concept</span></header>
+<section class="stars" aria-labelledby="stars-heading">
+<div class="copy">
+<div class="intro">
+<p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5c.9 6.1 4.4 9.6 10.5 10.5-6.1.9-9.6 4.4-10.5 10.5C11.1 16.4 7.6 12.9 1.5 12 7.6 11.1 11.1 7.6 12 1.5Z"/></svg>New rewards program</p>
+<h1 id="stars-heading"><span>Introducing</span><em>Celeste Stars.</em></h1>
+<p class="lead">Your first ride is only the beginning. Earn Stars on completed rides and use them toward a future fare. No separate signup: just book with your email.</p>
+</div>
+<div class="benefits">
+<div class="rewards" role="list" aria-label="Rewards at a glance">
+<div class="metric" role="listitem"><strong>$25</strong><span><b>Welcome credit</b><br>500 Stars after your first completed ride</span></div>
+<div class="metric" role="listitem"><strong>5% <small style="font-size:.55em;letter-spacing:0">to</small> 7%</strong><span><b>Back in Stars</b><br>Based on your tier and what you paid</span></div>
+</div>
+<details><summary>How Stars work <span class="plus" aria-hidden="true"></span></summary>
+<div class="detail-body"><p><b>Earn:</b> Members get 5% back in Stars, Gold earns 6%, and Black earns 7%. Stars are added after the ride is complete.</p><p><b>Use:</b> Redeem from 500 Stars ($25), in 100-Star ($5) steps, up to half of an eligible fare.</p><p><b>Keep:</b> Stars expire after 12 months without a completed ride. Stars are ride credit, not cash.</p></div></details>
+</div>
+</div>
+<figure><img src="assets/celeste-stars-invitation.webp" width="1320" height="1024" alt="A silver-embossed Celeste Stars launch invitation resting on a black leather Escalade seat."></figure>
+</section>
+<section class="referral" aria-labelledby="referral-heading">
+<div>
+<p class="label">Celeste Referrals</p>
+<h2 id="referral-heading">Good rides are worth sharing.</h2>
+<p class="referral-intro">Send a friend your personal link from My Stars. They get a welcome offer, and you earn Stars when they ride.</p>
+</div>
+<dl class="referral-offer">
+<div><dt>For your friend</dt><dd><strong>15% off</strong>Their first Celeste ride, up to $50.</dd></div>
+<div><dt>For you</dt><dd><strong>1 Star per $1</strong>They pay on completed rides in their first 12 months.</dd></div>
+</dl>
+<details class="referral-terms">
+<summary>Referral limits <span class="plus" aria-hidden="true"></span></summary>
+<p>The offer is for friends who are new to Celeste. Earn up to 5,000 Stars per friend and 20,000 referral Stars per year. Stars are ride credit, not cash.</p>
+</details>
+</section>
+<aside>Private design draft · Suggested placement: after The Celeste Standard. Rewards shown are current code defaults, not a live offer.</aside>
+</main>
+</body>
+</html>

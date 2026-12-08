@@ -17,3 +17,12 @@ From the SKYLIM repo root, run `python3 -m http.server 8000 --bind 127.0.0.1 --d
 - Use Cabin First only. Keep the five slides in order: sunlit cabin, work from the rear seat, waterfront unwind, refreshments, and chauffeur luggage assistance. Do not restore the discarded layout tabs. Preserve keyboard, touch, and button controls and keep luggage capacities easy to find.
 - The images are concept imagery. Confirm vehicle-specific amenities and luggage claims with Ahmed before promoting them to production copy. Preserve bundled font licenses and avoid treating mock imagery as documentary photography.
 - Test on desktop and mobile, including actual reservation entry points, before requesting review. Do not merge or deploy on the basis of this handoff alone.
+
+## Additional launch drafts
+
+| Draft | Start here | Scope |
+| --- | --- | --- |
+| Celeste launch pricing | [Calculator](./celeste-pricing/calculator.py) · [Pricing integration notes](./celeste-pricing/README.md) | One road-mile formula, automatic cost floor, and the $450 Princeton–JFK example. Supersedes the earlier offline midpoint calculators. |
+| Celeste Stars and referral | [Stars preview](./celeste-stars-and-referrals/index.html#stars-heading) · [Referral preview](./celeste-stars-and-referrals/index.html#referral-heading) · [Program integration notes](./celeste-stars-and-referrals/INTEGRATION.md) | Two separate homepage blocks, including the Stars artwork and the referral offer design. Use effective terms from current production configuration. |
+
+These drafts stay under `docs/design-drafts/`. Do not copy the design branch wholesale to the live branch or deploy it.
