@@ -146,6 +146,39 @@ def test_owner_undoes_setting_off(story):
     assert story.booking()["status"] == "en_route"
 
 
+def test_a_rider_who_never_comes_out(story):
+    """The chauffeur arrives before 6:30 and waits past the included waiting time; Jordan never comes out. By
+    Jordan's terms nothing is refunded this late, and the owner's form says so. The owner cancels with No refund
+    and the reason. The car's positions are deleted at once; Jordan's trip page and email give the reason; Stripe
+    refunds nothing; and no thank-you email follows a ride that never happened."""
+    jordan, b = _paid_trip(story)
+    stage = story.stage
+    stage.at("2026-11-25T05:40")
+    owner = story.owner()
+    assert owner.advance(b, "I’m setting off — En route") == f"{b['ref']}: en route."
+    stage.at("2026-11-25T06:25")
+    stage.report_position(*HACKENSACK, speed_knots=0)
+    assert owner.advance(b, "I’ve arrived") == f"{b['ref']}: arrived."
+    stage.at("2026-11-25T07:00")                     # 6:30 plus the 15 minutes included, and 15 more
+    choices = owner.cancel_choices(b)
+    assert choices[1].startswith("By their terms (0%") and choices[2] == "No refund", choices
+    reason = "Our chauffeur waited at your pickup and couldn't reach you"
+    assert owner.cancel(b, refund="none", reason=reason) == f"{b['ref']} cancelled."
+    assert stage.events(story.booking())[-2:] == [("en_route", "arrived"), ("arrived", "cancelled")]
+    assert not stage.all("SELECT 1 FROM positions WHERE booking_id = %s", b["id"]), \
+        "the car's positions go with the trip"
+    story.tick()
+    assert story.stripe.refunds == []
+    story.mail.one("cancelled").says(f"We're sorry — we've had to cancel your trip: {reason}",
+                                     "No refund is due for this cancellation.")
+    jordan.open(stage.trip_url(b))
+    assert jordan.status() == "Cancelled"
+    jordan.sees(f"We're sorry — we've had to cancel this trip: {reason}")
+    assert not jordan.page.locator("#map").count()
+    stage.wait(minutes=180)
+    assert not story.mail.of("review_request"), "no thank-you for a ride that never happened"
+
+
 def test_share_the_cars_location(story):
     """Jordan shares the car's location with Sam, who is meeting the car. Sam's link shows the car on a map and
     the trip's progress but no names, phone or addresses. When Jordan stops sharing, Sam's link says it has ended."""

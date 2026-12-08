@@ -1,0 +1,91 @@
+==== 1. confirmed → jordan@e2e.test
+Subject: Confirmed: Wed Nov 25, 2026 at 6:30 AM ET — receipt {ref-1}
+
+Hi Jordan,
+
+You're confirmed. This email is your receipt.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+Paid:      $270.00 (card via Stripe)
+
+Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
+
+Cancelling
+Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
+If you cancel:
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($270.00)
+  after that: no refund
+
+To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
+{site}/trip/{trip-1}#cancel
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 2. owner_confirmed → owner@e2e.test
+Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+Paid:      $270.00
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Flight: —
+Notes: —
+Check: —
+
+Nothing to approve: it is on your calendar. {site}/admin
+
+==== 3. en_route → jordan@e2e.test
+Subject: Your chauffeur is on the way — {ref-1}
+
+Hi Jordan,
+
+Ahmed has set off for your Wed Nov 25, 2026 at 6:30 AM ET pickup. Follow the car on your trip page: {site}/trip/{trip-1}
+
+Look for: 2021 Cadillac Escalade.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 4. arrived → jordan@e2e.test
+Subject: Your car is outside — {ref-1}
+
+Hi Jordan,
+
+Ahmed has arrived at 12 Prospect Ave, Hackensack NJ.
+Look for: 2021 Cadillac Escalade.
+Your price includes 15 minutes of waiting.
+
+Trip page: {site}/trip/{trip-1}
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 5. cancelled → jordan@e2e.test
+Subject: Cancelled: {ref-1}
+
+Hi Jordan,
+
+We're sorry — we've had to cancel your trip: Our chauffeur waited at your pickup and couldn't reach you
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+No refund is due for this cancellation. Reply to this email with any questions.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
