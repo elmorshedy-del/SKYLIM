@@ -23,10 +23,10 @@ ALLOWED = {k for k, v in data.OPERATIONS["authority"].items() if v}
 BANNED = [w.strip().lower() for w in re.search(r"Never: ([^.]+)\.", data.VOICE["tone"]).group(1).split(",")]
 MENU = {p["path"]: p for p in landing_pages.MENU_PAGES}                  # Pricing and the FAQ
 KNOWN = {"/", "/terms", "/privacy", "/accessibility"} | set(landing_pages.BY_PATH) | set(MENU)
-# /stars is served by the app only while Celeste Stars is on, so the app adds it to the sitemap only then; its
-# footer link stays hidden until the server says the programme is on (site.js). /pricing.md (the prices as plain
-# text, for AI assistants) is linked from the Pricing page's head, not listed.
-LINKABLE = KNOWN | {"/stars", "/pricing.md"}
+# /stars is served by the app only while Celeste Stars is on, so the app adds it to the sitemap only then, and no
+# page links to it: the footer's Stars link gets its address from site.js once the server says the programme is
+# on. /pricing.md (the prices as plain text, for AI assistants) is linked from the Pricing page's head, not listed.
+LINKABLE = KNOWN | {"/pricing.md"}
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -257,6 +257,22 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
         assert r.headers["x-robots-tag"] == "noindex, nofollow"         # APP_ENV=test is not production
     assert client.head("/airport-transfers/newark").status_code == 200
     assert client.get("/sitemap.xml").text.count("<url>") == len(KNOWN)
+
+
+def test_no_page_links_to_an_address_that_answers_an_error(client):
+    """What a site audit's crawler checks: every link on every public page leads somewhere that answers. /stars
+    answers 404 while Celeste Stars is off, so no page may carry its address (site.js adds it once it's on)."""
+    status = {}
+    for path in ["/", *landing_pages.BY_PATH, *MENU, "/terms", "/privacy", "/accessibility"]:
+        page = client.get(path)
+        assert page.status_code == 200, path
+        for href in Doc(page.text).hrefs:
+            if href.startswith("/") and not href.startswith("//"):
+                target = href.split("#")[0].split("?")[0] or "/"
+                if target not in status:
+                    status[target] = client.get(target).status_code
+                assert status[target] < 400, (path, href, status[target])
+    assert "/stars" not in status and client.get("/stars").status_code == 404
 
 
 def test_robots_keeps_every_crawler_it_names_out_of_private_pages():

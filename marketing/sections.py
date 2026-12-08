@@ -558,12 +558,14 @@ def footer(local: frozenset = HOME_IDS) -> str:
         f'<div><p class="foot-h">{e(title)}</p><ul>'
         + "".join(f'<li><a href="{path}">{e(landing_pages.BY_PATH[path]["link"])}</a></li>' for path in paths)
         + "</ul></div>" for title, paths in FOOTER_GROUPS)
+    # The Stars link carries no address in the page: /stars answers only while the programme is on, and a crawler
+    # reads a hidden link's address all the same (a broken link on every page). site.js gives it one when it's on.
     return f"""
 <footer class="foot frame">
   <div class="foot-top">
     <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup("primary", motion="reveal", ids="ft")}</a>
     <nav aria-label="Footer"><a href="{_to('services', local)}">Services</a><a href="/pricing">Pricing</a>
-      <a href="/stars" data-stars-link hidden>{e(data.STARS['name'])}</a>
+      <a data-stars-link hidden>{e(data.STARS['name'])}</a>
       <a href="#contact">Contact</a><a href="/faq">FAQ</a><a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a></nav>
     <address id="contact"><a href="tel:{e(b['phone_raw'])}">{e(b['phone_display'])}</a><a href="mailto:{e(b['email'])}">{e(b['email'])}</a></address>

@@ -82,7 +82,8 @@
   }
   api('GET', '/api/config').then(function (c) {
     S.cfg = c;
-    if (c.stars && c.stars.on) $$('[data-stars-link]').forEach(function (a) { a.hidden = false; });
+    /* the page has no address for the Stars link (/stars answers only while the programme is on): give it one */
+    if (c.stars && c.stars.on) $$('[data-stars-link]').forEach(function (a) { a.href = '/stars'; a.hidden = false; });
   }).catch(function () {});
 
   /* A shared referral link (/?ref=CODE) is remembered on this device for the days the server allows. */
@@ -457,7 +458,7 @@
       still_water: field('still_water').checked, child_seat: field('child_seat').value,
       child_details: field('child_details').value.trim() || null, requests: field('requests').value.trim() || null };
   }
-  function chosen(name) {        /* a cabin choice as the Cabin step names it (Quiet, Comfortable), not its code */
+  function cabinChoice(name) {   /* a cabin choice as the Cabin step names it (Quiet, Comfortable), not its code */
     var el = bform.querySelector('input[name="' + name + '"]:checked');
     var label = el && bform.querySelector('label[for="' + el.id + '"]');
     return label ? (label.querySelector('b') || label).textContent.trim() : (el ? el.value : '');
@@ -467,7 +468,7 @@
     if (S.trip.service === 'transfer') rows.push(['To', field('dropoff_address').value]);
     else rows.push(['Duration', S.trip.hours + ' hours']);
     rows.push(['Guests', S.trip.passengers + ' · ' + S.trip.large_bags + ' large · ' + S.trip.carry_ons + ' carry-on'],
-      ['Cabin', chosen('mode') + ' · ' + chosen('temperature') + (pr.child_seat !== 'none' ? ' · Child seat' : '')],
+      ['Cabin', cabinChoice('mode') + ' · ' + cabinChoice('temperature') + (pr.child_seat !== 'none' ? ' · Child seat' : '')],
       ['Contact', field('name').value]);
     fillRows($('#book-review'), rows);
     ST.view = null;                       /* priced afresh for this quote, email and phone */
