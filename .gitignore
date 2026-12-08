@@ -5,3 +5,7 @@ __pycache__/
 .env.*
 !.env.example
 *.log
+
+# end-to-end run: report and downloaded test files
+reports/
+.e2e-cache/

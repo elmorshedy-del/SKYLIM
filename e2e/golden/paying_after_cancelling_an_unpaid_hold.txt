@@ -1,0 +1,34 @@
+==== 1. cancelled → jordan@e2e.test
+Subject: Cancelled: {ref-1}
+
+Hi Jordan,
+
+Your trip has been cancelled.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+Nothing was charged.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 2. owner_cancelled → owner@e2e.test
+Subject: Rider cancelled {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Reason: —
+
+Nothing was charged.
+The time is free again on your calendar.

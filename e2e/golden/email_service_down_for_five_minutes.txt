@@ -1,0 +1,17 @@
+==== 1. owner_confirmed → owner@e2e.test
+Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+Paid:      $270.00
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Flight: —
+Notes: —
+Check: —
+
+Nothing to approve: it is on your calendar. {site}/admin

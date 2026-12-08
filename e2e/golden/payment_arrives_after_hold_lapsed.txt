@@ -1,0 +1,16 @@
+==== 1. expired → jordan@e2e.test
+Subject: Your hold has lapsed — {ref-1}
+
+Hi Jordan,
+
+The time held for your trip has been released because payment wasn't completed. No payment was taken. If you still need the ride, book it again on our website: {site}
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com

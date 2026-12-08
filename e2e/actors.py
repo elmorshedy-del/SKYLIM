@@ -1,0 +1,547 @@
+"""The people in the stories, pressing what a person presses.
+
+A Rider uses the public site in a browser: the reservation card, Stripe's page, the trip page, the links in
+their emails. The Owner uses /admin. Neither ever calls the site's code directly: what they can do is what
+the site lets a person do, so a story passing means a person could have done it.
+"""
+from __future__ import annotations
+
+import re
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect
+
+from .browser import Window
+from .stage import Person
+
+PICKUP = "12 Prospect Ave, Hackensack NJ"
+
+
+class Rider:
+    def __init__(self, win: Window, person: Person):
+        self.win, self.page, self.person, self.stage = win, win.page, person, win.stage
+
+    # ------------------------------------------------------------------ the reservation card
+    def open_card(self, path: str = "/") -> None:
+        self.win.go(path)
+        # the Reserve a person can see: the header's on a computer, the bar along the bottom on a phone
+        self.page.locator("header a[href='#reserve'], #mbar a[href='#reserve'], .tabs a[href='#reserve']") \
+            .locator("visible=true").first.click()
+        expect(self.page.locator("#reserve-sheet")).to_have_attribute("open", "")
+        self.win.look()
+
+    def _count(self, output: str, n: int) -> None:
+        out = self.page.locator(output)
+        stepper = self.page.locator(f"[data-stepper]:has({output})")
+        for _ in range(12):
+            have = int(out.inner_text())
+            if have == n:
+                return
+            stepper.locator(f".step-b[data-step='{1 if n > have else -1}']").click()
+        raise AssertionError(f"couldn't set {output} to {n}")
+
+    def plan(self, *, origin: str, destination: str | None, date: str, guests: int = 2, bags: int = 2,
+             carry_ons: int = 0, hourly: int | None = None) -> list[str]:
+        """Fill in the journey; returns the pickup times offered (local, e.g. 2026-11-25T06:30)."""
+        p = self.page
+        if hourly:
+            p.click("#reserve-sheet .mt[data-service='hourly']")
+            p.select_option("#q-hours", str(hourly))
+        p.select_option("#q-from", origin)
+        if destination:
+            p.select_option("#q-to", destination)
+        self._count("#q-pax", guests)
+        self._count("#q-bags", bags)
+        self._count("#q-carry", carry_ons)
+        # the times for *this* date (changing the service or hours also asks, for the date already there)
+        with p.expect_response(lambda r: r.url.endswith("/api/slots")
+                               and f'"date":"{date}"' in (r.request.post_data or "")) as resp:
+            p.fill("#q-date", date)
+            p.dispatch_event("#q-date", "change")
+        self.last_slots = resp.value.json()
+        p.wait_for_function("""(d) => document.querySelector(`#q-slot-grid .slot[data-local^="${d}"]`) ||
+            (!document.querySelector('#q-slot-grid .slot') &&
+             !/Checking/.test(document.querySelector('#q-slots-msg').textContent))""", arg=date)
+        self.win.look()
+        return self.times()
+
+    def slots_message(self) -> str:
+        return self.page.inner_text("#q-slots-msg") if self.page.is_visible("#q-slots-msg") else ""
+
+    def times(self) -> list[str]:
+        return self.page.eval_on_selector_all("#q-slot-grid .slot", "els => els.map(e => e.dataset.local)")
+
+    def pick(self, local: str) -> str:
+        """Choose a pickup time; returns the price shown."""
+        self.page.click(f"#q-slot-grid .slot[data-local='{local}']")
+        expect(self.page.locator("#quote-result")).to_be_visible()
+        self.win.look()
+        return self.page.inner_text("#r-price")
+
+    def details(self, *, pickup: str = PICKUP, dropoff: str | None = None, flight: str | None = None,
+                notes: str | None = None) -> None:
+        """Press Reserve, then fill in step 1, Your Details."""
+        p = self.page
+        p.click("#r-book")
+        expect(p.locator("#book")).to_have_attribute("open", "")
+        f = p.locator("#book-form")
+        f.locator("[name=pickup_address]").fill(pickup)
+        if dropoff is not None and f.locator("[name=dropoff_address]").is_visible():
+            f.locator("[name=dropoff_address]").fill(dropoff)
+        if flight and f.locator("[name=flight_number]").is_visible():
+            f.locator("[name=flight_number]").fill(flight)
+        f.locator("[name=name]").fill(self.person.name)
+        f.locator("[name=phone]").fill(self.person.phone)
+        f.locator("[name=email]").fill(self.person.email)
+        if notes:
+            f.locator("[name=notes]").fill(notes)
+        self.win.look()
+        p.click("#book-next")
+        expect(p.locator("#book-h")).to_have_text("Your Cabin")
+        self.win.look()
+
+    def cabin(self, *, mode: str | None = None, remember: bool = False) -> None:
+        """Step 2, Your Cabin: choose a mode, or skip it."""
+        p = self.page
+        if mode or remember:
+            if mode:
+                p.click(f"label[for=mode-{mode}]")       # the card a person taps (the radio itself is hidden)
+                expect(p.locator(f"#mode-{mode}")).to_be_checked()
+            if remember:
+                box = p.locator("#book-form [name=remember_preferences]")
+                if not box.is_checked():
+                    p.locator("#book-form label:has([name=remember_preferences])").click()
+                expect(box).to_be_checked()
+            p.click("#book-next")
+        else:
+            p.click("#book-skip")
+        expect(p.locator("#book-h")).to_have_text("Review")
+        self.win.look()
+
+    def review(self) -> str:
+        """Step 3, Review: accept the terms. Returns the button's words (e.g. 'Reserve & Pay $270.00')."""
+        p = self.page
+        p.check("#book-form [name=accept]")
+        expect(p.locator("#book-next")).not_to_have_text(re.compile("Checking"))
+        self.win.look()
+        return p.inner_text("#book-next")
+
+    def send(self) -> None:
+        """Press Reserve & Pay (or Send request)."""
+        self.page.click("#book-next")
+
+    def done(self) -> dict:
+        """After Send request: the Done step's heading, words and trip link."""
+        p = self.page
+        expect(p.locator("#book-h")).to_have_text("Done")
+        self.win.look()
+        return {"heading": p.inner_text("#done-h"), "text": p.inner_text("#done-text"),
+                "trip_url": p.get_attribute("#done-link", "href")}
+
+    def booking_error(self) -> str:
+        """The message the booking window shows under its button (empty if none)."""
+        err = self.page.locator("#book-err")
+        expect(err).to_be_visible()
+        return err.inner_text()
+
+    def total(self) -> str:
+        """The Review step's total line (e.g. '$270 all-inclusive')."""
+        return self.page.locator("#book-price dd").last.inner_text()
+
+    # ------------------------------------------------------------------ Celeste Stars on the Review step
+    def use_stars(self) -> None:
+        """Tick 'Use my Stars' (on a new device this sends the 6-digit code)."""
+        p = self.page
+        expect(p.locator("#stars-use-row")).to_be_visible()
+        with p.expect_response(lambda r: r.url.endswith("/api/stars/preview")):
+            p.check("#stars-use")
+        self.win.look()
+
+    def enter_code(self, code: str) -> str:
+        """Type the emailed code and press Confirm; returns what the card says after."""
+        p = self.page
+        p.fill("#stars-code-in", code)
+        with p.expect_response(lambda r: r.url.endswith("/api/stars/verify")):
+            p.click("#stars-verify")
+        p.wait_for_timeout(150)
+        self.win.look()
+        return p.inner_text("#stars-code-msg") if p.is_visible("#stars-code-msg") else ""
+
+    def apply_referral(self, code: str) -> str:
+        p = self.page
+        p.fill("#ref-in", code)
+        with p.expect_response(lambda r: r.url.endswith("/api/stars/preview")):
+            p.click("#ref-apply")
+        self.win.look()
+        return p.inner_text("#ref-msg") if p.is_visible("#ref-msg") else ""
+
+    def choose(self, *, origin="bergen", destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
+               guests=2, bags=2, carry_ons=0, hourly=None, path="/") -> str:
+        """Open the card, plan the journey and pick the time. Returns the price shown."""
+        self.open_card(path)
+        offered = self.plan(origin=origin, destination=destination, date=date, guests=guests, bags=bags,
+                            carry_ons=carry_ons, hourly=hourly)
+        assert local in offered, (f"{local} is not offered; times offered: {offered}; "
+                                  f"message: {self.slots_message()!r}; answer: {self.last_slots}")
+        return self.pick(local)
+
+    def reserve(self, *, origin="bergen", destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
+                guests=2, bags=2, carry_ons=0, dropoff="JFK Terminal 4", hourly=None, flight=None, notes=None,
+                mode=None, remember=False, path="/") -> str:
+        """The whole card, start to finish, with the usual answers. Returns the price that was shown."""
+        price = self.choose(origin=origin, destination=destination, date=date, local=local, guests=guests,
+                            bags=bags, carry_ons=carry_ons, hourly=hourly, path=path)
+        self.details(dropoff=None if hourly else dropoff, flight=flight, notes=notes)
+        self.cabin(mode=mode, remember=remember)
+        self.review()
+        self.send()
+        return price
+
+    # ------------------------------------------------------------------ Stripe's page
+    def on_stripe(self) -> dict:
+        """Wait for Stripe's Checkout page; return what it shows."""
+        self.page.wait_for_url("https://checkout.stripe.com/**")
+        return {"amount": self.page.inner_text("[data-testid=amount]"),
+                "email": self.page.inner_text("[data-testid=email]"),
+                "terms": self.page.inner_text("[data-testid=submit-text]"),
+                "session": urlparse(self.page.url).path.rsplit("/", 1)[-1]}
+
+    def pay(self) -> None:
+        self.page.click("[data-testid=pay]")
+        self.page.wait_for_url(re.compile(re.escape(self.stage.base) + r"/trip/.*checkout=returned"))
+        self.win.look()
+
+    def card_declined(self) -> str:
+        self.page.click("[data-testid=decline]")
+        return self.page.inner_text("[data-testid=error]")
+
+    def back_from_stripe(self) -> None:
+        self.page.click("[data-testid=back]")
+        self.page.wait_for_url(re.compile(re.escape(self.stage.base) + r"/trip/.*checkout=cancelled"))
+        self.win.look()
+
+    # ------------------------------------------------------------------ the trip page
+    def open(self, url: str) -> None:
+        """Open a link (from an email, say) in this browser."""
+        self.win.go(url)
+
+    def status(self) -> str:
+        return self.page.inner_text("#status-pill").strip()
+
+    def text(self, selector: str = "body") -> str:
+        return self.win.text(selector)
+
+    def sees(self, *phrases: str, selector: str = "main") -> None:
+        """Each phrase is on the page as a person sees it (letter case aside: some labels are set in capitals,
+        and line breaks aside)."""
+        shown = self.text(selector)
+        seen = " ".join(shown.split()).casefold()
+        for phrase in phrases:
+            assert " ".join(phrase.split()).casefold() in seen, f"the page doesn't show {phrase!r}; it shows:\n{shown}"
+
+    def notice(self) -> str:
+        """The message at the top of the trip page (after Stripe, or a payment problem)."""
+        n = self.page.locator("main .notice, .notice").first
+        return n.inner_text() if n.count() and n.is_visible() else ""
+
+    def row(self, label: str) -> str:
+        """The value beside a label on the trip page ('All-in price', 'Guests', 'You pay'...)."""
+        row = self.page.locator(f".row:has(> span:text-is('{label}'))").first
+        expect(row).to_be_visible()
+        return row.locator("b").inner_text()
+
+    def wait_for_status(self, label: str) -> None:
+        """Reload the trip page until it shows this status (as the page's own refresh would)."""
+        for _ in range(20):
+            if label in self.status():
+                return
+            self.page.wait_for_timeout(250)
+            self.page.reload()
+        raise AssertionError(f"the trip page still says {self.status()!r}, not {label!r}")
+
+    def pay_from_trip_page(self) -> None:
+        """Press Pay securely; Stripe's page opens (or the story fails with what the trip page said instead)."""
+        self.page.click("a[href$='/pay']")
+        self.page.wait_for_url(lambda u: u.startswith("https://checkout.stripe.com/")
+                               or ("/trip/" in u and not urlparse(u).path.endswith("/pay")))
+        if not self.page.url.startswith("https://checkout.stripe.com/"):
+            raise AssertionError(f"Pay securely went to {self.page.url}, which says: {self.notice()!r}")
+
+    def cancel(self) -> tuple[str, str]:
+        """Open 'Need to cancel?' and cancel. Returns (the question asked, the answer shown)."""
+        p = self.page
+        box = p.locator("#cancel-box")
+        if box.get_attribute("open") is None:
+            p.click("#cancel-box summary")
+        self.win.look()
+        asked = len(self.win.dialogs)
+        p.click("#cancel-btn")
+        expect(p.locator("#cancel-out")).not_to_be_empty()
+        answer = p.inner_text("#cancel-out")
+        question = self.win.dialogs[asked] if len(self.win.dialogs) > asked else ""
+        return question, answer
+
+    def share(self) -> str:
+        p = self.page
+        p.click("#share-btn")
+        link = p.locator("#share-out a")
+        expect(link).to_be_visible()
+        return link.get_attribute("href")
+
+    def stop_sharing(self) -> None:
+        with self.page.expect_navigation():
+            self.page.click("#unshare-btn")
+        self.win.look()
+
+    def email_my_stars(self) -> str:
+        self.page.click("#stars-link-btn")
+        out = self.page.locator("#stars-link-out")
+        expect(out).not_to_have_text(re.compile("For your privacy"))
+        return out.inner_text()
+
+    def calendar(self) -> str:
+        """Press Add to calendar; return the file it downloads."""
+        with self.page.expect_download() as d:
+            self.page.click("a[href$='/calendar.ics']")
+        return open(d.value.path(), encoding="utf-8").read()
+
+    def map_status(self) -> str:
+        """The live map's line under it ('Live', 'Last known position', 'Waiting for location…')."""
+        el = self.page.locator("#pos-status")
+        expect(el).not_to_have_text(re.compile(r"^\s*$"))
+        return el.inner_text().strip()
+
+    def refresh_map(self) -> None:
+        """The map asks for the car's position now, as it does every 8 seconds or when the rider comes back to the
+        tab (the story doesn't wait 8 seconds of real time for it)."""
+        with self.page.expect_response(lambda r: "/position" in r.url):
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+    def wait_for_map(self, words: str) -> str:
+        for _ in range(40):
+            if words in self.map_status():
+                return self.map_status()
+            self.page.wait_for_timeout(250)
+        raise AssertionError(f"the map says {self.map_status()!r}, not {words!r}")
+
+    # ------------------------------------------------------------------ My Stars
+    def my_stars(self) -> str:
+        """Open My Stars (after following an emailed link, this device is verified)."""
+        self.win.go("/stars/me")
+        return self.page.inner_text("main")
+
+
+class Owner:
+    def __init__(self, win: Window, password: str):
+        self.win, self.page, self.password, self.stage = win, win.page, password, win.stage
+        self.signed_in_again = 0          # times the owner's page asked them to sign in again (after 12 hours)
+
+    def sign_in(self) -> None:
+        self.win.go("/admin/login")
+        self.page.fill("#pw", self.password)
+        with self.page.expect_navigation():
+            self.page.click("button[type=submit]")
+        assert urlparse(self.page.url).path == "/admin", self.page.url
+        self.win.look()
+
+    def home(self) -> None:
+        self.win.go("/admin")
+        if urlparse(self.page.url).path == "/admin/login":
+            self.signed_in_again += 1                     # the sign-in lasts 12 hours: sign in again, as a person would
+            self.sign_in()
+
+    def notice(self) -> str:
+        n = self.page.locator(".notice")
+        return n.first.inner_text() if n.count() else ""
+
+    def _press(self, form_selector: str, *, fill: dict | None = None, select: dict | None = None,
+               open_details: bool = False) -> str:
+        """Submit one of the owner's forms and return the message the page shows after."""
+        form = self.page.locator(form_selector)
+        if urlparse(self.page.url).path != "/admin" or not form.count():
+            self.home()                                   # the owner opens (or refreshes) their page first
+        expect(form).to_have_count(1)
+        if open_details:
+            details = form.locator("xpath=ancestor::details[1]")
+            if details.count() and details.get_attribute("open") is None:
+                details.locator("summary").first.click()
+        for name, value in (fill or {}).items():
+            el = form.locator(f"[name={name}]")
+            if not el.is_visible():
+                form.locator("summary").first.click()
+            el.fill(value)
+        for name, value in (select or {}).items():
+            form.locator(f"select[name={name}]").select_option(value)
+        with self.page.expect_navigation():
+            form.locator("button[type=submit]").click()
+        if urlparse(self.page.url).path == "/admin/login":
+            # the 12-hour sign-in ran out while the page sat open, so the press didn't count: sign in, press again
+            self.signed_in_again += 1
+            self.sign_in()
+            return self._press(form_selector, fill=fill, select=select, open_details=open_details)
+        self.win.look()
+        return self.notice()
+
+    def approve(self, booking: dict, *, amount: str | None = None, reason: str | None = None,
+                use_stars: bool = False) -> str:
+        fill = {}
+        if amount:
+            fill = {"amount": amount, "reason": reason or ""}
+        if use_stars:
+            self.page.locator(f"form[action='/admin/bookings/{booking['id']}/approve'] [name=use_stars]").check()
+        return self._press(f"form[action='/admin/bookings/{booking['id']}/approve']", fill=fill)
+
+    def decline(self, booking: dict, reason: str = "") -> str:
+        return self._press(f"form[action='/admin/bookings/{booking['id']}/decline']", fill={"reason": reason})
+
+    def advance(self, booking: dict, expect_label: str | None = None) -> str:
+        sel = (f"form[action='/admin/bookings/{booking['id']}/advance']:has(button.btn-primary)")
+        if urlparse(self.page.url).path != "/admin" or not self.page.locator(sel).count():
+            self.home()
+        if expect_label:
+            expect(self.page.locator(sel + " button")).to_contain_text(expect_label)
+        return self._press(sel)
+
+    def undo_en_route(self, booking: dict) -> str:
+        return self._press(f"form[action='/admin/bookings/{booking['id']}/advance']:has(input[value=confirmed])",
+                           open_details=True)
+
+    def cancel(self, booking: dict, *, refund: str = "policy", reason: str = "") -> str:
+        sel = f"form[action='/admin/bookings/{booking['id']}/cancel']:has(select)"
+        return self._press(sel, fill={"reason": reason}, select={"refund": refund}, open_details=True)
+
+    def cancel_choices(self, booking: dict) -> list[str]:
+        """The refund choices on a trip's Cancel form (under More), as the owner reads them."""
+        self.home()
+        form = self.page.locator(f"form[action='/admin/bookings/{booking['id']}/cancel']:has(select)")
+        details = form.locator("xpath=ancestor::details[1]")
+        if details.get_attribute("open") is None:
+            details.locator("summary").first.click()
+        self.win.look()
+        return [" ".join(t.split()) for t in form.locator("select[name=refund] option").all_text_contents()]
+
+    def release_hold(self, booking: dict) -> str:
+        return self._press(f"form[action='/admin/bookings/{booking['id']}/cancel']:has(input[value=none])")
+
+    def clear_flag(self, booking: dict) -> str:
+        return self._press(f"form[action='/admin/bookings/{booking['id']}/clear-flag']")
+
+    def fleet(self, *, plate: str, color: str) -> str:
+        return self._press("form[action='/admin/fleet']", fill={"plate": plate, "color": color})
+
+    def instant(self) -> str:
+        """Press Pause (or Resume) on instant booking."""
+        return self._press("form[action='/admin/instant']")
+
+    def card(self, booking: dict) -> str:
+        """The text of the booking's card on the owner's page."""
+        self.home()
+        return self.page.locator(f"section.card:has(form[action^='/admin/bookings/{booking['id']}/'])").first.inner_text()
+
+    def section(self, heading: str) -> str:
+        """The text of one part of the owner's page, from its heading to the next ('Needs Your Attention'...)."""
+        self.home()
+        return self.page.evaluate("""(h) => {
+          const sec = [...document.querySelectorAll('.sec h2')].find(e => e.textContent.trim() === h);
+          if (!sec) return '';
+          let out = '', el = sec.parentElement.nextElementSibling;
+          while (el && !el.classList.contains('sec')) { out += el.innerText + '\\n'; el = el.nextElementSibling; }
+          return out;
+        }""", heading)
+
+    def sign_out(self) -> None:
+        if urlparse(self.page.url).path != "/admin":
+            self.home()
+        with self.page.expect_navigation():
+            self.page.click("form[action='/admin/logout'] button")
+        self.win.look()
+
+    def wrong_password(self, password: str) -> str:
+        self.win.go("/admin/login")
+        self.page.fill("#pw", password)
+        with self.win.expecting(401), self.page.expect_navigation():
+            self.page.click("button[type=submit]")
+        self.win.look()
+        return self.page.inner_text("main")
+
+    # ------------------------------------------------------------------ Celeste Stars
+    def stars_page(self) -> str:
+        self.win.go("/admin/stars")
+        return self.page.inner_text("main")
+
+    def stars_switch(self, key: str, on: bool = True) -> str:
+        """Turn one of the three Stars switches on or off ('stars', 'stars_spend', 'referrals')."""
+        if urlparse(self.page.url).path != "/admin/stars":
+            self.stars_page()
+        form = self.page.locator(f"form[action='/admin/stars/switch']:has(input[name=key][value={key}])")
+        button = form.locator(f"button[name=on][value={'on' if on else 'off'}]")
+        if not button.count():
+            return ""                                   # already as asked
+        with self.page.expect_navigation():
+            button.click()
+        self.win.look()
+        return self.notice()
+
+    def stars_on(self, *, spend: bool = True, referrals: bool = True) -> None:
+        self.stars_switch("stars")
+        if spend:
+            self.stars_switch("stars_spend")
+        if referrals:
+            self.stars_switch("referrals")
+
+    def find_rider(self, q: str) -> None:
+        self.stars_page()
+        self.page.fill("form[action='/admin/stars'] input[name=q]", q)
+        with self.page.expect_navigation():
+            self.page.click("form[action='/admin/stars'] button")
+        with self.page.expect_navigation():
+            self.page.locator("a[href^='/admin/stars/customers/']").first.click()
+        self.win.look()
+
+    def adjust_stars(self, email: str, stars: int, reason: str) -> str:
+        self.find_rider(email)
+        f = self.page.locator("form[action$='/adjust']")
+        f.locator("[name=stars]").fill(str(stars))
+        f.locator("[name=reason]").fill(reason)
+        with self.page.expect_navigation():
+            f.locator("button[type=submit]").click()
+        self.win.look()
+        return self.notice()
+
+    # ------------------------------------------------------------------ calendar, terms, test trip, inbox
+    def block(self, starts: str, ends: str, note: str = "") -> str:
+        """Block the car from `starts` until `ends` (New York times, e.g. 2026-11-25T05:00)."""
+        return self._press("form[action='/admin/blocks']", fill={"starts": starts, "ends": ends, "note": note})
+
+    def remove_block(self) -> str:
+        return self._press("form[action^='/admin/blocks/'][action$='/remove']")
+
+    def policy(self, rows: list[tuple[int, int]], *, save: bool = True) -> str:
+        """Set the refund windows (hours before pickup, percent) in the policy editor; returns its message."""
+        self.win.go("/admin/policy")
+        f = self.page.locator("form[action='/admin/policy']")
+        for i in range(f.locator("input[name^=hours_]").count()):
+            h, pct = rows[i] if i < len(rows) else ("", "")
+            f.locator(f"[name=hours_{i}]").fill(str(h))
+            f.locator(f"[name=percent_{i}]").fill(str(pct))
+        with self.page.expect_navigation():
+            f.locator("button[value=preview]").click()
+        self.win.look()
+        if save:
+            with self.page.expect_navigation():
+                self.page.locator("form[action='/admin/policy'] button[value=save]").click()
+            self.win.look()
+        return self.notice()
+
+    def test_trip(self) -> None:
+        """Press 'Start a $1.00 test trip' (it goes straight to Stripe)."""
+        if urlparse(self.page.url).path != "/admin":
+            self.home()
+        self.page.click("form[action='/admin/test-trip'] button")
+        self.page.wait_for_url("https://checkout.stripe.com/**")
+
+    def sent_by_hand(self) -> str:
+        return self._press("form[action^='/admin/outbox/']")
+
+    def inquiry_handled(self) -> str:
+        return self._press("form[action^='/admin/inquiries/']")
