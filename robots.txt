@@ -6,18 +6,17 @@ Disallow: /api/
 Disallow: /trip/
 Disallow: /s/
 
-# AI assistants may read and cite our published prices.
+# AI assistants may read and cite our published prices (also as plain text: https://celesteluxurylimousine.com/pricing.md).
 User-agent: GPTBot
-Allow: /
 User-agent: OAI-SearchBot
-Allow: /
 User-agent: PerplexityBot
-Allow: /
 User-agent: ClaudeBot
-Allow: /
 User-agent: Google-Extended
-Allow: /
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /trip/
+Disallow: /s/
 
 Sitemap: https://celesteluxurylimousine.com/sitemap.xml

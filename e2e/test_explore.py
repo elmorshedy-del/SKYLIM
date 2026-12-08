@@ -164,10 +164,7 @@ class Lifecycle(RuleBasedStateMachine):
         if r.status_code == 303 and r.headers.get("location", "").endswith("/admin/login"):
             self._sign_in()
             r = self.owner.post(path, data=form)
-        if r.status_code == 409 and r.headers.get("content-type", "").startswith("application/json"):
-            # known: a button for a status the trip has left answers with a bare JSON page (in the report)
-            CTX["json_refusals"][path.rsplit("/", 1)[-1]] += 1
-            return "refused: " + r.json().get("message", "")
+        # a button for a status the trip has left comes back to the dashboard too, saying the page was out of date
         assert r.status_code == 303, f"POST {path} answered {r.status_code}: {r.text[:300]}"
         q = parse_qs(urlparse(r.headers.get("location", "")).query)
         return (q.get("err") or q.get("msg") or [""])[0]
@@ -704,28 +701,22 @@ class Lifecycle(RuleBasedStateMachine):
                 self._advance(1)
             self.stage.mailbox.check_new()
             problems = []
+            # an email held up (the email service refused it, or the minute loop hadn't run) is withdrawn if the
+            # trip ends first, so no email may arrive with a link that has stopped working
             for m in self.stage.mailbox.messages:
-                b = self.stage.one("SELECT cancelled_at FROM bookings WHERE id = %s", m.booking_id) if m.booking_id else None
-                for problem in m.problems:
-                    if "#cancel" in problem and b and b["cancelled_at"] and b["cancelled_at"] <= datetime.fromisoformat(m.at):
-                        # known: an email held up (the email service failed, or the minute loop hadn't run) still
-                        # goes out after the trip was cancelled, its Cancel link now dead (in the report)
-                        CTX["after_cancel"][m.kind] += 1
-                    else:
-                        problems.append(f"{m.kind} → {m.to}: {problem}")
-            listed = self.owner.get("/admin").text
-            for row in self.stage.mailbox.stuck():
-                if row["status"] == "failed" and (row["last_error"] or "").startswith("Not sent after") \
-                        and row["to_email"] in listed:
-                    CTX["gave_up"][row["kind"]] += 1      # out of tries: on the owner's list to send by hand
-                    continue
-                problems.append(f"email {row['kind']} to {row['to_email']} never delivered ({row['status']})")
+                problems += [f"{m.kind} → {m.to}: {problem}" for problem in m.problems]
             dash = self.owner.get("/admin")
-            if dash.status_code == 303:
+            if dash.status_code == 303:                 # days have passed: the owner signs in again
                 self._sign_in()
                 dash = self.owner.get("/admin")
             if dash.status_code != 200:
                 problems.append(f"the owner's dashboard answered {dash.status_code}")
+            for row in self.stage.mailbox.stuck():
+                if row["status"] == "failed" and (row["last_error"] or "").startswith("Not sent after") \
+                        and row["to_email"] in dash.text:
+                    CTX["gave_up"][row["kind"]] += 1      # out of tries: on the owner's list to send by hand
+                    continue
+                problems.append(f"email {row['kind']} to {row['to_email']} never delivered ({row['status']})")
             for t in self.known.values():
                 r = self.rider.get(f"/trip/{t.token}")
                 if r.status_code != 200:
@@ -801,7 +792,7 @@ def _explore(story, machine, examples: int) -> None:
     story.golden = False
     logging.getLogger("httpx").setLevel(logging.WARNING)
     CTX.update(stage=story.stage, story=story, histories=0, steps=0, activity=Counter(), statuses=Counter(),
-               json_refusals=Counter(), gave_up=Counter(), refusals=Counter(), after_cancel=Counter(), shares=0,
+               gave_up=Counter(), refusals=Counter(), shares=0,
                positions=Counter())
     try:
         run_state_machine_as_test(machine, settings=settings(
@@ -818,13 +809,6 @@ def _explore(story, machine, examples: int) -> None:
     story.facts.append(f"Shared links made: {CTX['shares']}. Positions reported by the car and the phone: "
                        + (", ".join(f"{k} ×{n}" for k, n in CTX["positions"].most_common()) or "none"))
     story.stage.reset(story.name)
-    if CTX["json_refusals"]:
-        story.note("Owner buttons pressed after the trip had moved on answered with a bare JSON page instead of the "
-                   "dashboard and a message: " + ", ".join(f"{k} ×{n}" for k, n in CTX["json_refusals"].items()))
-    if CTX["after_cancel"]:
-        story.note("Emails held up for a minute or more (the email service refused them, or the minute loop hadn't "
-                   "run yet) still went out after the trip was cancelled, their Cancel link no longer working: "
-                   + ", ".join(f"{k} ×{n}" for k, n in CTX["after_cancel"].items()))
     if CTX["gave_up"]:
         story.facts.append("Emails out of tries after the email service refused them six times, listed on the "
                            "owner's page to send by hand: " + ", ".join(f"{k} ×{n}" for k, n in CTX["gave_up"].items()))
@@ -997,7 +981,8 @@ BOX_LIMITS = {"contact.name": 100, "contact.phone": 25, "trip.pickup_address": 3
 def test_explore_awkward_text(story):
     """Every box of the reservation and the enquiry, filled with awkward text: an invisible zero character, a
     script, HTML, a database trick, right-to-left and zero-width characters, emoji, accents, nothing but spaces,
-    and far too much. The site must never fail; it either refuses with a message or keeps the text exactly; and
+    and far too much. The site must never fail; it either refuses with a message or keeps the text exactly (all
+    but the invisible zero character, which the database can't store and the site leaves behind); and
     whatever it keeps must show as plain text — never run as code — on the trip page, in the owner's
     dashboard and in every email."""
     story.golden = False

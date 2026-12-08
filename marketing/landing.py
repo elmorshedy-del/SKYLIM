@@ -179,4 +179,5 @@ def menu_head(page: dict) -> str:
     """Structured data for what the page shows: the FAQ page's questions, the Pricing page's rates."""
     faq = page is landing_pages.FAQ
     return seo.head_meta(seo.page_title(page), page["description"], page["path"],
-                         seo.jsonld_menu_page(page, faqs=site_faqs() if faq else [], rates=not faq))
+                         seo.jsonld_menu_page(page, faqs=site_faqs() if faq else [], rates=not faq),
+                         alternate=None if faq else "/pricing.md")

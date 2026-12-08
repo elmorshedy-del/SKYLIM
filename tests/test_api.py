@@ -49,6 +49,29 @@ def test_server_calculates_amount_and_rejects_client_override(client):
     assert r.json()["amount_cents"] == q["amount_cents"]
 
 
+def test_an_invisible_zero_character_is_dropped_not_a_crash(client, admin):
+    """Pasted text can carry the invisible 'zero' character (U+0000), which the database can't store: it is left
+    behind wherever it turns up — a name, a note, an enquiry, an owner's search box — instead of a server error."""
+    q = client.post("/api/quotes", json=quote_body()).json()
+    body = booking_body(q["quote_id"])
+    body["contact"]["name"] = "Jordan\x00Ellis"
+    body["trip"]["notes"] = "Gate\x00 B"
+    r = client.post("/api/bookings", json=body)
+    assert r.status_code == 201, r.text
+    assert client.get(f"/trip/{r.json()['trip_token']}").status_code == 200
+    from app.db import tx
+    with tx() as conn:
+        kept = conn.execute("SELECT contact_name, notes FROM bookings").fetchone()
+    assert kept == {"contact_name": "JordanEllis", "notes": "Gate B"}
+    r = client.post("/api/inquiries", json={"kind": "custom_quote", "email": "jordan@example.com",
+                                            "name": "Jordan\x00", "message": "Cape May\x00 on the 30th"})
+    assert r.status_code < 500, r.text
+    assert admin.get("/admin/stars?q=jor%00dan").status_code == 200
+    r = admin.post("/admin/stars/customers/00000000-0000-0000-0000-000000000001/merge",
+                   data={"other_email": "\x00"}, follow_redirects=False)
+    assert r.status_code == 303 and "err=" in r.headers["location"]
+
+
 def test_invalid_inputs_rejected(client):
     assert client.post("/api/quotes", json=quote_body(origin="nowhere")).status_code == 422
     assert client.post("/api/quotes", json=quote_body(pickup_local="soon")).status_code == 422

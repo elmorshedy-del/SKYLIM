@@ -45,8 +45,8 @@ def main() -> int:
                     "static/favicon.svg": brand.favicon_svg()})
 
     # sitemap dates follow content, not the build date
+    # /pricing.md is linked from the Pricing page, not listed: listed, search engines could show it as a page
     contents = {path: html for path, (_, html) in pages.items()}
-    contents["/pricing.md"] = outputs["pricing.md"]
     for name in LEGAL:
         contents[f"/{name}"] = (ROOT / "app" / "templates" / "legal" / f"{name}.html").read_text()
     outputs["sitemap.xml"] = seo.sitemap_xml(seo.update_lastmod(contents))

@@ -22,10 +22,11 @@ from marketing import page as site, seo
 ALLOWED = {k for k, v in data.OPERATIONS["authority"].items() if v}
 BANNED = [w.strip().lower() for w in re.search(r"Never: ([^.]+)\.", data.VOICE["tone"]).group(1).split(",")]
 MENU = {p["path"]: p for p in landing_pages.MENU_PAGES}                  # Pricing and the FAQ
-KNOWN = {"/", "/terms", "/privacy", "/accessibility", "/pricing.md"} | set(landing_pages.BY_PATH) | set(MENU)
-# /stars is served by the app only while Celeste Stars is on, so it isn't in the sitemap; its footer link stays
-# hidden until the server says the programme is on (site.js).
-LINKABLE = KNOWN | {"/stars"}
+KNOWN = {"/", "/terms", "/privacy", "/accessibility"} | set(landing_pages.BY_PATH) | set(MENU)
+# /stars is served by the app only while Celeste Stars is on, so the app adds it to the sitemap only then; its
+# footer link stays hidden until the server says the programme is on (site.js). /pricing.md (the prices as plain
+# text, for AI assistants) is linked from the Pricing page's head, not listed.
+LINKABLE = KNOWN | {"/stars", "/pricing.md"}
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -256,6 +257,34 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
         assert r.headers["x-robots-tag"] == "noindex, nofollow"         # APP_ENV=test is not production
     assert client.head("/airport-transfers/newark").status_code == 200
     assert client.get("/sitemap.xml").text.count("<url>") == len(KNOWN)
+
+
+def test_robots_keeps_every_crawler_it_names_out_of_private_pages():
+    """A crawler follows only the group that names it, so the AI assistants' group must close the private paths
+    too (a shared trip link posted somewhere public would otherwise be theirs to read)."""
+    from urllib.robotparser import RobotFileParser
+    rules = RobotFileParser()
+    rules.parse(seo.robots_txt().splitlines())
+    for agent in ("*", "Googlebot", *seo.AI_CRAWLERS):
+        for path in ("/admin", "/admin/stars", "/api/bookings", "/trip/abc", "/s/abc"):
+            assert not rules.can_fetch(agent, seo.SITE + path), (agent, path)
+        for path in ("/", "/pricing", "/pricing.md", "/airport-transfers/newark"):
+            assert rules.can_fetch(agent, seo.SITE + path), (agent, path)
+    assert (ROOT / "robots.txt").read_text() == seo.robots_txt()          # the built file is current
+
+
+def test_sitemap_lists_the_stars_page_only_while_the_programme_is_on(client):
+    from app.db import tx
+    from app.services import rewards
+    xml = client.get("/sitemap.xml").text
+    assert "/stars<" not in xml and "/pricing.md" not in xml               # off: /stars answers 404
+    with tx() as conn:
+        rewards.set_switch(conn, rewards.STARS_ON, True)
+    xml = client.get("/sitemap.xml").text
+    assert f"<loc>{seo.SITE}/stars</loc>" in xml and xml.count("<url>") == len(KNOWN) + 1
+    assert client.get("/stars").status_code == 200
+    pricing = client.get("/pricing").text
+    assert f'<link rel="alternate" type="text/markdown" href="{seo.SITE}/pricing.md">' in pricing
 
 
 def test_logo_on_every_page_without_web_fonts(pages):

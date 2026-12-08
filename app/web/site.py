@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 import data
 import landing_pages
@@ -91,7 +91,6 @@ for _page in landing_pages.PAGES + landing_pages.MENU_PAGES:
 PUBLIC_FILES = {
     "/pricing.md": ("pricing.md", "text/markdown; charset=utf-8", 3600),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8", 3600),
-    "/sitemap.xml": ("sitemap.xml", "application/xml", 3600),
 }
 LEGAL = {"terms": "Terms of Service", "privacy": "Privacy Policy", "accessibility": "Accessibility"}
 
@@ -105,6 +104,17 @@ def _file_route(path: str, name: str, media: str, max_age: int):
 
 for _path, (_name, _media, _age) in PUBLIC_FILES.items():
     _file_route(_path, _name, _media, _age)
+
+
+@router.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+def sitemap():
+    """The sitemap build.py wrote, plus the Celeste Stars page while the programme is on (it answers 404 when
+    off, and the footer link to it shows only while it's on)."""
+    xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    if rewards.cached()[1].on:
+        site = "https://" + data.BRAND["domain"]
+        xml = xml.replace("</urlset>", f"  <url><loc>{site}/stars</loc></url>\n</urlset>")
+    return Response(xml, media_type="application/xml", headers={"Cache-Control": "public, max-age=300"})
 
 
 @router.get("/healthz", include_in_schema=False)

@@ -585,15 +585,12 @@ def _robots_and_health(stage, public: list[str], notes: list[str]) -> list[str]:
             problems.append(f"/robots.txt keeps search engines out of pages the sitemap lists: {', '.join(shut)}")
         if not any(urlparse(m).path == "/sitemap.xml" for m in rules.site_maps() or []):
             problems.append("/robots.txt doesn't name the sitemap")
+        # a crawler follows only the group that names it: every group must close the private pages itself
         named = re.findall(r"(?im)^user-agent:\s*(\S+)", r.text)
         let_in = sorted({a for a in named if a != "*" and any(rules.can_fetch(a, url(p)) for p in PRIVATE_PATHS)})
         if let_in:
-            notes.append(f"robots.txt lets {', '.join(let_in)} into trip pages, shared trip links and the owner's "
-                         f"pages: each of those sections says only “Allow: /”, and a crawler follows the section "
-                         f"that names it instead of the general one, so the “Disallow” lines don't apply to it. "
-                         f"Those pages ask not to be listed (noindex), but a shared trip link posted somewhere public "
-                         f"could still be read by those crawlers. Repeating the Disallow lines in that section "
-                         f"would close it.")
+            problems.append(f"/robots.txt lets {', '.join(let_in)} into private pages (trip pages, shared trip "
+                            f"links, the owner's pages): the group that names them must repeat the Disallow lines")
     h = httpx.get(stage.base + "/healthz", timeout=30)
     if h.status_code != 200 or h.headers.get("content-type", "").split(";")[0] != "application/json" \
             or h.json() != {"ok": True}:

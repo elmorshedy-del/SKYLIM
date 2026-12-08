@@ -194,12 +194,16 @@ def jsonld_menu_page(page: dict, faqs: list[tuple[str, str]], rates: bool) -> st
     return json.dumps({"@context": "https://schema.org", "@graph": graph}, separators=(",", ":"))
 
 
-def head_meta(title: str = TITLE, description: str = DESCRIPTION, path: str = "/", ld: str | None = None) -> str:
+def head_meta(title: str = TITLE, description: str = DESCRIPTION, path: str = "/", ld: str | None = None,
+              alternate: str | None = None) -> str:
+    """`alternate`: the same content as plain text (the Pricing page's prices, /pricing.md), for AI assistants;
+    it is linked from the page instead of listed in the sitemap, so search engines don't show it as a page."""
     url = SITE + path
     t, d = e(title), e(description)
+    also = f'\n<link rel="alternate" type="text/markdown" href="{SITE}{alternate}">' if alternate else ""
     return f"""<title>{t}</title>
 <meta name="description" content="{d}">
-<link rel="canonical" href="{url}">
+<link rel="canonical" href="{url}">{also}
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{e(data.BRAND['name'])}">
@@ -239,28 +243,24 @@ def pricing_md() -> str:
     return "\n".join(lines) + "\n"
 
 
+# Kept out of every crawler's reach: the owner's pages, the API, trip pages and shared trip links.
+PRIVATE = ("/admin", "/api/", "/trip/", "/s/")
+AI_CRAWLERS = ("GPTBot", "OAI-SearchBot", "PerplexityBot", "ClaudeBot", "Google-Extended", "Applebot-Extended")
+
+
 def robots_txt() -> str:
+    # A crawler follows only the group that names it, so the AI group repeats the private paths.
+    closed = "\n".join(f"Disallow: {p}" for p in PRIVATE)
+    named = "\n".join(f"User-agent: {a}" for a in AI_CRAWLERS)
     return f"""# {data.BRAND['name']}
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /api/
-Disallow: /trip/
-Disallow: /s/
+{closed}
 
-# AI assistants may read and cite our published prices.
-User-agent: GPTBot
+# AI assistants may read and cite our published prices (also as plain text: {SITE}/pricing.md).
+{named}
 Allow: /
-User-agent: OAI-SearchBot
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: ClaudeBot
-Allow: /
-User-agent: Google-Extended
-Allow: /
-User-agent: Applebot-Extended
-Allow: /
+{closed}
 
 Sitemap: {SITE}/sitemap.xml
 """

@@ -7,8 +7,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
+import json
+
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types import string as _text
+from psycopg.types.json import set_json_dumps
 from psycopg_pool import ConnectionPool
 
 from .config import get_settings
@@ -21,6 +25,30 @@ DRIVER_ID = uuid.UUID("6f1c2a52-0e0b-4d61-9b1e-3c1d00000101")
 # Hidden calendar for the owner's $1 test trips: inactive, so it never appears in the fleet or availability.
 TEST_VEHICLE_ID = uuid.UUID("6f1c2a52-0e0b-4d61-9b1e-3c1d00000ff1")
 TEST_DRIVER_ID = uuid.UUID("6f1c2a52-0e0b-4d61-9b1e-3c1d00000ff2")
+
+# PostgreSQL text can't hold the invisible "zero" character (U+0000), which pasted text sometimes brings along:
+# a value carrying one would fail the whole statement (a form answered with a server error). It carries nothing
+# a person can see, so every string the app sends, on its own or inside JSON, leaves it behind.
+def _without_zero(base: type) -> type:
+    return type(base.__name__, (base,), {"dump": lambda self, obj: base.dump(self, obj.replace("\x00", ""))})
+
+
+for _dumper in (_text.StrBinaryDumperName, _text.StrBinaryDumperVarchar, _text.StrBinaryDumper,
+                _text.StrDumperName, _text.StrDumperVarchar, _text.StrDumper, _text.StrDumperUnknown):
+    psycopg.adapters.register_dumper(str, _without_zero(_dumper))     # same order as psycopg's own: last is default
+
+
+def _no_zero(value):
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_no_zero(k): _no_zero(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_no_zero(v) for v in value]
+    return value
+
+
+set_json_dumps(lambda obj: json.dumps(_no_zero(obj)))
 
 _pool: ConnectionPool | None = None
 

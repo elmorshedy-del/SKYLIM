@@ -578,4 +578,4 @@ def footer(local: frozenset = HOME_IDS) -> str:
     </div>
   </div>
 </footer>
-<div class="mbar" id="mbar"><a class="btn btn-dark btn-block" href="#reserve" data-track="mobile_cta">Reserve</a></div>"""
+<nav class="mbar" id="mbar" aria-label="Reserve"><a class="btn btn-dark btn-block" href="#reserve" data-track="mobile_cta">Reserve</a></nav>"""

@@ -79,7 +79,7 @@
   <p class="small muted">Every number riders see — on the website, in emails and in the terms — comes from here.
     Preview first; saving applies from then on, and Stars already earned or used stay as they are.</p>
   <form method="post" action="/admin/stars/settings">
-    <h3 style="margin:16px 0 6px">Status Levels</h3>
+    <h2 style="margin:16px 0 6px;font-size:1rem">Status Levels</h2>
     <p class="small muted">The first level starts at $0. 1 Star per $1 is {{ (terms.star_value_cents)|string }}% back.
       To add a level, fill in an empty one; to remove one, clear its boxes. Perks are shown to riders beside the
       level: leave empty unless you can always keep them.</p>
@@ -94,7 +94,7 @@
     </fieldset>
     {% endfor %}
     {% for section, rows in editor %}
-    <h3 style="margin:20px 0 6px">{{ section }}</h3>
+    <h2 style="margin:20px 0 6px;font-size:1rem">{{ section }}</h2>
     <div class="grid2">
       {% for key, label, help, kind in rows %}
       {% if kind == 'yesno' %}

@@ -19,18 +19,7 @@ class Known:
     words: str            # what is wrong, for the owner
 
 
-KNOWN = [
-    Known("zero_character", r"with an invisible zero character: the site answered 500|other_email=%00",
-          "Text with an invisible 'zero' character in it (it can come along when text is pasted from elsewhere) "
-          "crashes the reservation and enquiry forms with a server error instead of being cleaned up or refused."),
-    Known("clear_flag_unknown_booking", r"/admin/bookings/[^/ ]+/clear-flag (answered 500|\(positive, signed in\))",
-          "Clearing a review flag on a booking address that doesn't exist crashes with a server error instead of "
-          "saying so (owner only; the address has to be made up)."),
-    Known("phone_status_label", r"\[rider, phone\] trip page: .*scrolls sideways \(span#status-pill",
-          "On a phone, the page of a trip waiting for payment is wider than the screen: the status label "
-          "“Approved — Awaiting Payment” runs off the right edge and squeezes the heading into a narrow column, "
-          "so the page slides sideways."),
-]
+KNOWN: list[Known] = []      # every problem found so far is fixed
 
 _seen: set[str] = set()
 

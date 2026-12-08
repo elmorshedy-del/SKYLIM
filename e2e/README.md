@@ -63,8 +63,9 @@ New York and moves only when a story says time passes.
   schema allows (and some it doesn't); none may get a server error.
 - `test_explore_awkward_text`: every box of the reservation and the enquiry filled with awkward text (an
   invisible zero character, a script, HTML, a database trick, right-to-left and zero-width characters, emoji,
-  accents, nothing but spaces, far too much). The site must refuse with a message or keep the text exactly,
-  and show what it keeps as plain text — never run as code — on the trip page, the owner's page and in emails.
+  accents, nothing but spaces, far too much). The site must refuse with a message or keep the text exactly
+  (the invisible zero character, which the database can't store, is left behind), and show what it keeps as
+  plain text — never run as code — on the trip page, the owner's page and in emails.
 
 How long they walk: `E2E_EXPLORE_EXAMPLES` (histories, default 60), `E2E_EXPLORE_STEPS` (steps each,
 default 40), `E2E_FUZZ_EXAMPLES` (requests per API endpoint, default 30). Longer walks find rarer problems.
@@ -76,8 +77,9 @@ On each page, opened as a rider on a desktop and on a phone and as the owner, th
 (tabs, questions, the photo carousel, menus, dialogs) and checks each does something visible, checks that
 nothing spills sideways and every picture and font loads, runs the accessibility checks of axe-core (WCAG 2.2
 A and AA), and compares the page with its approved picture in `golden/look/`. It also checks that
-`robots.txt` names the sitemap, keeps search engines out of private pages and lets them read every page the
-sitemap lists, and that the health check the host polls (`/healthz`) answers.
+`robots.txt` names the sitemap, keeps every crawler it names (search engines and AI assistants alike) out of
+private pages and lets them read every page the sitemap lists, and that the health check the host polls
+(`/healthz`) answers.
 
 ### Coverage
 
@@ -93,7 +95,8 @@ status change its rules allow — and, from the pages, every control and link. O
 - **Needs fixing**: what failed, in plain words.
 - **Worth a look**: things that work as built but deserve a second look; they don't fail the run.
 - **Known problems**: problems already reported and not fixed yet (`known.py`). They don't fail the run;
-  the report says when one stops showing up, so a fix is noticed.
+  the report says when one stops showing up, so a fix is noticed. The list is empty now: every problem the
+  run has found so far is fixed, and each fix has a story or check that fails if the problem comes back.
 - **Coverage**: how much of the site the run exercised.
 - **Stories**: each one — what it checks, what it found, its emails (pictured, with their words), its pictures
   and what Stripe sent.

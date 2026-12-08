@@ -372,7 +372,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 /* steps */
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 .steps li{padding-top:22px;border-top:1px solid var(--line)}
-.steps .n{display:block;margin-bottom:26px;font:430 46px/1 var(--serif);letter-spacing:-.04em;color:var(--g400)}
+.steps .n{display:block;margin-bottom:26px;font:430 46px/1 var(--serif);letter-spacing:-.04em;color:var(--g500)}
 .steps p{margin:8px 0 0}
 
 /* pricing */
