@@ -254,7 +254,7 @@ def test_landing_pages_are_served_and_staging_is_noindex(client):
         r = client.get(path)
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html"), path
         assert f'<link rel="canonical" href="{seo.SITE}{path}">' in r.text
-        assert r.headers["x-robots-tag"] == "noindex, nofollow"         # APP_ENV=test is not production
+        assert r.headers["x-robots-tag"] == "noindex, nofollow"         # testserver is not the branded host
     assert client.head("/airport-transfers/newark").status_code == 200
     assert client.get("/sitemap.xml").text.count("<url>") == len(KNOWN)
 
@@ -301,6 +301,35 @@ def test_sitemap_lists_the_stars_page_only_while_the_programme_is_on(client):
     assert client.get("/stars").status_code == 200
     pricing = client.get("/pricing").text
     assert f'<link rel="alternate" type="text/markdown" href="{seo.SITE}/pricing.md">' in pricing
+
+
+def test_only_public_marketing_pages_are_indexable_on_the_branded_host(client):
+    """On the live domain, search engines may index the public pages and nothing else; every address the sitemap
+    gives them is one of those, with Celeste Stars off and on (a listed page that says noindex is an error in
+    Search Console), and the Stars page names the live domain as its own."""
+    from app.db import tx
+    from app.services import rewards
+    domain = "celesteluxurylimo.com"
+    assert seo.SITE == f"https://{domain}"
+
+    def told(path):                          # status, and the robots header a search engine gets there
+        response = client.get(path, headers={"Host": domain})
+        return response.status_code, response.headers.get("x-robots-tag")
+
+    for path in ("/", "/nyc-chauffeur-service", "/sitemap.xml", "/robots.txt", "/pricing.md"):
+        assert told(path) == (200, None), path
+    for path in ("/api/config", "/admin/login", "/not-a-real-page", "/stars/me", "/trip/abc", "/stars"):
+        assert told(path)[1] == "noindex, nofollow", path              # /stars: 404 while the programme is off
+    for on in (False, True):
+        with tx() as conn:
+            rewards.set_switch(conn, rewards.STARS_ON, on)
+        locs = re.findall(r"<loc>([^<]+)</loc>", client.get("/sitemap.xml").text)
+        assert locs and all(url.startswith(f"{seo.SITE}/") for url in locs)
+        for url in locs:
+            assert told(url.removeprefix(seo.SITE)) == (200, None), (on, url)
+    assert f'<link rel="canonical" href="{seo.SITE}/stars">' in client.get("/stars").text
+    # the plain-text price list is the pricing page's twin: it names that page as the one to show in results
+    assert client.get("/pricing.md").headers["link"] == f'<{seo.SITE}/pricing>; rel="canonical"'
 
 
 def test_logo_on_every_page_without_web_fonts(pages):

@@ -5,7 +5,7 @@
 Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard Wi-Fi; up to 6 guests.
 
 - **By the Hour:** $150 per hour, gratuity included, 3-hour minimum.
-- **Point to Point:** one fixed, all-inclusive price per route, the same in either direction, no surge; very long journeys are capped at the round trip by the hour. Instant quote at https://celesteluxurylimousine.com/#reserve
+- **Point to Point:** one fixed, all-inclusive price per route, the same in either direction, no surge; very long journeys are capped at the round trip by the hour. Instant quote at https://celesteluxurylimo.com/#reserve
 
 ## Popular journeys (one way)
 
@@ -24,15 +24,15 @@ Point-to-point prices are per vehicle, in USD, and include tolls, congestion cha
 
 ## Pages
 
-- [Pricing](https://celesteluxurylimousine.com/pricing)
-- [Frequently asked questions](https://celesteluxurylimousine.com/faq)
-- [Airport car service](https://celesteluxurylimousine.com/airport-transfers)
-- [Newark Airport car service](https://celesteluxurylimousine.com/airport-transfers/newark)
-- [JFK Airport car service](https://celesteluxurylimousine.com/airport-transfers/jfk)
-- [LaGuardia Airport car service](https://celesteluxurylimousine.com/airport-transfers/laguardia)
-- [Teterboro car service](https://celesteluxurylimousine.com/airport-transfers/teterboro)
-- [Chauffeur service in New York City](https://celesteluxurylimousine.com/nyc-chauffeur-service)
-- [New Jersey limo service](https://celesteluxurylimousine.com/nj-limo-service)
+- [Pricing](https://celesteluxurylimo.com/pricing)
+- [Frequently asked questions](https://celesteluxurylimo.com/faq)
+- [Airport car service](https://celesteluxurylimo.com/airport-transfers)
+- [Newark Airport car service](https://celesteluxurylimo.com/airport-transfers/newark)
+- [JFK Airport car service](https://celesteluxurylimo.com/airport-transfers/jfk)
+- [LaGuardia Airport car service](https://celesteluxurylimo.com/airport-transfers/laguardia)
+- [Teterboro car service](https://celesteluxurylimo.com/airport-transfers/teterboro)
+- [Chauffeur service in New York City](https://celesteluxurylimo.com/nyc-chauffeur-service)
+- [New Jersey limo service](https://celesteluxurylimo.com/nj-limo-service)
 
 Service area: New Jersey, New York City, Westchester, Long Island, Fairfield County (CT) and Philadelphia, including EWR, JFK, LGA, Teterboro, Morristown and Westchester airports. Journeys that begin and end within New York State are arranged on request.
 

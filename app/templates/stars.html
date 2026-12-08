@@ -2,7 +2,7 @@
 {% block robots %}index,follow{% endblock %}
 {% block title %}{{ terms.name }} · {{ brand.name }}{% endblock %}
 {% block head %}<meta name="description" content="{{ terms.summary() }}">
-<link rel="canonical" href="https://{{ brand.domain }}/stars">{% endblock %}
+<link rel="canonical" href="https://{{ brand.website_domain }}/stars">{% endblock %}
 {% block topright %}<a class="btn" href="/stars/me">My Stars</a>{% endblock %}
 
 {% block content %}

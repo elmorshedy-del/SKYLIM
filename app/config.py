@@ -179,7 +179,7 @@ def launch_gates(s: Settings | None = None) -> list[tuple[str, bool, str]]:
          "Automatic a minute after STRIPE_SECRET_KEY is set (or set STRIPE_WEBHOOK_SECRET by hand)"),
         ("HTTPS public URL", s.public_base_url.startswith("https://"), s.public_base_url),
         ("Public URL is the canonical domain", on_canonical_domain(s),
-         f"PUBLIC_BASE_URL must be https://{data.BRAND['domain']} — canonical tags and the sitemap use it"),
+         f"PUBLIC_BASE_URL must be https://{data.BRAND['domain']} before the booking-host cutover"),
         ("Admin password set", s.admin_password_hash.startswith("scrypt$"), "ADMIN_PASSWORD_HASH"),
         ("Secret key set", len(s.secret_key) >= 32 and s.secret_key != "dev-only-not-secret", "SECRET_KEY >= 32 chars"),
         ("Owner test trip switched off", not data.TEST_TRIP.get("enabled"),
@@ -241,6 +241,6 @@ def payments_live(s: Settings | None = None) -> bool:
 
 
 def on_canonical_domain(s: Settings) -> bool:
-    """PUBLIC_BASE_URL is the brand's own domain (canonical tags and the sitemap point there)."""
+    """Booking-host launch gate; independent of the public marketing and indexing host."""
     import data
     return (urlparse(s.public_base_url).hostname or "").removeprefix("www.") == data.BRAND["domain"].removeprefix("www.")

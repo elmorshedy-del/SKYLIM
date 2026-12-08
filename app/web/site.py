@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
+from hashlib import sha256
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -21,6 +22,7 @@ from .deps import TEMPLATES
 ROOT = Path(__file__).resolve().parent.parent.parent
 router = APIRouter(tags=["site"])
 ANALYTICS_SLOT = "<!--ANALYTICS-->"
+SITE_JS_VERSION = sha256((ROOT / "static/site.js").read_bytes()).hexdigest()[:12]
 
 # Consent Mode v2 defaults. Analytics is on; advertising signals are withheld when the
 # browser sends Global Privacy Control (a recognised opt-out under several US state laws).
@@ -28,6 +30,21 @@ CONSENT = ("<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLa
            "var gpc=navigator.globalPrivacyControl===true;"
            "gtag('consent','default',{ad_storage:gpc?'denied':'granted',ad_user_data:gpc?'denied':'granted',"
            "ad_personalization:gpc?'denied':'granted',analytics_storage:'granted'});</script>")
+
+
+# What Google Analytics is told about a page view: the page's address without its query string (a booking link
+# can carry a pickup address in ?from= or ?to=), except the campaign tags and Google Ads click IDs that credit the
+# visit to a campaign or an ad; of the page before, only its site (one of ours can hold a private trip link).
+# Google signals and ad personalisation stay off. With Google Tag Manager instead, its GA4 tag needs the same.
+GA4_CONFIG = (
+    "<script>window.__mrDirectGA=true;gtag('js',new Date());(function(){"
+    "var q=new URLSearchParams(location.search),keep=new URLSearchParams(),from='';"
+    "['utm_source','utm_medium','utm_campaign','utm_term','utm_content','utm_id','gclid','gbraid','wbraid']"
+    ".forEach(function(k){var v=q.get(k);if(v)keep.set(k,v);});"
+    "try{var r=new URL(document.referrer);from=r.protocol+'//'+r.host;}catch(e){}"
+    "gtag('config','GA4_ID',{allow_google_signals:false,allow_ad_personalization_signals:false,"
+    "page_location:location.origin+location.pathname+(keep.toString()?'?'+keep:''),page_referrer:from});"
+    "})();</script>")
 
 
 def analytics_snippet(s: Settings) -> str:
@@ -42,14 +59,15 @@ def analytics_snippet(s: Settings) -> str:
     if re.fullmatch(r"G-[A-Z0-9]{4,15}", s.ga4_measurement_id or ""):
         return CONSENT + (
             f'<script async src="https://www.googletagmanager.com/gtag/js?id={s.ga4_measurement_id}"></script>'
-            f"<script>window.__mrDirectGA=true;gtag('js',new Date());gtag('config','{s.ga4_measurement_id}');</script>")
+            + GA4_CONFIG.replace("GA4_ID", s.ga4_measurement_id))
     return ""
 
 
 @lru_cache(maxsize=None)
 def built_html(name: str) -> str:
     """A built page with the analytics tags for this environment (cached per process)."""
-    return (ROOT / name).read_text().replace(ANALYTICS_SLOT, analytics_snippet(get_settings()))
+    html = (ROOT / name).read_text().replace(ANALYTICS_SLOT, analytics_snippet(get_settings()))
+    return re.sub(r'/static/site\.js\?v=[^"]+', f"/static/site.js?v={SITE_JS_VERSION}", html)
 
 
 @lru_cache(maxsize=256)
@@ -93,11 +111,35 @@ PUBLIC_FILES = {
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8", 3600),
 }
 LEGAL = {"terms": "Terms of Service", "privacy": "Privacy Policy", "accessibility": "Accessibility"}
+PUBLIC_SITE = "https://" + data.BRAND["website_domain"]      # the address search engines know the site by
+# a file that is another page's twin names that page as the one to show in search results (rel=canonical in
+# a Link header, as for a PDF): the plain-text price list is for AI assistants, the pricing page for people
+CANONICAL = {"/pricing.md": "/pricing"}
+# /sitemap.xml is a route of its own (it adds /stars while the programme is on); /stars answers 404 while
+# Celeste Stars is off, and only a 200 or 304 may be indexed, so it is indexable exactly while it is listed
+INDEXABLE_PATHS = frozenset(
+    ["/", "/sitemap.xml", "/stars", *PUBLIC_FILES, *(f"/{name}" for name in LEGAL)]
+    + [page["path"] for page in landing_pages.PAGES + landing_pages.MENU_PAGES]
+)
+
+
+def is_indexable(method: str, hostname: str | None, path: str, status: int) -> bool:
+    """The branded public site can be discovered while booking/payment gates remain in force."""
+    return (
+        method in {"GET", "HEAD"}
+        and hostname == data.BRAND["website_domain"]
+        and path in INDEXABLE_PATHS
+        and status in {200, 304}
+    )
 
 
 def _file_route(path: str, name: str, media: str, max_age: int):
+    headers = {"Cache-Control": f"public, max-age={max_age}"}
+    if path in CANONICAL:
+        headers["Link"] = f'<{PUBLIC_SITE}{CANONICAL[path]}>; rel="canonical"'
+
     def handler():
-        return FileResponse(ROOT / name, media_type=media, headers={"Cache-Control": f"public, max-age={max_age}"})
+        return FileResponse(ROOT / name, media_type=media, headers=dict(headers))
     handler.__name__ = "file_" + name.replace(".", "_")
     router.add_api_route(path, handler, methods=["GET", "HEAD"], include_in_schema=False)
 
@@ -112,8 +154,7 @@ def sitemap():
     off, and the footer link to it shows only while it's on)."""
     xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     if rewards.cached()[1].on:
-        site = "https://" + data.BRAND["domain"]
-        xml = xml.replace("</urlset>", f"  <url><loc>{site}/stars</loc></url>\n</urlset>")
+        xml = xml.replace("</urlset>", f"  <url><loc>{PUBLIC_SITE}/stars</loc></url>\n</urlset>")
     return Response(xml, media_type="application/xml", headers={"Cache-Control": "public, max-age=300"})
 
 
