@@ -88,6 +88,10 @@ status change its rules allow — and, from the pages, every control and link. O
 (`python3 -m e2e` with nothing after it), anything never exercised fails the run, unless
 `ledger_exclusions.py` excuses it with a reason.
 
+Controls count per page, except in the three windows every page that has them shares (one template each): the
+reservation card, the booking window and Contact us. Their controls count once, wherever they are pressed, so a
+landing page that opens the booking window doesn't need its own copy of every cabin choice pressed.
+
 ## Reading the report
 
 `reports/e2e/index.html` opens with the verdict, then:

@@ -54,8 +54,11 @@ PRESS_JS = r"""
     + '|Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sep(t(ember)?)?|Oct(ober)?|Nov(ember)?'
     + '|Dec(ember)?)\\b\\.?|\\b[AP]M\\b', 'g');
   window.__e2eLabel = el => txt(el).slice(0, 90);
-  // The reservation card is the same component on every page: its controls count once, wherever they are used.
-  window.__e2eWhere = el => el.closest('#reserve-sheet') ? 'the reservation card' : '';
+  // The reservation card, the booking window and Contact us are the same on every page that has them (one template
+  // each, marketing/sections.py and booking.py): their controls count once, wherever they are used.
+  const PARTS = [['#reserve-sheet', 'the reservation card'], ['#book', 'the booking window'],
+                 ['#contact-sheet', 'the contact window']];
+  window.__e2eWhere = el => { const part = PARTS.find(([sel]) => el.closest(sel)); return part ? part[1] : ''; };
   window.__e2eKind = el => el.tagName === 'A' ? 'link' : (el.type === 'checkbox' || el.type === 'radio') ? el.type
     : el.tagName === 'SELECT' ? 'menu' : el.tagName === 'SUMMARY' ? 'disclosure'
     : el.getAttribute('role') === 'tab' ? 'tab' : 'button';

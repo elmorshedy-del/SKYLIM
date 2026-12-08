@@ -3,6 +3,9 @@
 On each page the crawl
   * follows the links to the site's other pages (browser.py checks that every link opens, and that a link to
     a part of a page finds it), and compares what it reached with the sitemap;
+  * checks the addresses a page gives search engines and AI readers in its head (its canonical address, and an
+    alternate version such as the plain-text price list): each is on the site's public address and opens, as
+    the type it says;
   * presses every control that changes nothing for real — tabs, questions, the photo carousel, menus, dialogs,
     links within the page — and checks that each does something you can see and breaks nothing. A control
     that would send something to the site (a booking, a cancellation, an owner's action) is stopped before
@@ -33,6 +36,7 @@ from PIL import Image, ImageChops
 
 from app.config import get_settings
 from app.web import deps
+from app.web.site import PUBLIC_SITE
 from e2e.browser import CONTROLS
 from e2e.cast import ADMIN_PASSWORD, JORDAN, PRIYA, SAM
 from e2e.ledger import page_key
@@ -277,6 +281,7 @@ class Crawl:
         self.pressed_keys: set[str] = set()
         self.acting: set[str] = set()
         self.looks: list[dict] = []
+        self.head_checked: set[str] = set()
 
     # ------------------------------------------------------------------ helpers
     def problem(self, where: str, text: str) -> None:
@@ -316,6 +321,7 @@ class Crawl:
         for c in controls:
             if c.get("href"):
                 self.links_to.add(c["href"])
+        self.check_head_links(name)
         self.all_pictures_loaded()
         self.check_layout(name)
         self.page.emulate_media(reduced_motion="reduce")      # every section shown at once, nothing mid-fade
@@ -327,6 +333,25 @@ class Crawl:
             self.page.emulate_media(reduced_motion="no-preference")
         self.press_everything(name, path)
         return [c["href"] for c in controls if c.get("href")]
+
+    def check_head_links(self, name: str) -> None:
+        """The canonical and alternate addresses in the page's head name the site's public address (search engines
+        index what they name), and each opens here, as the type it says (each address once per crawl)."""
+        for link in self.page.eval_on_selector_all(
+                "head link[rel=canonical], head link[rel=alternate]",
+                "els => els.map(e => ({rel: e.rel, href: e.getAttribute('href') || '', type: e.type}))"):
+            u = urlparse(link["href"])
+            if f"{u.scheme}://{u.netloc}" != PUBLIC_SITE:
+                self.problem(name, f"its {link['rel']} address {link['href']} isn't on {PUBLIC_SITE}")
+                continue
+            path = (u.path or "/") + (f"?{u.query}" if u.query else "")
+            if path in self.head_checked:
+                continue
+            self.head_checked.add(path)
+            r = httpx.get(self.stage.base + path, timeout=30)
+            media = r.headers.get("content-type", "").split(";")[0]
+            if r.status_code != 200 or (link["type"] and media != link["type"]):
+                self.problem(name, f"its {link['rel']} address {path} answers {r.status_code} ({media})")
 
     def check_layout(self, name: str) -> None:
         lay = self.page.evaluate("__e2eCrawl.layout()")

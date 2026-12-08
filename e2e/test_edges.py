@@ -164,6 +164,44 @@ def test_broken_and_altered_links(story):
 
 
 # ---------------------------------------------------------------------------------------------- the card
+def test_the_card_asks_for_what_is_missing(story):
+    """Jordan presses Reserve before choosing anything: the card asks for the pickup, then the destination, then a
+    time, one at a time, and puts the cursor where the answer goes. Picking a time shows the price. Change Details
+    brings the journey back as chosen, and Reserve prices it again without picking the time again. The card's
+    close button closes it and leaves Jordan on the page, its address as it was."""
+    jordan = story.rider()
+    p = jordan.page
+    jordan.open_card("/")
+    reserve, says = p.locator("#quote-form button[type=submit]"), p.locator("#q-err")
+    reserve.click()
+    expect(says).to_have_text("Choose where we collect you.")
+    expect(p.locator("#q-from")).to_be_focused()
+    p.select_option("#q-from", "bergen")
+    reserve.click()
+    expect(says).to_have_text("Choose your destination.")
+    expect(p.locator("#q-to")).to_be_focused()
+    assert "2026-11-25T06:30" in jordan.plan(origin="bergen", destination="jfk", date="2026-11-25")
+    reserve.click()
+    expect(says).to_have_text("Choose a pickup time.")
+    expect(p.locator("#q-slot-grid .slot").first).to_be_focused()
+    price = jordan.pick("2026-11-25T06:30")
+    expect(says).to_be_hidden()
+    assert price == "$270", price
+
+    p.click("#r-edit")
+    expect(p.locator("#quote-result")).to_be_hidden()
+    expect(p.locator("#q-from")).to_be_focused()
+    assert (p.input_value("#q-from"), p.input_value("#q-to")) == ("bergen", "jfk"), "the journey is kept"
+    reserve.click()
+    expect(p.locator("#quote-result")).to_be_visible()
+    expect(p.locator("#r-price")).to_have_text(price)
+
+    p.click("#reserve-sheet [data-close]")
+    expect(p.locator("#reserve-sheet")).to_be_hidden()
+    expect(p).to_have_url(story.stage.base + "/")
+    assert not story.stage.all("SELECT 1 FROM bookings"), "asking for a price reserves nothing"
+
+
 def test_mistakes_on_the_card(story):
     """The card doesn't move on with fields missing or a phone number too short, and points at what is wrong; the
     last step won't reserve until the terms are accepted. The Review step reads back the trip as entered."""
