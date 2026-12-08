@@ -54,14 +54,19 @@ Copy and targets live in `landing_pages.py` (`searches` records the volumes; the
 5. **Teterboro brought forward** from days 15–45: it is already served and is the highest-value segment.
 6. **Airport hub added** (`/airport-transfers`) so breadcrumbs reflect a real, browsable hierarchy.
 
-## 3. Indexing: staging now, the real domain at launch
+## 3. Indexing: the public pages on celesteluxurylimo.com
 
-- **Staging is `noindex`** (`X-Robots-Tag` on every response unless `APP_ENV=production`). Google must not index
-  the onrender.com copy: the brand's own domain is the one address search should know.
-- **At launch:** point celesteluxurylimousine.com (`data.BRAND["domain"]`, also the reservations inbox's domain)
-  at Render and set `PUBLIC_BASE_URL` to it (a launch gate checks they match, because canonical tags and the
-  sitemap use it), set `APP_ENV=production`, then in Google Search Console: verify the domain, submit
-  `/sitemap.xml`, and request indexing for the eight pages via URL Inspection.
+- **Search engines know the site as celesteluxurylimo.com** (`data.BRAND["website_domain"]`): canonical tags,
+  structured data, the sitemap and robots.txt all name it. Only its public pages may be indexed; every other
+  response carries `X-Robots-Tag: noindex, nofollow`: another host (the onrender.com copy, staging, previews),
+  a private page, an API answer, an error (`site.is_indexable`, applied in `main.py`). Every address the sitemap
+  lists may be indexed there, with Celeste Stars off and on (`tests/test_seo.py`). `/pricing.md`, the price list
+  in plain text for AI assistants, names `/pricing` as the page to show in results (a `rel=canonical` header).
+- **The booking address is separate.** Payment and email links use `PUBLIC_BASE_URL`, which a launch gate wants
+  on celesteluxurylimousine.com (`data.BRAND["domain"]`, the reservations inbox's domain) before payments go
+  live; moving bookings to the public domain is a step of its own, with Stripe and email.
+- **In Google Search Console:** verify celesteluxurylimo.com, submit `/sitemap.xml`, and request indexing for the
+  pages via URL Inspection.
 - Brand: **Celeste Luxury Limo** (`data.BRAND`). The name is used verbatim everywhere — Google Business
   Profile, directories and structured data must match it exactly. The logo is inline outlined SVG (no web-font
   request); `static/og.png` (link previews) and `static/logo.png` (Organization logo: the emblem's navy disc,
