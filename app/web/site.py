@@ -94,6 +94,20 @@ PUBLIC_FILES = {
     "/sitemap.xml": ("sitemap.xml", "application/xml", 3600),
 }
 LEGAL = {"terms": "Terms of Service", "privacy": "Privacy Policy", "accessibility": "Accessibility"}
+INDEXABLE_PATHS = frozenset(
+    ["/", *PUBLIC_FILES, *(f"/{name}" for name in LEGAL)]
+    + [page["path"] for page in landing_pages.PAGES + landing_pages.MENU_PAGES]
+)
+
+
+def is_indexable(method: str, hostname: str | None, path: str, status: int) -> bool:
+    """The branded public site can be discovered while booking/payment gates remain in force."""
+    return (
+        method in {"GET", "HEAD"}
+        and hostname == data.BRAND["website_domain"]
+        and path in INDEXABLE_PATHS
+        and status in {200, 304}
+    )
 
 
 def _file_route(path: str, name: str, media: str, max_age: int):
