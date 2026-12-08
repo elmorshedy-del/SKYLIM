@@ -13,11 +13,11 @@ import data
 from ..config import LOCAL_TZ, get_settings, payments_live
 from ..db import tx
 from ..domain.preferences import JourneyPreferences
-from ..domain.status import ACTIVE_TRIP, LABELS, Status
-from ..errors import AppError, Unavailable
+from ..domain.status import ACTIVE_TRIP, Status, label_for
+from ..errors import AppError, NotFound, Unavailable
 from ..services import bookings, payments, policy, rewards, tracking
-from ..services.notifications import trip_url
-from .deps import TEMPLATES, clock, rate_limit
+from ..services.notifications import refund_share, trip_url
+from .deps import TEMPLATES, clock, rate_limit, within_limit
 
 router = APIRouter(tags=["trips"])
 
@@ -50,9 +50,15 @@ def _view(conn, b: dict, now: datetime) -> dict:
         chauffeur = {"name": d["display_name"], "photo_url": d["photo_url"], "vehicle": v["display_name"],
                      "color": v["color"], "plate": v["plate"]}
     prefs = JourneyPreferences(**b["preferences"]) if b["preferences"] else JourneyPreferences()
+    ended_by = conn.execute("""SELECT actor FROM booking_events WHERE booking_id = %s
+                               AND to_status IN ('cancelled', 'declined') ORDER BY id DESC LIMIT 1""",
+                            (b["id"],)).fetchone()
     paid = status in SHOW_CHAUFFEUR
     return {
-        "ref": b["ref"], "status": status.value, "status_label": LABELS[status],
+        "ref": b["ref"], "status": status.value, "status_label": label_for(status, instant=b["instant"]),
+        "instant": b["instant"],
+        # why we cancelled or couldn't take the trip, as the owner wrote it (a rider's own reason isn't repeated)
+        "our_reason": b["cancel_reason"] if ended_by and ended_by["actor"] == "admin" else None,
         "pickup_at": b["pickup_at"].isoformat(), "pickup_address": b["pickup_address"],
         "dropoff_address": b["dropoff_address"], "passengers": b["passengers"], "large_bags": b["large_bags"],
         "carry_ons": b["carry_ons"],
@@ -60,8 +66,10 @@ def _view(conn, b: dict, now: datetime) -> dict:
         "fare_cents": b["fare_cents"], "stars_cents": b["stars_cents"], "stars_spent": b["stars_spent"],
         "referral_cents": b["referral_cents"],
         "price_adjust_reason": b["price_adjust_reason"],
-        "timeline": [{"status": t.value, "label": LABELS[t],
-                      "at": reached[t.value].isoformat() if t.value in reached else None} for t in TIMELINE],
+        # a reservation that went straight to payment was never a request
+        "timeline": [{"status": t.value, "label": label_for(t, instant=b["instant"]),
+                      "at": reached[t.value].isoformat() if t.value in reached else None} for t in TIMELINE
+                     if not (t == Status.REQUESTED and b["instant"])],
         "chauffeur": chauffeur,
         "cabin": prefs.checklist(),
         "payable": status == Status.PAYMENT_PENDING and payments_live(s),
@@ -88,6 +96,7 @@ def _cancellation(conn, b: dict, status: Status, now: datetime) -> dict:
         "paid": bool(paid) and status == Status.CONFIRMED,
         "summary": terms.summary(),
         "percent_now": percent,
+        "share": refund_share(percent, b),
         "refund_now_cents": refund_now,
         "stars_back_now": stars_back,
         "windows": [{"until": w.until.isoformat() if w.until else None,
@@ -143,8 +152,7 @@ def trip_page(request: Request, token: str, now: datetime = Depends(clock)):
         try:
             b = bookings.by_token(conn, token)
         except AppError:
-            return _private(TEMPLATES.TemplateResponse(request, "error.html", {"message": "This Trip Link Isn't Valid."},
-                                                       status_code=404))
+            return _invalid_link(request)
         view = _view(conn, b, now)
         stars = _stars(conn, b, request, now)
     s = get_settings()
@@ -155,8 +163,10 @@ def trip_page(request: Request, token: str, now: datetime = Depends(clock)):
         "pay_error": request.query_params.get("pay_error")}))
 
 
-@router.get("/trip/{token}/pay", dependencies=[rate_limit("pay", 10)])
-def pay(token: str, now: datetime = Depends(clock)):
+@router.get("/trip/{token}/pay")
+def pay(request: Request, token: str, now: datetime = Depends(clock)):
+    if not within_limit(request, "pay", 10):
+        return _private(RedirectResponse(f"/trip/{token}?pay_error=too_many", status_code=303))
     try:
         url = payments.start_checkout(token, now=now)
     except AppError as e:
@@ -164,10 +174,18 @@ def pay(token: str, now: datetime = Depends(clock)):
     return _private(RedirectResponse(url, status_code=303))
 
 
+def _invalid_link(request: Request):
+    return _private(TEMPLATES.TemplateResponse(request, "error.html", {"message": "This Trip Link Isn't Valid."},
+                                               status_code=404))
+
+
 @router.get("/trip/{token}/calendar.ics")
-def calendar(token: str):
+def calendar(request: Request, token: str):
     with tx() as conn:
-        b = bookings.by_token(conn, token)
+        try:
+            b = bookings.by_token(conn, token)
+        except AppError:                  # a link altered by hand: the same page as an altered trip link
+            return _invalid_link(request)
 
     def esc(v: str) -> str:
         return v.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
@@ -188,10 +206,19 @@ def calendar(token: str):
 
 
 @router.get("/s/{share_token}", response_class=HTMLResponse)
-def share_page(request: Request, share_token: str):
+def share_page(request: Request, share_token: str, now: datetime = Depends(clock)):
+    """The page behind a shared link. It is drawn with the trip's stage already on it; an ended link says so at
+    once (404) and shows no map, and with tracking switched off the stage is shown without one."""
     s = get_settings()
+    with tx() as conn:
+        try:
+            view = tracking.share_view(conn, share_token, now, s.stale_after_seconds, tracking=s.tracking_enabled)
+        except NotFound:
+            view = None
     return _private(TEMPLATES.TemplateResponse(request, "share.html", {
-        "share_token": share_token, "tiles": s.map_tile_url, "attribution": s.map_attribution}))
+        "share_token": share_token, "tiles": s.map_tile_url, "attribution": s.map_attribution, "view": view,
+        "live": bool(view and s.tracking_enabled), "location_off": tracking.LOCATION_OFF},
+        status_code=200 if view else 404))
 
 
 # ----------------------------------------------------------------------- API
@@ -228,7 +255,7 @@ def cancel_trip(token: str, body: CancelIn, now: datetime = Depends(clock)):
         b = bookings.by_token(conn, token)
         row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason=body.reason, now=now,
                                        expected_refund_cents=body.expected_refund_cents)
-    refunded = payments.refund(outcome["payment_id"], outcome["refund_cents"]) if outcome["refund_due"] else False
+    refunded = payments.settle_cancellation(outcome, now=now) and outcome["refund_due"]
     return _private_json({"status": row["status"], "refund_cents": outcome["refund_cents"] if refunded else 0,
                           "refund_failed": outcome["refund_due"] and not refunded,
                           "was_paid": outcome["percent"] is not None})
@@ -256,4 +283,5 @@ def unshare_trip(token: str, now: datetime = Depends(clock)):
 def shared_position(share_token: str, now: datetime = Depends(clock)):
     s = get_settings()
     with tx() as conn:
-        return _private_json(tracking.share_view(conn, share_token, now, s.stale_after_seconds))
+        return _private_json(tracking.share_view(conn, share_token, now, s.stale_after_seconds,
+                                                 tracking=s.tracking_enabled))

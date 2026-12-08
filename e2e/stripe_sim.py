@@ -5,7 +5,9 @@ this plays Stripe's part:
 
   * the gateway the site calls (services/payments.PaymentGateway): create_checkout records every session's
     parameters and refuses the ones Stripe would refuse; refund records the refund and queues the
-    charge.refunded webhook Stripe sends a moment later.
+    charge.refunded webhook Stripe sends a moment later; expire_checkout closes a page that is still open (and
+    refuses one already paid), queueing checkout.session.expired. Pages also close by themselves at their
+    expires_at, as Stripe's do.
   * the Checkout page, at Stripe's real address (https://checkout.stripe.com), so the site's redirects and
     content security policy are exercised as they will run. It shows what Stripe would — the business name,
     the line item, the amount, the email and the site's own wording — with Pay, Card declined and Back.
@@ -73,6 +75,9 @@ class SimGateway:
     def refund(self, payment_intent_id: str, amount_cents: int, idempotency_key: str) -> dict:
         return self.sim.refund(payment_intent_id, amount_cents, idempotency_key)
 
+    def expire_checkout(self, session_id: str) -> dict:
+        return self.sim.expire_session(session_id)
+
 
 @dataclass
 class Delivery:
@@ -93,7 +98,8 @@ class StripeSim:
     deliveries: list = field(default_factory=list)
     fail_next_checkout: Exception | None = None
     fail_next_refund: Exception | None = None
-    hold_webhooks: bool = False        # True: Stripe is slow, events wait for the next tick (deliver_queued)
+    hold_webhooks: bool = False        # True: Stripe is slow, its messages wait until this is False again
+    closed_by_site: list = field(default_factory=list)   # pages the site closed (Checkout's expire call)
     _n: int = 0
     _events: int = 0
 
@@ -108,6 +114,7 @@ class StripeSim:
         self.deliveries.clear()
         self.fail_next_checkout = self.fail_next_refund = None
         self.hold_webhooks = False
+        self.closed_by_site.clear()
         self._n = self._events = 0
 
     # ------------------------------------------------------------------ the API the site calls
@@ -151,6 +158,30 @@ class StripeSim:
             "currency": "usd"}))
         return {"id": rid, "status": "succeeded"}
 
+    def expire_session(self, session_id: str) -> dict:
+        """The site closes a payment page (POST /v1/checkout/sessions/{id}/expire). Stripe only closes an open
+        page, so one paid a moment ago is refused, and checkout.session.expired follows a moment later."""
+        s = self.sessions.get(session_id)
+        if not s:
+            raise stripe.InvalidRequestError(f"No such checkout.session: '{session_id}'", param="session")
+        self.close_lapsed()
+        if s.status != "open":
+            raise stripe.InvalidRequestError(
+                f"Only Checkout Sessions with a status of `open` can be expired. This Checkout Session has a "
+                f"status of `{s.status}`.", param=None)
+        s.status = "expired"
+        self.closed_by_site.append(s.id)
+        self.queued.append(("checkout.session.expired", s.as_stripe()))
+        return {"id": s.id, "status": s.status}
+
+    def close_lapsed(self) -> None:
+        """Stripe closes every page whose time is up and says so (checkout.session.expired)."""
+        now = self.stage.clock.now().timestamp()
+        for s in self.sessions.values():
+            if s.status == "open" and s.expires_at <= now:
+                s.status = "expired"
+                self.queued.append(("checkout.session.expired", s.as_stripe()))
+
     # ------------------------------------------------------------------ what Stripe sends back
     def session_for(self, booking: dict) -> Session:
         found = [s for s in self.sessions.values() if s.params["metadata"]["booking_id"] == str(booking["id"])]
@@ -172,8 +203,10 @@ class StripeSim:
         return self.send("checkout.session.expired", s.as_stripe())
 
     def deliver_queued(self) -> list[str]:
+        """Stripe's waiting messages arrive (none while Stripe is slow: hold_webhooks)."""
+        self.close_lapsed()
         out = []
-        while self.queued:
+        while self.queued and not self.hold_webhooks:
             etype, obj = self.queued.pop(0)
             out.append(self.send(etype, obj))
         return out
@@ -212,9 +245,7 @@ class StripeSim:
             route.fulfill(status=404, content_type="text/html", body=page("Not found", "<p>Something went wrong.</p>"))
             return
         action = m.group(2)
-        now = self.stage.clock.now()
-        if s.status == "open" and now.timestamp() >= s.expires_at:
-            s.status = "expired"
+        self.close_lapsed()
         if action == "pay" and request.method == "POST" and s.status == "open":
             self.pay(s.id)
             route.fulfill(status=303, headers={"Location": s.params["success_url"]})

@@ -25,11 +25,18 @@
   <div class="notice">Payment wasn't completed. Your car is still held{% if trip.hold_until %} until
     <span data-local-time="{{ trip.hold_until }}"></span>{% endif %} — you can try again below.</div>
 {% endif %}
+{% if trip.our_reason %}
+  <div class="notice" role="status">{% if trip.status == 'declined' %}We're sorry — we can't take this trip{% else %}We're
+    sorry — we've had to cancel this trip{% endif %}: {{ trip.our_reason }}</div>
+{% endif %}
 {% if pay_error %}
-  <div class="notice bad" role="alert">{% if pay_error == 'hold_lapsed' %}The hold on this trip has lapsed, so the time
-    was released. Request it again and we'll check the calendar.{% elif pay_error == 'unavailable' %}Online payment
-    isn't open yet — we'll contact you to arrange payment.{% else %}We couldn't open the payment page. Please try again
-    or contact us.{% endif %}</div>
+  <div class="notice bad" role="alert">{% if pay_error == 'hold_lapsed' %}The time held for this trip ran out before it
+    was paid, so it was released, and nothing was charged. {% if trip.instant %}You're welcome to reserve again from
+    the booking page.{% else %}Request it again and we'll check the calendar.{% endif %}{% elif pay_error == 'not_payable' %}This
+    trip isn't waiting for payment any more — this page shows where it stands now.{% elif pay_error == 'too_many' %}That
+    was a lot of tries in a minute. Please wait a moment, then press Pay securely again.{% elif pay_error == 'unavailable' %}Online
+    payment isn't open yet — we'll contact you to arrange payment.{% else %}We couldn't open the payment page. Please try
+    again or contact us.{% endif %}</div>
 {% endif %}
 
 {% macro price_rows(trip) %}
@@ -45,7 +52,7 @@
 
 {% if trip.payable %}
 <section class="card">
-  <p class="label">Approved — pay to confirm</p>
+  <p class="label">{{ "Reserved" if trip.instant else "Approved" }} — pay to confirm</p>
   {{ price_rows(trip) }}
   {% if trip.price_adjust_reason %}<p class="small muted">Price note: {{ trip.price_adjust_reason }}</p>{% endif %}
   <p class="small muted" data-local-time="{{ trip.hold_until }}" data-prefix="Your car is held until ">Your car is held for you.</p>
@@ -152,7 +159,7 @@
     <summary>Need to cancel?</summary>
     {% if c.paid %}
       <p>{% if c.refund_now_cents %}Cancel now and <b class="num">{{ c.refund_now_cents|money }}</b>
-        {%- if c.percent_now == 100 %}, your full fare,{% else %} ({{ c.percent_now }}% of your fare){% endif %}
+        {%- if c.percent_now == 100 %}, {{ c.share }},{% else %} ({{ c.share }}){% endif %}
         goes straight back to your original payment method.
       {%- else %}Cancelling now isn't refunded under the terms you booked with.{% endif %}</p>
       {% if c.windows|selectattr('percent')|list %}

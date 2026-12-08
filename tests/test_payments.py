@@ -48,6 +48,20 @@ def status_of(booking_id):
         return bookings.get(conn, booking_id)
 
 
+def mail_kinds(booking_id) -> set[str]:
+    """The cancellation emails queued for a booking."""
+    with tx() as conn:
+        rows = conn.execute("SELECT kind FROM outbox WHERE booking_id = %s AND kind IN ('cancelled', "
+                            "'owner_cancelled')", (booking_id,)).fetchall()
+    return {r["kind"] for r in rows}
+
+
+def mail_text(booking_id, kind: str) -> str:
+    with tx() as conn:
+        return conn.execute("SELECT body_text FROM outbox WHERE booking_id = %s AND kind = %s",
+                            (booking_id, kind)).fetchone()["body_text"]
+
+
 def test_checkout_uses_approved_amount_and_dynamic_methods(now, gw):
     b, _, url = approved_booking(now, gw)
     params = gw.sessions[0]["params"]
@@ -130,15 +144,124 @@ def test_live_event_ignored_outside_production(now, gw):
     assert status_of(b["id"])["status"] == Status.PAYMENT_PENDING
 
 
-def test_late_payment_for_expired_hold_flags_review(now, gw):
+def refund_event(booking, refunded: int, event_id: str = "evt_refund", intent: str = "pi_test_1") -> dict:
+    return {"id": event_id, "type": "charge.refunded", "livemode": False,
+            "data": {"object": {"id": "ch_1", "payment_intent": intent, "amount_refunded": refunded}}}
+
+
+def outbox_kinds(booking_id) -> list[str]:
+    with tx() as conn:
+        return [r["kind"] for r in conn.execute("SELECT kind FROM outbox WHERE booking_id = %s ORDER BY created_at",
+                                                (booking_id,)).fetchall()]
+
+
+def test_hold_waits_for_a_slow_stripe_message_then_lapses(now, gw):
+    """While Stripe's page may have just been paid (no word that it was paid or closed), the hold is kept ten
+    minutes past its end; then it lapses. Word that the page closed releases it at once."""
     b, _, _ = approved_booking(now, gw)
     with tx() as conn:
-        bookings.release_expired_holds(conn, later(now, 6 * 60 + 5))
+        assert not bookings.release_expired_holds(conn, later(now, 6 * 60 + 5))
+    assert status_of(b["id"])["status"] == Status.PAYMENT_PENDING
+    with tx() as conn:
+        assert bookings.release_expired_holds(conn, later(now, 6 * 60 + 10))
+    assert status_of(b["id"])["status"] == Status.EXPIRED
+
+
+
+def test_hold_released_on_time_when_stripe_says_the_page_closed(now, gw):
+    b, _, _ = approved_booking(now, gw)
+    expired = session_event("cs_test_1", status_of(b["id"]), etype="checkout.session.expired", status="unpaid")
+    assert payments.handle_event(*signed(expired), now=later(now, 6 * 60)) == "session_expired"
+    with tx() as conn:
+        assert bookings.release_expired_holds(conn, later(now, 6 * 60 + 1))
+    assert status_of(b["id"])["status"] == Status.EXPIRED
+
+
+def test_late_payment_for_expired_hold_refunded_in_full(now, gw):
+    b, _, _ = approved_booking(now, gw)
+    with tx() as conn:
+        bookings.release_expired_holds(conn, later(now, 6 * 60 + 11))
     assert status_of(b["id"])["status"] == Status.EXPIRED
     out = payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=later(now, 400))
     assert out == "paid_flagged_for_review"
+    assert gw.refunds == [("pi_test_1", b["amount_cents"], f"refund:{payment_id(b)}:{b['amount_cents']}")]
     after = status_of(b["id"])
-    assert after["status"] == Status.EXPIRED and after["review_flag"] == "late_payment"
+    assert after["status"] == Status.EXPIRED and after["review_flag"] is None, "refunded: nothing for the owner"
+    assert outbox_kinds(b["id"])[-1] == "late_payment_refunded"
+    assert "reached us after the time held for this trip had been released, so we have refunded it in full" in \
+        mail_text(b["id"], "late_payment_refunded")
+    assert payments.handle_event(*signed(refund_event(b, b["amount_cents"])), now=later(now, 401)) == "refund_recorded"
+    after = status_of(b["id"])
+    assert after["review_flag"] is None, "a refund for a trip that isn't on doesn't need the owner"
+
+
+def test_late_payment_whose_refund_fails_stays_flagged(now, gw):
+    b, _, _ = approved_booking(now, gw)
+    with tx() as conn:
+        bookings.release_expired_holds(conn, later(now, 6 * 60 + 11))
+    gw.fail_refunds = RuntimeError("Stripe could not be reached")
+    payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=later(now, 400))
+    assert status_of(b["id"])["review_flag"] == "refund_failed"
+    text = mail_text(b["id"], "late_payment_refunded")
+    assert "so we are refunding it in full. We will email you as soon as the refund has been sent" in text
+
+
+def test_second_payment_for_a_paid_trip_is_refunded(now, gw):
+    """Two payment pages for one trip, both paid: the first confirms it; the second is recorded (it used to break
+    the one-paid-payment rule and fail every time Stripe sent it) and refunded in full at once."""
+    b, token, _ = approved_booking(now, gw)
+    with tx() as conn:                       # the first page nearly out of time: Pay securely opens a second one
+        conn.execute("UPDATE payments SET expires_at = %s WHERE checkout_session_id = 'cs_test_1'", (later(now, 5),))
+    payments.start_checkout(token, now=now)
+    assert [s["id"] for s in gw.sessions] == ["cs_test_1", "cs_test_2"]
+    gw.paid.add("cs_test_1")                 # paid at the same moment as the second: Stripe won't close it
+    first = session_event("cs_test_2", status_of(b["id"]))
+    first["data"]["object"]["payment_intent"] = "pi_test_2"
+    assert payments.handle_event(*signed(first), now=now) == "confirmed"
+    assert gw.expired == [], "the other page was paid already: Stripe refused to close it"
+    second = session_event("cs_test_1", status_of(b["id"]))
+    assert payments.handle_event(*signed(second), now=now) == "paid_flagged_for_review"
+    after = status_of(b["id"])
+    assert after["status"] == Status.CONFIRMED and after["review_flag"] is None
+    assert gw.refunds[-1][:2] == ("pi_test_1", b["amount_cents"])
+    with tx() as conn:
+        pays = {r["checkout_session_id"]: r["status"] for r in conn.execute(
+            "SELECT checkout_session_id, status FROM payments WHERE booking_id = %s", (b["id"],))}
+    assert pays == {"cs_test_1": "duplicate", "cs_test_2": "paid"}
+    assert "Your trip is confirmed as before." in mail_text(b["id"], "late_payment_refunded")
+    assert payments.handle_event(*signed(refund_event(b, b["amount_cents"])), now=now) == "refund_recorded"
+    after = status_of(b["id"])
+    assert after["review_flag"] is None, "the trip's own payment is untouched: nothing for the owner"
+    with tx() as conn:
+        pay = conn.execute("SELECT status, refunded_cents FROM payments WHERE checkout_session_id = 'cs_test_1'"
+                           ).fetchone()
+    assert (pay["status"], pay["refunded_cents"]) == ("duplicate", b["amount_cents"])
+
+
+def test_paying_closes_the_trips_other_payment_pages(now, gw):
+    b, token, _ = approved_booking(now, gw)
+    with tx() as conn:
+        conn.execute("UPDATE payments SET expires_at = %s WHERE checkout_session_id = 'cs_test_1'", (later(now, 5),))
+    payments.start_checkout(token, now=now)
+    assert payments.handle_event(*signed(session_event("cs_test_2", status_of(b["id"]))), now=now) == "confirmed"
+    assert gw.expired == ["cs_test_1"]
+    with tx() as conn:
+        assert conn.execute("SELECT status FROM payments WHERE checkout_session_id = 'cs_test_1'"
+                            ).fetchone()["status"] == "expired"
+
+
+def test_cancelling_an_unpaid_trip_closes_its_payment_page(now, gw):
+    b, _, _ = approved_booking(now, gw)
+    with tx() as conn:
+        _, outcome = bookings.cancel(conn, b["id"], actor="customer", reason=None, now=now)
+    assert payments.settle_cancellation(outcome, now=now)
+    assert gw.expired == ["cs_test_1"]
+
+
+def payment_id(b):
+    with tx() as conn:
+        return conn.execute("SELECT id FROM payments WHERE booking_id = %s AND status <> 'expired'",
+                            (b["id"],)).fetchone()["id"]
 
 
 def test_customer_cancel_refund_recorded_once(now, gw):
@@ -147,8 +270,14 @@ def test_customer_cancel_refund_recorded_once(now, gw):
     with tx() as conn:
         row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason="plans changed", now=now)
     assert outcome["refund_due"] and outcome["refund_cents"] == b["amount_cents"]
-    assert payments.refund(outcome["payment_id"], outcome["refund_cents"])
+    assert row["review_flag"] == "refund_pending", "flagged until Stripe has answered"
+    assert not mail_kinds(b["id"]), "the emails wait for Stripe's answer"
+    assert payments.settle_cancellation(outcome, now=now)
     assert gw.refunds[0][1] == b["amount_cents"]
+    assert status_of(b["id"])["review_flag"] is None
+    assert mail_kinds(b["id"]) == {"cancelled", "owner_cancelled"}
+    assert "is on its way to your original payment method" in mail_text(b["id"], "cancelled")
+    assert "Refund sent automatically" in mail_text(b["id"], "owner_cancelled")
     refund_event = {"id": "evt_refund", "type": "charge.refunded", "livemode": False,
                     "data": {"object": {"id": "ch_1", "payment_intent": "pi_test_1",
                                         "amount_refunded": b["amount_cents"]}}}
@@ -161,6 +290,19 @@ def test_customer_cancel_refund_recorded_once(now, gw):
         mails = conn.execute("SELECT count(*) AS n FROM outbox WHERE kind = 'refunded'").fetchone()["n"]
     assert pay["status"] == "refunded" and pay["refunded_cents"] == b["amount_cents"] and mails == 1
     assert status_of(b["id"])["status"] == Status.CANCELLED
+
+
+def test_a_refund_stripe_refuses_is_flagged_and_the_emails_say_so(now, gw):
+    b, _, _ = approved_booking(now, gw)
+    payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=now)
+    gw.fail_refunds = RuntimeError("Could not connect to Stripe.")
+    with tx() as conn:
+        row, outcome = bookings.cancel(conn, b["id"], actor="customer", reason=None, now=now)
+    assert not payments.settle_cancellation(outcome, now=now)
+    assert status_of(b["id"])["review_flag"] == "refund_failed"
+    rider, owner = mail_text(b["id"], "cancelled"), mail_text(b["id"], "owner_cancelled")
+    assert "is being arranged. We will email you as soon as it has been sent" in rider and "on its way" not in rider
+    assert "FAILED. Please send it from the Stripe dashboard" in owner and "sent automatically" not in owner
 
 
 def test_late_customer_cancellation_is_not_refunded(now, gw):

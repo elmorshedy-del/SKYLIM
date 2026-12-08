@@ -23,6 +23,8 @@ from ..security import hash_device_id, new_token, token_hash
 
 MAX_FUTURE_SKEW = timedelta(minutes=2)
 SHARE_MAX_HOURS = 12
+SHARE_AFTER_PLANNED_END = timedelta(hours=2)
+LOCATION_OFF = "The car's location isn't available right now."
 
 
 def ingest(conn: psycopg.Connection, fix: Fix, now: datetime) -> str:
@@ -36,8 +38,9 @@ def ingest(conn: psycopg.Connection, fix: Fix, now: datetime) -> str:
         """SELECT id, trip_started_at FROM bookings
            WHERE status IN ('en_route', 'arrived', 'in_vehicle')
              AND ((%(kind)s = 'phone' AND driver_id = %(driver)s)
-               OR (%(kind)s = 'vehicle' AND vehicle_id = %(vehicle)s))
-           ORDER BY pickup_at LIMIT 1""",
+               OR (%(kind)s = 'vehicle' AND vehicle_id = %(vehicle)s)
+               OR is_test)            -- the owner's test trip runs on stand-ins: it borrows the real trackers
+           ORDER BY is_test, pickup_at LIMIT 1""",
         {"kind": tracker["kind"], "driver": tracker["driver_id"], "vehicle": tracker["vehicle_id"]}).fetchone()
     if not trip:
         return "no_active_trip"          # discarded: off-trip location is never kept
@@ -80,12 +83,15 @@ def position_view(conn: psycopg.Connection, booking: dict, now: datetime, stale_
 # -------------------------------------------------------------------- share
 def create_share(conn: psycopg.Connection, booking: dict, now: datetime, hours: int = 4) -> tuple[str, datetime]:
     """Opt-in, location-only link for someone meeting the rider. One live link per
-    trip: creating a new one revokes the old. Ends with the trip regardless."""
+    trip: creating a new one revokes the old. Ends with the trip regardless (completed or cancelled), and by itself
+    `hours` after pickup — or, on a longer trip (hourly hire, a long drive), two hours after its planned end, so it
+    never stops while the trip is still under way."""
     status = Status(booking["status"])
     if status not in ({Status.CONFIRMED} | ACTIVE_TRIP):
         raise Conflict("A location link can be shared once the trip is confirmed.", code="not_shareable")
     hours = max(1, min(SHARE_MAX_HOURS, hours))
-    expires = max(now, booking["pickup_at"]) + timedelta(hours=hours)
+    expires = max(max(now, booking["pickup_at"]) + timedelta(hours=hours),
+                  booking["service_end"] + SHARE_AFTER_PLANNED_END)
     token = new_token()
     conn.execute("UPDATE bookings SET share_token_hash = %s, share_expires_at = %s, updated_at = %s WHERE id = %s",
                  (token_hash(token), expires, now, booking["id"]))
@@ -97,11 +103,19 @@ def revoke_share(conn: psycopg.Connection, booking: dict, now: datetime) -> None
                  "WHERE id = %s", (now, booking["id"]))
 
 
-def share_view(conn: psycopg.Connection, share_token: str, now: datetime, stale_after_seconds: int) -> dict:
+def share_view(conn: psycopg.Connection, share_token: str, now: datetime, stale_after_seconds: int, *,
+               tracking: bool = True) -> dict:
+    """What a shared link shows: the trip's stage and, while tracking is on, the car's position — nothing else.
+    NotFound once the link has ended. With tracking switched off it shows the stage only, as the rider's own page
+    shows no map."""
     b = conn.execute("SELECT * FROM bookings WHERE share_token_hash = %s", (token_hash(share_token),)).fetchone()
     if not b or not b["share_expires_at"] or b["share_expires_at"] <= now or \
             Status(b["status"]) not in ({Status.CONFIRMED} | ACTIVE_TRIP):
         raise NotFound("This shared link has ended.")
+    if not tracking:
+        status = Status(b["status"])
+        return {"status": status.value, "status_label": LABELS[status], "available": False,
+                "message": LOCATION_OFF}
     v = position_view(conn, b, now, stale_after_seconds)
     allowed = {"status", "status_label", "available", "lat", "lon", "accuracy_m", "heading", "reported_at",
                "age_seconds", "stale", "message"}

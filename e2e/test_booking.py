@@ -138,9 +138,8 @@ def test_every_cabin_choice_and_going_back(story):
     review = jordan.text("#book-review")
     assert "14 Oak Lane, Englewood" in review, review
     cabin = re.search(r"Cabin\s*\n?\s*(.+)", review)
-    if cabin and re.fullmatch(r"[a-z]+ · [a-z]+.*", cabin.group(1).strip()):
-        story.note(f"The Review step reads back the cabin as '{cabin.group(1).strip()}' — the site's internal codes "
-                   f"in lower case — where the Cabin step showed proper names (Quiet, about 71°F…).")
+    assert cabin and cabin.group(1).strip() == "Family · Warm · Child seat", \
+        f"the Review step names the cabin as the Cabin step did: {review}"
     jordan.back("Your Cabin")
     p.click("#book-next")
     jordan._moved_on_to("Review")
@@ -202,7 +201,8 @@ def test_back_from_stripe_then_reminder_then_pay(story):
     jordan.reserve()
     first = jordan.on_stripe()
     jordan.back_from_stripe()
-    assert jordan.status() == "Approved — Awaiting Payment"
+    assert jordan.status() == "Reserved — Awaiting Payment", "nobody approved it: Jordan reserved it"
+    jordan.sees("Reserved — pay to confirm")
     assert "Payment wasn't completed. Your car is still held until" in jordan.notice()
     assert re.search(r"held until \w{3}, \w{3} \d+, \d+:\d\d (AM|PM) ET", jordan.notice()), jordan.notice()
     jordan.win.snap("back-from-stripe", full=True)
@@ -243,31 +243,116 @@ def test_hold_lapses_without_payment(story):
     assert cents(sam.choose()) == b["amount_cents"]
 
 
-def test_payment_arrives_after_hold_lapsed(story):
-    """Stripe is slow: Jordan pays at the last minute, but Stripe's message arrives after the hold has lapsed and
-    the time was released. The site doesn't confirm a trip it no longer holds: the booking stays expired and
-    goes to the owner's 'Needs Your Attention' list as a late payment."""
+def test_paying_at_the_last_minute_with_stripe_slow(story):
+    """Jordan pays a minute before the hold ends, and Stripe's message takes three minutes to arrive. The site keeps
+    the time held a little past the hold while Stripe's page may have been paid, so the payment confirms the trip
+    as usual instead of arriving for a trip already released."""
     jordan = story.rider()
     jordan.reserve()
     jordan.on_stripe()
-    story.clock.advance(minutes=34)
+    story.wait(minutes=11)                              # the reminder to finish paying
+    story.clock.advance(minutes=23)
     story.stripe.hold_webhooks = True
-    jordan.pay()
-    story.clock.advance(minutes=2)
-    from app.main import sweep_once                    # the minute loop runs before Stripe's message arrives
-    sweep_once(now=story.clock.now())
+    jordan.pay()                                        # minute 34 of 35
+    story.wait(minutes=3)                               # the minute loop runs; Stripe's message hasn't come
+    assert story.booking()["status"] == "payment_pending"
+    story.stripe.hold_webhooks = False
+    story.tick()                                        # now it comes
+    b = story.booking()
+    assert b["status"] == "confirmed" and not b["review_flag"]
+    story.mail.expect(("finish_payment", JORDAN.email), ("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL))
+    assert not story.stripe.refunds
+
+
+def test_payment_arrives_after_hold_lapsed(story):
+    """Jordan pays at the last minute, but Stripe's message is very slow: it arrives a quarter of an hour later, after
+    the site has stopped waiting for it and released the time. The site doesn't confirm a trip it no longer holds:
+    it refunds the payment in full by itself and tells Jordan why. The owner has nothing to do."""
+    jordan = story.rider()
+    jordan.reserve()
+    jordan.on_stripe()
+    story.wait(minutes=11)                              # the reminder to finish paying
+    story.clock.advance(minutes=23)
+    story.stripe.hold_webhooks = True
+    jordan.pay()                                        # minute 34 of 35
+    story.wait(minutes=9)                               # still held: Stripe's page may have been paid
+    assert story.booking()["status"] == "payment_pending"
+    story.wait(minutes=3)                               # ten minutes past the hold: the site stops waiting
     assert story.booking()["status"] == "expired"
     story.stripe.hold_webhooks = False
-    story.tick()                                        # now Stripe's message arrives
+    story.tick()                                        # Stripe's message arrives at last
     b = story.booking()
-    assert b["status"] == "expired" and b["review_flag"] == "late_payment"
+    assert b["status"] == "expired" and not b["review_flag"], b["review_flag"]
+    paid = story.stripe.session_for(b)
+    assert paid.status == "complete" and paid.refunded == paid.amount, "the late payment wasn't refunded in full"
+    story.mail.expect(("finish_payment", JORDAN.email), ("expired", JORDAN.email),
+                      ("late_payment_refunded", JORDAN.email), ("refunded", JORDAN.email))
+    story.mail.one("late_payment_refunded").says(
+        f"Your payment of {money(b['amount_cents'])} reached us after the time held for this trip had been "
+        "released, so we have refunded it in full. It usually appears within 5–10 business days.",
+        "If you still need the ride, you can reserve it again on our website")
+    jordan.open(story.stage.trip_url(b))
+    assert jordan.status() == "Hold Expired"
     owner = story.owner()
-    attention = owner.section("Needs Your Attention")
-    assert b["ref"] in attention and "late payment" in attention
-    owner.win.snap("late-payment-flag", full=True)
-    story.note("A payment that reaches the site after the hold lapsed leaves the booking 'Expired' (the rider was "
-               "emailed that nothing was charged), and /admin has no button to refund or reinstate it: the owner "
-               "must refund it in the Stripe dashboard.")
+    assert b["ref"] not in owner.section("Needs Your Attention")
+
+
+def test_paying_on_a_second_payment_page(story):
+    """Jordan opens Stripe's page, goes back, and 26 minutes later presses Pay securely again. The first page is
+    nearly out of time, so a new one opens. Jordan pays on the new page; the first page, still open in another tab,
+    is closed at once, so the fare can't be taken twice."""
+    jordan = story.rider()
+    jordan.reserve()
+    first = jordan.on_stripe()["session"]
+    old_tab = jordan.stripe_tab()                       # the first page, left open in another tab
+    jordan.back_from_stripe()
+    story.wait(minutes=26)                              # the reminder went at minute 10
+    jordan.pay_from_trip_page()
+    assert jordan.on_stripe()["session"] != first, "the nearly expired page was offered again"
+    jordan.pay()
+    story.tick()
+    b = story.booking()
+    assert b["status"] == "confirmed"
+    assert story.stripe.closed_by_site == [first]
+    assert jordan.press_pay(old_tab) == "This payment page has expired."
+    story.tick()
+    assert story.booking()["status"] == "confirmed" and not story.stripe.refunds
+    story.mail.expect(("finish_payment", JORDAN.email), ("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL))
+
+
+def test_paying_twice_while_stripe_is_slow(story):
+    """As above, but Stripe's messages are slow, so Jordan pays on both pages before the site hears of either. The
+    first payment confirms the trip; the second goes straight back in full and Jordan is told. The owner has nothing
+    to do. (Before this was fixed, the second payment couldn't be recorded at all: the fare was taken twice and
+    Stripe kept sending its message for days.)"""
+    jordan = story.rider()
+    jordan.reserve()
+    jordan.on_stripe()
+    old_tab = jordan.stripe_tab()
+    jordan.back_from_stripe()
+    story.wait(minutes=26)
+    jordan.pay_from_trip_page()
+    story.stripe.hold_webhooks = True
+    jordan.pay()
+    assert jordan.press_pay(old_tab) == "back on the trip page"     # Stripe takes the second payment too
+    story.stripe.hold_webhooks = False
+    story.tick()
+    b = story.booking()
+    assert b["status"] == "confirmed" and not b["review_flag"], b["review_flag"]
+    pays = story.stage.all("SELECT checkout_session_id AS s, status, refunded_cents FROM payments "
+                           "WHERE booking_id = %s AND paid_at IS NOT NULL", b["id"])
+    second, first = sorted(story.stripe.sessions)[:2][::-1]     # the new page was paid first, then the old one
+    assert {p["s"]: (p["status"], p["refunded_cents"]) for p in pays} == {
+        second: ("paid", 0), first: ("duplicate", b["amount_cents"])}
+    story.mail.expect(("finish_payment", JORDAN.email), ("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL),
+                      ("late_payment_refunded", JORDAN.email), ("refunded", JORDAN.email))
+    story.mail.one("late_payment_refunded").says(
+        f"This trip had already been paid for when a second payment of {money(b['amount_cents'])} reached us, so "
+        "we have refunded that second payment in full.", "Your trip is confirmed as before.")
+    story.mail.one("refunded").says(money(b["amount_cents"]))
+    jordan.open(story.stage.trip_url(b))
+    assert jordan.status() == "Confirmed"
+    assert b["ref"] not in story.owner().section("Needs Your Attention")
 
 
 def test_calendar_file(story):

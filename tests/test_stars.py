@@ -222,7 +222,8 @@ def test_nothing_shows_or_earns_while_the_programme_is_off(client, gw):
     assert client.get("/api/config").json()["stars"] == {"on": False}
     assert 'id="stars"' not in client.get("/terms").text
     assert "Stars" not in outbox("confirmed")[0]["body_text"]
-    assert not outbox("review_request")                       # no review link set and no Stars to report
+    thanks = outbox("review_request")                         # a thank-you all the same, without Stars
+    assert len(thanks) == 1 and "Stars" not in thanks[0]["body_text"] and b["ref"] in thanks[0]["body_text"]
     assert b["status"] == "completed"
 
 

@@ -27,7 +27,7 @@ import stripe
 
 from ..config import Settings, get_settings, payments_live, payments_possible, webhook_secret
 from ..db import tx
-from ..domain.status import Status
+from ..domain.status import HOLDS_CALENDAR, Status
 from ..errors import Conflict, Forbidden, Unavailable
 from ..security import trip_token
 from . import analytics, bookings, notifications, policy, rewards
@@ -41,6 +41,7 @@ REUSE_IF_VALID_FOR = timedelta(minutes=10)
 class PaymentGateway(Protocol):
     def create_checkout(self, params: dict, idempotency_key: str) -> dict: ...
     def refund(self, payment_intent_id: str, amount_cents: int, idempotency_key: str) -> dict: ...
+    def expire_checkout(self, session_id: str) -> dict: ...
 
 
 class StripeGateway:
@@ -68,6 +69,11 @@ class StripeGateway:
                     "reason": "requested_by_customer"},
             options={"idempotency_key": idempotency_key})
         return {"id": r.id, "status": r.status}
+
+    def expire_checkout(self, session_id: str) -> dict:
+        """Close a payment page nobody should pay on any more. Stripe refuses if it was paid a moment ago."""
+        s = self._client.v1.checkout.sessions.expire(session_id)
+        return {"id": s.id, "status": s.status}
 
 
 _gateway: PaymentGateway | None = None
@@ -154,6 +160,8 @@ def start_checkout(token: str, *, now: datetime | None = None, s: Settings | Non
         # Clients need payments live; the owner's test trip only needs them possible (see test_trip.py).
         if not (payments_possible(s) if b["is_test"] else payments_live(s)):
             raise Unavailable("Online payment is not switched on yet. We will contact you to arrange payment.")
+        if b["status"] == Status.EXPIRED:            # its hold lapsed and the time was released
+            raise Conflict("The hold on this trip has lapsed. Please request it again.", code="hold_lapsed")
         if b["status"] != Status.PAYMENT_PENDING:
             raise Conflict("This trip is not awaiting payment.", code="not_payable")
         hold = conn.execute("SELECT * FROM reservations WHERE booking_id = %s AND released_at IS NULL",
@@ -226,7 +234,12 @@ def handle_event(raw_body: bytes, signature: str | None, *, now: datetime | None
         else:
             outcome = _dispatch(conn, event, now)
         conn.execute("UPDATE stripe_events SET outcome = %s WHERE id = %s", (outcome, event["id"]))
-        return outcome
+    session = event["data"]["object"]
+    if outcome == "paid_flagged_for_review":          # money the trip isn't waiting for: it goes straight back
+        refund_late_payment(session["id"], now=now)
+    elif outcome == "confirmed":                      # any other payment page for this trip can't be paid now
+        close_checkouts(session["metadata"]["booking_id"])
+    return outcome
 
 
 def _dispatch(conn, event: dict, now: datetime) -> str:
@@ -267,14 +280,35 @@ def _session_paid(conn, session: dict, now: datetime) -> str:
         _flag(conn, pay["booking_id"], "payment_mismatch",
               f"session {session['id']} amount/currency/metadata did not match — not confirmed", now)
         return "mismatch_flagged"
-    if pay["status"] in ("paid", "partially_refunded", "refunded"):
+    if pay["status"] in ("paid", "partially_refunded", "refunded", "duplicate"):
         return "already_paid"
+    b = bookings.get(conn, pay["booking_id"], lock=True)
+    if b["status"] != Status.PAYMENT_PENDING:
+        return _unwanted_payment(conn, pay, session, b, now)
     conn.execute(
         """UPDATE payments SET status = 'paid', payment_intent_id = %s, paid_at = %s, updated_at = %s
            WHERE id = %s""", (session.get("payment_intent"), now, now, pay["id"]))
-    b = bookings.get(conn, pay["booking_id"], lock=True)
     after = bookings.confirm_paid(conn, b, paid_cents=pay["amount_cents"], now=now)
     return "confirmed" if after["status"] == Status.CONFIRMED else "paid_flagged_for_review"
+
+
+def _unwanted_payment(conn, pay: dict, session: dict, b: dict, now: datetime) -> str:
+    """Money for a trip that isn't waiting for it: paid after the trip was cancelled, declined or released, or on a
+    second payment page once the trip was already paid. It is recorded and flagged here, and refunded in full as
+    soon as this commits (refund_late_payment), which clears the flag."""
+    twice = conn.execute("""SELECT 1 FROM payments WHERE booking_id = %s AND id <> %s
+                            AND status IN ('paid', 'partially_refunded')""", (b["id"], pay["id"])).fetchone()
+    conn.execute(
+        """UPDATE payments SET status = %s, payment_intent_id = %s, paid_at = %s, updated_at = %s
+           WHERE id = %s""", ("duplicate" if twice else "paid", session.get("payment_intent"), now, now, pay["id"]))
+    late = b["status"] in (Status.EXPIRED, Status.CANCELLED, Status.DECLINED)
+    note = (f"payment received after the trip was {b['status']} — refunding it in full" if late else
+            "a second payment for a trip already paid — refunding it in full")
+    if b["review_flag"]:                       # keep what the owner is already asked to look at
+        bookings.log_event(conn, b["id"], "stripe", None, None, note)
+    else:
+        _flag(conn, b["id"], "late_payment" if late else "paid_twice", note, now)
+    return "paid_flagged_for_review"
 
 
 def _charge_refunded(conn, charge: dict, now: datetime) -> str:
@@ -285,12 +319,19 @@ def _charge_refunded(conn, charge: dict, now: datetime) -> str:
     refunded = int(charge.get("amount_refunded") or 0)
     if refunded <= pay["refunded_cents"]:
         return "refund_already_recorded"
+    b = bookings.get(conn, pay["booking_id"], lock=True)
+    if pay["status"] == "duplicate":                  # a second payment going back: the trip's own money is untouched
+        conn.execute("UPDATE payments SET refunded_cents = %s, updated_at = %s WHERE id = %s",
+                     (refunded, now, pay["id"]))
+        bookings.log_event(conn, b["id"], "stripe", None, None, f"second payment refunded: {refunded} cents")
+        notifications.enqueue(conn, "refunded", b, dedupe=f"refunded:{pay['id']}:{refunded}",
+                              refund_cents=refunded - pay["refunded_cents"], stars_returned=0)
+        return "refund_recorded"
     status = "refunded" if refunded >= pay["amount_cents"] else "partially_refunded"
     conn.execute("UPDATE payments SET refunded_cents = %s, status = %s, updated_at = %s WHERE id = %s",
                  (refunded, status, now, pay["id"]))
-    b = bookings.get(conn, pay["booking_id"], lock=True)
     bookings.log_event(conn, b["id"], "stripe", None, None, f"refund recorded: {refunded} cents total")
-    if b["status"] not in (Status.CANCELLED, Status.COMPLETED):
+    if b["status"] in HOLDS_CALENDAR:                # money back on a trip that is still on: the owner decides
         _flag(conn, b["id"], "refunded_outside_cancellation",
               "refund issued while trip still active — cancel it in admin if the trip is off", now)
     back = rewards.settle(conn, b, now=now, actor="stripe")     # Stars follow the money
@@ -301,6 +342,65 @@ def _charge_refunded(conn, charge: dict, now: datetime) -> str:
 
 
 # ------------------------------------------------------------------- refund
+def close_checkouts(booking_id) -> int:
+    """Close Stripe's payment page for a trip that is no longer waiting for payment (cancelled, or the hold
+    released), so a page still open in another tab can't take money for it. Returns how many were closed. A page
+    Stripe won't close was paid a moment ago: that payment is refunded when its message arrives (late payment)."""
+    with tx() as conn:
+        rows = conn.execute("SELECT id, checkout_session_id FROM payments WHERE booking_id = %s AND status = 'open'",
+                            (booking_id,)).fetchall()
+    closed = 0
+    for r in rows:
+        try:
+            gateway().expire_checkout(r["checkout_session_id"])
+        except Exception:                        # paid just now, or Stripe unreachable: see the docstring
+            log.warning("could not close checkout session %s", r["checkout_session_id"], exc_info=True)
+            continue
+        with tx() as conn:
+            conn.execute("UPDATE payments SET status = 'expired', updated_at = now() WHERE id = %s AND status = 'open'",
+                         (r["id"],))
+        closed += 1
+    return closed
+
+
+def settle_cancellation(outcome: dict, *, now: datetime | None = None) -> bool:
+    """After a cancellation commits: close Stripe's page if nothing was paid; else send the refund owed to Stripe,
+    then queue the cancellation emails worded by Stripe's answer, so neither the rider nor the owner reads that
+    money is on its way when it isn't. Returns whether the refund went (True when none was owed: those emails
+    were queued with the cancellation)."""
+    if not outcome["was_paid"]:
+        close_checkouts(outcome["booking_id"])
+    if not outcome["refund_due"]:
+        return True
+    ok = refund(outcome["payment_id"], outcome["refund_cents"])
+    with tx() as conn:
+        bookings.cancellation_emails(conn, outcome, now=now or datetime.now(timezone.utc), refund_failed=not ok)
+    return ok
+
+
+def refund_late_payment(session_id: str, *, now: datetime) -> bool:
+    """Money the trip wasn't waiting for (see _unwanted_payment): a payment after the trip was cancelled, declined
+    or released, or a second payment for a trip already paid. All of it goes back at once and the rider is told.
+    The owner has nothing to do unless Stripe refuses the refund: then the trip is flagged 'refund failed' and the
+    rider is told the refund is being arranged."""
+    with tx() as conn:
+        pay = conn.execute("SELECT * FROM payments WHERE checkout_session_id = %s", (session_id,)).fetchone()
+    if not pay or pay["status"] not in ("paid", "partially_refunded", "duplicate"):
+        return False
+    owed = pay["amount_cents"] - pay["refunded_cents"]
+    ok = refund(pay["id"], owed) if owed > 0 else True
+    with tx() as conn:
+        b = bookings.get(conn, pay["booking_id"], lock=True)
+        if ok and b["review_flag"] in ("late_payment", "paid_twice"):
+            conn.execute("UPDATE bookings SET review_flag = NULL, updated_at = %s WHERE id = %s", (now, b["id"]))
+        what = "second payment" if pay["status"] == "duplicate" else "late payment"
+        bookings.log_event(conn, b["id"], "stripe", None, None,
+                           f"{what} refunded in full" if ok else f"{what}: the refund failed")
+        notifications.enqueue(conn, "late_payment_refunded", b, dedupe=f"late_payment_refunded:{pay['id']}",
+                              refund_cents=owed, refund_failed=not ok)
+    return ok
+
+
 def refund(payment_id, amount_cents: int) -> bool:
     """Create a refund with Stripe after the cancellation has committed. The
     charge.refunded webhook records it. On failure the booking is flagged."""

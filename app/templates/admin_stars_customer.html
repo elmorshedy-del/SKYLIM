@@ -85,7 +85,7 @@
 <section class="card">
   <p class="label">Trips</p>
   {% for t in trips %}
-  <div class="row"><span>{{ t.ref }} · {{ t.pickup_at|et('%b %-d, %Y') }} · {{ status_labels[t.status] }}{% if t.is_test %} · <span class="flag">Test</span>{% endif %}</span>
+  <div class="row"><span>{{ t.ref }} · {{ t.pickup_at|et('%b %-d, %Y') }} · {{ trip_label(t) }}{% if t.is_test %} · <span class="flag">Test</span>{% endif %}</span>
     <b class="num">{{ t.amount_cents|money }}{% if t.stars_spent %} · {{ t.stars_spent|thousands }} Stars used{% endif %}{% if t.referral_cents %} · friend's welcome{% endif %}</b></div>
   {% else %}<p class="muted">No trips.</p>{% endfor %}
 </section>

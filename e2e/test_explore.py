@@ -544,17 +544,21 @@ class Lifecycle(RuleBasedStateMachine):
             if b["status"] not in t.statuses:
                 t.statuses.append(b["status"])
             pays = self.stage.all("SELECT * FROM payments WHERE booking_id = %s", t.id)
-            taken = [p for p in pays if p["status"] in ("paid", "partially_refunded", "refunded")]
+            taken = [p for p in pays if p["status"] in ("paid", "partially_refunded", "refunded", "duplicate")]
             assert len([p for p in pays if p["status"] in ("paid", "partially_refunded")]) <= 1
             for p in pays:
                 assert 0 <= p["refunded_cents"] <= p["amount_cents"], f"{t.ref}: refund beyond the payment"
                 s = sim.sessions.get(p["checkout_session_id"])
                 assert s, f"{t.ref}: the site has a payment Stripe never opened"
-                if p["status"] in ("paid", "partially_refunded", "refunded"):
+                if p["status"] in ("paid", "partially_refunded", "refunded", "duplicate"):
                     assert s.status == "complete", f"{t.ref}: the site counts a payment Stripe didn't take"
                     assert p["amount_cents"] == s.amount, f"{t.ref}: paid {s.amount} on Stripe, site says {p['amount_cents']}"
                     assert p["refunded_cents"] == s.refunded, \
                         f"{t.ref}: Stripe refunded {s.refunded}, the site says {p['refunded_cents']}"
+                    if p["status"] == "duplicate":       # a second payment for a trip already paid goes straight back
+                        assert p["refunded_cents"] == p["amount_cents"] or b["review_flag"] == "refund_failed", \
+                            f"{t.ref}: a second payment of ${p['amount_cents'] / 100:.2f} was kept"
+                        continue
                     expected = ("refunded" if p["refunded_cents"] == p["amount_cents"] else
                                 "partially_refunded" if p["refunded_cents"] else "paid")
                     assert p["status"] == expected, f"{t.ref}: payment marked {p['status']}, its refunds say {expected}"
@@ -575,9 +579,9 @@ class Lifecycle(RuleBasedStateMachine):
                     (st_ == Status.CANCELLED and refunded == t.promised_refund), \
                     (f"{t.ref} is {st_.value}: ${kept / 100:.2f} kept, ${refunded / 100:.2f} refunded, "
                      f"${t.promised_refund / 100:.2f} promised, and the owner was never shown a flag")
-                if st_ in (Status.EXPIRED, Status.DECLINED):
-                    assert kept == 0 or t.flagged_ever, \
-                        f"{t.ref} is {st_.value} but ${kept / 100:.2f} was taken and nobody was told"
+                if st_ in (Status.EXPIRED, Status.DECLINED):    # money for a trip that never went ahead goes back
+                    assert kept == 0 or b["review_flag"] == "refund_failed", \
+                        f"{t.ref} is {st_.value} but ${kept / 100:.2f} was kept"
 
     @invariant()
     def calendar_held_by_exactly_the_trips_that_hold_it(self):
@@ -601,8 +605,18 @@ class Lifecycle(RuleBasedStateMachine):
                 "SELECT to_status FROM booking_events WHERE booking_id = %s AND to_status IS NOT NULL", t.id))
             # "On the way" and "arrived" may go again after the owner undoes a mis-tap and presses it for real;
             # every other email goes once per trip
+            # a refund email goes once per refund Stripe makes, and the 'refunded in full' note once per payment the
+            # trip wasn't waiting for
+            refunds = sum(1 for r in self.stage.stripe.refunds
+                          if self.stage.stripe.sessions[r["session"]].params["metadata"]["booking_id"] == t.id)
+            paid = self.stage.one("SELECT count(*) AS n FROM payments WHERE booking_id = %s AND paid_at IS NOT NULL",
+                                  t.id)["n"]
+            # and a correction once for each 'on the way' taken back
+            undone = self.stage.one("SELECT count(*) AS n FROM booking_events WHERE booking_id = %s "
+                                    "AND from_status = 'en_route' AND to_status = 'confirmed'", t.id)["n"]
+            most = {"refunded": refunds, "late_payment_refunded": paid, "en_route_undone": undone}
             twice = [(k, n) for k, n in seen.items() if k[0] != "finish_payment"
-                     and n > (entered[k[0]] if k[0] in ("en_route", "arrived") else 1)]
+                     and n > (entered[k[0]] if k[0] in ("en_route", "arrived") else most.get(k[0], 1))]
             assert not twice, f"{t.ref}: sent more often than its status changed: {twice}"
             reached = set(entered)
             for status, kind in TOLD_RIDER.items():
@@ -699,10 +713,11 @@ class Lifecycle(RuleBasedStateMachine):
                         CTX["after_cancel"][m.kind] += 1
                     else:
                         problems.append(f"{m.kind} → {m.to}: {problem}")
+            listed = self.owner.get("/admin").text
             for row in self.stage.mailbox.stuck():
-                if row["status"] == "pending" and row["attempts"] >= 5:
-                    # known: after five failed tries an email is dropped without a word (in the report)
-                    CTX["gave_up"][row["kind"]] += 1
+                if row["status"] == "failed" and (row["last_error"] or "").startswith("Not sent after") \
+                        and row["to_email"] in listed:
+                    CTX["gave_up"][row["kind"]] += 1      # out of tries: on the owner's list to send by hand
                     continue
                 problems.append(f"email {row['kind']} to {row['to_email']} never delivered ({row['status']})")
             dash = self.owner.get("/admin")
@@ -716,10 +731,15 @@ class Lifecycle(RuleBasedStateMachine):
                 if r.status_code != 200:
                     problems.append(f"{t.ref}'s trip page answered {r.status_code}")
                 for link in ([t.share] if t.share else []) + t.old_shares[-1:]:
-                    page = self.rider.get(f"/s/{link}")
-                    if page.status_code != 200 or page.headers.get("cache-control") != "no-store":
-                        problems.append(f"{t.ref}'s shared page answered {page.status_code} "
-                                        f"(kept by browsers: {page.headers.get('cache-control')})")
+                    deps.limiter.reset()
+                    page, data = self.rider.get(f"/s/{link}"), self.rider.get(f"/api/share/{link}/position")
+                    # a live link's page answers 200 and an ended one's 404 ("This shared link has ended."), as its data
+                    if page.status_code != data.status_code or page.status_code not in (200, 404) \
+                            or page.headers.get("cache-control") != "no-store":
+                        problems.append(f"{t.ref}'s shared page answered {page.status_code}, its data "
+                                        f"{data.status_code} (kept by browsers: {page.headers.get('cache-control')})")
+                    elif page.status_code == 404 and "This shared link has ended." not in page.text:
+                        problems.append(f"{t.ref}'s ended shared page doesn't say it has ended")
                 CTX["statuses"].update(t.statuses)
                 CTX["shares"] += len(t.old_shares) + bool(t.share)
             for r in self.stage.all("SELECT from_status, to_status FROM booking_events WHERE to_status IS NOT NULL"):
@@ -806,8 +826,8 @@ def _explore(story, machine, examples: int) -> None:
                    "run yet) still went out after the trip was cancelled, their Cancel link no longer working: "
                    + ", ".join(f"{k} ×{n}" for k, n in CTX["after_cancel"].items()))
     if CTX["gave_up"]:
-        story.note("Emails that failed five times in a row were dropped without being listed for sending by hand: "
-                   + ", ".join(f"{k} ×{n}" for k, n in CTX["gave_up"].items()))
+        story.facts.append("Emails out of tries after the email service refused them six times, listed on the "
+                           "owner's page to send by hand: " + ", ".join(f"{k} ×{n}" for k, n in CTX["gave_up"].items()))
     story.facts.append("Refused: " + ("; ".join(f"{k} ×{n}" for k, n in CTX["refusals"].most_common()) or "nothing"))
     story.facts.append("Steps taken: " + ", ".join(f"{k} ×{n}" for k, n in sorted(CTX["activity"].items())))
 

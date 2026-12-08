@@ -44,9 +44,8 @@ BRAND_PHRASES = ("Celeste Luxury Limo", "Luxury Limousine", "LUXURY LIMOUSINE", 
 STAR_KINDS = {"stars_code", "stars_link", "stars_expiry_reminder", "stars_referral"}
 
 
-# Trip emails name the booking reference, except a thank-you after the ride (a story notes it: a reply about
-# something that fell short doesn't say which trip).
-NO_REFERENCE_NEEDED = {"review_request"}
+# Trip emails name the booking reference — every one of them, so that a reply says which trip it is about.
+NO_REFERENCE_NEEDED: set[str] = set()
 
 
 @dataclass

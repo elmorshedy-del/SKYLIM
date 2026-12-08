@@ -29,6 +29,7 @@ from app.services import notifications
 
 TOKEN_RE = re.compile(r"/(trip|s)/[A-Za-z0-9_-]{20,}")
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+SESSION_RE = re.compile(r"cs_test_[A-Za-z0-9]+")
 
 
 # A page a form shows again at the address it posted to, instead of sending the browser back to it (the Stars
@@ -40,6 +41,7 @@ def page_key(path: str) -> str:
     """A page as a kind of page: /trip/<token> and /trip/<other token> are the same page."""
     path = SAME_PAGE.get(path, path)
     path = TOKEN_RE.sub(lambda m: f"/{m.group(1)}/{{token}}", path)
+    path = SESSION_RE.sub("{session}", path)                  # Stripe's page for one payment or another
     return UUID_RE.sub("{id}", path)
 
 

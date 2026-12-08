@@ -47,7 +47,7 @@ PRESS_JS = r"""
   const SEL = %r;
   const txt = el => (el.getAttribute('aria-label') || el.innerText || el.value || el.title || '')
     .replace(/\s+/g, ' ').trim();
-  const norm = h => h && h.replace(/\/(trip|s)\/[A-Za-z0-9_-]{20,}/, '/$1/{token}')
+  const norm = h => h && h.replace(/\/(trip|s)\/[A-Za-z0-9_-]{20,}/, '/$1/{token}').replace(/cs_test_[A-Za-z0-9]+/, '{session}')
     .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, '{id}').replace(/[?&]v=[0-9a-f]+/, '').replace(/[?&]t=[^&#]+/, '?t={token}');
   // Dates in a label (a saved version, a trip) change from story to story: the key names the control, not the day.
   const DATES = new RegExp('\\b(Mon(day)?|Tue(s(day)?)?|Wed(nesday)?|Thu(rs(day)?)?|Fri(day)?|Sat(urday)?|Sun(day)?'

@@ -58,11 +58,12 @@ def test_request_approved_and_paid(story):
 
 def test_request_approved_at_a_new_price(story):
     """The owner approves at a different price and says why. The payment link, the trip page and Stripe all ask
-    for the new price; the trip page shows the reason."""
+    for the new price; the payment-link email and the trip page give the reason."""
     owner, jordan, b = _request(story)
     assert owner.approve(b, amount="300", reason="Holiday traffic") == f"{b['ref']} approved — payment link emailed."
     story.tick()
-    story.mail.one("payment_link").says("$300.00")
+    story.mail.one("payment_link").says("$300.00",
+                                        "The price is now $300.00, changed from the $270.00 first quoted: Holiday traffic")
     jordan.open(story.stage.trip_url(b))
     assert jordan.row("All-in price") == "$300.00"
     jordan.sees("Price note: Holiday traffic")
@@ -71,9 +72,6 @@ def test_request_approved_at_a_new_price(story):
     jordan.pay()
     story.tick()
     story.mail.one("confirmed").says("$300.00")
-    if "Holiday traffic" not in story.mail.one("payment_link").text:
-        story.note("When the owner changes the price, the reason shows on the trip page but not in the payment-link "
-                   "email, which states the new price without saying why.")
 
 
 def test_request_needs_a_reason_for_a_new_price(story):
@@ -127,19 +125,24 @@ def test_approved_request_never_paid(story):
     jordan.page.wait_for_url(re.compile(r".*[?&]pay_error="))
     assert jordan.status() == "Hold Expired"
     shown = jordan.notice()
-    assert shown, "the trip page says why payment didn't open"
+    assert "The time held for this trip ran out before it was paid, so it was released, and nothing was charged. " \
+           "Request it again and we'll check the calendar." in " ".join(shown.split()), shown
     jordan.win.snap("pay-after-lapse", full=True)
-    if "lapsed" not in shown:
-        story.note(f"Pressing Pay securely after an approved hold lapsed shows: \"{shown}\" Trying again can't "
-                   "work; the message could say the hold lapsed and the time was released (the site's reason here "
-                   "is 'not_payable', which the trip page doesn't word on its own).")
 
 
 def test_owner_releases_the_hold(story):
-    """The owner approves, then releases the hold before Jordan pays. Jordan is told nothing was charged."""
+    """The owner approves and Jordan opens Stripe's page, then the owner releases the hold before Jordan pays.
+    Releasing closes Stripe's page, so Jordan, still on it, can't pay for a trip no longer held; Jordan is told
+    nothing was charged."""
     owner, jordan, b = _request(story)
     owner.approve(b)
+    story.tick()
+    jordan.open(story.stage.trip_url(b))
+    jordan.pay_from_trip_page()
+    session = jordan.on_stripe()["session"]
     assert owner.release_hold(b) == f"{b['ref']} cancelled."
+    assert story.stripe.closed_by_site == [session]
+    assert jordan.press_pay(jordan.page) == "This payment page has expired."
     story.tick()
     story.mail.one("cancelled").says("Nothing was charged.")
     assert not story.mail.of("owner_cancelled"), "the owner did it, so the owner isn't emailed about it"

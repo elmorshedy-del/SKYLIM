@@ -14,8 +14,6 @@ from typing import Optional
 import psycopg
 from psycopg.types.json import Jsonb
 
-import data
-
 from ..config import Settings
 from ..db import DRIVER_ID, VEHICLE_ID
 from ..domain.catalog import Catalog, get_catalog
@@ -28,6 +26,7 @@ from . import analytics, availability, notifications, policy, rewards
 
 MIN_PAYMENT_WINDOW = timedelta(minutes=35)   # Stripe Checkout sessions must live >= 30 minutes
 PAYMENT_REMINDER = timedelta(minutes=10)     # an instant reservation still unpaid this long after gets a reminder
+STRIPE_MESSAGE_GRACE = timedelta(minutes=10) # a hold whose payment page may just have been paid waits this long
 
 
 @dataclass(frozen=True)
@@ -79,6 +78,12 @@ def _set_status(conn, b: dict, target: Status, actor: str, now: datetime, note: 
         f"WHERE id = %(id)s RETURNING *", params).fetchone()
     log_event(conn, b["id"], actor, b["status"], target, note)
     return row
+
+
+def _times(conn, booking_id, status: Status) -> int:
+    """How many times the trip has been moved to `status` (counting the move just made)."""
+    return conn.execute("SELECT count(*) AS n FROM booking_events WHERE booking_id = %s AND to_status = %s",
+                        (booking_id, str(status))).fetchone()["n"]
 
 
 def release_reservation(conn, booking_id, now: datetime, reason: str) -> None:
@@ -205,19 +210,26 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
 # ------------------------------------------------------------------ calendar
 def release_expired_holds(conn: psycopg.Connection, now: datetime) -> list[dict]:
     """Release lapsed payment holds and mark their bookings expired.
-    Runs at the start of every approval and from the background sweeper."""
+    Runs at the start of every approval and from the background sweeper.
+
+    Stripe's payment page closes when the hold does, so a rider can pay up to the last second, and Stripe's
+    message can take a little longer to arrive. While a page is still open as far as we know (no message that it
+    was paid or closed), the hold is kept a few minutes more, so that payment confirms the trip instead of being
+    refunded as a late payment."""
     rows = conn.execute(
         """WITH released AS (
-               UPDATE reservations SET released_at = %(now)s, release_reason = 'hold_expired'
+               UPDATE reservations r SET released_at = %(now)s, release_reason = 'hold_expired'
                WHERE kind = 'hold' AND released_at IS NULL AND expires_at <= %(now)s
+                 AND (expires_at <= %(grace)s OR NOT EXISTS (
+                        SELECT 1 FROM payments p WHERE p.booking_id = r.booking_id AND p.status = 'open'))
                RETURNING booking_id)
            UPDATE bookings b SET status = 'expired', updated_at = %(now)s
            FROM released r WHERE b.id = r.booking_id AND b.status = 'payment_pending'
-           RETURNING b.*""", {"now": now}).fetchall()
+           RETURNING b.*""", {"now": now, "grace": now - STRIPE_MESSAGE_GRACE}).fetchall()
     for b in rows:
         log_event(conn, b["id"], "system", Status.PAYMENT_PENDING, Status.EXPIRED, "payment hold lapsed")
         back = rewards.settle(conn, b, now=now)              # Stars spent on an unpaid trip come back
-        notifications.withdraw(conn, b["id"], "finish_payment")
+        notifications.withdraw(conn, b["id"], *notifications.STALE_ONCE_ENDED)
         notifications.enqueue(conn, "expired", b, stars_returned=back["returned"])
     return rows
 
@@ -287,7 +299,8 @@ def approve(conn: psycopg.Connection, booking_id, *, now: datetime, settings: Se
                       vehicle_id=vehicle_id, driver_id=driver_id,
                       price_adjust_reason=(adjust_reason or None), approved_at=now, **priced)
     if actor != "system":                # the owner approved a request: here is how to pay
-        notifications.enqueue(conn, "payment_link", row, hold_until=hold_until)
+        changed = {"was_cents": b["fare_cents"], "fare_cents": fare} if fare != b["fare_cents"] else {}
+        notifications.enqueue(conn, "payment_link", row, hold_until=hold_until, **changed)
     elif hold_until - now >= 2 * PAYMENT_REMINDER:
         # An instant reservation goes straight to Stripe, so no email now. Only if payment still hasn't gone
         # through a little later does a reminder go, with the way back to pay; paying withdraws it.
@@ -300,6 +313,7 @@ def decline(conn: psycopg.Connection, booking_id, *, reason: str | None, now: da
     row = _set_status(conn, b, Status.DECLINED, "admin", now, note=reason, cancelled_at=now,
                       cancel_reason=reason)
     back = rewards.settle(conn, row, now=now, actor="admin")
+    notifications.withdraw(conn, row["id"], *notifications.STALE_ONCE_ENDED)
     notifications.enqueue(conn, "declined", row, reason=reason, stars_returned=back["returned"])
     return row
 
@@ -353,8 +367,16 @@ def advance(conn: psycopg.Connection, booking_id, target: Status, *, now: dateti
             raise Conflict(f"Finish trip {busy['ref']} before starting another.", code="driver_busy")
         extra["trip_started_at"] = now
     row = _set_status(conn, b, target, actor, now, note, **extra)
-    if target == Status.CONFIRMED:   # "En route" was undone: discard any location taken
+    if target == Status.CONFIRMED:   # "En route" was undone: discard any location taken, and put the rider right
         conn.execute("DELETE FROM positions WHERE booking_id = %s", (b["id"],))
+        last = conn.execute("""SELECT status FROM outbox WHERE booking_id = %s AND kind = 'en_route'
+                               ORDER BY id DESC LIMIT 1""", (b["id"],)).fetchone()
+        notifications.withdraw(conn, b["id"], "en_route")          # not gone yet: then it never will
+        if last and last["status"] in ("sent", "suppressed"):     # gone: say it was a mistake
+            notifications.enqueue(conn, "en_route_undone", row,
+                                  dedupe=f"en_route_undone:{row['id']}:{_times(conn, b['id'], Status.CONFIRMED)}")
+    if target == Status.EN_ROUTE:    # set off for real after an undo: a correction still waiting is out of date
+        notifications.withdraw(conn, b["id"], "en_route_undone")
     if target in (Status.EN_ROUTE, Status.ARRIVED):
         v = conn.execute("SELECT display_name, color, plate FROM vehicles WHERE id = %s",
                          (row["vehicle_id"],)).fetchone()
@@ -362,16 +384,18 @@ def advance(conn: psycopg.Connection, booking_id, target: Status, *, now: dateti
         line = " ".join(x for x in ((v or {}).get("color"), (v or {}).get("display_name")) if x)
         if v and v.get("plate"):
             line += f", plate {v['plate']}"
-        notifications.enqueue(conn, str(target), row, dedupe=f"{target}:{row['id']}:{now:%Y%m%d%H%M}",
+        # one email each time: setting off again after an undo, even within the minute, tells the rider again
+        notifications.enqueue(conn, str(target), row, dedupe=f"{target}:{row['id']}:{_times(conn, b['id'], target)}",
                               vehicle_line=f"Look for: {line}." if line else "",
                               driver_name=(d or {}).get("display_name"))
     if target == Status.COMPLETED:
         release_reservation(conn, b["id"], now, "completed")
         earned = rewards.on_completed(conn, row, now=now)      # Celeste Stars, if the programme is on
         stars = rewards.thank_you(conn, row, earned, now=now)
-        # reviews drive local ranking and conversion (see docs/SEO-PLAN.md); Stars say what the ride earned
-        if data.BRAND.get("review_url") or stars:
-            notifications.enqueue(conn, "review_request", row, stars=stars)
+        # a thank-you after every ride, naming it, so a reply about anything that fell short says which trip; it
+        # asks for a review when a review link is set (reviews drive local ranking, docs/SEO-PLAN.md) and says what
+        # the ride earned when Stars are on
+        notifications.enqueue(conn, "review_request", row, stars=stars)
         if earned and earned.get("referrer"):
             ref = earned["referrer"]
             terms = rewards.current(conn)
@@ -419,18 +443,34 @@ def cancel(conn: psycopg.Connection, booking_id, *, actor: str, reason: str | No
     if expected_refund_cents is not None and expected_refund_cents != refund_cents:
         raise Conflict("The refund for cancelling has changed because a deadline has just passed. "
                        "Please check the new amount.", code="refund_changed")
+    # A refund owed is sent to Stripe once this commits (payments.settle_cancellation). Until Stripe has answered,
+    # the trip is flagged: if the process stopped in between, the owner still sees the money owed.
     row = _set_status(conn, b, Status.CANCELLED, actor, now, reason, cancelled_at=now,
-                      cancel_reason=reason, review_flag=None)
+                      cancel_reason=reason, review_flag="refund_pending" if refund_cents else None)
     release_reservation(conn, b["id"], now, "cancelled")
     conn.execute("DELETE FROM positions WHERE booking_id = %s", (b["id"],))
     # Stars follow the money: all of them back if nothing was paid, else the share of the fare refunded
     back = rewards.settle(conn, row, now=now, refunded_cents=due, actor=actor)
-    outcome = {"refund_due": bool(refund_cents), "refund_cents": refund_cents, "percent": percent if paid else None,
-               "payment_id": payment["id"] if payment else None, "stars_returned": back["returned"]}
-    notifications.withdraw(conn, row["id"], "finish_payment")
-    notifications.enqueue(conn, "cancelled", row, refund_cents=refund_cents, was_paid=paid, percent=percent,
-                          actor=actor, stars_returned=back["returned"])
-    if actor == "customer":
-        notifications.enqueue(conn, "owner_cancelled", row, refund_cents=refund_cents, was_paid=paid,
-                              percent=percent)
+    outcome = {"booking_id": row["id"], "refund_due": bool(refund_cents), "refund_cents": refund_cents,
+               "percent": percent if paid else None, "payment_id": payment["id"] if payment else None,
+               "stars_returned": back["returned"], "was_paid": paid, "actor": actor}
+    notifications.withdraw(conn, row["id"], *notifications.STALE_ONCE_ENDED)
+    if not refund_cents:                  # nothing to wait for; a refund's emails wait for Stripe's answer
+        cancellation_emails(conn, outcome, now=now)
     return row, outcome
+
+
+def cancellation_emails(conn: psycopg.Connection, outcome: dict, *, now: datetime,
+                        refund_failed: bool = False) -> None:
+    """The rider's cancellation email, and the owner's when the rider cancelled, worded by what happened to the
+    refund: sent, failed (the owner sends it by hand), or none due. Clears the 'refund pending' flag."""
+    row = get(conn, outcome["booking_id"], lock=True)
+    if row["review_flag"] == "refund_pending":
+        flag = "refund_failed" if refund_failed else None
+        conn.execute("UPDATE bookings SET review_flag = %s, updated_at = %s WHERE id = %s", (flag, now, row["id"]))
+    words = {"refund_cents": outcome["refund_cents"], "was_paid": outcome["was_paid"], "percent": outcome["percent"],
+             "refund_failed": refund_failed}
+    notifications.enqueue(conn, "cancelled", row, actor=outcome["actor"], stars_returned=outcome["stars_returned"],
+                          **words)
+    if outcome["actor"] == "customer":
+        notifications.enqueue(conn, "owner_cancelled", row, **words)

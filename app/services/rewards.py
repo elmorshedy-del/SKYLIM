@@ -564,11 +564,17 @@ def _referral_totals(conn: psycopg.Connection, referrer_id, friend_id, now: date
     return int(r["friend"]), int(r["year"])
 
 
-def _has_welcome(conn: psycopg.Connection, customer_id) -> bool:
+def welcomes(conn: psycopg.Connection, customer_id) -> int:
+    """How many welcome bonuses the rider holds (not taken back), across every email merged into them: two once
+    the owner combines two emails that each had one."""
     return conn.execute(
         """SELECT count(*) FILTER (WHERE kind = 'welcome')
                 - count(*) FILTER (WHERE kind = 'reversed' AND meta->>'of' = 'welcome') AS n
-           FROM stars_ledger WHERE customer_id = ANY(%s)""", (_family(conn, customer_id),)).fetchone()["n"] > 0
+           FROM stars_ledger WHERE customer_id = ANY(%s)""", (_family(conn, customer_id),)).fetchone()["n"]
+
+
+def _has_welcome(conn: psycopg.Connection, customer_id) -> bool:
+    return welcomes(conn, customer_id) > 0
 
 
 def on_completed(conn: psycopg.Connection, b: dict, *, now: datetime) -> Optional[dict]:

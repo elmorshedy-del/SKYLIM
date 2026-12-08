@@ -340,6 +340,9 @@ def test_a_rider_who_leaves_before_paying_gets_one_reminder_with_the_way_back(cl
     assert reminder["attempts"] == 1 and reminder["status"] == "suppressed"   # outside production: not mailed
     assert f"/trip/{r['trip_token']}" in reminder["body_text"] and "held for you until" in reminder["body_text"]
     assert reminder["subject"] == f"[TEST] Finish reserving your trip — {r['ref']}"
+    b = status_of(r["booking_id"])                       # Stripe closes its page when the hold ends, and says so
+    expired = session_event(gw.sessions[-1]["id"], b, etype="checkout.session.expired", status="unpaid")
+    assert payments.handle_event(*signed(expired), now=NOW + timedelta(minutes=35)) == "session_expired"
     with tx() as conn:
         bookings.release_expired_holds(conn, NOW + timedelta(minutes=36))
     assert status_of(r["booking_id"])["status"] == Status.EXPIRED

@@ -13,7 +13,7 @@ EMAIL_ALLOWLIST receive mail; everything else is marked "suppressed".
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import psycopg
@@ -83,6 +83,15 @@ def _summary(b: dict) -> str:
             f"To:        {b['dropoff_address']}\n"
             f"Guests:    {party(b)}\n"
             + _price_lines(b))
+
+
+def refund_share(percent: int, b: dict) -> str:
+    """How a refund is described: "your full fare", "50% of your fare" — or, when Stars or a friend's welcome
+    paid part of the trip, "everything you paid", "50% of what you paid"."""
+    part = bool(b.get("stars_cents") or b.get("referral_cents"))
+    if percent == 100:
+        return "everything you paid" if part else "your full fare"
+    return f"{percent}% of {'what you paid' if part else 'your fare'}"
 
 
 def _stars_back(extra: dict) -> str:
@@ -194,9 +203,15 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             f"Review flag: {b.get('review_flag') or '—'}\n\nApprove or decline: "
             f"{get_settings().public_base_url}/admin\n")
     if kind == "payment_link":
+        note = b.get("price_adjust_reason")         # the owner's reason for the price, as on the trip page
+        if extra.get("was_cents") is not None:
+            note = (f"The price is now {money(extra['fare_cents'])}, changed from the {money(extra['was_cents'])} "
+                    f"first quoted: {note}")
+        elif note:
+            note = f"A note about the price: {note}"
         return rider, f"Your trip is approved — complete payment ({b['ref']})", (
             f"Hi {first},\n\nGood news: the car is available and held for you until "
-            f"{local_time(extra['hold_until'])}.\n\n{_summary(b)}\n\n"
+            f"{local_time(extra['hold_until'])}.\n\n" + (f"{note}\n\n" if note else "") + f"{_summary(b)}\n\n"
             f"Pay securely with Stripe here: {url}\n\nYour trip is confirmed the moment payment clears. "
             f"If the hold lapses first, the time is released.\n\n{policy}" + _signature())
     if kind == "finish_payment":
@@ -225,6 +240,12 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             f"Hi {first},\n\n{extra.get('driver_name') or 'Your chauffeur'} has set off for your {local_time(b['pickup_at'])} "
             f"pickup. Follow the car on your trip page: {url}\n\n"
             f"{extra.get('vehicle_line', '')}" + _signature())
+    if kind == "en_route_undone":                   # the owner pressed 'En route' by mistake and took it back
+        return rider, f"Correction: your chauffeur hasn't set off yet — {b['ref']}", (
+            f"Hi {first},\n\nWe emailed you that your chauffeur was on the way. That was a mistake, and we're "
+            f"sorry for the confusion: your chauffeur hasn't set off yet. Your trip is confirmed as before, and we "
+            f"will email you again when your chauffeur is on the way.\n\n{_summary(b)}\n\nTrip page: {url}"
+            + _signature())
     if kind == "arrived":
         return rider, f"Your car is outside — {b['ref']}", (
             f"Hi {first},\n\n{extra.get('driver_name') or 'Your chauffeur'} has arrived at {b['pickup_address']}.\n"
@@ -232,7 +253,7 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             f"of waiting.\n\nTrip page: {url}" + _signature())
     if kind == "review_request":
         stars = extra.get("stars") or {}
-        parts = [f"Hi {first},\n\nThank you for travelling with us."]
+        parts = [f"Hi {first},\n\nThank you for travelling with us — trip {b['ref']}, {local_time(b['pickup_at'])}."]
         if stars.get("lines"):
             parts.append("\n".join(stars["lines"]))
         if stars.get("referral_url"):
@@ -257,8 +278,11 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             f"{get_settings().public_base_url}\n\n{_summary(b)}{_stars_back(extra)}" + _signature())
     if kind == "cancelled":
         refund, percent = extra.get("refund_cents"), extra.get("percent")
-        share = "your full fare" if percent == 100 else f"{percent}% of your fare"
-        if refund:
+        share = refund_share(percent, b) if percent is not None else ""
+        if refund and extra.get("refund_failed"):          # Stripe didn't take it: the owner sends it by hand
+            refund_line = (f"Your refund of {money(refund)} ({share}) is being arranged. We will email you as soon "
+                           f"as it has been sent; it then usually appears within 5–10 business days.")
+        elif refund:
             refund_line = (f"A refund of {money(refund)} ({share}) is on its way to your original payment method. "
                            f"It usually appears within 5–10 business days.")
         elif not extra.get("was_paid"):
@@ -268,17 +292,37 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
                            f"{policy}")
         else:
             refund_line = "No refund is due for this cancellation. Reply to this email with any questions."
+        why = b.get("cancel_reason") if extra.get("actor") != "customer" else None   # the owner's reason, if given
         return rider, f"Cancelled: {b['ref']}", (
-            f"Hi {first},\n\nYour trip has been cancelled.\n\n{_summary(b)}\n\n{refund_line}{_stars_back(extra)}"
-            + _signature())
+            f"Hi {first},\n\n" + (f"We're sorry — we've had to cancel your trip: {why}" if why else
+                                   "Your trip has been cancelled.")
+            + f"\n\n{_summary(b)}\n\n{refund_line}{_stars_back(extra)}" + _signature())
     if kind == "owner_cancelled":
         refund = extra.get("refund_cents")
-        line = (f"Refund sent automatically: {money(refund)} ({extra.get('percent')}% of the fare, per the terms "
-                f"booked)." if refund else "Nothing was charged." if not extra.get("was_paid") else
-                "No refund was due under the terms booked.")
+        due = f"{money(refund)} ({extra.get('percent')}% of what they paid, per the terms booked)" if refund else ""
+        line = (f"The automatic refund of {due} FAILED. Please send it from the Stripe dashboard: the trip is under "
+                f"'Needs Your Attention' until you clear its flag." if refund and extra.get("refund_failed") else
+                f"Refund sent automatically: {due}." if refund else
+                "Nothing was charged." if not extra.get("was_paid") else "No refund was due under the terms booked.")
         return get_settings().owner_email, f"Rider cancelled {b['ref']} — {local_time(b['pickup_at'])}", (
             f"{_summary(b)}\n\nRider: {b['contact_name']} · {b['contact_phone']} · {b['contact_email']}\n"
             f"Reason: {b.get('cancel_reason') or '—'}\n\n{line}\nThe time is free again on your calendar.\n")
+    if kind == "late_payment_refunded":                # money the trip wasn't waiting for, sent straight back
+        amount, failed = money(extra["refund_cents"]), extra.get("refund_failed")
+        doing = "are refunding" if failed else "have refunded"
+        when = ("We will email you as soon as the refund has been sent; it then usually appears within 5–10 "
+                "business days." if failed else "It usually appears within 5–10 business days.")
+        if b["status"] not in ("expired", "cancelled", "declined"):      # paid twice: the trip itself stands
+            return rider, f"Your second payment has been refunded — {b['ref']}", (
+                f"Hi {first},\n\nThis trip had already been paid for when a second payment of {amount} reached "
+                f"us, so we {doing} that second payment in full. {when} Your trip is confirmed as before.\n\n"
+                f"{_summary(b)}" + _signature())
+        why = {"cancelled": "after this trip was cancelled", "declined": "after this request was declined"}.get(
+            b["status"], "after the time held for this trip had been released")
+        return rider, f"Your payment has been refunded — {b['ref']}", (
+            f"Hi {first},\n\nYour payment of {amount} reached us {why}, so we {doing} it in full. {when}\n\n"
+            f"{_summary(b)}\n\nIf you still need the ride, you can reserve it again on our website: "
+            f"{get_settings().public_base_url}" + _signature())
     if kind == "refunded":
         return rider, f"Refund issued — {b['ref']}", (
             f"Hi {first},\n\nA refund of {money(extra['refund_cents'])} has been issued to your card. It usually "
@@ -363,30 +407,53 @@ def deliver_now(conn_factory, dedupe_key: str, settings: Settings | None = None)
         return status
 
 
-def withdraw(conn: psycopg.Connection, booking_id, kind: str) -> None:
-    """Take back a message not sent yet (a reminder to pay, once the rider has paid or cancelled)."""
+# What a trip that has ended (cancelled, declined, or its hold lapsed) no longer needs to say, if it hasn't been
+# sent yet: an email held up by an email outage must not arrive afterwards with links that no longer work.
+STALE_ONCE_ENDED = ("request_received", "payment_link", "finish_payment", "confirmed", "en_route", "arrived")
+
+
+def withdraw(conn: psycopg.Connection, booking_id, *kinds: str) -> None:
+    """Take back messages not sent yet — waiting, or held up and listed for the owner to send by hand — once they no
+    longer fit: a reminder to pay once the rider has paid, a receipt or 'on the way' once the trip has ended."""
     conn.execute("""UPDATE outbox SET status = 'withdrawn', last_error = 'no longer needed'
-                    WHERE booking_id = %s AND kind = %s AND status IN ('pending', 'manual')""", (booking_id, kind))
+                    WHERE booking_id = %s AND kind = ANY(%s) AND status IN ('pending', 'manual', 'failed')""",
+                 (booking_id, list(kinds)))
 
 
 # ---------------------------------------------------------------- delivery
+# When the email service doesn't take an email (it is down or overloaded), it is tried again after these waits:
+# soon at first, then further apart, over about eight and a half hours in all. An email still not sent then goes
+# to the owner's page, under 'Emails to Send by Hand'.
+RETRY_AFTER = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=30), timedelta(hours=2),
+               timedelta(hours=6))
+MAX_TRIES = len(RETRY_AFTER) + 1
+
+
 def deliver_pending(conn_factory, settings: Settings | None = None, limit: int = 20,
                     now: datetime | None = None) -> int:
     """Send pending outbox rows that are due. Returns how many were sent."""
     s = settings or get_settings()
+    now = now or datetime.now(timezone.utc)
     sent = 0
     with conn_factory() as conn:
         rows = conn.execute(
-            """SELECT * FROM outbox WHERE status = 'pending' AND attempts < 5
+            """SELECT * FROM outbox WHERE status = 'pending' AND attempts < %s
                    AND (send_after IS NULL OR send_after <= %s)
-               ORDER BY created_at LIMIT %s FOR UPDATE SKIP LOCKED""",
-            (now or datetime.now(timezone.utc), limit)).fetchall()
+               ORDER BY created_at, id LIMIT %s FOR UPDATE SKIP LOCKED""",
+            (MAX_TRIES, now, limit)).fetchall()
         for row in rows:
             status, error = _send(row, s)
+            tries, retry_at = row["attempts"] + 1, None
+            if status == "pending":            # not taken this time: try again later, or hand it to the owner
+                if tries < MAX_TRIES:
+                    retry_at = now + RETRY_AFTER[tries - 1]
+                else:
+                    status, error = "failed", f"Not sent after {tries} tries over 8 hours — {error}"[:300]
             conn.execute(
-                """UPDATE outbox SET status = %s, attempts = attempts + 1, last_error = %s,
+                """UPDATE outbox SET status = %s, attempts = %s, last_error = %s,
+                       send_after = COALESCE(%s, send_after),
                        sent_at = CASE WHEN %s = 'sent' THEN now() ELSE sent_at END
-                   WHERE id = %s""", (status, error, status, row["id"]))
+                   WHERE id = %s""", (status, tries, error, retry_at, status, row["id"]))
             sent += status == "sent"
     return sent
 

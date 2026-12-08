@@ -239,10 +239,14 @@ def merge(customer_id: uuid.UUID, other_email: str = Form(...), now: datetime = 
                 raise RewardsError("That email is already merged into another customer.")
             moved = rewards.merge(conn, customer_id, other["id"], now=now)
             terms = rewards.current(conn)
+            twice = rewards.welcomes(conn, customer_id) > 1
     except RewardsError as e:
         return _go(_here(customer_id), str(e), error=True)
+    # the welcome bonus is once per rider, but each email was a rider until now: say so, and the owner decides
     return _go(_here(customer_id), f"Combined with {other['email']}: {terms.label(moved)} moved here, and future "
-                                   "reservations with that email collect Stars here.")
+                                   "reservations with that email collect Stars here."
+               + (" Both emails had earned the welcome bonus, so this rider now has two; to keep one per person, "
+                  "take one away under Add or Take Away Stars." if twice else ""))
 
 
 @router.post("/customers/{customer_id}/email")

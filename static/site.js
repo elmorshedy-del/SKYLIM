@@ -457,12 +457,17 @@
       still_water: field('still_water').checked, child_seat: field('child_seat').value,
       child_details: field('child_details').value.trim() || null, requests: field('requests').value.trim() || null };
   }
+  function chosen(name) {        /* a cabin choice as the Cabin step names it (Quiet, Comfortable), not its code */
+    var el = bform.querySelector('input[name="' + name + '"]:checked');
+    var label = el && bform.querySelector('label[for="' + el.id + '"]');
+    return label ? (label.querySelector('b') || label).textContent.trim() : (el ? el.value : '');
+  }
   function buildReview() {
     var q = S.quote, pr = prefs(), rows = [['When', fmtWhen(q.pickup_at)], ['From', field('pickup_address').value]];
     if (S.trip.service === 'transfer') rows.push(['To', field('dropoff_address').value]);
     else rows.push(['Duration', S.trip.hours + ' hours']);
     rows.push(['Guests', S.trip.passengers + ' · ' + S.trip.large_bags + ' large · ' + S.trip.carry_ons + ' carry-on'],
-      ['Cabin', pr.mode + ' · ' + pr.temperature + (pr.child_seat !== 'none' ? ' · child seat' : '')],
+      ['Cabin', chosen('mode') + ' · ' + chosen('temperature') + (pr.child_seat !== 'none' ? ' · Child seat' : '')],
       ['Contact', field('name').value]);
     fillRows($('#book-review'), rows);
     ST.view = null;                       /* priced afresh for this quote, email and phone */
@@ -517,8 +522,23 @@
           bookError('Our cancellation terms have just been updated. Please read them below, then reserve again.');
         });
       }
-      bookError(e.code === 'quote_expired' ? 'That price has expired. Close this window and request a new price.'
-        : e.code === 'slot_taken' ? 'That time was just reserved by someone else. Close this to see the nearest open times.'
+      if (e.code === 'quote_expired') {           /* prices are held for a while: check it again, as it stands now */
+        var old = S.quote;
+        return Promise.resolve(requestQuote()).then(function () {
+          var q = S.quote;
+          if (!q || q === old) {                  /* the new price couldn't be fetched */
+            bookError('That price has expired. Close this window and request a new price.');
+          } else if (!q.bookable || !q.amount_cents) {
+            bookError('That price had expired, and that time is no longer open. Close this to see the nearest open times.');
+          } else {
+            buildReview();
+            bookError(q.amount_cents === old.amount_cents
+              ? 'That price had expired, so we checked again: it\u2019s still ' + money(q.amount_cents) + '. Please reserve again.'
+              : 'That price had expired, so we checked again: it\u2019s now ' + money(q.amount_cents) + '. Please check it below, then reserve again.');
+          }
+        });
+      }
+      bookError(e.code === 'slot_taken' ? 'That time was just reserved by someone else. Close this to see the nearest open times.'
         : e.message);
       if (e.code === 'slot_taken') requestQuote();
     }).then(function () { btn.disabled = false; nextLabel(); });

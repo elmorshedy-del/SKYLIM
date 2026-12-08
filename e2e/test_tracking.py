@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from playwright.sync_api import expect
 
-from app.config import get_settings
+from app.config import LOCAL_TZ, get_settings
 from app.web import deps
 from e2e.stage import JORDAN, OWNER_EMAIL, PRIYA, SAM, Person
 from e2e.test_trip_day import HACKENSACK, ON_THE_WAY, VAN_WYCK, _paid_trip, _token
@@ -364,45 +364,45 @@ def test_the_shared_link_follows_the_whole_trip(story):
     with sam.win.expecting(404):                        # the link has ended: Sam's page is refused from now on
         sam.refresh_map()
         assert sam.wait_for_map("This shared link has ended.")
-        label = sam.page.inner_text("#share-status")
-        if label != "Completed":
-            story.note(f"When a shared link ends with the trip, the label at the top of Sam's page keeps saying "
-                       f"“{label}” beside “This shared link has ended.”")
-        if car_on_map(sam):
-            story.note("When a shared link ends, a page already open keeps showing the car where it last was "
-                       "(and “Updated … ago” keeps counting) under “This shared link has ended.”")
+        expect(sam.page.locator("#share-status")).to_have_text("Link Ended")
+        assert not car_on_map(sam), "the car leaves the page when the link ends"
+        expect(sam.page.locator("#map")).to_be_hidden()
+        expect(sam.page.locator("#pos-age")).to_have_text("")
         sam.win.snap("shared-ended")
         asked = []
         record = lambda r: asked.append(r.url) if "/api/share/" in r.url else None
         sam.page.on("request", record)
-        sam.page.wait_for_timeout(8300)                 # the page asks every 8 seconds
+        sam.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")   # Sam comes back to the tab
+        sam.page.wait_for_timeout(8300)                 # a live link's page asks every 8 seconds
         sam.page.remove_listener("request", record)
-        if asked:
-            story.note("A shared page left open after its link has ended keeps asking the site for the car's "
-                       "position every 8 seconds, for as long as it stays open; it could stop at the first refusal.")
+        assert not asked, f"an ended link's page stops asking for the car's position: {asked}"
         later = story.rider(PRIYA, device="phone")      # someone given the link, opening it afterwards
         with later.win.expecting(404):
             later.open(link)
-            assert later.wait_for_map("This shared link has ended.")
-            fresh = later.page.inner_text("#share-status")
-            if fresh in ("Loading…", ""):
-                story.note(f"An ended shared link opened afresh says “{fresh}” at the top for good (the page "
-                           f"never learns the trip's status), with “This shared link has ended.” under the map.")
+            assert later.map_status() == "This shared link has ended."
+            assert later.page.inner_text("#share-status") == "Link Ended"
+            assert not later.page.locator("#map").count(), "no map on an ended link"
+            later.win.snap("shared-ended-opened-afresh")
             later.win.close()
+        page = stage.http.get(f"/s/{share_token}")
+        assert page.status_code == 404 and page.headers.get("cache-control") == "no-store", page.status_code
         jordan.open(stage.trip_url(b))
         assert not jordan.page.locator("#share-btn").count(), "nothing to share once the trip is over"
         sam.win.close()
 
 
-def test_a_shared_link_lasts_until_four_hours_after_pickup(story):
-    """A link made days ahead still works on the day: it lasts until four hours after the pickup time and then ends
-    by itself. Pressing 'Copy a new link' ends the old link at once; the new one works."""
+def test_a_shared_link_ends_by_itself_after_the_trip(story):
+    """A link made days ahead still works on the day. Should nobody mark the trip completed, it ends by itself two
+    hours after the trip's planned end (and never sooner than four hours after pickup). Pressing 'Copy a new link'
+    ends the old link at once; the new one works."""
     stage = story.stage
     jordan, b = _paid_trip(story)
     jordan.open(stage.trip_url(b))
     first = jordan.share()
-    ends = stage.one("SELECT share_expires_at FROM bookings WHERE id = %s", b["id"])["share_expires_at"]
-    assert ends == stage.et("2026-11-25T10:30"), f"the link should last until 4 hours after pickup, not {ends}"
+    row = stage.one("SELECT pickup_at, service_end, share_expires_at FROM bookings WHERE id = %s", b["id"])
+    ends = row["share_expires_at"]
+    assert ends == max(row["pickup_at"] + timedelta(hours=4), row["service_end"] + timedelta(hours=2)), ends
+    assert ends >= stage.et("2026-11-25T10:30"), f"at least four hours after the 6:30 pickup, not {ends}"
     sam = story.rider(SAM, device="phone")
     sam.open(first)
     assert sam.wait_for_map("Confirmed")
@@ -418,10 +418,10 @@ def test_a_shared_link_lasts_until_four_hours_after_pickup(story):
     sam.open(second)
     assert sam.wait_for_map("Confirmed")
 
-    stage.at("2026-11-25T10:29")
+    stage.at(f"{(ends - timedelta(minutes=1)).astimezone(LOCAL_TZ):%Y-%m-%dT%H:%M}")
     sam.refresh_map()
     assert sam.wait_for_map("Confirmed")
-    stage.at("2026-11-25T10:31")
+    stage.at(f"{(ends + timedelta(minutes=1)).astimezone(LOCAL_TZ):%Y-%m-%dT%H:%M}")
     with sam.win.expecting(404):
         sam.refresh_map()
         assert sam.wait_for_map("This shared link has ended.")
@@ -432,8 +432,9 @@ def test_a_shared_link_lasts_until_four_hours_after_pickup(story):
 
 def test_a_shared_link_on_a_long_hourly_trip(story):
     """Jordan hires the car for 6 hours from noon and shares the link the day before. The trip page says the link
-    'stops working when your trip ends'; it is checked an hour before and just after four hours from pickup,
-    while the trip is still under way."""
+    'stops working when your trip ends', and it does: it still works four hours after pickup with the trip under
+    way, and ends when the trip is completed — or by itself two hours after the trip's planned end, should nobody
+    mark it completed."""
     stage = story.stage
     jordan = story.rider()
     jordan.reserve(origin="manhattan", destination=None, hourly=6, date="2026-11-25", local="2026-11-25T12:00")
@@ -443,6 +444,8 @@ def test_a_shared_link_on_a_long_hourly_trip(story):
     b = story.booking()
     jordan.open(stage.trip_url(b))
     link = jordan.share()
+    ends = stage.one("SELECT share_expires_at FROM bookings WHERE id = %s", b["id"])["share_expires_at"]
+    assert ends == stage.et("2026-11-25T20:00"), f"two hours after the 6 pm planned end, not {ends}"
     owner = set_off(story, b, at="2026-11-25T11:30")
     car(stage, 40.7580, -73.9855)
     owner.advance(b, "I’ve arrived")
@@ -456,15 +459,17 @@ def test_a_shared_link_on_a_long_hourly_trip(story):
     stage.at("2026-11-25T16:01")
     car(stage, 40.7128, -74.0060)
     assert story.booking()["status"] == "in_vehicle"
-    with sam.win.expecting(404):
-        sam.refresh_map()
-        ended = "ended" in sam.map_status() or sam.wait_for_map("This shared link has ended.")
-    if ended:
-        story.note("On a trip longer than four hours (hourly hire, a long journey) the shared link ends four hours "
-                   "after the pickup time while the trip is still under way — here two hours early — although the "
-                   "trip page says it “stops working when your trip ends”.")
+    sam.refresh_map()
+    assert sam.wait_for_map("Live"), "four hours after pickup, with the trip under way, the link still works"
+    expect(sam.page.locator("#share-status")).to_have_text("On Your Journey")
     jordan.open(stage.trip_url(b))
     assert jordan.wait_for_map("Live"), "Jordan's own map keeps working"
+    stage.at("2026-11-25T17:55")
+    owner.advance(b, "Trip completed")
+    with sam.win.expecting(404):
+        sam.refresh_map()
+        assert sam.wait_for_map("This shared link has ended."), "the link ends with the trip"
+    expect(sam.page.locator("#share-status")).to_have_text("Link Ended")
 
 
 def test_sharing_waits_until_the_trip_is_confirmed(story):
@@ -556,12 +561,18 @@ def test_tracking_switched_off(story):
         assert status == 503 and answer["message"] == "Tracking is switched off.", answer
         assert phone(stage, id=_phone_id(), lat=40.88, lon=-74.04, timestamp=_unix(stage))[0] == 503
         sam = story.rider(SAM, device="phone")
-        sam.open(link)
-        sam.page.wait_for_timeout(300)
-        if "Live" in sam.map_status() or "Last known position" in sam.map_status():
-            story.note("With tracking switched off, a link shared before still shows the car's last position "
-                       "on a map, while Jordan's own trip page shows no map at all.")
+        sam.open(link)                                                 # shared before: the trip's stage, no car
+        assert sam.map_status() == "The car's location isn't available right now."
+        assert sam.page.inner_text("#share-status") == "Chauffeur on the Way"
+        assert not sam.page.locator("#map").count(), "no map on a shared link either"
+        share_token = link.rsplit("/s/", 1)[1]
+        deps.limiter.reset()
+        assert stage.http.get(f"/api/share/{share_token}/position").json() == {
+            "status": "en_route", "status_label": "Chauffeur on the Way", "available": False,
+            "message": "The car's location isn't available right now."}, "no position in the shared link's data"
         assert owner.advance(b, "I’ve arrived") == f"{b['ref']}: arrived."
+        sam.refresh_map()                                              # the page keeps the stage current
+        expect(sam.page.locator("#share-status")).to_have_text("Chauffeur Has Arrived")
         story.tick()
         assert story.mail.of("arrived"), "the trip-day emails still go"
         owner.home()
@@ -596,8 +607,8 @@ def test_location_kept_for_the_chosen_hours_after_the_trip(story):
 
 
 def test_the_owners_test_trip_and_the_map(story):
-    """The owner's $1 test trip goes through the trip day like a client's. Whether the car's tracker shows on its
-    map is checked: the trackers follow the real chauffeur and car, the test trip runs on hidden stand-ins."""
+    """The owner's $1 test trip goes through the trip day like a client's, and the car's tracker shows on its map:
+    the test trip runs on hidden stand-ins, so it borrows the real trackers while no client's trip is under way."""
     from e2e.actors import Rider
 
     stage = story.stage
@@ -612,11 +623,10 @@ def test_the_owners_test_trip_and_the_map(story):
     stage.at(stage.one("SELECT to_char((pickup_at - interval '30 minutes') AT TIME ZONE 'America/New_York', "
                        "'YYYY-MM-DD\"T\"HH24:MI') AS t FROM bookings WHERE id = %s", b["id"])["t"])
     assert owner.advance(b, "I’m setting off — En route") == f"{b['ref']}: en route."
-    outcome = car(stage, *ON_THE_WAY)[1]["outcome"]
-    if outcome != "stored":
-        story.note("The owner's $1 test trip can't show the car on its map: the trackers follow the real chauffeur "
-                   f"and car, and the test trip runs on hidden stand-ins (the car's report was “{outcome}”). The "
-                   "owner can't rehearse live tracking with it.")
+    assert car(stage, *ON_THE_WAY)[1]["outcome"] == "stored", "the car's report goes to the test trip"
+    payer.open(stage.trip_url(b))
+    assert payer.wait_for_map("Live"), "the owner sees the car on the test trip's map"
+    payer.win.snap("test-trip-map")
     for button in ("I’ve arrived", "Rider is on board", "Trip completed"):
         owner.advance(b, button)
     story.tick()

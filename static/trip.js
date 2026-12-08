@@ -27,7 +27,10 @@
       body: body ? JSON.stringify(body) : undefined, credentials: 'omit', cache: 'no-store'
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var err = new Error(j.message || j.detail || 'Something went wrong.'); err.code = j.error; throw err; }
+        if (!r.ok) {
+          var err = new Error(j.message || j.detail || 'Something went wrong.');
+          err.code = j.error; err.status = r.status; throw err;
+        }
         return j;
       });
     });
@@ -58,12 +61,18 @@
     };
     var url = cfg.mode === 'share' ? '/api/share/' + cfg.shareToken + '/position' : '/api/trips/' + cfg.token + '/position';
 
+    function clearCar() {          /* no position to show: no car on the map, no "Updated … ago" */
+      if (marker) { map.removeLayer(marker); map.removeLayer(accuracy); marker = accuracy = null; }
+      lastFix = null; centred = false;
+      var age = $('#pos-age'); if (age) age.textContent = '';
+    }
     function paint(p) {
       var status = $('#pos-status'), note = $('#pos-note');
       if (p.status_label && $('#share-status')) $('#share-status').textContent = p.status_label;
       if (!p.available) {
+        clearCar();
         status.innerHTML = '<span class="dot"></span> ' + (p.message ? 'Waiting for location' : p.status_label);
-        if (note) { note.hidden = !p.message; note.textContent = p.message || ''; }
+        if (note) { note.hidden = !p.message; note.className = 'notice'; note.textContent = p.message || ''; }
         return;
       }
       lastFix = new Date(p.reported_at);
@@ -86,15 +95,42 @@
       var s = Math.max(0, Math.round((Date.now() - lastFix.getTime()) / 1000));
       el.textContent = 'Updated ' + (s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's') + ' ago';
     }
+    var timers = [], ended = false;
+    function end(message) {        /* a shared link that has ended: say so, show nothing, stop asking */
+      ended = true;
+      timers.forEach(clearInterval);
+      clearCar();
+      document.getElementById('map').hidden = true;
+      $('#pos-status').innerHTML = '<span class="dot"></span> ' + message;
+      var note = $('#pos-note'); if (note) note.hidden = true;
+      $('#share-status').textContent = 'Link Ended';
+    }
     function poll() {
+      if (ended) return;
       api('GET', url).then(paint).catch(function (e) {
+        if (cfg.mode === 'share' && e.status === 404) { end(e.message); return; }
         var st = $('#pos-status'); if (st) st.innerHTML = '<span class="dot stale"></span> ' + e.message;
       });
     }
     poll();
-    setInterval(poll, 8000);
-    setInterval(tickAge, 1000);
+    timers.push(setInterval(poll, 8000), setInterval(tickAge, 1000));
     document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+  }
+
+  /* ------------------------------- shared link with tracking switched off */
+  if (cfg.mode === 'share' && !cfg.tracking && !cfg.ended) {   /* no map: keep the trip's stage current */
+    var stageTimer, stagePoll = function () {
+      api('GET', '/api/share/' + cfg.shareToken + '/position').then(function (p) {
+        $('#share-status').textContent = p.status_label;
+      }).catch(function (e) {
+        if (e.status !== 404) return;
+        clearInterval(stageTimer); cfg.ended = true;
+        $('#share-status').textContent = 'Link Ended';
+        $('#pos-status').innerHTML = '<span class="dot"></span> ' + e.message;
+      });
+    };
+    stageTimer = setInterval(stagePoll, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !cfg.ended) stagePoll(); });
   }
 
   /* -------------------------------------------------------------- actions */
@@ -107,7 +143,7 @@
       var a = document.createElement('a'); a.href = r.share_url; a.textContent = r.share_url; out.appendChild(a);
       if (navigator.share) { navigator.share({ title: 'Follow my car', url: r.share_url }).catch(function () {}); }
       else if (navigator.clipboard) { navigator.clipboard.writeText(r.share_url).then(function () {
-        out.appendChild(document.createTextNode(' — copied.')); }); }
+        out.appendChild(document.createTextNode(' — copied.')); }).catch(function () {}); }  // refused: the link shows
     }).catch(function (e) { $('#share-out').textContent = e.message; })
       .then(function () { share.disabled = false; });
   });

@@ -59,6 +59,15 @@ class TransitionError(Exception):
     pass
 
 
+def label_for(status: Status | str, *, instant: bool = False) -> str:
+    """What a trip's status is called. A reservation that goes straight to payment was never approved by anyone:
+    while it waits for payment it is 'Reserved — Awaiting Payment'."""
+    status = Status(status)
+    if status == Status.PAYMENT_PENDING and instant:
+        return "Reserved — Awaiting Payment"
+    return LABELS[status]
+
+
 def can_transition(current: Status | str, target: Status | str) -> bool:
     return Status(target) in _ALLOWED.get(Status(current), frozenset())
 

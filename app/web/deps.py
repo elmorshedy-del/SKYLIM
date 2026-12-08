@@ -16,13 +16,14 @@ import data
 from marketing.brand import lockup
 from ..config import LOCAL_TZ, RECOMMENDED_GATES, get_settings
 from ..domain.rewards import dollars
-from ..domain.status import LABELS, Status
+from ..domain.status import LABELS, Status, label_for
 from ..security import ADMIN_COOKIE, read_admin_session
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
 TEMPLATES.env.globals.update(brand=data.BRAND, brand_wordmark=Markup(lockup("compact", "wm")), driver=data.DRIVER,
                              vehicle_info=data.VEHICLE, recommended_gates=RECOMMENDED_GATES,
-                             status_labels={s.value: l for s, l in LABELS.items()})
+                             status_labels={s.value: l for s, l in LABELS.items()},
+                             trip_label=lambda b: label_for(b["status"], instant=bool(b.get("instant"))))
 TEMPLATES.env.filters["money"] = lambda c: "—" if c is None else f"${c / 100:,.2f}"
 TEMPLATES.env.filters["dollars"] = lambda c: "—" if c is None else dollars(c)      # $62, $8.25
 TEMPLATES.env.filters["thousands"] = lambda n: f"{int(n or 0):,}"
@@ -99,3 +100,9 @@ def require_admin(request: Request) -> None:
 
 def status_label(status: str) -> str:
     return LABELS[Status(status)]
+
+
+def within_limit(request: Request, bucket: str, per_minute: int) -> bool:
+    """The rate limit, checked inside a page's own route (not as a dependency, which answers with a line of
+    JSON), so that a refusal can be shown on the page with a message."""
+    return limiter.check(bucket, client_ip(request), per_minute)

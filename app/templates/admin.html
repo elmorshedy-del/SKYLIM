@@ -8,7 +8,7 @@
 {% macro trip_summary(b) %}
   <div class="head" style="margin-bottom:8px">
     <div>
-      <p class="label">{{ b.ref }} · {{ status_labels[b.status] }}{% if b.is_test %} · <span class="flag">Test trip</span>{% endif %}</p>
+      <p class="label">{{ b.ref }} · {{ trip_label(b) }}{% if b.is_test %} · <span class="flag">Test trip</span>{% endif %}</p>
       <h2>{{ b.pickup_at|et }}</h2>
     </div>
     <b class="num" style="font-size:1.15rem">{{ b.amount_cents|money }}</b>
@@ -242,7 +242,7 @@
 {% if g.recent %}
 <div class="sec"><h2>Recent</h2></div>
 <section class="card">
-  {% for b in g.recent %}<div class="row"><span>{{ b.ref }} · {{ b.pickup_at|et }}</span><b>{{ status_labels[b.status] }}</b></div>{% endfor %}
+  {% for b in g.recent %}<div class="row"><span>{{ b.ref }} · {{ b.pickup_at|et }}</span><b>{{ trip_label(b) }}</b></div>{% endfor %}
 </section>
 {% endif %}
 {% endblock %}

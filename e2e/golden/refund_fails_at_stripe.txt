@@ -59,7 +59,7 @@ To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $270.00 all-in
 
-A refund of $270.00 (your full fare) is on its way to your original payment method. It usually appears within 5–10 business days.
+Your refund of $270.00 (your full fare) is being arranged. We will email you as soon as it has been sent; it then usually appears within 5–10 business days.
 
 — The Celeste Luxury Limo team
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
@@ -77,7 +77,7 @@ Price:     $270.00 all-in
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Reason: —
 
-Refund sent automatically: $270.00 (100% of the fare, per the terms booked).
+The automatic refund of $270.00 (100% of what they paid, per the terms booked) FAILED. Please send it from the Stripe dashboard: the trip is under 'Needs Your Attention' until you clear its flag.
 The time is free again on your calendar.
 
 ==== 5. refunded → jordan@e2e.test

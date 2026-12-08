@@ -21,13 +21,13 @@ from ..config import LOCAL_TZ, get_settings, launch_gates, payments_live
 from ..db import DRIVER_ID, VEHICLE_ID, tx
 from ..domain.catalog import get_catalog
 from ..domain.preferences import JourneyPreferences
-from ..domain.status import OPERATIONAL_NEXT, Status
+from ..domain.status import LABELS, OPERATIONAL_NEXT, Status, TransitionError
 from ..errors import AppError
 from ..security import ADMIN_COOKIE, ADMIN_SESSION_SECONDS, make_admin_session, verify_password
 from ..domain.cancellation import MAX_TIERS, CancellationPolicy, PolicyError
 from ..services import bookings, flags, insights, payments, policy, rewards, test_trip
 from ..services.notifications import trip_url
-from .deps import TEMPLATES, clock, is_admin, rate_limit, require_admin, same_origin
+from .deps import TEMPLATES, clock, is_admin, require_admin, same_origin, within_limit
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 NO_STORE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "same-origin"}
@@ -38,6 +38,23 @@ def _back(msg: str = "", error: bool = False) -> RedirectResponse:
     return RedirectResponse("/admin" + q, status_code=303, headers=NO_STORE)
 
 
+def _out_of_date(booking_id) -> RedirectResponse:
+    """A button pressed on a page that was out of date — the trip had moved on (the rider cancelled, the hold
+    lapsed…): nothing was changed; say where the trip stands now."""
+    with tx() as conn:
+        b = conn.execute("SELECT ref, status FROM bookings WHERE id = %s", (booking_id,)).fetchone()
+        last = conn.execute("""SELECT actor FROM booking_events WHERE booking_id = %s AND to_status = %s
+                               ORDER BY id DESC LIMIT 1""", (booking_id, b["status"])).fetchone() if b else None
+    if not b:
+        return _back("That trip isn't on your page any more.", error=True)
+    status = Status(b["status"])
+    said = {Status.CANCELLED: "was cancelled by the rider" if last and last["actor"] == "customer"
+            else "is already cancelled",
+            Status.EXPIRED: "lapsed before it was paid, and its time was released",
+            Status.DECLINED: "was already declined"}.get(status, f"is already “{LABELS[status]}”")
+    return _back(f"{b['ref']} {said}, so nothing was changed — your page was out of date.", error=True)
+
+
 # --------------------------------------------------------------------- auth
 @router.get("/login", response_class=HTMLResponse)
 def login_form(request: Request):
@@ -46,9 +63,13 @@ def login_form(request: Request):
     return TEMPLATES.TemplateResponse(request, "admin_login.html", {"error": None}, headers=NO_STORE)
 
 
-@router.post("/login", dependencies=[rate_limit("admin_login", 5)])
+@router.post("/login")
 def login(request: Request, password: str = Form(...)):
     s = get_settings()
+    if not within_limit(request, "admin_login", 5):
+        return TEMPLATES.TemplateResponse(request, "admin_login.html", {
+            "error": "Too many tries in a minute. Please wait a minute, then try again."},
+            status_code=429, headers=NO_STORE)
     if not same_origin(request) or not s.admin_password_hash or not verify_password(password, s.admin_password_hash):
         return TEMPLATES.TemplateResponse(request, "admin_login.html", {"error": "That password didn't work."},
                                           status_code=401, headers=NO_STORE)
@@ -139,6 +160,8 @@ def approve(booking_id: uuid.UUID, amount: Optional[str] = Form(None), reason: O
         with tx() as conn:
             b = bookings.approve(conn, booking_id, now=now, settings=s, amount_cents=cents, adjust_reason=reason,
                                  use_stars=use_stars == "on")
+    except TransitionError:
+        return _out_of_date(booking_id)
     except (AppError, ValueError) as e:
         return _back(getattr(e, "message", str(e)), error=True)
     return _back(f"{b['ref']} approved — payment link emailed.")
@@ -149,6 +172,8 @@ def decline(booking_id: uuid.UUID, reason: Optional[str] = Form(None), now: date
     try:
         with tx() as conn:
             b = bookings.decline(conn, booking_id, reason=(reason or "").strip() or None, now=now)
+    except TransitionError:
+        return _out_of_date(booking_id)
     except AppError as e:
         return _back(e.message, error=True)
     return _back(f"{b['ref']} declined — rider notified.")
@@ -160,6 +185,8 @@ def advance(booking_id: uuid.UUID, target: str = Form(...), now: datetime = Depe
         with tx() as conn:
             b = bookings.advance(conn, booking_id, Status(target), now=now,
                                  retention_hours=get_settings().tracking_retention_hours)
+    except TransitionError:
+        return _out_of_date(booking_id)
     except (AppError, ValueError) as e:
         return _back(getattr(e, "message", str(e)), error=True)
     return _back(f"{b['ref']}: {b['status'].replace('_', ' ')}.")
@@ -173,11 +200,13 @@ def cancel(booking_id: uuid.UUID, reason: Optional[str] = Form(None), refund: st
         with tx() as conn:
             b, outcome = bookings.cancel(conn, booking_id, actor="admin", reason=(reason or "").strip() or None,
                                          now=now, refund=refund)
+    except TransitionError:
+        return _out_of_date(booking_id)
     except AppError as e:
         return _back(e.message, error=True)
     note = ""
+    ok = payments.settle_cancellation(outcome, now=now)      # the refund, then the rider's email saying so
     if outcome["refund_due"]:
-        ok = payments.refund(outcome["payment_id"], outcome["refund_cents"])
         amount = f"${outcome['refund_cents'] / 100:,.2f}"
         note = f" {amount} refund sent to Stripe." if ok else f" The {amount} refund FAILED — see the flag."
     return _back(f"{b['ref']} cancelled.{note}")
@@ -186,7 +215,10 @@ def cancel(booking_id: uuid.UUID, reason: Optional[str] = Form(None), refund: st
 @router.post("/bookings/{booking_id}/clear-flag", dependencies=[Depends(require_admin)])
 def clear_flag(booking_id: uuid.UUID, now: datetime = Depends(clock)):
     with tx() as conn:
-        conn.execute("UPDATE bookings SET review_flag = NULL, updated_at = %s WHERE id = %s", (now, booking_id))
+        found = conn.execute("UPDATE bookings SET review_flag = NULL, updated_at = %s WHERE id = %s RETURNING id",
+                             (now, booking_id)).fetchone()
+        if not found:
+            return _back("That trip isn't on your page any more.", error=True)
         bookings.log_event(conn, booking_id, "admin", None, None, "review flag cleared")
     return _back("Flag cleared.")
 

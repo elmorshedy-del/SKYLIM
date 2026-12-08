@@ -36,7 +36,7 @@ main{padding:28px 0 72px}
 @media (max-width:600px){.grid2{grid-template-columns:1fr}}
 
 /* status */
-.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:.8125rem;font-weight:600;
   background:var(--subtle);white-space:nowrap}
 .pill.ok{background:rgba(5,148,79,.12);color:var(--positive)}

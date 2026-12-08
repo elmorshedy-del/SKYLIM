@@ -246,6 +246,20 @@ class Rider:
         self.page.click("[data-testid=decline]")
         return self.page.inner_text("[data-testid=error]")
 
+    def stripe_tab(self):
+        """Stripe's page as it is now, kept open in another tab while the rider carries on in this one."""
+        tab = self.win.ctx.new_page()
+        tab.goto(self.page.url, wait_until="load")
+        return tab
+
+    @staticmethod
+    def press_pay(tab) -> str:
+        """Press Pay on a Stripe page left open in another tab. Returns what Stripe says if the payment doesn't go
+        through, or "back on the trip page" if it does."""
+        tab.click("[data-testid=pay]")
+        tab.wait_for_load_state("load")
+        return tab.inner_text("h1") if tab.url.startswith("https://checkout.stripe.com/") else "back on the trip page"
+
     def back_from_stripe(self) -> None:
         self.page.click("[data-testid=back]")
         self.page.wait_for_url(re.compile(re.escape(self.stage.base) + r"/trip/.*checkout=cancelled"))

@@ -2,11 +2,11 @@
 never presented as live once it is stale, and gone when the trip ends."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.db import tx
 from app.domain.status import Status
-from app.services import bookings
+from app.services import bookings, tracking
 from tests.helpers import approve, request
 
 PHONE = "phone-device-secret-123"
@@ -126,3 +126,76 @@ def test_in_car_tracker_forwarded_by_traccar(client, now):
     assert r.json() == {"ok": True, "outcome": "stored"}
     pos = client.get(f"/api/trips/{token}/position").json()
     assert abs(pos["lat"] - 40.81) < 1e-4
+
+
+def share_token_of(client, token, hours=4):
+    r = client.post(f"/api/trips/{token}/share", json={"hours": hours})
+    assert r.status_code == 200, r.text
+    return r.json()["share_url"].rsplit("/", 1)[1]
+
+
+def test_a_shared_link_lasts_until_two_hours_after_the_planned_end(client, now):
+    """Should nobody mark the trip completed, a shared link ends by itself two hours after the trip's planned end,
+    and never sooner than four hours after pickup: a 6-hour hire from noon keeps its link until 8 pm, a short ride
+    four hours."""
+    trips = {"hourly": confirmed_trip(now, service="hourly", origin="manhattan", hours=6, pickup="2026-11-25T12:00"),
+             "short": confirmed_trip(now, origin="manhattan", destination="lga", pickup="2026-11-26T06:30"),
+             "transfer": confirmed_trip(now, pickup="2026-11-27T06:30")}
+    for _, token in trips.values():
+        share_token_of(client, token)
+    with tx() as conn:
+        b = {k: bookings.get(conn, v[0]["id"]) for k, v in trips.items()}
+    hours = lambda n: timedelta(hours=n)
+    assert b["hourly"]["share_expires_at"] == datetime(2026, 11, 26, 1, 0, tzinfo=timezone.utc)      # 8 pm ET
+    assert b["short"]["service_end"] + hours(2) < b["short"]["pickup_at"] + hours(4)
+    assert b["short"]["share_expires_at"] == b["short"]["pickup_at"] + hours(4)
+    assert b["transfer"]["service_end"] + hours(2) > b["transfer"]["pickup_at"] + hours(4)
+    assert b["transfer"]["share_expires_at"] == b["transfer"]["service_end"] + hours(2)
+
+
+def test_a_shared_link_shows_no_position_while_tracking_is_off(client, now):
+    b, token = confirmed_trip(now)
+    share_token = share_token_of(client, token)
+    advance(b["id"], Status.EN_ROUTE, now)
+    report(client, ts=int(now.timestamp()))
+    with tx() as conn:
+        on = tracking.share_view(conn, share_token, now, 60)
+        off = tracking.share_view(conn, share_token, now, 60, tracking=False)
+    assert on["available"] and "lat" in on
+    assert off == {"status": "en_route", "status_label": "Chauffeur on the Way", "available": False,
+                   "message": "The car's location isn't available right now."}
+
+
+def test_an_ended_shared_link_says_so_at_once(client, now):
+    b, token = confirmed_trip(now)
+    share_token = share_token_of(client, token)
+    page = client.get(f"/s/{share_token}")
+    assert page.status_code == 200 and 'id="map"' in page.text and ">Confirmed<" in page.text
+    client.delete(f"/api/trips/{token}/share")
+    ended = client.get(f"/s/{share_token}")
+    assert ended.status_code == 404 and ended.headers["cache-control"] == "no-store"
+    assert "This shared link has ended." in ended.text and "Link Ended" in ended.text and 'id="map"' not in ended.text
+    assert client.get("/s/never-a-real-link").status_code == 404
+
+
+def test_the_owners_test_trip_borrows_the_trackers_but_never_from_a_client(admin, client, now):
+    """The test trip runs on hidden stand-ins, so the real trackers report to it while no client's trip is under
+    way; a client's trip under way always comes first."""
+    from tests.test_test_trip import start, the_test_booking
+
+    start(admin)
+    t = the_test_booking()
+    with tx() as conn:
+        row = bookings.get(conn, t["id"], lock=True)
+        bookings.confirm_paid(conn, row, paid_cents=row["amount_cents"], now=now)
+    advance(t["id"], Status.EN_ROUTE, now)
+    assert report(client, ts=int(now.timestamp())).text == "ok"
+    with tx() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM positions WHERE booking_id = %s",
+                            (t["id"],)).fetchone()["n"] == 1
+    b, token = confirmed_trip(now)
+    advance(b["id"], Status.EN_ROUTE, now)
+    report(client, ts=int(now.timestamp()), lat=40.80)
+    with tx() as conn:
+        mine = conn.execute("SELECT lat FROM positions WHERE booking_id = %s", (b["id"],)).fetchall()
+    assert [round(r["lat"], 2) for r in mine] == [40.80], "the client's trip gets the car's position"

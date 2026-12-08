@@ -87,9 +87,7 @@ def test_first_ride_earns_stars(story):
     assert thanks.shown_subject == "Thank you — 770 Stars ($38.50) earned"
     thanks.says("This trip earned you 270 Stars ($13.50).", "Welcome to Celeste Stars: 500 Stars ($25) are on us after "
                 "your first ride.")
-    if b["ref"] not in thanks.text:
-        story.note("The thank-you email after a ride doesn't name the trip (its reference or date), though it asks the "
-                   "rider to reply if anything fell short: the owner can't tell from a reply which trip it was about.")
+    thanks.says(f"Thank you for travelling with us — trip {b['ref']}, Wed Nov 25, 2026 at 6:30 AM ET.")
     jordan.open(story.stage.trip_url(b))
     answer = jordan.email_my_stars()
     assert answer == "We've emailed a link to your Stars to the address on this trip."
@@ -196,17 +194,15 @@ def test_stars_come_back_when_a_trip_is_cancelled(story):
     assert _balance(story) == 70
     story.stage.at("2026-11-29T09:00")
     jordan.open(story.stage.trip_url(b) + "#cancel")
-    jordan.sees("700 of the 700 Celeste Stars you used come back to your balance.")
+    jordan.sees("700 of the 700 Celeste Stars you used come back to your balance.",
+                "Cancel now and $235.00, everything you paid, goes straight back to your original payment method.")
     question, answer = jordan.cancel()
     assert answer == "Cancelled. $235.00 is on its way back to you, and a confirmation is in your inbox."
     story.tick()
     assert _balance(story) == 770
     cancelled = [m for m in story.mail.of("cancelled") if m.booking_id == str(b["id"])][0]
-    cancelled.says("$235.00", "700 Celeste Stars ($35) used on this trip are back in your balance.")
-    if "$235.00 (your full fare)" in cancelled.text:
-        story.note("When Stars paid part of a trip, the cancellation email calls the money refunded 'your full fare' "
-                   "($235.00), though the fare was $270.00 and the other $35 was Stars, which come back separately. "
-                   "'Everything you paid' would be exact.")
+    cancelled.says("A refund of $235.00 (everything you paid) is on its way",    # the fare was $270: $35 was Stars
+                   "700 Celeste Stars ($35) used on this trip are back in your balance.")
 
 
 def test_owner_adjusts_a_riders_stars(story):
@@ -364,17 +360,11 @@ def test_owner_combines_two_emails_and_corrects_one(story):
 
     owner.find_rider(JORDAN.email)
     said = owner.combine(JORDAN_WORK.email)
+    # each email earned the 500-Star welcome on its first ride; the owner is told, and decides
     assert said == (f"Combined with {JORDAN_WORK.email}: 770 Stars ($38.50) moved here, and future reservations "
-                    "with that email collect Stars here."), said
+                    "with that email collect Stars here. Both emails had earned the welcome bonus, so this rider "
+                    "now has two; to keep one per person, take one away under Add or Take Away Stars."), said
     assert _balance(story) == 1540 and _balance(story, JORDAN_WORK.email) == 0
-    welcomes = story.stage.one(
-        """SELECT count(*) AS n FROM stars_ledger l JOIN customers c ON c.id = l.customer_id
-           WHERE l.kind = 'welcome' AND c.email IN (%s, %s)""", JORDAN.email, JORDAN_WORK.email)["n"]
-    if welcomes > 1:
-        story.note("Combining two emails keeps both welcome bonuses: Jordan's personal and work emails each earned the "
-                   "500-Star welcome on their first ride, and once combined Jordan has both (1,000 Stars, $50). The "
-                   "rules editor says the welcome is added once, after a rider's first completed ride; if one per "
-                   "person is meant, combining could take back the second.")
     owner.win.snap("rider-combined", full=True)
     assert JORDAN_WORK.email in owner.page.inner_text("main")
 

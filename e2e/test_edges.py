@@ -58,37 +58,19 @@ def test_two_riders_want_the_same_time(story):
 # ---------------------------------------------------------------------------------------------- an old price
 def test_price_left_open_too_long(story):
     """Jordan prices the trip and leaves the card open for an hour. Prices hold for 45 minutes, so Reserve & Pay
-    says the price has expired. Jordan closes the window and asks again; the same trip then reserves normally."""
+    finds the price has expired: the card checks it again by itself and says it is unchanged, and Reserve & Pay
+    then goes to payment at that price — nothing to close, nothing to type again."""
     jordan = story.rider()
     _to_review(jordan)
+    first = story.stage.one("SELECT count(*) AS n FROM quotes")["n"]
     story.clock.advance(minutes=60)
     with jordan.win.expecting(409):
         jordan.send()
-        assert jordan.booking_error() == "That price has expired. Close this window and request a new price."
-    jordan.win.snap("price-expired")
-    jordan.page.click("#book .x")
-    jordan.page.click("#r-book")                           # what a person tries first: Reserve, on the same price
-    expect(jordan.page.locator("#book-h")).to_have_text("Your Details")
-    jordan.page.click("#book-next")                        # the details are still filled in
-    jordan.cabin()
-    jordan.review()
-    with jordan.win.expecting(409), jordan.page.expect_response(lambda r: r.url.endswith("/api/bookings")) as answer:
-        jordan.send()
-    again = answer.value.json().get("message") if answer.value.status == 409 else ""
-    if answer.value.status == 409:
-        again = jordan.booking_error()
-    if again == "That price has expired. Close this window and request a new price.":
-        story.note("When a price has expired, closing the window as asked and pressing Reserve again gives the same "
-                   "'price has expired' message: the card keeps the old price. It takes 'Change details' and then "
-                   "Reserve to get a new one. The card could fetch a fresh price itself, as it already does when "
-                   "the time was just taken.")
-    jordan.page.click("#book .x")
-    jordan.page.click("#r-edit")
-    jordan.page.click("#quote-form button[type=submit]")
-    expect(jordan.page.locator("#quote-result")).to_be_visible()
-    jordan.details(dropoff="JFK Terminal 4")
-    jordan.cabin()
-    jordan.review()
+        expect(jordan.page.locator("#book-err")).to_have_text(
+            "That price had expired, so we checked again: it’s still $270. Please reserve again.")
+    assert story.stage.one("SELECT count(*) AS n FROM quotes")["n"] == first + 1, "a fresh price was asked for"
+    expect(jordan.page.locator("#book-h")).to_have_text("Review")
+    jordan.win.snap("price-expired-checked-again")
     jordan.send()
     assert jordan.on_stripe()["amount"] == "$270.00"
 
@@ -177,9 +159,8 @@ def test_broken_and_altered_links(story):
     with jordan.win.expecting(404):
         r = jordan.page.request.get(altered + "/calendar.ics")
     assert r.status == 404 and "BEGIN:VCALENDAR" not in r.text()
-    if r.headers.get("content-type", "").startswith("application/json"):
-        story.note("'Add to calendar' from an altered trip link answers with a line of code ({\"error\":\"not_found\""
-                   "…}) rather than the 'This trip link isn't valid' page. Only someone who edits a link sees it.")
+    assert r.headers.get("content-type", "").startswith("text/html") and "This Trip Link Isn" in r.text(), \
+        "'Add to calendar' from an altered link shows the same page as the altered trip link"
 
 
 # ---------------------------------------------------------------------------------------------- the card
@@ -214,9 +195,8 @@ def test_mistakes_on_the_card(story):
     jordan.win.snap("review-step", full=True)
     assert "12 Prospect Ave, Hackensack NJ" in review and JORDAN.name in review
     cabin = re.search(r"Cabin\s*\n?\s*(.+)", review)
-    if cabin and re.fullmatch(r"[a-z]+ · [a-z]+.*", cabin.group(1).strip()):
-        story.note(f"The Review step reads back the cabin as '{cabin.group(1).strip()}' — the site's internal codes "
-                   f"in lower case — where the Cabin step showed proper names (Quiet, about 71°F…).")
+    assert cabin and cabin.group(1).strip() == "Quiet · Comfortable", \
+        f"skipped, the cabin is read back as the Cabin step names its defaults: {review}"
     assert not story.stage.all("SELECT 1 FROM bookings"), "nothing is reserved before Reserve & Pay"
 
 
@@ -255,15 +235,11 @@ def test_owner_presses_a_button_on_an_old_page(story):
     jordan.cancel()
     assert story.booking()["status"] == "cancelled"
     form = owner.page.locator(f"form[action='/admin/bookings/{b['id']}/approve']")
-    with owner.win.expecting(409, 400), owner.page.expect_navigation():
+    with owner.page.expect_navigation():
         form.locator("button[type=submit]").click()
-    shown = owner.page.inner_text("body")
     owner.win.snap("old-page-approve", full=True)
     assert story.booking()["status"] == "cancelled" and not story.stripe.sessions
-    if shown.lstrip().startswith("{"):
-        story.note(f"If the owner presses Approve (or Decline, or a trip-day button) on a page that is out of date — "
-                   f"here the rider had already cancelled — the page is replaced by a line of code: {shown.strip()} "
-                   f"Nothing wrong happens, but it should be the owner's page with a plain message, e.g. "
-                   f"'{b['ref']} was cancelled by the rider.'")
+    assert owner.page.url.split("?")[0].endswith("/admin"), "back on the owner's page"
+    assert owner.notice() == f"{b['ref']} was cancelled by the rider, so nothing was changed — your page was out of date."
     story.tick()
     assert not story.mail.of("payment_link")

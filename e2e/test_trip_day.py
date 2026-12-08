@@ -85,9 +85,11 @@ def test_trip_day_from_setting_off_to_drop_off(story):
     story.tick()
     sent = [k for k, _ in story.mail.kinds()]
     assert sent[:4] == ["confirmed", "owner_confirmed", "en_route", "arrived"]
-    if "review_request" not in sent:
-        story.note("No thank-you email goes after a completed ride: it is sent only when a Google review link is set "
-                   "(it is empty) or Celeste Stars are on.")
+    assert sent[4:] == ["review_request"], sent
+    thanks = story.mail.one("review_request")
+    assert thanks.shown_subject == "How was your journey?", thanks.subject
+    thanks.says(f"Thank you for travelling with us — trip {b['ref']}, Wed Nov 25, 2026 at 6:30 AM ET.",
+                "If anything fell short, simply reply to this email. It comes straight to us.")
 
 
 def test_rider_cannot_cancel_once_the_chauffeur_sets_off(story):
@@ -107,23 +109,41 @@ def test_rider_cannot_cancel_once_the_chauffeur_sets_off(story):
 
 def test_owner_undoes_setting_off(story):
     """The owner presses 'En route' by mistake and undoes it under More. The trip is Confirmed again, any location
-    taken is discarded, and Jordan can cancel again."""
+    taken is discarded, and Jordan can cancel again. The 'on the way' email had already gone, so Jordan gets a
+    correction. A second mistaken press, undone before its email goes, sends nothing at all; setting off for real
+    — within the same minute — tells Jordan again."""
     jordan, b = _paid_trip(story)
     owner = story.owner()
-    story.stage.at("2026-11-24T20:00")
+    stage = story.stage
+    stage.at("2026-11-24T20:00")
     owner.advance(b, "I’m setting off — En route")
-    story.stage.report_position(*ON_THE_WAY)
+    stage.report_position(*ON_THE_WAY)
+    story.tick()
+    story.mail.one("en_route").says("has set off")
     assert owner.undo_en_route(b) == f"{b['ref']}: confirmed."
     assert story.booking()["status"] == "confirmed"
-    assert not story.stage.all("SELECT 1 FROM positions WHERE booking_id = %s", b["id"])
-    assert story.stage.report_position(*ON_THE_WAY)["outcome"] == "no_active_trip", "not kept off-trip"
-    jordan.open(story.stage.trip_url(b))
+    assert not stage.all("SELECT 1 FROM positions WHERE booking_id = %s", b["id"])
+    assert stage.report_position(*ON_THE_WAY)["outcome"] == "no_active_trip", "not kept off-trip"
+    jordan.open(stage.trip_url(b))
     assert jordan.status() == "Confirmed"
     assert jordan.page.locator("#cancel-box").count()
     story.tick()
-    if story.mail.of("en_route") and len(story.mail.messages) == 3:
-        story.note("Undoing a mistaken 'En route' sends the rider nothing, so the 'Your chauffeur is on the way' "
-                   "email they already got stands uncorrected.")
+    fix = story.mail.one("en_route_undone")
+    assert fix.shown_subject == f"Correction: your chauffeur hasn't set off yet — {b['ref']}", fix.subject
+    fix.says("That was a mistake", "your chauffeur hasn't set off yet", "Your trip is confirmed as before",
+             "we will email you again when your chauffeur is on the way")
+    assert fix.link("/trip/") == stage.trip_url(b)
+
+    stage.at("2026-11-24T21:00")                      # pressed by mistake again, undone before the email went
+    owner.advance(b, "I’m setting off — En route")
+    assert owner.undo_en_route(b) == f"{b['ref']}: confirmed."
+    story.tick()
+    assert len(story.mail.of("en_route")) == 1 and len(story.mail.of("en_route_undone")) == 1, \
+        f"nothing new went: {story.mail.kinds()}"
+    owner.advance(b, "I’m setting off — En route")     # now for real, in the same minute
+    story.tick()
+    assert len(story.mail.of("en_route")) == 2, f"Jordan is told the chauffeur is on the way: {story.mail.kinds()}"
+    assert story.booking()["status"] == "en_route"
 
 
 def test_share_the_cars_location(story):
@@ -165,11 +185,7 @@ def test_share_link_when_the_browser_refuses_to_copy(story):
     assert link.startswith(story.stage.base + "/s/")
     jordan.page.wait_for_timeout(200)
     assert "copied" not in jordan.text("#share-out")
-    refused = jordan.win.take_problems(r"Clipboard")
-    if refused:
-        story.note("When the browser refuses to copy the share link, the trip page's script leaves the refusal "
-                   f"uncaught ({refused[0].split(': ', 1)[-1]}). The link is still shown, so nothing is lost; the "
-                   "script could catch it and simply not say 'copied'.")
+    assert not jordan.win.take_problems(r"Clipboard"), "the page left the browser's refusal to copy uncaught"
 
 
 def test_one_trip_at_a_time(story):

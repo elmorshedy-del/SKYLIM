@@ -58,13 +58,9 @@ def test_too_many_wrong_passwords(story):
     owner.page.fill("#pw", owner.password)
     with owner.win.expecting(429), owner.page.expect_navigation():
         owner.page.click("button[type=submit]")
-    shown = owner.page.inner_text("body")
-    assert "Too many requests — please wait a minute." in shown
+    assert owner.notice() == "Too many tries in a minute. Please wait a minute, then try again."
+    expect(owner.page.locator("#pw")).to_be_visible()                  # still the sign-in page
     owner.win.snap("sign-in-too-many")
-    if shown.lstrip().startswith("{"):
-        story.note("After five wrong passwords in a minute, the sign-in page is replaced by a line of code: "
-                   '{"detail":"Too many requests — please wait a minute."}. The words are right, but it should be '
-                   "the sign-in page with that message.")
 
 
 # ---------------------------------------------------------------------------------------------- the calendar
@@ -215,23 +211,45 @@ def test_email_refused_goes_to_the_owner_to_send_by_hand(story):
     assert owner.section("Emails to Send by Hand") == ""
 
 
-def test_email_service_down_for_five_minutes(story):
-    """Postmark is down for five minutes as Jordan's receipt goes out. The site tries once a minute, five times."""
-    for _ in range(5):
+def test_email_service_down_for_half_an_hour(story):
+    """Postmark is down as Jordan's receipt goes out. The site tries again after 1 minute, 5 minutes and 30 minutes,
+    so the receipt arrives once the service is back, about half an hour later, and only once."""
+    for _ in range(3):
+        story.mail.fail_next.append((*POSTMARK_DOWN, JORDAN.email))
+    _paid_trip(story)
+    story.tick()                                           # first try: refused
+    story.wait(minutes=1)                                  # second: refused
+    story.wait(minutes=5)                                  # third: refused
+    assert len(story.mail.refused) == 3 and not story.mail.of("confirmed", JORDAN.email)
+    story.wait(minutes=29)
+    assert not story.mail.of("confirmed", JORDAN.email), "tried again before the 30 minutes were up"
+    story.wait(minutes=1)                                  # fourth, 36 minutes in: the service is back
+    story.mail.expect(("owner_confirmed", OWNER_EMAIL), ("confirmed", JORDAN.email))
+    story.wait(hours=8)
+    assert len(story.mail.of("confirmed")) == 1
+
+
+def test_email_service_down_all_day_goes_to_the_owner(story):
+    """Postmark stays down all day. The site tries Jordan's receipt six times over about eight and a half hours
+    (after 1, 5 and 30 minutes, then 2 and 6 hours), then stops and lists it on the owner's page under 'Emails to
+    Send by Hand', saying why; the owner sends it and presses 'I sent this'."""
+    for _ in range(6):
         story.mail.fail_next.append((*POSTMARK_DOWN, JORDAN.email))
     _, b = _paid_trip(story)
-    for _ in range(6):
-        story.wait(minutes=1)
-    row = story.stage.one("SELECT status, attempts FROM outbox WHERE kind = 'confirmed'")
+    story.tick()
+    for minutes in (1, 5, 30, 120, 360):
+        story.wait(minutes=minutes)
+    row = story.stage.one("SELECT status, attempts FROM outbox WHERE kind = 'confirmed' AND to_email = %s",
+                          JORDAN.email)
+    assert (row["status"], row["attempts"], len(story.mail.refused)) == ("failed", 6, 6), row
     owner = story.owner()
-    listed = f"confirmed → {JORDAN.email}" in owner.section("Emails to Send by Hand").casefold()
-    if not story.mail.of("confirmed", JORDAN.email) and not listed:
-        story.undelivered_ok.add("confirmed")
-        story.note(f"When the email service is down for about five minutes, an email stops being retried after "
-                   f"five tries a minute apart and is never sent (Jordan's receipt for {b['ref']} here: "
-                   f"{row['status']}, {row['attempts']} tries). It doesn't appear under 'Emails to Send by Hand' "
-                   f"either, so nobody knows. Spacing the tries out (1, 5, 30 minutes…) and listing an email that "
-                   f"runs out of tries for sending by hand would close the gap.")
+    by_hand = owner.section("Emails to Send by Hand")
+    assert f"confirmed → {JORDAN.email}" in by_hand.casefold() and b["ref"] in by_hand, by_hand
+    assert "Not sent after 6 tries over 8 hours — postmark 500" in by_hand, by_hand
+    assert owner.sent_by_hand() == "Marked as sent."
+    assert owner.section("Emails to Send by Hand") == ""
+    story.wait(hours=8)
+    assert len(story.mail.refused) == 6, "tried again after giving up"
 
 
 # ---------------------------------------------------------------------------------------------- arranged journeys

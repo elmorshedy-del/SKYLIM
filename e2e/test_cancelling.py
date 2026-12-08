@@ -58,7 +58,7 @@ def test_rider_cancels_for_a_full_refund(story):
                       ("owner_cancelled", OWNER_EMAIL), ("refunded", JORDAN.email))
     story.mail.one("cancelled").says("A refund of $270.00 (your full fare) is on its way to your original payment "
                                      "method.")
-    story.mail.one("owner_cancelled").says("Refund sent automatically: $270.00 (100% of the fare, per the terms "
+    story.mail.one("owner_cancelled").says("Refund sent automatically: $270.00 (100% of what they paid, per the terms "
                                            "booked).", "The time is free again on your calendar.")
     story.mail.one("refunded").says("A refund of $270.00 has been issued", b["ref"])
     assert _payment(story, b) == ("refunded", 27000)
@@ -137,14 +137,15 @@ def test_rider_cancels_for_part_of_the_fare(story):
     story.tick()
     assert [r["amount"] for r in story.stripe.refunds] == [13500]
     story.mail.one("cancelled").says("A refund of $135.00 (50% of your fare) is on its way")
-    story.mail.one("owner_cancelled").says("Refund sent automatically: $135.00 (50% of the fare, per the terms booked).")
+    story.mail.one("owner_cancelled").says("Refund sent automatically: $135.00 (50% of what they paid, per the terms booked).")
     story.mail.one("refunded").says("A refund of $135.00 has been issued")
     assert _payment(story, b) == ("partially_refunded", 13500)
 
 
 def test_owner_cancels_with_a_full_refund(story):
     """The owner cancels a paid trip from /admin, typing the reason in the box marked 'shown to rider', and refunds
-    in full (the form's first choice). Stripe refunds $270; Jordan gets the cancellation, then the refund email."""
+    in full (the form's first choice). Stripe refunds $270; Jordan gets the cancellation, giving the owner's reason,
+    then the refund email, and the trip page gives the reason too."""
     jordan, b = _paid_trip(story)
     owner = story.owner()
     assert owner.cancel_choices(b) == ["Refund in full ($270.00)", "By their terms (100% · $270.00)", "No refund"]
@@ -154,14 +155,13 @@ def test_owner_cancels_with_a_full_refund(story):
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL), ("cancelled", JORDAN.email),
                       ("refunded", JORDAN.email))
     told = story.mail.one("cancelled")
-    told.says("A refund of $270.00 (your full fare) is on its way")
+    told.says("We're sorry — we've had to cancel your trip: The car is in for repairs",
+              "A refund of $270.00 (your full fare) is on its way")
     assert _payment(story, b) == ("refunded", 27000)
     jordan.open(story.stage.trip_url(b))
     assert jordan.status() == "Cancelled"
+    jordan.sees("We're sorry — we've had to cancel this trip: The car is in for repairs")
     assert not jordan.page.locator("#cancel-box").count()
-    if "The car is in for repairs" not in told.text + jordan.text("main"):
-        story.note("The owner's cancel form labels its reason box 'Reason (shown to rider)', but the rider never sees "
-                   "it: the cancellation email and the trip page leave it out.")
 
 
 def test_owner_cancels_by_the_riders_terms(story):
@@ -208,12 +208,14 @@ def test_refund_fails_at_stripe(story):
     assert b["ref"] in attention and "refund failed" in attention
     owner.win.snap("refund-failed-flag", full=True)
     story.tick()
-    if "is on its way" in story.mail.one("cancelled").text:
-        story.note("When the automatic refund fails, the rider's cancellation email still says the refund 'is on its "
-                   "way', while the trip page said it is being arranged.")
-    if "Refund sent automatically" in story.mail.one("owner_cancelled").text:
-        story.note("When the automatic refund fails, the owner's email still says 'Refund sent automatically'; only "
-                   "the flag on /admin says it failed.")
+    told = story.mail.one("cancelled")                      # the email says what the trip page said
+    told.says("Your refund of $270.00 (your full fare) is being arranged. We will email you as soon as it has been "
+              "sent")
+    assert "on its way" not in told.text
+    owner_told = story.mail.one("owner_cancelled")
+    owner_told.says("The automatic refund of $270.00 (100% of what they paid, per the terms booked) FAILED. Please "
+                    "send it from the Stripe dashboard")
+    assert "sent automatically" not in owner_told.text
     session = story.stripe.session_for(b)                   # the owner refunds it in Stripe's dashboard
     story.stripe.refund(session.payment_intent, 27000, "refunded-by-hand-in-the-dashboard")
     story.tick()
@@ -225,33 +227,24 @@ def test_refund_fails_at_stripe(story):
 
 def test_paying_after_cancelling_an_unpaid_hold(story):
     """Jordan reserves, goes back from Stripe's page and cancels the hold on the trip page, but still has Stripe's
-    page open in another tab, and pays there. The site doesn't revive a trip it released: it stays cancelled and goes
-    to the owner's 'Needs Your Attention' list as a late payment."""
+    page open in another tab, and presses Pay there. Cancelling closed Stripe's page, so the cancelled trip can't be
+    paid for."""
     jordan = story.rider()
     jordan.reserve()
-    jordan.on_stripe()
-    stripe_url = jordan.page.url
+    session = jordan.on_stripe()["session"]
+    stripe_tab = jordan.stripe_tab()                        # Stripe's page, still open in another tab
     jordan.back_from_stripe()
     question, answer = jordan.cancel()
     assert question == "Cancel this trip? Nothing has been charged. This cannot be undone."
     assert answer == "Cancelled. A confirmation is in your inbox."
     jordan.wait_for_status("Cancelled")
-    story.tick()
-    story.mail.one("cancelled").says("Nothing was charged.")
-    jordan.open(stripe_url)                                 # the other tab, still on Stripe's page
-    if not jordan.page.locator("[data-testid=pay]").count():
-        assert "This payment page has expired." in jordan.text("body"), jordan.text("body")
-        return                                              # cancelling closed Stripe's page: nothing can be paid
-    before = len(story.mail.messages)
-    jordan.pay()
+    assert story.stripe.closed_by_site == [session]
+    assert jordan.press_pay(stripe_tab) == "This payment page has expired."
     story.tick()
     b = story.booking()
-    assert b["status"] == "cancelled" and b["review_flag"] == "late_payment"
-    assert jordan.status() == "Cancelled"
-    jordan.win.snap("paid-after-cancelling", full=True)
-    assert b["ref"] in story.owner().section("Needs Your Attention")
-    after = [f"{m.kind} → {m.to}" for m in story.mail.messages[before:]]
-    story.note("Cancelling an unpaid hold (or the owner releasing it) doesn't close Stripe's payment page, so a rider who "
-               "still has it open can pay for the cancelled trip. The site flags it as a late payment for the owner to "
-               "refund in the Stripe dashboard; the trip page just says 'Cancelled', and the rider "
-               + ("gets no email about the payment." if not after else f"gets only: {', '.join(after)}."))
+    assert b["status"] == "cancelled" and not b["review_flag"]
+    assert story.stage.one("SELECT status FROM payments WHERE booking_id = %s", b["id"])["status"] == "expired"
+    story.mail.expect(("cancelled", JORDAN.email), ("owner_cancelled", OWNER_EMAIL))
+    story.mail.one("cancelled").says("Nothing was charged.")
+
+

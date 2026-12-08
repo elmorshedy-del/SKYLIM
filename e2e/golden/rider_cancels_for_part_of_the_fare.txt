@@ -78,7 +78,7 @@ Price:     $270.00 all-in
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Reason: —
 
-Refund sent automatically: $135.00 (50% of the fare, per the terms booked).
+Refund sent automatically: $135.00 (50% of what they paid, per the terms booked).
 The time is free again on your calendar.
 
 ==== 5. refunded → jordan@e2e.test
