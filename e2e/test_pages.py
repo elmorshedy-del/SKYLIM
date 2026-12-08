@@ -362,8 +362,12 @@ class Crawl:
         self.facts["accessibility checks"] += 1
 
     def compare_look(self, name: str) -> None:
-        if self.mask:
-            self.page.evaluate("w => __e2eCrawl.mask(w)", self.mask)
+        # what differs on every run without being wrong shows a stand-in: a booking's number and private links,
+        # the referral codes (made on first need, so looked up now) and the test server's address (a new port
+        # each run, shown in referral links)
+        codes = [r["referral_code"] for r in self.stage.all(
+            "SELECT referral_code FROM customers WHERE referral_code IS NOT NULL")]
+        self.page.evaluate("w => __e2eCrawl.mask(w)", self.mask + codes + [self.stage.base])
         png = self.page.screenshot(full_page=True, animations="disabled", caret="hide", scale="css")
         img = Image.open(io.BytesIO(png)).convert("RGB")
         width = LOOK_WIDTH["desktop" if self.device == "desktop" else "phone"]

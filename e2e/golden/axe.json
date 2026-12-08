@@ -1,60 +1,22 @@
 {
- "owner, desktop | Celeste Stars": [
-  "heading-order: /html/body/main/div/section[5]/form/h3"
- ],
+ "owner, desktop | Celeste Stars": [],
  "owner, desktop | a rider's Stars": [],
  "owner, desktop | cancellation terms": [],
- "owner, desktop | dashboard": [
-  "page-has-heading-one: /html"
- ],
- "owner, phone | Celeste Stars": [
-  "heading-order: /html/body/main/div/section[5]/form/h3"
- ],
+ "owner, desktop | dashboard": [],
+ "owner, phone | Celeste Stars": [],
  "owner, phone | a rider's Stars": [],
  "owner, phone | cancellation terms": [],
- "owner, phone | dashboard": [
-  "page-has-heading-one: /html"
- ],
- "rider, desktop | /": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span"
- ],
+ "owner, phone | dashboard": [],
+ "rider, desktop | /": [],
  "rider, desktop | /accessibility": [],
  "rider, desktop | /airport-transfers": [],
- "rider, desktop | /airport-transfers/jfk": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span"
- ],
- "rider, desktop | /airport-transfers/laguardia": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span"
- ],
- "rider, desktop | /airport-transfers/newark": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span"
- ],
- "rider, desktop | /airport-transfers/teterboro": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span"
- ],
+ "rider, desktop | /airport-transfers/jfk": [],
+ "rider, desktop | /airport-transfers/laguardia": [],
+ "rider, desktop | /airport-transfers/newark": [],
+ "rider, desktop | /airport-transfers/teterboro": [],
  "rider, desktop | /faq": [],
  "rider, desktop | /nj-limo-service": [],
- "rider, desktop | /nyc-chauffeur-service": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span"
- ],
+ "rider, desktop | /nyc-chauffeur-service": [],
  "rider, desktop | /pricing": [],
  "rider, desktop | /privacy": [],
  "rider, desktop | /stars": [],
@@ -62,105 +24,41 @@
  "rider, desktop | My Stars": [],
  "rider, desktop | a page that doesn't exist": [],
  "rider, desktop | owner sign-in": [],
- "rider, desktop | shared trip page: a link that has ended": [
-  "link-in-text-block: //div[@id='map']/div[2]/div[4]/div[2]/a",
-  "nested-interactive: //div[@id='map']"
- ],
- "rider, desktop | shared trip page: before the day": [
-  "link-in-text-block: //div[@id='map']/div[2]/div[4]/div[2]/a",
-  "nested-interactive: //div[@id='map']"
- ],
- "rider, desktop | shared trip page: the car on the way": [
-  "nested-interactive: //div[@id='map']"
- ],
+ "rider, desktop | shared trip page: a link that has ended": [],
+ "rider, desktop | shared trip page: before the day": [],
+ "rider, desktop | shared trip page: the car on the way": [],
  "rider, desktop | trip page: a cancelled trip": [],
  "rider, desktop | trip page: a finished trip": [],
  "rider, desktop | trip page: a paid trip": [],
  "rider, desktop | trip page: a request waiting for the owner": [],
- "rider, desktop | trip page: a trip under way": [
-  "nested-interactive: //div[@id='map']"
- ],
+ "rider, desktop | trip page: a trip under way": [],
  "rider, desktop | trip page: a trip waiting for payment": [],
  "rider, desktop | trip page: an approved request waiting for payment": [],
- "rider, phone | /": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span",
-  "region: //div[@id='mbar']"
- ],
+ "rider, phone | /": [],
  "rider, phone | /accessibility": [],
- "rider, phone | /airport-transfers": [
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /airport-transfers/jfk": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span",
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /airport-transfers/laguardia": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span",
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /airport-transfers/newark": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span",
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /airport-transfers/teterboro": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span",
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /faq": [
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /nj-limo-service": [
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /nyc-chauffeur-service": [
-  "color-contrast: //section[@id='how']/ol/li/span",
-  "color-contrast: //section[@id='how']/ol/li[2]/span",
-  "color-contrast: //section[@id='how']/ol/li[3]/span",
-  "color-contrast: //section[@id='how']/ol/li[4]/span",
-  "region: //div[@id='mbar']"
- ],
- "rider, phone | /pricing": [
-  "region: //div[@id='mbar']"
- ],
+ "rider, phone | /airport-transfers": [],
+ "rider, phone | /airport-transfers/jfk": [],
+ "rider, phone | /airport-transfers/laguardia": [],
+ "rider, phone | /airport-transfers/newark": [],
+ "rider, phone | /airport-transfers/teterboro": [],
+ "rider, phone | /faq": [],
+ "rider, phone | /nj-limo-service": [],
+ "rider, phone | /nyc-chauffeur-service": [],
+ "rider, phone | /pricing": [],
  "rider, phone | /privacy": [],
  "rider, phone | /stars": [],
  "rider, phone | /terms": [],
  "rider, phone | My Stars": [],
  "rider, phone | a page that doesn't exist": [],
  "rider, phone | owner sign-in": [],
- "rider, phone | shared trip page: a link that has ended": [
-  "link-in-text-block: //div[@id='map']/div[2]/div[4]/div[2]/a",
-  "nested-interactive: //div[@id='map']"
- ],
- "rider, phone | shared trip page: before the day": [
-  "link-in-text-block: //div[@id='map']/div[2]/div[4]/div[2]/a",
-  "nested-interactive: //div[@id='map']"
- ],
- "rider, phone | shared trip page: the car on the way": [
-  "nested-interactive: //div[@id='map']"
- ],
+ "rider, phone | shared trip page: a link that has ended": [],
+ "rider, phone | shared trip page: before the day": [],
+ "rider, phone | shared trip page: the car on the way": [],
  "rider, phone | trip page: a cancelled trip": [],
  "rider, phone | trip page: a finished trip": [],
  "rider, phone | trip page: a paid trip": [],
  "rider, phone | trip page: a request waiting for the owner": [],
- "rider, phone | trip page: a trip under way": [
-  "nested-interactive: //div[@id='map']"
- ],
+ "rider, phone | trip page: a trip under way": [],
  "rider, phone | trip page: a trip waiting for payment": [],
  "rider, phone | trip page: an approved request waiting for payment": []
 }

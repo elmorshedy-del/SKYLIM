@@ -36,7 +36,10 @@ main{padding:28px 0 72px}
 @media (max-width:600px){.grid2{grid-template-columns:1fr}}
 
 /* status */
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+/* A page's own title row lets its status pill drop under the heading on a phone rather than squeeze it into
+   three lines; a booking card's row (date and price, /admin) keeps the price on the right. */
+.head:has(h1){flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:.8125rem;font-weight:600;
   background:var(--subtle);white-space:nowrap}
 .pill.ok{background:rgba(5,148,79,.12);color:var(--positive)}
