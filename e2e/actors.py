@@ -85,6 +85,9 @@ class Rider:
         p.click("#r-book")
         expect(p.locator("#book")).to_have_attribute("open", "")
         f = p.locator("#book-form")
+        # The window puts the cursor in its first box a moment after it opens; a person can't type sooner, but a
+        # test can — and what it typed in the meantime would land wherever the cursor jumped to.
+        expect(f.locator("[name=pickup_address]")).to_be_focused()
         f.locator("[name=pickup_address]").fill(pickup)
         if dropoff is not None and f.locator("[name=dropoff_address]").is_visible():
             f.locator("[name=dropoff_address]").fill(dropoff)
@@ -97,8 +100,20 @@ class Rider:
             f.locator("[name=notes]").fill(notes)
         self.win.look()
         p.click("#book-next")
-        expect(p.locator("#book-h")).to_have_text("Your Cabin")
+        self._moved_on_to("Your Cabin")
         self.win.look()
+
+    def _moved_on_to(self, heading: str) -> None:
+        """The booking window shows the step `heading`; if it stayed put, say what it objected to."""
+        try:
+            expect(self.page.locator("#book-h")).to_have_text(heading)
+        except AssertionError:
+            p = self.page
+            bad = p.eval_on_selector_all("#book-form .bad", "els => els.map(e => `${e.name}=${JSON.stringify(e.value)}`)")
+            err = p.locator("#book-err")
+            said = err.inner_text() if err.count() and err.is_visible() else "no message"
+            raise AssertionError(f"the booking window stayed on “{p.inner_text('#book-h')}” instead of moving on to "
+                                 f"“{heading}”: it said “{said}”; boxes marked: {bad or 'none'}") from None
 
     def cabin(self, *, mode: str | None = None, remember: bool = False) -> None:
         """Step 2, Your Cabin: choose a mode, or skip it."""
@@ -116,6 +131,22 @@ class Rider:
         else:
             p.click("#book-skip")
         expect(p.locator("#book-h")).to_have_text("Review")
+        self.win.look()
+
+    def tap(self, name: str, value: str) -> None:
+        """Tap one choice in Your Cabin: a kind of ride (mode) or a temperature, music or conversation setting.
+        The round button itself is hidden; a person taps the card or word beside it."""
+        self.page.click(f"#book-form label[for={name}-{value}]")
+        expect(self.page.locator(f"#{name}-{value}")).to_be_checked()
+
+    def chosen(self, name: str) -> str:
+        """What is chosen in one of Your Cabin's groups (mode, temperature, music, conversation)."""
+        return self.page.locator(f"#book-form input[name={name}]:checked").get_attribute("value")
+
+    def back(self, heading: str) -> None:
+        """Press Back in the booking window, which then shows the step `heading`."""
+        self.page.click("#book-back")
+        self._moved_on_to(heading)
         self.win.look()
 
     def review(self) -> str:
@@ -330,6 +361,23 @@ class Rider:
         self.win.go("/stars/me")
         return self.page.inner_text("main")
 
+    def ask_for_my_stars(self, email: str) -> str:
+        """On My Stars, signed out: type an email and press 'Email me a link'. Returns what the page says."""
+        p = self.page
+        p.fill("#stars-email", email)
+        with p.expect_response(lambda r: r.url.endswith("/api/stars/link")):
+            p.click("#stars-link-form button[type=submit]")
+        out = p.locator("#stars-link-out")
+        expect(out).not_to_have_text(re.compile(r"^\s*$"))
+        self.win.look()
+        return out.inner_text()
+
+    def not_me(self) -> None:
+        """Press 'Not you?' on My Stars: this device stops showing whose Stars it was."""
+        with self.page.expect_navigation():
+            self.page.click("#forget")
+        self.win.look()
+
 
 class Owner:
     def __init__(self, win: Window, password: str):
@@ -438,6 +486,17 @@ class Owner:
         self.home()
         return self.page.locator(f"section.card:has(form[action^='/admin/bookings/{booking['id']}/'])").first.inner_text()
 
+    def checklist(self, booking: dict) -> list[str]:
+        """Tap 'Cabin checklist' on the trip's card and read the list (empty if the card has none)."""
+        self.home()
+        card = self.page.locator(f"section.card:has(form[action^='/admin/bookings/{booking['id']}/'])").first
+        summary = card.locator("summary", has_text="Cabin checklist")
+        if not summary.count():
+            return []
+        summary.click()
+        self.win.look()
+        return [" ".join(t.split()) for t in card.locator("details ul.check li").all_inner_texts()]
+
     def section(self, heading: str) -> str:
         """The text of one part of the owner's page, from its heading to the next ('Needs Your Attention'...)."""
         self.home()
@@ -497,6 +556,47 @@ class Owner:
         with self.page.expect_navigation():
             self.page.locator("a[href^='/admin/stars/customers/']").first.click()
         self.win.look()
+
+    def stars_rules(self, values: dict[str, str] | None = None, *, ticks: dict[str, bool] | None = None,
+                    save: bool = False) -> str:
+        """In 'Change the Rules', type `values` (by box name) and set `ticks`, then press Preview, or Save the new
+        rules. Returns the message the page shows after ('' after a preview that went through)."""
+        if urlparse(self.page.url).path not in ("/admin/stars", "/admin/stars/settings"):
+            self.stars_page()
+        f = self.page.locator("form[action='/admin/stars/settings']")
+        for name, value in (values or {}).items():
+            f.locator(f"[name={name}]").fill(value)
+        for name, on in (ticks or {}).items():
+            f.locator(f"[name={name}]").set_checked(on)
+        with self.page.expect_navigation():
+            f.locator(f"button[name=action][value={'save' if save else 'preview'}]").click()
+        self.win.look()
+        return self.notice()
+
+    def referral_code(self, on: bool) -> str:
+        """On a rider's page in the Stars section: switch their referral code on or off."""
+        with self.page.expect_navigation():
+            self.page.click(f"form[action$='/code'] button[name=active][value={'on' if on else 'off'}]")
+        self.win.look()
+        return self.notice()
+
+    def combine(self, other_email: str) -> str:
+        """On a rider's page: combine another email's Stars and trips into this rider."""
+        f = self.page.locator("form[action$='/merge']")
+        f.locator("[name=other_email]").fill(other_email)
+        with self.page.expect_navigation():
+            f.locator("button[type=submit]").click()
+        self.win.look()
+        return self.notice()
+
+    def correct_email(self, new_email: str) -> str:
+        """On a rider's page: change the rider's email."""
+        f = self.page.locator("form[action$='/email']")
+        f.locator("[name=new_email]").fill(new_email)
+        with self.page.expect_navigation():
+            f.locator("button[type=submit]").click()
+        self.win.look()
+        return self.notice()
 
     def adjust_stars(self, email: str, stars: int, reason: str) -> str:
         self.find_rider(email)

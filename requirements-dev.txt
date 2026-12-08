@@ -1,2 +1,9 @@
 -r requirements.txt
 pytest==9.1.1
+
+# The end-to-end run (python3 -m e2e; see e2e/README.md). After installing: python3 -m playwright install chromium
+playwright==1.63.0
+hypothesis==6.170.17
+schemathesis==4.34.0
+axe-playwright-python==0.1.8
+pillow==13.0.0

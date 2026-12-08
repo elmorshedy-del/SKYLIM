@@ -7,7 +7,7 @@ Jordan's trip: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, paid. The ch
 from __future__ import annotations
 
 import data
-from e2e.stage import JORDAN, OWNER_EMAIL, SAM
+from e2e.stage import JORDAN, SAM
 
 HACKENSACK = (40.8859, -74.0435)
 ON_THE_WAY = (40.8700, -74.0300)

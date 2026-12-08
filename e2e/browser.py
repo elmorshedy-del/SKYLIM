@@ -35,6 +35,8 @@ BLANK_TILE = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==")
 
 DESKTOP = {"viewport": {"width": 1280, "height": 900}, "device_scale_factor": 1}
+# Requests that only ask the site something (a price, the free times) and change nothing a person sees.
+ASKS_ONLY = ("/api/quotes", "/api/slots")
 CONTROLS = ("a[href],button,summary,select,input[type=checkbox],input[type=radio],input[type=submit],"
             "[role=button],[role=tab]")
 
@@ -74,8 +76,10 @@ PRESS_JS = r"""
 INVENTORY_JS = """(sel) => {
   const out = [];
   for (const el of document.querySelectorAll(sel)) {
+    // Content inside a closed <details> keeps its size in Chromium but isn't drawn: checkVisibility() knows.
     const r = el.getBoundingClientRect(), st = getComputedStyle(el);
-    if (!r.width || !r.height || st.visibility === 'hidden' || el.closest('[hidden]')) continue;
+    if (!r.width || !r.height || st.visibility === 'hidden' || el.closest('[hidden],[inert]')
+        || (el.checkVisibility && !el.checkVisibility({visibilityProperty: true}))) continue;
     out.push({key: window.__e2eKey(el), label: window.__e2eLabel(el), kind: window.__e2eKind(el),
               href: el.tagName === 'A' ? el.href : null});
   }
@@ -128,6 +132,12 @@ class Window:
         self.page.set_default_timeout(15_000)
         self.problems: list[str] = []
         self.allowed: set[int] = set()
+        # While `guard` is on (the crawl), anything the page tries to send to the site other than a page or file
+        # being fetched is stopped before it goes and noted in `acted`: the crawl presses controls without
+        # changing anything, and leaves controls that act to the stories, which press them for real.
+        self.guard = False
+        self.acted: list[str] = []
+        self.asks_only = tuple(self.stage.base + p for p in ASKS_ONLY)
         self.dialogs: list[str] = []
         self.page.on("console", self._console)
         self.page.on("pageerror", lambda e: self.problems.append(f"script error: {e}"))
@@ -143,6 +153,10 @@ class Window:
     def _route(self, route, request):
         url = request.url
         if url.startswith(self.stage.base):
+            if self.guard and request.method not in ("GET", "HEAD") and not url.startswith(self.asks_only):
+                self.acted.append(f"{request.method} {url.replace(self.stage.base, '')}")
+                route.abort("blockedbyclient")
+                return
             if request.is_navigation_request():
                 # A page the person opens is fetched here and handed to the browser as it came (cookies too).
                 # The browser follows a redirect itself without asking this router again, so a redirect out

@@ -19,10 +19,8 @@ from __future__ import annotations
 import contextlib
 import os
 import re
-import socket
 import threading
 import time
-from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -36,6 +34,8 @@ from app.main import app, sweep_once
 from app.services import notifications, payments, policy, rewards
 from app.web import deps, site
 
+from .cast import (JORDAN, JORDAN_NEW, JORDAN_WORK, OWNER_EMAIL, PEOPLE, PRIYA, SAM,  # noqa: F401  (re-exported)
+                   Person, free_port)
 from .ledger import Ledger, Recorder
 from .mailbox import Mailbox
 from .stripe_sim import StripeSim
@@ -43,27 +43,19 @@ from .stripe_sim import StripeSim
 START = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)   # Fri Nov 20 2026, 10:00 AM in New York
 ET = "America/New_York"
 
-# Tables that hold the site's fixed set-up rather than anything a rider or the owner did.
-SEED_TABLES = {"schema_migrations", "vehicles", "drivers", "trackers", "flags"}
+# Tables that hold the site's fixed set-up rather than anything a rider or the owner did (and the run's clock).
+SEED_TABLES = {"schema_migrations", "vehicles", "drivers", "trackers", "flags", "e2e_clock"}
 
 
-@dataclass(frozen=True)
-class Person:
-    name: str
-    email: str
-    phone: str
-
-    @property
-    def first(self) -> str:
-        return self.name.split()[0]
-
-
-# The people in the stories. Every address is on the site's email allowlist for the run.
-JORDAN = Person("Jordan Ellis", "jordan@e2e.test", "+1 201 555 0147")
-SAM = Person("Sam Rivera", "sam@e2e.test", "+1 973 555 0182")
-PRIYA = Person("Priya Shah", "priya@e2e.test", "+1 917 555 0123")
-OWNER_EMAIL = "owner@e2e.test"
-PEOPLE = (JORDAN, SAM, PRIYA)
+def put_clock_in_database(conn) -> None:
+    """The site's database writes some times itself (`DEFAULT now()`, `sent_at = now()`): in this run `now()` is
+    public.now(), which reads the stage's clock, so a trip's history shows the story's dates, not the day the run
+    happens. The run's connections look in public before pg_catalog (conftest.SITE_DATABASE_URL), so the site's
+    own SQL finds this now() without a change. Call it on an empty schema, before the migrations."""
+    conn.execute("CREATE TABLE public.e2e_clock (now timestamptz NOT NULL)")
+    conn.execute("INSERT INTO public.e2e_clock VALUES (%s)", (START,))
+    conn.execute("CREATE FUNCTION public.now() RETURNS timestamptz LANGUAGE sql STABLE "
+                 "AS 'SELECT now FROM public.e2e_clock'")
 
 
 def cents(shown: str) -> int:
@@ -74,12 +66,6 @@ def cents(shown: str) -> int:
     return -value if m.group(1) else value
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 class Clock:
     """The one 'now' of a run. It stands still between steps, so every page, email and amount is the same
     on every run, and moves only when a story says time passes."""
@@ -87,14 +73,28 @@ class Clock:
     def __init__(self, start: datetime = START):
         self._now = start
         self._listeners: list = []
+        self._db: psycopg.Connection | None = None    # keeps the database's now() in step (put_clock_in_database)
+        self._db_lock = threading.Lock()
 
     def now(self) -> datetime:
         return self._now
 
     def set(self, when: datetime) -> None:
         self._now = when.astimezone(timezone.utc)
+        if self._db is not None:
+            with self._db_lock:
+                self._db.execute("UPDATE public.e2e_clock SET now = %s", (self._now,))
         for fn in self._listeners:
             fn(self._now)
+
+    def keep_database_in_step(self, database_url: str | None) -> None:
+        """From now on every move of the clock moves the database's now() too; None stops it."""
+        if self._db is not None:
+            self._db.close()
+            self._db = None
+        if database_url:
+            self._db = psycopg.connect(database_url, autocommit=True)
+            self.set(self._now)
 
     def advance(self, **delta) -> datetime:
         self.set(self._now + timedelta(**delta))
@@ -134,6 +134,7 @@ class Stage:
 
     # ------------------------------------------------------------------ start / stop
     def start(self) -> None:
+        self.clock.keep_database_in_step(self.database_url)
         payments.set_gateway(self.stripe.gateway)
         app.dependency_overrides[deps.clock] = self.clock.now
         security.time = _SecurityTime(self.clock)
@@ -156,6 +157,7 @@ class Stage:
         self.http.close()
         payments.set_gateway(None)
         app.dependency_overrides.clear()
+        self.clock.keep_database_in_step(None)
 
     # ------------------------------------------------------------------ between stories
     def reset(self, story: str) -> None:
@@ -166,7 +168,10 @@ class Stage:
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public'").fetchall()]
             conn.execute("TRUNCATE " + ", ".join(t for t in tables if t not in SEED_TABLES)
                          + " RESTART IDENTITY CASCADE")
+            # what the site changes in the fixed set-up: the owner's car details and photo, the trackers' last report
             conn.execute("UPDATE vehicles SET plate = NULL, color = NULL")
+            conn.execute("UPDATE drivers SET photo_url = NULL")
+            conn.execute("UPDATE trackers SET last_seen_at = NULL")
             conn.execute("UPDATE flags SET enabled = true WHERE key = 'instant_booking'")
             conn.execute("DELETE FROM flags WHERE key <> 'instant_booking'")
         policy.forget()
@@ -237,9 +242,10 @@ class Stage:
 
     def latest_booking(self) -> dict:
         """The booking made last. The clock stands still between steps, so two bookings can share a created_at:
-        the order of their first history entries (a serial) says which came last."""
+        the order of their first history entries (a serial) says which came last. (Notes logged later — a refund
+        recorded, a flag cleared — have no status at either end and don't count.)"""
         row = self.one("""SELECT b.* FROM bookings b JOIN booking_events e ON e.booking_id = b.id
-                          WHERE e.from_status IS NULL ORDER BY e.id DESC LIMIT 1""")
+                          WHERE e.from_status IS NULL AND e.to_status IS NOT NULL ORDER BY e.id DESC LIMIT 1""")
         assert row, "no booking was made"
         return row
 

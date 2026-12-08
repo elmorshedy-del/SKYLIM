@@ -1,0 +1,39 @@
+==== 1. request_received → sam@e2e.test
+Subject: We received your request — {ref-1}
+
+Hi Sam,
+
+Thank you. Your trip request is in, and no payment has been taken.
+
+Reference: {ref-1}
+Pickup:    Thu Nov 26, 2026 at 3:00 PM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        LaGuardia Terminal B
+Guests:    2 · 2 large bags
+Price:     $180.00 all-in
+
+Next: we check the calendar for your trip — including the drive to you and back — and reply with a secure payment link, usually within a few hours. The time is reserved for you once you are approved and is confirmed when payment clears.
+
+Your private trip page: {site}/trip/{trip-1}
+
+Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 2. owner_new_request → owner@e2e.test
+Subject: New request {ref-1} — Thu Nov 26, 2026 at 3:00 PM ET
+
+Reference: {ref-1}
+Pickup:    Thu Nov 26, 2026 at 3:00 PM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        LaGuardia Terminal B
+Guests:    2 · 2 large bags
+Price:     $180.00 all-in
+
+Rider: Sam Rivera · +1 973 555 0182 · sam@e2e.test
+Flight: —
+Notes: —
+Review flag: —
+
+Approve or decline: {site}/admin

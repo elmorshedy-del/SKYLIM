@@ -31,8 +31,14 @@ TOKEN_RE = re.compile(r"/(trip|s)/[A-Za-z0-9_-]{20,}")
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
+# A page a form shows again at the address it posted to, instead of sending the browser back to it (the Stars
+# rules editor's Preview, or a mistake in it): the same page, so its controls count as that page's.
+SAME_PAGE = {"/admin/stars/settings": "/admin/stars"}
+
+
 def page_key(path: str) -> str:
     """A page as a kind of page: /trip/<token> and /trip/<other token> are the same page."""
+    path = SAME_PAGE.get(path, path)
     path = TOKEN_RE.sub(lambda m: f"/{m.group(1)}/{{token}}", path)
     return UUID_RE.sub("{id}", path)
 
@@ -131,6 +137,18 @@ class Ledger:
                                                                "pressed": set()})
             e["seen"].add(story)
             e["pressed"].add(story)
+
+    def unpress(self, page: str, key: str, story: str) -> None:
+        """Take back a press that was stopped before it did anything (the crawl's guard): it isn't coverage."""
+        with self._lock:
+            e = self.buttons.get((page_key(page), key))
+            if e:
+                e["pressed"].discard(story)
+
+    def forget_control(self, page: str, key: str) -> None:
+        """A control the run put on the page itself (the crawl's self-check): not the site's, not coverage."""
+        with self._lock:
+            self.buttons.pop((page_key(page), key), None)
 
     def saw_link(self, url: str, where: str, story: str) -> None:
         with self._lock:
@@ -238,6 +256,9 @@ class Recorder:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         seen = {"status": 500}
+        # Matched before the app runs: routing writes into the scope it is given (a mounted app's root path),
+        # after which the same request no longer matches its own route.
+        template = self.ledger.route_for(dict(scope))
 
         async def _send(message):
             if message["type"] == "http.response.start":
@@ -247,8 +268,7 @@ class Recorder:
         try:
             await self.app(scope, receive, _send)
         finally:
-            template = self.ledger.route_for(scope)
             self.ledger.hit(scope["method"], template, scope["path"], seen["status"], self.stage.story)
-            if seen["status"] >= 500:
+            if seen["status"] >= 500 and seen["status"] != 503:      # 503: a feature switched off says so
                 self.ledger.finding(self.stage.story, "server error",
                                     f"{scope['method']} {scope['path']} answered {seen['status']}")

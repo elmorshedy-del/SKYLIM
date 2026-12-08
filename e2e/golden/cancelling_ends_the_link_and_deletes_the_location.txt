@@ -1,0 +1,193 @@
+==== 1. confirmed → jordan@e2e.test
+Subject: Confirmed: Wed Nov 25, 2026 at 6:30 AM ET — receipt {ref-1}
+
+Hi Jordan,
+
+You're confirmed. This email is your receipt.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+Paid:      $270.00 (card via Stripe)
+
+Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
+
+Cancelling
+Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
+If you cancel:
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($270.00)
+  after that: no refund
+
+To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
+{site}/trip/{trip-1}#cancel
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 2. owner_confirmed → owner@e2e.test
+Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+Paid:      $270.00
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Flight: —
+Notes: —
+Check: —
+
+Nothing to approve: it is on your calendar. {site}/admin
+
+==== 3. cancelled → jordan@e2e.test
+Subject: Cancelled: {ref-1}
+
+Hi Jordan,
+
+Your trip has been cancelled.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+A refund of $270.00 (your full fare) is on its way to your original payment method. It usually appears within 5–10 business days.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 4. owner_cancelled → owner@e2e.test
+Subject: Rider cancelled {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Reason: —
+
+Refund sent automatically: $270.00 (100% of the fare, per the terms booked).
+The time is free again on your calendar.
+
+==== 5. confirmed → priya@e2e.test
+Subject: Confirmed: Wed Nov 25, 2026 at 9:00 AM ET — receipt {ref-2}
+
+Hi Priya,
+
+You're confirmed. This email is your receipt.
+
+Reference: {ref-2}
+Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 8
+Guests:    2 · 2 large bags
+Price:     $240.00 all-in
+Paid:      $240.00 (card via Stripe)
+
+Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-2}
+
+Cancelling
+Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
+If you cancel:
+  by Tue Nov 24, 2026 at 9:00 AM ET: full refund ($240.00)
+  after that: no refund
+
+To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
+{site}/trip/{trip-2}#cancel
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 6. owner_confirmed → owner@e2e.test
+Subject: Confirmed and paid: {ref-2} — Wed Nov 25, 2026 at 9:00 AM ET
+
+Reference: {ref-2}
+Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 8
+Guests:    2 · 2 large bags
+Price:     $240.00 all-in
+Paid:      $240.00
+
+Rider: Priya Shah · +1 917 555 0123 · priya@e2e.test
+Flight: —
+Notes: —
+Check: —
+
+Nothing to approve: it is on your calendar. {site}/admin
+
+==== 7. refunded → jordan@e2e.test
+Subject: Refund issued — {ref-1}
+
+Hi Jordan,
+
+A refund of $270.00 has been issued to your card. It usually appears within 5–10 business days.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $270.00 all-in
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 8. en_route → priya@e2e.test
+Subject: Your chauffeur is on the way — {ref-2}
+
+Hi Priya,
+
+Ahmed has set off for your Wed Nov 25, 2026 at 9:00 AM ET pickup. Follow the car on your trip page: {site}/trip/{trip-2}
+
+Look for: 2021 Cadillac Escalade.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 9. cancelled → priya@e2e.test
+Subject: Cancelled: {ref-2}
+
+Hi Priya,
+
+Your trip has been cancelled.
+
+Reference: {ref-2}
+Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 8
+Guests:    2 · 2 large bags
+Price:     $240.00 all-in
+
+A refund of $240.00 (your full fare) is on its way to your original payment method. It usually appears within 5–10 business days.
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 10. refunded → priya@e2e.test
+Subject: Refund issued — {ref-2}
+
+Hi Priya,
+
+A refund of $240.00 has been issued to your card. It usually appears within 5–10 business days.
+
+Reference: {ref-2}
+Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 8
+Guests:    2 · 2 large bags
+Price:     $240.00 all-in
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com

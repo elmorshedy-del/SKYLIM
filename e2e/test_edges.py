@@ -7,7 +7,6 @@ stories start on Fri Nov 20 at 10:00 AM ET.
 """
 from __future__ import annotations
 
-import json
 import re
 
 import stripe

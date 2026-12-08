@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import urldefrag, urlparse
+from urllib.parse import urldefrag
 
 import httpx
 
@@ -235,7 +235,7 @@ class Mailbox:
 
     def stuck(self) -> list[dict]:
         """Outbox rows that never reached Postmark (and aren't meant to wait or to have been withdrawn)."""
-        rows = self.stage.all("SELECT kind, to_email, status, last_error, send_after FROM outbox "
+        rows = self.stage.all("SELECT kind, to_email, status, attempts, last_error, send_after FROM outbox "
                               "WHERE status NOT IN ('sent', 'withdrawn') ORDER BY created_at")
         now = self.stage.clock.now()
         return [r for r in rows if not (r["status"] == "pending" and r["send_after"] and r["send_after"] > now)]
@@ -374,7 +374,7 @@ class Mailbox:
     def compare_golden(self, story: str, *, story_passed: bool = True) -> tuple[str, str | None]:
         """('same' | 'new' | 'updated' | 'changed' | 'missing' | 'not compared', diff).
 
-        A story's first passing run writes its approved copy; E2E_UPDATE_GOLDEN=1 accepts changes to it. A story
+        A story's first passing run writes its approved copy; E2E_UPDATE=emails accepts changes to it. A story
         that failed part-way neither writes nor updates one: its emails stop wherever it stopped."""
         import difflib
 
@@ -393,7 +393,8 @@ class Mailbox:
             return "same", None
         diff = "".join(difflib.unified_diff(before.splitlines(True), now.splitlines(True),
                                             f"golden/{story}.txt (approved)", "this run"))
-        if os.environ.get("E2E_UPDATE_GOLDEN") and story_passed:
+        approving = os.environ.get("E2E_UPDATE_GOLDEN") or "emails" in os.environ.get("E2E_UPDATE", "").split(",")
+        if approving and story_passed:
             path.write_text(now)
             return "updated", diff
         return "changed", diff
