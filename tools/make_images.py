@@ -11,6 +11,8 @@ Writes, into static/:
     icon-192.png          192 x 192    the web app manifest (static/site.webmanifest)
     icon-512.png          512 x 512
     favicon.ico           16, 32, 48   browsers that do not take static/favicon.svg
+    email-logo.png        600 x 196    the compact lockup on white, shown 200 wide atop every email
+                                       (app/templates/email/_layout.html); drawn at 3x for sharp phones
 
 Every image is drawn from the vectors at its own size by Chromium (driven by the Node Playwright installed on
 the machine), so small icons are rendered for their size rather than scaled down from a large one. Each PNG,
@@ -78,6 +80,7 @@ IMAGES = {
     "apple-touch-icon.png": (180, 180, lambda: _square(brand.tile_svg()), False),
     "icon-192.png": (192, 192, lambda: _square(brand.tile_svg()), False),
     "icon-512.png": (512, 512, lambda: _square(brand.tile_svg()), False),
+    "email-logo.png": (600, 196, lambda: _page(brand.lockup("compact")), False),
 }
 ICO_FRAMES = {f"favicon-{n}.png": (n, n, lambda: _square(brand.favicon_svg(), transparent=True), True)
               for n in ICO_SIZES}
@@ -127,17 +130,25 @@ def ico(frames: list[tuple[int, bytes]]) -> bytes:
     return head + entries + b"".join(png for _, png in frames)
 
 
-def main() -> int:
+def main(only: list[str]) -> int:
+    """Draw every image, or with names given (e.g. email-logo.png) just those."""
     mark = brand.fingerprint()
+    unknown = [n for n in only if n not in IMAGES]
+    if unknown:
+        print("unknown image:", ", ".join(unknown), "- choose from", ", ".join(IMAGES))
+        return 2
+    images = {n: IMAGES[n] for n in (only or IMAGES)}
     with tempfile.TemporaryDirectory() as tmp:
-        pngs = render({**IMAGES, **ICO_FRAMES}, Path(tmp))
-    for name in IMAGES:
+        pngs = render({**images, **({} if only else ICO_FRAMES)}, Path(tmp))
+    for name in images:
         (STATIC / name).write_bytes(stamp(pngs[name], mark))
         print("wrote", f"static/{name}")
+    if only:
+        return 0
     (STATIC / "favicon.ico").write_bytes(ico([(n, stamp(pngs[f"favicon-{n}.png"], mark)) for n in ICO_SIZES]))
     print("wrote static/favicon.ico", "(" + ", ".join(f"{n}x{n}" for n in ICO_SIZES) + ")")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

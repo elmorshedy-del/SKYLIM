@@ -1,0 +1,69 @@
+{% extends "_layout.html" %}
+{#- The receipt. Every fact here comes from services/notifications.receipt_facts, the same facts the
+    plain-text copy is written from; the wording comes from data.EMAILS["confirmed"]. #}
+{% block body %}
+      <tr><td class="px" style="padding-top:34px">
+        <p class="kicker" style="margin:0 0 12px">{{ copy.kicker }} · {{ ref }}</p>
+        <h1 class="serif h1">{{ copy.heading }}</h1>
+        <p class="sans p" style="margin-top:16px">Hi {{ first_name }}, {{ copy.intro }}</p>
+      </td></tr>
+
+      <tr><td class="px" style="padding-top:24px">
+        <table role="presentation" width="100%" class="band" cellpadding="0" cellspacing="0">
+          <tr><td style="padding:16px 20px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{% for label, value in details %}
+              <tr><td class="sans label">{{ label }}</td><td class="sans value">{{ value }}</td></tr>
+{% endfor %}
+            </table>
+          </td></tr>
+        </table>
+      </td></tr>
+
+      <tr><td class="px" style="padding-top:20px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{% for label, amount, credit in prices %}
+          <tr><td class="sans label">{{ label }}</td><td class="sans amount{{ ' credit' if credit else '' }}">{{ amount }}</td></tr>
+{% endfor %}
+          <tr class="total"><td class="sans" style="padding-right:16px">{{ copy.paid_label }}</td>
+            <td class="sans" style="text-align:right;white-space:nowrap">{{ paid }}</td></tr>
+        </table>
+        <p class="sans small muted" style="margin:6px 0 0">{{ copy.paid_note }}</p>
+      </td></tr>
+
+      <tr><td class="px" style="padding-top:28px">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="btn">
+          <a href="{{ trip_url }}">{{ copy.button }}</a>
+        </td></tr></table>
+        <p class="sans small muted" style="margin:12px 0 0">{{ copy.trip_note }}</p>
+      </td></tr>
+
+      <tr><td class="px" style="padding-top:34px">
+        <h2 class="serif h2">{{ copy.cancel_heading }}</h2>
+        <p class="sans p" style="margin-top:10px">{{ policy_summary }}</p>
+{% if refund_rows %}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px">
+{% for when, what in refund_rows %}
+          <tr><td class="sans label rule" style="white-space:normal">{{ when }}</td><td class="sans amount rule">{{ what }}</td></tr>
+{% endfor %}
+        </table>
+{% endif %}
+        <p class="sans small" style="margin:14px 0 0"><a class="link" href="{{ cancel_url }}">{{ copy.cancel_link }}</a>
+          <span class="muted">— {{ copy.cancel_note }}</span></p>
+      </td></tr>
+
+{% if stars %}
+      <tr><td class="px" style="padding-top:34px">
+        <h2 class="serif h2">{{ stars.name }}</h2>
+{% if stars.earn_label %}
+        <p class="sans p" style="margin-top:10px">This trip earns about <b>{{ stars.earn_label }}</b> once it is complete.</p>
+{% endif %}
+{% if stars.balance_label %}
+        <p class="sans p" style="margin-top:6px">Your balance: {{ stars.balance_label }}.</p>
+{% endif %}
+        <p class="sans small" style="margin:10px 0 0"><a class="link" href="{{ stars.url }}">{{ copy.stars_link }}</a></p>
+      </td></tr>
+{% endif %}
+
+      <tr><td style="padding-top:36px"></td></tr>
+{% endblock %}

@@ -15,7 +15,7 @@ from marketing import brand
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 RASTERS = {"og.png": (1200, 630), "logo.png": (512, 512), "apple-touch-icon.png": (180, 180),
-           "icon-192.png": (192, 192), "icon-512.png": (512, 512)}
+           "icon-192.png": (192, 192), "icon-512.png": (512, 512), "email-logo.png": (600, 196)}
 FAVICON_SIZES = [16, 32, 48]
 
 

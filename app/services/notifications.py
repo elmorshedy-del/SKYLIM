@@ -23,6 +23,7 @@ from ..config import LOCAL_TZ, Settings, get_settings
 from ..domain.cancellation import CancellationPolicy
 from ..domain.rewards import dollars
 from ..security import make_stars_token, trip_token
+from . import email_html
 from . import policy as policies
 
 log = logging.getLogger("celeste.email")
@@ -66,12 +67,21 @@ def _price_lines(b: dict) -> str:
     return "\n".join(lines)
 
 
+def party(b: dict) -> str:
+    """Riders and luggage as one line, leaving out what is not there: "2 · 2 large bags · 1 carry-on"."""
+    parts = [str(b["passengers"])]
+    for n, word in ((b.get("large_bags") or 0, "large bag"), (b.get("carry_ons") or 0, "carry-on")):
+        if n:
+            parts.append(f"{n} {word}{'' if n == 1 else 's'}")
+    return " · ".join(parts)
+
+
 def _summary(b: dict) -> str:
     return (f"Reference: {b['ref']}\n"
             f"Pickup:    {local_time(b['pickup_at'])}\n"
             f"From:      {b['pickup_address']}\n"
             f"To:        {b['dropoff_address']}\n"
-            f"Guests:    {b['passengers']} · {b['large_bags']} large bags · {b.get('carry_ons', 0)} carry-ons\n"
+            f"Guests:    {party(b)}\n"
             + _price_lines(b))
 
 
@@ -98,14 +108,20 @@ def _stars_section(stars: dict | None) -> str:
     return "\n".join(lines)
 
 
+def refund_windows(terms: CancellationPolicy, b: dict, now: datetime) -> list[tuple[datetime | None, int, int]]:
+    """This trip's refund deadlines still ahead of `now`: (cancel by, percent, refund in cents); the last
+    window's deadline is None ("after that")."""
+    return [(w.until, w.percent, (b["amount_cents"] * w.percent + 50) // 100)
+            for w in terms.windows(b["pickup_at"], now)]
+
+
 def refund_lines(terms: CancellationPolicy, b: dict, now: datetime) -> list[str]:
     """This trip's refund deadlines, still ahead of `now`, with the amounts."""
     lines = []
-    for w in terms.windows(b["pickup_at"], now):
-        amount = (b["amount_cents"] * w.percent + 50) // 100
-        what = ("no refund" if not w.percent else
-                f"{'full' if w.percent == 100 else f'{w.percent}%'} refund ({money(amount)})")
-        when = "after that" if w.until is None else f"by {local_time(w.until)}"
+    for until, percent, amount in refund_windows(terms, b, now):
+        what = ("no refund" if not percent else
+                f"{'full' if percent == 100 else f'{percent}%'} refund ({money(amount)})")
+        when = "after that" if until is None else f"by {local_time(until)}"
         lines.append(f"  {when}: {what}")
     return lines
 
@@ -119,6 +135,41 @@ def _cancellation(b: dict, url: str, now: datetime) -> str:
     return (f"Cancelling\n{terms.summary()}{schedule}\n\nTo cancel, open your trip page and press "
             f"\"Cancel this trip\". You can do it any time before pickup, and any refund is sent straight "
             f"back to your original payment method:\n{url}#cancel")
+
+
+def receipt_facts(b: dict, extra: dict) -> dict:
+    """What the designed receipt shows (app/templates/email/confirmed.html), from the same booking, policy and
+    Stars figures as the plain-text receipt above it."""
+    now = extra.get("now") or datetime.now(timezone.utc)
+    url = trip_url(b["id"])
+    terms = policies.for_booking(b)
+    details = [("Pickup", local_time(b["pickup_at"])), ("From", b["pickup_address"]), ("To", b["dropoff_address"]),
+               ("Guests", party(b))]
+    if b.get("stars_cents") or b.get("referral_cents"):
+        prices = [("Fare, all-inclusive", money(b.get("fare_cents") or b["amount_cents"]), False)]
+        if b.get("referral_cents"):
+            prices.append(("A friend’s welcome", f"−{money(b['referral_cents'])}", True))
+        if b.get("stars_cents"):
+            prices.append((f"{data.STARS['name']} · {b['stars_spent']:,} Stars", f"−{money(b['stars_cents'])}", True))
+    else:
+        prices = [("Fare, all-inclusive", money(b["amount_cents"]), False)]
+    windows = refund_windows(terms, b, now)
+    refund_rows = [("After that" if until is None else f"Cancel by {local_time(until)}",
+                    "No refund" if not percent else
+                    f"{'Full' if percent == 100 else f'{percent}%'} refund · {money(amount)}")
+                   for until, percent, amount in windows] if any(p for _, p, _ in windows) else []
+    stars = extra.get("stars")
+    return {"first_name": b["contact_name"].split()[0], "ref": b["ref"], "details": details, "prices": prices,
+            "paid": money(extra["paid_cents"]), "trip_url": url, "cancel_url": f"{url}#cancel",
+            "policy_summary": terms.summary(), "refund_rows": refund_rows,
+            "stars": {"name": data.STARS["name"], **stars} if stars else None}
+
+
+def _html(kind: str, b: dict, extra: dict, subject: str) -> str | None:
+    """The designed version of a booking email, for kinds that have one (services/email_html)."""
+    if kind == "confirmed":
+        return email_html.render(kind, subject, **receipt_facts(b, extra))
+    return None
 
 
 # ---------------------------------------------------------------- messages
@@ -271,13 +322,14 @@ def enqueue(conn: psycopg.Connection, kind: str, booking: dict, *, dedupe: str |
     if not to:
         log.warning("no recipient for %s on %s", kind, booking.get("ref"))
         return
+    html = _html(kind, booking, extra, subject)
     s = get_settings()
     if s.app_env != "production":
         subject = f"[{s.app_env.upper()}] {subject}"
     conn.execute(
-        """INSERT INTO outbox (dedupe_key, booking_id, kind, to_email, subject, body_text, send_after)
-           VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (dedupe_key) DO NOTHING""",
-        (dedupe or f"{kind}:{booking['id']}", booking["id"], kind, to, subject, body, send_after),
+        """INSERT INTO outbox (dedupe_key, booking_id, kind, to_email, subject, body_text, body_html, send_after)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (dedupe_key) DO NOTHING""",
+        (dedupe or f"{kind}:{booking['id']}", booking["id"], kind, to, subject, body, html, send_after),
     )
 
 
@@ -348,8 +400,8 @@ def _send(row: dict, s: Settings) -> tuple[str, str | None]:
         r = httpx.post(POSTMARK_URL, timeout=10, headers={
             "X-Postmark-Server-Token": s.postmark_token, "Accept": "application/json"},
             json={"From": s.email_from, "To": row["to_email"], "Subject": row["subject"],
-                  "TextBody": row["body_text"], "MessageStream": "outbound",
-                  "ReplyTo": data.BRAND["email"]})
+                  "TextBody": row["body_text"], **({"HtmlBody": row["body_html"]} if row.get("body_html") else {}),
+                  "MessageStream": "outbound", "ReplyTo": data.BRAND["email"]})
         if r.status_code == 200:
             return "sent", None
         return ("pending" if r.status_code >= 500 else "failed"), f"postmark {r.status_code}: {r.text[:200]}"

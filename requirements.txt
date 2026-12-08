@@ -8,4 +8,5 @@ stripe==17.1.0
 cryptography==50.0.1
 jinja2==3.1.6
 httpx==0.28.1
+css-inline==0.25.0
 python-multipart==0.0.32

@@ -630,3 +630,24 @@ FAQS = [
 
 # Only real, attributable reviews, published with the client's permission. None yet.
 REVIEWS = []
+
+# The words of each designed email (app/templates/email/<kind>.html; plain-text copy alongside). The facts in
+# them — the trip, prices, refund deadlines, Stars — are filled in by the site and can't drift from the
+# booking; these are the sentences around those facts. Headings in Title Case, the rest in sentence case.
+EMAILS = {
+    "confirmed": {
+        "preheader": "Your receipt, your trip page and how to cancel.",
+        "kicker": "Receipt",
+        "heading": "You’re Confirmed",
+        "intro": "your chauffeur is booked. This email is your receipt.",
+        "paid_label": "Paid",
+        "paid_note": "Charged to your card through Stripe.",
+        "button": "View your trip",
+        "trip_note": "Your trip page shows your chauffeur, the car and plate, and the car’s live position once "
+                     "your chauffeur sets off.",
+        "cancel_heading": "Cancelling",
+        "cancel_link": "Cancel this trip",
+        "cancel_note": "any time before pickup. A refund goes straight back to your card.",
+        "stars_link": "See your Stars",
+    },
+}

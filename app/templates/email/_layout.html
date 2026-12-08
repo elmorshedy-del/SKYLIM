@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{ subject }}</title>
+{#- The site's own tokens (static/tokens.css), written out because email has no CSS variables. css_inline
+    copies these rules onto each element when the email is sent; the <style> block stays for the mail apps that
+    read it (the web fonts and the phone layout below). Apple Mail loads the brand fonts; others fall back to
+    Didot / Georgia and Helvetica / Arial, chosen to keep the same shapes. #}
+<style>
+  @font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 400 900;
+    src: url('{{ base }}/static/fonts/bodoni-moda-latin-standard-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 200 800;
+    src: url('{{ base }}/static/fonts/manrope-latin-wght-normal.woff2') format('woff2'); }
+  body { margin: 0; padding: 0; background: #F5F6F7; -webkit-text-size-adjust: 100%; }
+  table { border-collapse: collapse; }
+  img { border: 0; display: block; }
+  .page { background: #F5F6F7; }
+  .card { background: #FFFFFF; }
+  .px { padding-left: 44px; padding-right: 44px; }
+  .sans { font-family: Manrope, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #101219; }
+  .serif { font-family: 'Bodoni Moda', Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; color: #101219;
+    font-weight: 500; }
+  .kicker { font-family: Manrope, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px;
+    font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #565960; }
+  .h1 { font-size: 34px; line-height: 1.15; margin: 0; }
+  .h2 { font-size: 21px; line-height: 1.25; margin: 0; }
+  .p { font-size: 15px; line-height: 1.6; margin: 0; color: #101219; }
+  .muted { color: #505258; }
+  .small { font-size: 13px; line-height: 1.55; }
+  .rule { border-top: 1px solid #DEDFE2; }
+  .band { background: #F5F6F7; }
+  .label { font-size: 13px; color: #505258; padding: 7px 16px 7px 0; vertical-align: top; white-space: nowrap; }
+  .value { font-size: 14px; color: #101219; padding: 7px 0; vertical-align: top; font-weight: 600; }
+  .amount { font-size: 14px; color: #101219; padding: 7px 0; text-align: right; vertical-align: top;
+    white-space: nowrap; }
+  .credit { color: #067846; }
+  .total td { border-top: 1px solid #101219; padding-top: 12px; font-size: 16px; font-weight: 700; }
+  .btn { background: #101219; }
+  .btn a { display: inline-block; padding: 15px 30px; font-family: Manrope, 'Helvetica Neue', Helvetica, Arial,
+    sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: #FFFFFF; text-decoration: none; }
+  .link { color: #101219; text-decoration: underline; text-decoration-color: #81838A; }
+  .foot { font-size: 12px; line-height: 1.6; color: #505258; }
+  @media (max-width: 620px) {
+    .px { padding-left: 22px !important; padding-right: 22px !important; }
+    .h1 { font-size: 28px !important; }
+    .wrap { padding: 0 !important; }
+  }
+</style>
+</head>
+<body class="page">
+{#- The line mail apps show beside the subject, kept out of sight in the message itself. #}
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{{ preheader }}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" class="page" cellpadding="0" cellspacing="0">
+  <tr><td align="center" class="wrap" style="padding:28px 12px">
+    <table role="presentation" width="600" class="card" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
+      <tr><td align="center" style="padding:30px 24px 26px">
+        <a href="{{ base }}/" style="display:inline-block"><img src="{{ base }}/static/email-logo.png" width="200" height="65"
+          alt="{{ brand.name }}" style="width:200px;height:auto"></a>
+      </td></tr>
+      <tr><td class="rule"></td></tr>
+{% block body %}{% endblock %}
+      <tr><td class="px rule" style="padding-top:26px;padding-bottom:30px">
+        <p class="sans foot" style="margin:0">Questions? Reply to this email or call
+          <a class="link" href="tel:{{ brand.phone_raw }}">{{ brand.phone_display }}</a>.</p>
+        <p class="sans foot" style="margin:10px 0 0">— The {{ brand.name }} team<br>
+          <a class="link" href="{{ base }}/">{{ brand.domain }}</a> · <a class="link" href="mailto:{{ brand.email }}">{{ brand.email }}</a></p>
+      </td></tr>
+    </table>
+    <p class="sans foot" style="margin:16px 0 0;padding:0 22px 22px;text-align:center">{{ brand.name }} · {{ brand.descriptor }} ·
+      New&nbsp;York&nbsp;City &amp; New&nbsp;Jersey</p>
+  </td></tr>
+</table>
+</body>
+</html>

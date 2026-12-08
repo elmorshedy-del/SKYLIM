@@ -100,6 +100,10 @@ def create_app() -> FastAPI:
         h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         h.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=()")
         h.setdefault("Content-Security-Policy", CSP)
+        if request.url.path.startswith("/static/fonts/"):
+            # The designed emails load the brand fonts from here, and a mail app shows them only when the
+            # font may be used from another address (services/email_html).
+            h.setdefault("Access-Control-Allow-Origin", "*")
         if s.cookie_secure:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if not (s.is_production and on_canonical_domain(s)):
