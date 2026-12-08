@@ -573,6 +573,18 @@ class Owner:
         self.win.look()
         return self.notice()
 
+    def saved_versions(self) -> list[tuple[str, list[str]]]:
+        """On the Stars page, open each saved version of the rules: (when it was saved, its rules), newest first."""
+        if urlparse(self.page.url).path not in ("/admin/stars", "/admin/stars/settings"):
+            self.stars_page()
+        out = []
+        for d in self.page.locator("xpath=//section[p[normalize-space(.)='Saved Versions']]//details").all():
+            d.locator("summary").click()
+            expect(d).to_have_attribute("open", "")
+            out.append((" ".join(d.locator("summary").inner_text().split()), d.locator("li").all_inner_texts()))
+        self.win.look()
+        return out
+
     def referral_code(self, on: bool) -> str:
         """On a rider's page in the Stars section: switch their referral code on or off."""
         with self.page.expect_navigation():

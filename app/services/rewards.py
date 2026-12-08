@@ -396,7 +396,9 @@ class Offer:
                       "available_label": terms.label(c.stars_available) if verified and c.stars_available else None,
                       "balance": self.balance if verified else None,
                       "balance_label": terms.label(self.balance) if verified and self.balance is not None else None,
-                      "usable_from": terms.label(terms.spend_min_stars)},
+                      "usable_from": terms.label(terms.spend_min_stars),
+                      "why_not": terms.why_unusable(self.balance, c.fare_cents, c.referral_cents)
+                      if verified and self.balance is not None else None},
             "verified": verified,
         }
 

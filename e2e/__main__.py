@@ -88,8 +88,10 @@ def summary() -> None:
             worth[n].add(s["name"])
     known = [n for n in worth if is_known(n)]
     minutes = f" in {round(run['seconds'] / 60, 1)} minutes" if run.get("seconds") else ""
+    gaps = (run.get("coverage") or {}).get("gaps") or []
     print(f"\nEnd-to-end run{minutes}: {len(stories)} stories, {len(stories) - len(failed)} passed, "
-          f"{len(failed)} found something to fix.")
+          f"{len(failed)} found something to fix."
+          + (f" The run fails: {len(gaps)} thing(s) the site has were never exercised." if gaps else ""))
     for s in failed:
         first = next(iter(s.get("problems") or []), "").strip().splitlines()
         print(f"  ✗ {s['name']}: {first[0][:150] if first else 'failed'}")
@@ -97,7 +99,6 @@ def summary() -> None:
     cover = _coverage(ledger)
     if cover:
         print("  Exercised: " + ", ".join(f"{what.lower()} {done}/{total}" for what, done, total, _ in cover))
-    gaps = (run.get("coverage") or {}).get("gaps") or []
     if gaps:
         print(f"  Never exercised: {len(gaps)} (listed in the report)")
     elif not run.get("whole_run"):

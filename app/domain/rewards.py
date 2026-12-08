@@ -299,6 +299,21 @@ class StarsTerms:
         stars -= stars % self.spend_step_stars
         return stars if stars >= self.spend_min_stars else 0
 
+    def why_unusable(self, balance: int, fare_cents: int, referral_cents: int = 0) -> str:
+        """Why no Stars can pay towards this fare, as the rider reads it ('' when some can)."""
+        if self.usable(balance, fare_cents, referral_cents):
+            return ""
+        if balance < self.spend_min_stars:
+            return f"Stars can be used once you have {self.label(self.spend_min_stars)}."
+        base, need = fare_cents - referral_cents, self.spend_min_stars * self.star_value_cents
+        if not self.spend_below_min_fare and base - self.min_fare_cents < need:
+            return (f"Stars can't be used on this trip: they never bring a fare below our "
+                    f"{dollars(self.min_fare_cents)} minimum.")
+        if self.spend_max_percent and (base * self.spend_max_percent) // 100 < need:
+            return (f"Stars can pay up to {self.spend_max_percent}% of a fare: on this trip that is less than the "
+                    f"{self.label(self.spend_min_stars)} needed to use them.")
+        return "Stars can't be used on this trip."
+
     def credits(self, fare_cents: int, *, balance: int = 0, use_stars: bool = False,
                 referred: bool = False) -> Credits:
         """How this fare would be paid: the referral discount first, then as many Stars as may be used."""
@@ -341,10 +356,16 @@ class StarsTerms:
         r = f"{rate.normalize():f}"
         return f"{r} Star" + ("" if rate == 1 else "s")
 
+    def welcome_line(self) -> str:
+        return (f"Welcome bonus: {self.label(self.welcome_stars)} after the first completed ride."
+                if self.welcome_stars else "No welcome bonus.")
+
     def spending_line(self) -> str:
         cap = (f" Stars can pay up to {self.spend_max_percent}% of a fare." if self.spend_max_percent else "")
+        floor = (f" They never bring a fare below our {dollars(self.min_fare_cents)} minimum."
+                 if not self.spend_below_min_fare and self.min_fare_cents else "")
         return (f"Use them from {self.label(self.spend_min_stars)}, in steps of {self.label(self.spend_step_stars)}, "
-                f"when you reserve.{cap}")
+                f"when you reserve.{cap}{floor}")
 
     def referral_line(self) -> str:
         friend = f"{self.friend_percent}% off their first ride, up to {dollars(self.friend_max_cents)}"

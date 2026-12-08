@@ -132,7 +132,7 @@
   {% for h in history %}
     <details><summary>{{ h.saved_at|et }}{% if loop.first %} · in force{% endif %}</summary>
       <ul class="check small">{% for line in h.terms.tier_lines() %}<li>{{ line }}</li>{% endfor %}
-        <li>{{ h.terms.spending_line() }}</li><li>{{ h.terms.referral_line() }}</li><li>{{ h.terms.expiry_line() }}</li></ul>
+        <li>{{ h.terms.welcome_line() }}</li><li>{{ h.terms.spending_line() }}</li><li>{{ h.terms.referral_line() }}</li><li>{{ h.terms.expiry_line() }}</li></ul>
     </details>
   {% endfor %}
 </section>

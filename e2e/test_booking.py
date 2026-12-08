@@ -38,6 +38,33 @@ def test_reserve_and_pay(story):
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL))
 
 
+def test_reserving_from_a_landing_page(story):
+    """Ads and searches bring people to pages that open the card with their journey already chosen. On the JFK page
+    only the destination is chosen, so the card asks for the pickup and lists times once it has one. On the NYC
+    page the whole journey is chosen (Manhattan to Newark Airport) and the times are waiting when the card opens:
+    Jordan picks one and pays."""
+    jordan = story.rider()
+    p = jordan.page
+    jordan.open_card("/airport-transfers/jfk")
+    assert (p.input_value("#q-from"), p.input_value("#q-to")) == ("", "jfk")
+    assert jordan.slots_message() == "Choose your journey and date to see available pickup times."
+    assert "2026-11-25T06:30" in jordan.plan(origin="bergen", destination=None, date="2026-11-25")
+    jordan.open_card("/nyc-chauffeur-service")
+    assert (p.input_value("#q-from"), p.input_value("#q-to")) == ("manhattan", "ewr")
+    expect(p.locator("#q-slot-grid .slot").first).to_be_visible()    # for the day already in the card
+    jordan.win.snap("landing-card-ready")
+    price = jordan.reserve(origin="manhattan", destination="ewr", local="2026-11-25T14:00",
+                           dropoff="Newark Terminal C", path="/nyc-chauffeur-service")
+    jordan.on_stripe()
+    jordan.pay()
+    b = story.booking()
+    q = story.stage.one("SELECT origin, destination FROM quotes WHERE id = %s", b["quote_id"])
+    assert b["status"] == "confirmed" and (q["origin"], q["destination"]) == ("manhattan", "ewr")
+    assert cents(price) == b["amount_cents"]
+    story.tick()
+    story.mail.one("confirmed").says(b["ref"], "Newark Terminal C", "Wed Nov 25, 2026 at 2:00 PM ET")
+
+
 def test_reserve_on_phone_with_flight_and_cabin(story):
     """Sam reserves on an iPhone: Newark to Manhattan with a flight number, a note for the chauffeur, three
     guests with a large bag and two carry-ons, the Work cabin, remembered for next time. Every detail reaches

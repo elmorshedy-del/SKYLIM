@@ -49,7 +49,13 @@ PRESS_JS = r"""
     .replace(/\s+/g, ' ').trim();
   const norm = h => h && h.replace(/\/(trip|s)\/[A-Za-z0-9_-]{20,}/, '/$1/{token}')
     .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, '{id}').replace(/[?&]v=[0-9a-f]+/, '').replace(/[?&]t=[^&#]+/, '?t={token}');
+  // Dates in a label (a saved version, a trip) change from story to story: the key names the control, not the day.
+  const DATES = new RegExp('\\b(Mon(day)?|Tue(s(day)?)?|Wed(nesday)?|Thu(rs(day)?)?|Fri(day)?|Sat(urday)?|Sun(day)?'
+    + '|Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sep(t(ember)?)?|Oct(ober)?|Nov(ember)?'
+    + '|Dec(ember)?)\\b\\.?|\\b[AP]M\\b', 'g');
   window.__e2eLabel = el => txt(el).slice(0, 90);
+  // The reservation card is the same component on every page: its controls count once, wherever they are used.
+  window.__e2eWhere = el => el.closest('#reserve-sheet') ? 'the reservation card' : '';
   window.__e2eKind = el => el.tagName === 'A' ? 'link' : (el.type === 'checkbox' || el.type === 'radio') ? el.type
     : el.tagName === 'SELECT' ? 'menu' : el.tagName === 'SUMMARY' ? 'disclosure'
     : el.getAttribute('role') === 'tab' ? 'tab' : 'button';
@@ -61,13 +67,15 @@ PRESS_JS = r"""
     const name = el.getAttribute('name'), val = el.getAttribute('value');
     const ds = el.dataset.service ? 'service=' + el.dataset.service : el.hasAttribute('data-close') ? 'close' : '';
     const href = norm(el.getAttribute('href'));
-    let label = (cls === 'slot' || cls === 'chip') ? '' : txt(el).replace(/\d[\d,.:]*/g, '#').slice(0, 50);
+    let label = (cls === 'slot' || cls === 'chip') ? ''
+      : txt(el).replace(DATES, '~').replace(/\d[\d,.:]*/g, '#').slice(0, 50);
     return [el.tagName.toLowerCase() + (cls ? '.' + cls : ''), action && 'form=' + action,
       name && ('name=' + name + (val && /radio|checkbox|hidden|submit/.test(el.type || '') ? '=' + val : '')),
       ds, href && 'href=' + href, label && '"' + label + '"'].filter(Boolean).join(' ');
   };
   const report = el => { if (el && window.__e2ePressed)
-    window.__e2ePressed(window.__e2eKey(el), window.__e2eLabel(el), window.__e2eKind(el), location.pathname); };
+    window.__e2ePressed(window.__e2eKey(el), window.__e2eLabel(el), window.__e2eKind(el),
+                        window.__e2eWhere(el) || location.pathname); };
   document.addEventListener('click', e => report(e.target.closest && e.target.closest(SEL)), true);
   document.addEventListener('change', e => { if (e.target.matches && e.target.matches('select')) report(e.target); }, true);
 })();
@@ -81,7 +89,7 @@ INVENTORY_JS = """(sel) => {
     if (!r.width || !r.height || st.visibility === 'hidden' || el.closest('[hidden],[inert]')
         || (el.checkVisibility && !el.checkVisibility({visibilityProperty: true}))) continue;
     out.push({key: window.__e2eKey(el), label: window.__e2eLabel(el), kind: window.__e2eKind(el),
-              href: el.tagName === 'A' ? el.href : null});
+              where: window.__e2eWhere(el), href: el.tagName === 'A' ? el.href : null});
   }
   return out;
 }"""
@@ -243,7 +251,12 @@ class Window:
         except Exception:
             return []                                   # mid-navigation: the next look catches it
         path = urlparse(self.page.url).path
-        self.stage.ledger.saw_controls(path, [c for c in controls if c["kind"] != "link"], self.stage.story)
+        by_where: dict[str, list[dict]] = {}
+        for c in controls:
+            if c["kind"] != "link":
+                by_where.setdefault(c.get("where") or path, []).append(c)
+        for where, seen in by_where.items():
+            self.stage.ledger.saw_controls(where, seen, self.stage.story)
         for c in controls:
             if c["href"]:
                 self.browsers.check_link(c["href"], page_key(path), self)

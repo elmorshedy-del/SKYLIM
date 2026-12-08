@@ -180,6 +180,7 @@
     var from = $('#q-from').value, to = $('#q-to').value;
     if (!from) { showError('Choose where we collect you.'); $('#q-from').focus(); return; }
     if (S.service === 'transfer' && !to) { showError('Choose your destination.'); $('#q-to').focus(); return; }
+    if (S.arranged) { showError(''); showArrange(true); return; }     /* no times online: send the details */
     if (!when.value) { showError('Choose a pickup time.'); ($('.slot', $('#q-slot-grid')) || dateIn).focus(); return; }
     showError('');
     var btn = $('button[type="submit"]', form); btn.disabled = true; btn.textContent = 'Checking availability…';
@@ -259,11 +260,16 @@
   /* Only times that can really be reserved are shown (POST /api/slots applies the same rules as a quote).
      Picking one prices the trip at once. A newer request always wins over a slower, older one. */
   var slotGrid = $('#q-slot-grid'), slotMsg = $('#q-slots-msg'), slotTimer, slotSeq = 0;
+  var ARRANGED = ['custom_route', 'authority_arranged'];   /* routes we take by request: the details are sent instead */
   function slotsMessage(text) { slotMsg.textContent = text; slotMsg.hidden = !text; }
+  function setArranged(on) {
+    S.arranged = on;
+    $('#quote-form button[type="submit"]').textContent = on ? 'Arrange this journey' : 'Reserve';
+  }
   function loadSlots() { if (slotGrid) { clearTimeout(slotTimer); slotTimer = setTimeout(fetchSlots, 200); } }
   function fetchSlots() {
     var from = $('#q-from').value, to = $('#q-to').value, seq = ++slotSeq;
-    when.value = ''; slotGrid.innerHTML = ''; $('#q-slots-legend').hidden = true;
+    when.value = ''; slotGrid.innerHTML = ''; $('#q-slots-legend').hidden = true; setArranged(false);
     if (!from || (S.service === 'transfer' && !to) || !dateIn.value) {
       slotsMessage('Choose your journey and date to see available pickup times.'); return;
     }
@@ -273,7 +279,11 @@
       passengers: +$('#q-pax').textContent, large_bags: +$('#q-bags').textContent,
       carry_ons: +$('#q-carry').textContent }).then(function (r) {
       if (seq !== slotSeq) return;
-      if (r.messages.length) { slotsMessage(r.messages.map(function (m) { return m.message; }).join(' ')); return; }
+      if (r.messages.length) {
+        slotsMessage(r.messages.map(function (m) { return m.message; }).join(' '));
+        setArranged(r.messages.every(function (m) { return ARRANGED.indexOf(m.code) >= 0; }));
+        return;
+      }
       if (!r.slots.length) { slotsMessage('Fully booked on this day. Try another date, or call or text ' + r.phone + '.'); return; }
       slotsMessage('');
       var anyRequest = false;
@@ -383,8 +393,8 @@
       $('#stars-use').checked = ST.use;
       $('#stars-use-label').textContent = v.verified && s.available_label
         ? 'Use ' + s.available_label + ' of your ' + s.balance_label : 'Use my ' + v.name;
-      note.textContent = v.spend && v.verified && !s.available
-        ? 'You have ' + s.balance_label + '. Stars can be used once you have ' + s.usable_from + '.' : '';
+      note.textContent = v.spend && v.verified && !s.available       /* the server says why: too few, or this fare */
+        ? 'You have ' + s.balance_label + '. ' + (s.why_not || 'Stars can be used once you have ' + s.usable_from + '.') : '';
       note.hidden = !note.textContent;
       showCode(v.spend && ST.use && !v.verified);
       var r = v.referral || {}, msg = $('#ref-msg');
@@ -553,11 +563,21 @@
   /* ======================================================= arranged journeys */
   /* A journey we cannot reserve online is arranged personally, in the reservation panel in place of the card. */
   var arrange = $('#arrange'), bookingBox = $('#booking');
+  function chosen(sel) { return sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].textContent : ''; }
+  function party(guests, bags, carry) { return 'Guests: ' + guests + ', large bags: ' + bags + ', carry-ons: ' + carry; }
   function showArrange(on) {
     if (!arrange) return;
-    if (on && S.quote) {
-      arrange.elements.message.value = routeLabel(S.quote) + '\n' + fmtWhen(S.quote.pickup_at) + '\nGuests: ' + S.trip.passengers +
-        ', large bags: ' + S.trip.large_bags + ', carry-ons: ' + S.trip.carry_ons;
+    if (on && S.arranged) {                       /* from the card itself: no price, no time yet */
+      var day = new Date(dateIn.value + 'T12:00:00Z').toLocaleDateString('en-US',
+        { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+      arrange.elements.message.value = (S.service === 'hourly'
+        ? chosen($('#q-from')) + ' · ' + $('#q-hours').value + ' hours' : chosen($('#q-from')) + ' → ' + chosen($('#q-to')))
+        + '\n' + day + ', pickup time: \n'
+        + party($('#q-pax').textContent, $('#q-bags').textContent, $('#q-carry').textContent);
+      arrange.elements.topic.selectedIndex = 3;
+    } else if (on && S.quote) {
+      arrange.elements.message.value = routeLabel(S.quote) + '\n' + fmtWhen(S.quote.pickup_at) + '\n'
+        + party(S.trip.passengers, S.trip.large_bags, S.trip.carry_ons);
       arrange.elements.topic.selectedIndex = 3;
     }
     arrange.hidden = !on; bookingBox.hidden = on;

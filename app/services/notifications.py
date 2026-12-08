@@ -401,7 +401,7 @@ def _send(row: dict, s: Settings) -> tuple[str, str | None]:
             "X-Postmark-Server-Token": s.postmark_token, "Accept": "application/json"},
             json={"From": s.email_from, "To": row["to_email"], "Subject": row["subject"],
                   "TextBody": row["body_text"], **({"HtmlBody": row["body_html"]} if row.get("body_html") else {}),
-                  "MessageStream": "outbound", "ReplyTo": data.BRAND["email"]})
+                  "MessageStream": "outbound", "ReplyTo": row.get("reply_to") or data.BRAND["email"]})
         if r.status_code == 200:
             return "sent", None
         return ("pending" if r.status_code >= 500 else "failed"), f"postmark {r.status_code}: {r.text[:200]}"

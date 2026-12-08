@@ -268,6 +268,11 @@ def test_owner_changes_the_stars_rules(story):
     assert re.fullmatch(r"Saved \(version \S+\)\. The new rules apply from now on; Stars already earned or used "
                         r"stay as they are\.", saved), saved
     assert owner.stars_rules(save=True) == "No change: these rules are already in force."
+    [(when, rules)] = owner.saved_versions()                        # the saved version, opened to its rules
+    assert when.endswith(" · in force"), when
+    assert "Welcome bonus: 1,000 Stars ($50) after the first completed ride." in rules, rules
+    assert any(r.endswith("Stars can pay up to 20% of a fare. They never bring a fare below our $125 minimum.")
+               for r in rules), rules
     jordan.open("/stars")
     jordan.sees("adds a welcome 1,000 Stars ($50)", "Stars can pay up to 20% of a fare.")
     _first_ride(story, owner, jordan)
@@ -289,14 +294,16 @@ def test_owner_changes_the_stars_rules(story):
 
     short_trip()
     expect(jordan.page.locator("#stars-use-row")).to_be_hidden()
-    note = jordan.page.locator("#stars-note")
-    said = note.inner_text() if note.is_visible() else ""
-    if "once you have" in said:
-        story.note(f"On a $130 trip, with Stars kept above the minimum fare, the card tells Jordan, who has 1,270 "
-                   f"Stars: “{said}” — but Jordan has more than that; what stops it is the minimum fare, which the "
-                   f"card doesn't mention.")
+    expect(jordan.page.locator("#stars-note")).to_have_text(       # the real reason: the minimum fare, not too few
+        "You have 1,270 Stars ($63.50). Stars can't be used on this trip: they never bring a fare below our "
+        "$125 minimum.")
     assert jordan.total() == "$130 all-inclusive"
     assert owner.stars_rules(ticks={"spend_below_min_fare": True}, save=True).startswith("Saved (version ")
+    (now_when, now_rules), (was_when, was_rules) = owner.saved_versions()    # newest first
+    assert now_when.endswith(" · in force") and "in force" not in was_when, (now_when, was_when)
+    assert any(r.endswith("Stars can pay up to 20% of a fare.") for r in now_rules), now_rules
+    assert any(r.endswith("They never bring a fare below our $125 minimum.") for r in was_rules), was_rules
+    owner.win.snap("stars-saved-versions", full=True)
     short_trip()
     expect(jordan.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 500 Stars"))
     jordan.page.check("#stars-use")

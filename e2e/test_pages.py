@@ -85,7 +85,8 @@ CRAWL_JS = r"""
                                                    && u.search === location.search && u.hash))) safe = true;
           else why = 'opens a page (checked by the link checker)';
         } else why = 'a choice in a form (made by the stories)';
-        out.push({key: window.__e2eKey(el), label: window.__e2eLabel(el), kind, safe, why, keyboard: offscreen(el)});
+        out.push({key: window.__e2eKey(el), label: window.__e2eLabel(el), kind, safe, why, keyboard: offscreen(el),
+                  where: window.__e2eWhere(el)});
       }
       return out;
     },
@@ -516,7 +517,7 @@ class Crawl:
         del win.problems[n_problems:]
         if acted:
             # It tried to change something (stopped before it went): the stories press it for real.
-            self.stage.ledger.unpress(path_before, c["key"], self.story.name)
+            self.stage.ledger.unpress(c.get("where") or path_before, c["key"], self.story.name)
             self.acting.add(f"“{c['label']}” on {name} ({', '.join(sorted(set(acted)))})")
             self.facts["controls that act (left to the stories)"] += 1
             return {"acted": acted}

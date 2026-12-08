@@ -10,6 +10,8 @@ from __future__ import annotations
 import csv
 import io
 
+from playwright.sync_api import expect
+
 from e2e.actors import Rider
 from e2e.stage import JORDAN, OWNER_EMAIL, SAM, Person
 
@@ -244,25 +246,34 @@ def test_a_journey_we_arrange_personally(story):
                                       "confirm availability and price personally.")
     jordan.win.snap("arranged-by-request")
     p = jordan.page
-    p.click("#quote-form button[type=submit]")             # the only button left on the card
-    if not p.locator("#arrange").is_visible():
-        story.note("A journey the site arranges personally is a dead end. For Bergen County to Newark Airport (and "
-                   "every other trip not booked online: most trips inside New Jersey, trips crossing a state line "
-                   "outside New York City, and the longest ones), the card says 'Send the details and we will "
-                   "confirm availability and price personally' but offers no way to send them: there are no times "
-                   "to pick, and the Reserve button only says '" + jordan.text("#q-err") + "'. The 'Arrange This "
-                   "Journey' form exists but is only reached from a price, which needs a time. data.py says such "
-                   "trips should become requests, never refused.")
-        p.evaluate("() => { document.querySelector('#booking').hidden = true;"
-                   " document.querySelector('#arrange').hidden = false; }")   # open the form, to test it anyway
+    go = p.locator("#quote-form button[type=submit]")      # no times to pick: the card's button sends the details
+    assert go.inner_text() == "Arrange this journey"
+    go.click()
     f = p.locator("#arrange")
+    expect(f).to_be_visible()
+    expect(p.locator("#booking")).to_be_hidden()
+    details = f.locator("[name=message]")
+    assert details.input_value() == ("Bergen County → Newark Liberty International (EWR)\nWed, Nov 25, pickup time: \n"
+                                     "Guests: 2, large bags: 2, carry-ons: 0"), details.input_value()
+    jordan.win.snap("arrange-prefilled")
+    f.locator("#arrange-back").click()                     # back to the card, and in again
+    expect(p.locator("#booking")).to_be_visible()
+    assert go.inner_text() == "Arrange this journey"
+    p.select_option("#q-to", "manhattan")                  # a trip taken online: times, and the button reserves
+    expect(p.locator("#q-slot-grid .slot").first).to_be_visible()
+    assert go.inner_text() == "Reserve"
+    p.select_option("#q-to", "ewr")
+    expect(go).to_have_text("Arrange this journey")
+    go.click()
+    expect(f).to_be_visible()
+    details.fill("")
     f.locator("button[type=submit]").click()
     assert jordan.text("#arrange .form-out") == "Please add your email and a few details."
     f.locator("[name=topic]").select_option("A long-distance journey")
     f.locator("[name=name]").fill(JORDAN.name)
     f.locator("[name=email]").fill(JORDAN.email)
     f.locator("[name=phone]").fill(JORDAN.phone)
-    f.locator("[name=message]").fill("Bergen County to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
+    details.fill("Bergen County to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
     with p.expect_response(lambda r: r.url.endswith("/api/inquiries")):
         f.locator("button[type=submit]").click()
     assert jordan.text("#arrange .form-out") == "Thank you. We will be in touch personally."
@@ -271,10 +282,7 @@ def test_a_journey_we_arrange_personally(story):
     note = story.mail.one("inquiry", OWNER_EMAIL)
     assert note.shown_subject == f"New custom quote from {JORDAN.email}"
     note.says(JORDAN.name, JORDAN.email, JORDAN.phone, "A long-distance journey", "Bergen County to Newark Airport")
-    if note.reply_to != JORDAN.email:
-        story.note(f"The email for a custom request says 'Reply directly to the rider', but pressing Reply writes to "
-                   f"{note.reply_to} (the business's own address), not to {JORDAN.email}: every email's Reply-To is "
-                   f"the business address. This one should reply to the rider.")
+    assert note.reply_to == JORDAN.email, "the email says 'Reply directly to the rider': pressing Reply does that"
     owner = story.owner()
     requests = owner.section("Custom Requests")
     assert JORDAN.name in requests and JORDAN.email in requests and "Newark Airport" in requests, requests

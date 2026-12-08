@@ -280,10 +280,10 @@ def create_inquiry(body: InquiryIn, now: datetime = Depends(clock)) -> dict:
         ).fetchone()
         owner = get_settings().owner_email
         if owner:
-            conn.execute(
-                """INSERT INTO outbox (dedupe_key, kind, to_email, subject, body_text)
-                   VALUES (%s, 'inquiry', %s, %s, %s)""",
+            conn.execute(          # pressing Reply answers the rider, as the email says
+                """INSERT INTO outbox (dedupe_key, kind, to_email, subject, body_text, reply_to)
+                   VALUES (%s, 'inquiry', %s, %s, %s, %s)""",
                 (f"inquiry:{row['id']}", owner, f"New {body.kind.replace('_', ' ')} from {body.email}",
                  f"From: {body.name or '—'} · {body.email} · {body.phone or '—'}\n\n{body.message or ''}\n\n"
-                 f"Reply directly to the rider. — {data.BRAND['short']} website"))
+                 f"Reply directly to the rider. — {data.BRAND['short']} website", body.email))
     return {"ok": True}

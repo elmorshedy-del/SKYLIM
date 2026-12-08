@@ -261,8 +261,10 @@ class Mailbox:
         booking = self.stage.one("SELECT * FROM bookings WHERE id = %s", m.booking_id) if m.booking_id else None
         if m.sender != s.email_from:
             out.append(f"sent from {m.sender!r}, not {s.email_from!r}")
-        if m.reply_to != data.BRAND["email"]:
-            out.append(f"replies would go to {m.reply_to!r}")
+        # a rider's message to the owner is answered by pressing Reply; everything else replies to the business
+        writer = m.shown_subject.rsplit(" from ", 1)[-1] if m.kind == "inquiry" else data.BRAND["email"]
+        if m.reply_to != writer:
+            out.append(f"replies would go to {m.reply_to!r}, not {writer!r}")
         if m.kind in OWNER_KINDS:
             if m.to != s.owner_email:
                 out.append(f"an owner email went to {m.to}")
