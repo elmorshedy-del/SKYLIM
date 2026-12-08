@@ -26,3 +26,7 @@ From the SKYLIM repo root, run `python3 -m http.server 8000 --bind 127.0.0.1 --d
 | Celeste Stars and referral | [Stars preview](./celeste-stars-and-referrals/index.html#stars-heading) · [Referral preview](./celeste-stars-and-referrals/index.html#referral-heading) · [Program integration notes](./celeste-stars-and-referrals/INTEGRATION.md) | Two separate homepage blocks, including the Stars artwork and the referral offer design. Use effective terms from current production configuration. |
 
 These drafts stay under `docs/design-drafts/`. Do not copy the design branch wholesale to the live branch or deploy it.
+
+### Post-booking edits and fare adjustments
+
+Start with [Celeste Ride Edit Specification](./celeste-ride-edits/RIDE-EDIT-SPEC.md). It defines self-service stop and drop-off changes, courtesy detours, refund and extension math, Stripe difference payments, payer permissions, and edge-case acceptance tests. This supplements the pricing draft and is not permission to deploy either draft.
