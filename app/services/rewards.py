@@ -706,6 +706,9 @@ def check_code(conn: psycopg.Connection, email: str, code: str, *, now: datetime
 
 
 # ===================================================================== the owner's tools
+NO_SUCH_CUSTOMER = "No customer with that id."
+
+
 def adjust(conn: psycopg.Connection, customer_id, stars: int, reason: str, *, now: datetime) -> None:
     """The owner adds (or takes away) Stars, with a reason the rider can read. A take-away can't go below zero."""
     reason = " ".join((reason or "").split())
@@ -716,6 +719,8 @@ def adjust(conn: psycopg.Connection, customer_id, stars: int, reason: str, *, no
     if abs(stars) > 1_000_000:
         raise RewardsError("That's more Stars than one adjustment allows.")
     c = customer(conn, customer_id, lock=True)
+    if not c:
+        raise RewardsError(NO_SUCH_CUSTOMER)
     if c["merged_into"]:
         raise RewardsError("This email was merged into another: adjust that one instead.")
     if c["stars_balance"] + stars < 0:
@@ -734,6 +739,8 @@ def merge(conn: psycopg.Connection, keep_id, other_id, *, now: datetime) -> int:
     first, second = sorted([str(keep_id), str(other_id)])            # lock in a fixed order: no deadlock
     customer(conn, first, lock=True), customer(conn, second, lock=True)
     keep, other = customer(conn, keep_id), customer(conn, other_id)
+    if not keep or not other:
+        raise RewardsError(NO_SUCH_CUSTOMER)
     if keep["merged_into"] or other["merged_into"]:
         raise RewardsError("One of these emails is already merged into another customer.")
     moved = other["stars_balance"]

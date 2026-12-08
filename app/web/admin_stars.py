@@ -182,7 +182,7 @@ def customer_page(request: Request, customer_id: uuid.UUID, now: datetime = Depe
     with tx() as conn:
         c = _customer_or_none(conn, customer_id)
         if not c:
-            return _go(msg="No customer with that id.", error=True)
+            return _go(msg=rewards.NO_SUCH_CUSTOMER, error=True)
         terms, sw = rewards.current(conn), rewards.switches(conn)
         me = rewards.standing(conn, c["id"], now, terms)
         ledger = rewards.activity(conn, c["id"], limit=200)

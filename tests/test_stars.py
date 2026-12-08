@@ -683,6 +683,25 @@ def test_owner_looks_up_a_rider_adjusts_merges_and_corrects(admin, gw):
         assert rewards.referral_code(conn, cid) is None
 
 
+
+def test_owner_tools_on_an_id_that_matches_no_customer_say_so(admin, gw):
+    """A rider's address whose id matches no customer (mistyped, or copied from another copy of the site): each
+    tool on that rider's page answers "No customer with that id." on the Stars page and changes nothing, never a
+    server error."""
+    other = give(300, email="jordan@work.com", phone="+1 973 555 0123")
+    nobody = uuid.uuid4()
+    for tool, form in (("adjust", {"stars": "1", "reason": "Late pickup"}),
+                       ("merge", {"other_email": "jordan@work.com"}),
+                       ("email", {"new_email": "someone@example.com"}), ("code", {"active": "on"})):
+        r = admin.post(f"/admin/stars/customers/{nobody}/{tool}", data=form)
+        assert r.status_code == 200 and urlparse(str(r.url)).path == "/admin/stars", (tool, r.status_code, r.url)
+        assert "No customer with that id." in r.text, tool
+    with tx() as conn:
+        assert rewards.customer(conn, other)["merged_into"] is None
+        assert not rewards.by_email(conn, "someone@example.com")
+    assert balance("jordan@work.com") == 300
+
+
 def test_owner_numbers_count_what_riders_hold_in_dollars(gw):
     switch()
     ride(gw)
