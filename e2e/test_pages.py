@@ -252,10 +252,11 @@ def _world(stage) -> dict:
         u = urlparse(stars_link)
         pages["My Stars"] = u.path + ("?" + u.query if u.query else "")
     secrets = [b["ref"] for b in trips.values()] + [b["trip_token"] for b in trips.values()]
-    # the ended link's page asks for the car and is refused, as it should be
+    # an ended link's page says so, and answers 404 (not found any more), so nothing treats it as a live page
+    opens = {"shared trip page: a link that has ended": 404}
     refused = {"shared trip page: a link that has ended": (404,)}
     return {"pages": pages, "mask": secrets, "customer": str(customer["id"]) if customer else None,
-            "refused": refused}
+            "opens": opens, "refused": refused}
 
 
 # ====================================================================== one person's crawl
@@ -621,7 +622,8 @@ def test_explore_pages(story):
         crawls.append(cr)
         cr.can_tell_a_dead_button("/")
         starts = [(p, p) for p in public]
-        extra = [(name, path, 200, world["refused"].get(name, ())) for name, path in world["pages"].items()]
+        extra = [(name, path, world["opens"].get(name, 200), world["refused"].get(name, ()))
+                 for name, path in world["pages"].items()]
         extra += [("a page that doesn't exist", "/no-such-page", 404, ())]
         _crawl_site(cr, starts, allowed=lambda p: not p.startswith(("/admin", "/trip/", "/s/")), extra=extra)
         # the sign-in page, as someone who isn't signed in

@@ -52,6 +52,7 @@ from app.domain.status import (
     OPERATIONAL_NEXT,
     TERMINAL,
     Status,
+    label_for,
 )
 from app.services import notifications
 from app.web import deps
@@ -392,9 +393,13 @@ class Lifecycle(RuleBasedStateMachine):
             return
         assert r.status_code == 200, f"sharing {trip.ref} ({b['status']}) answered {r.status_code}: {r.text[:200]}"
         out = r.json()
-        ends = max(self.stage.clock.now(), b["pickup_at"]) + timedelta(hours=hours)
+        # the hours chosen, counted from pickup — or two hours after the planned end, if that is later, so a long
+        # trip (hourly hire, a long drive) never loses its link while it is still under way
+        ends = max(max(self.stage.clock.now(), b["pickup_at"]) + timedelta(hours=hours),
+                   b["service_end"] + timedelta(hours=2))
         assert datetime.fromisoformat(out["expires_at"]) == ends, \
-            f"{trip.ref}'s link ends {out['expires_at']}, not {ends.isoformat()} ({hours} h after pickup)"
+            f"{trip.ref}'s link ends {out['expires_at']}, not {ends.isoformat()} ({hours} h after pickup, or two " \
+            f"hours after the planned end of {b['service_end'].isoformat()} if later)"
         if trip.share:
             trip.old_shares.append(trip.share)
         trip.share, trip.share_ends = out["share_url"].rsplit("/s/", 1)[1], ends
@@ -629,7 +634,8 @@ class Lifecycle(RuleBasedStateMachine):
         for t in list(self.known.values())[-3:]:                 # the newest few each step; all at the end
             r = self.rider.get(f"/trip/{t.token}")
             assert r.status_code == 200, f"{t.ref}'s trip page answered {r.status_code}"
-            label = LABELS[Status(self._booking(t)["status"])]
+            b = self._booking(t)
+            label = label_for(b["status"], instant=b["instant"])     # "Reserved — …" when paid for at once
             assert label.casefold() in r.text.casefold(), f"{t.ref}'s trip page doesn't say {label!r}"
 
     @invariant()

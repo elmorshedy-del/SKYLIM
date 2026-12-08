@@ -99,9 +99,11 @@ ul.check{margin:0;padding-left:18px} ul.check li{margin:4px 0}
 pre.mail{white-space:pre-wrap;font:inherit;font-size:.85rem;background:var(--subtle);padding:12px;border-radius:var(--radius)}
 .legal h2{margin:28px 0 8px} .legal li{margin:4px 0}
 .banner{background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:var(--radius);font-size:.9rem;margin-bottom:16px}
-/* Owner's refund windows (/admin/policy) and the rider's refund schedule (trip page) */
-.leaflet-control-attribution a{text-decoration:underline}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* The map's credit links are blue on grey, too close to tell apart by colour alone, so they keep an underline.
+   Leaflet's stylesheet loads after this one and takes the underline away, hence the extra .leaflet-container. */
+.leaflet-container .leaflet-control-attribution a{text-decoration:underline}
+/* Owner's refund windows (/admin/policy) and the rider's refund schedule (trip page) */
 .tiers{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center;max-width:420px}
 .tiers .pct{display:flex;align-items:center;gap:8px}
 .tiers .pct span{color:var(--tx-2);font-weight:600}
