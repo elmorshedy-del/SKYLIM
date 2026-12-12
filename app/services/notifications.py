@@ -186,8 +186,14 @@ def receipt_facts(b: dict, extra: dict) -> dict:
     now = extra.get("now") or datetime.now(timezone.utc)
     url = trip_url(b["id"])
     terms = policies.for_booking(b)
-    details = [("Pickup", local_time(b["pickup_at"])), ("From", b["pickup_address"]), ("To", b["dropoff_address"]),
-               ("Guests", party(b))]
+    details = [("Pickup", local_time(b["pickup_at"])), ("From", b["pickup_address"])]
+    if meeting_line(b):                                       # the same rows, in the same order, as _summary
+        details.append(("Meeting", meeting_line(b)))
+    details += [("Stop", s) for s in stop_lines(b)]
+    details.append(("To", b["dropoff_address"]))
+    if b.get("service") == "hourly" and b.get("hours"):
+        details.append(("Booked", f"{float(b['hours']):g} hours"))
+    details.append(("Guests", party(b)))
     if b.get("stars_cents") or b.get("referral_cents"):
         prices = [("Fare, all-inclusive", money(b.get("fare_cents") or b["amount_cents"]), False)]
         if b.get("referral_cents"):
@@ -371,18 +377,18 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
                  "Courtesy stop, no charge" if extra.get("courtesy") else "No change to the fare")
         return get_settings().owner_email, f"Ride changed: {b['ref']} — {local_time(b['pickup_at'])}", (
             f"{extra['summary']}\nFare: {money(extra['old_fare_cents'])} → {money(extra['new_fare_cents'])}. "
-            f"{moved}.\n\n{_summary(b)}\n{_park(extra)}" +
-            f"Ends about {local_time(b['service_end'])}.\n\n"
+            f"{moved}.\n\n{_summary(b)}\n{_park(extra)}\n"
             f"Rider: {b['contact_name']} · {b['contact_phone']} · {b['contact_email']}\n"
-            f"Your calendar is updated. {get_settings().public_base_url}/admin\n")
+            f"Your calendar now holds this trip until about {local_time(b['service_end'])} (a cautious estimate of "
+            f"when the drop-off is done). {get_settings().public_base_url}/admin\n")
     if kind == "change_not_applied":
         amount = money(extra["refund_cents"])
         when = ("We will email you as soon as the refund has been sent; it then usually appears within 5–10 business "
-                "days." if extra.get("refund_failed") else "It usually appears within 5–10 business days.")
+                "days." if extra.get("refund_failed") else "The refund usually appears within 5–10 business days.")
         return rider, f"Your change couldn't be made — refunded — {b['ref']}", (
             f"Hi {first},\n\nYour payment of {amount} for a change to your ride reached us after the change could no "
             f"longer be made ({extra['summary'].rstrip('.')}), so we have refunded it in full. {when}\n\n"
-            f"Your ride stands as it was:\n\n{_summary(b)}\n\nTo change it, open your trip page and look at the "
+            f"Your ride as it stands now:\n\n{_summary(b)}\n\nTo change it, open your trip page and look at the "
             f"change again, or call us: {url}" + _signature())
     if kind == "change_proposed":
         ch = extra["change"]
@@ -392,7 +398,8 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
                  "There is no charge.")
         return rider, f"A change to your ride to confirm — {b['ref']}", (
             f"Hi {first},\n\nAs we discussed, here is the change to your ride for you to confirm: "
-            f"{extra['summary']}\n\n{price}\n\nNothing changes until you confirm it on your trip page:\n"
+            f"{extra['summary']}\n\n{price}\n\nNothing changes until you confirm it on your trip page, by "
+            f"{local_time(datetime.fromisoformat(ch['expires_at']))}:\n"
             f"{url}#change\n\n{_summary(b)}" + _signature())
     raise ValueError(f"unknown email kind {kind}")
 

@@ -58,7 +58,7 @@ def email_kinds() -> list[str]:
     return sorted(kinds)
 
 
-OWNER_KINDS = {"owner_new_request", "owner_confirmed", "owner_cancelled", "inquiry"}
+OWNER_KINDS = {"owner_new_request", "owner_confirmed", "owner_cancelled", "owner_ride_changed", "inquiry"}
 
 
 def flat_routes(app) -> list:

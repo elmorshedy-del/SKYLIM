@@ -181,8 +181,8 @@
         : 'Done. Your ride is changed, and a confirmation is in your inbox.';
       setTimeout(function () { location.replace(location.pathname); }, 2400);
     }).catch(function (e) {
+      if (e.code === 'change_expired' || e.code === 'change_stale') clearQuote();   /* first: it empties the message */
       out.textContent = e.message; btn.disabled = false;
-      if (e.code === 'change_expired' || e.code === 'change_stale') clearQuote();
     });
   }
   function clearQuote() {
@@ -252,6 +252,7 @@
       if (quoted) confirmChange(quoted.id, quoted.delta_cents, $('#change-confirm-btn'), out);
     });
     if (location.hash === '#change') chBox.open = true;
+    window.addEventListener('hashchange', function () { if (location.hash === '#change') chBox.open = true; });
   }
   var pendingBtn = $('#change-pending-btn');
   if (pendingBtn) pendingBtn.addEventListener('click', function () {
@@ -274,11 +275,14 @@
       $('#stars-link-out').textContent = r.message;
     }).catch(function (e) { $('#stars-link-out').textContent = e.message; starsBtn.disabled = false; });
   });
-  /* "Cancel" links in emails land here: open the box. */
-  if (location.hash === '#cancel') {
+  /* "Cancel" links in emails land here: open the box (also when the trip page is already open in this tab). */
+  function openCancel() {
+    if (location.hash !== '#cancel') return;
     var box = $('#cancel-box');
     if (box) box.open = true;
     var sec = $('#cancel');
     if (sec) sec.scrollIntoView({ block: 'center' });
   }
+  openCancel();
+  window.addEventListener('hashchange', openCancel);
 })();

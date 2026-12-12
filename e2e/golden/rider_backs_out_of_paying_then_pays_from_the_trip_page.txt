@@ -1,0 +1,85 @@
+==== 1. confirmed → jordan@e2e.test
+Subject: Confirmed: Wed Nov 25, 2026 at 6:30 AM ET — receipt {ref-1}
+
+Hi Jordan,
+
+You're confirmed. This email is your receipt.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $290.00 all-in
+Paid:      $290.00 (card via Stripe)
+
+Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
+
+Cancelling
+Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
+If you cancel:
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($290.00)
+  after that: no refund
+
+To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
+{site}/trip/{trip-1}#cancel
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 2. owner_confirmed → owner@e2e.test
+Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $290.00 all-in
+Paid:      $290.00
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Flight: —
+Notes: —
+Check: —
+
+Nothing to approve: it is on your calendar. {site}/admin
+
+==== 3. ride_changed → jordan@e2e.test
+Subject: Your ride has been changed — {ref-1}
+
+Hi Jordan,
+
+Your ride has been changed as asked. Adds a stop at 41-17 Main St, Flushing (Queens).
+
+The fare is now $330.00 (was $290.00). You paid the difference of $40.00.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+Stop:      41-17 Main St, Flushing
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $330.00 all-in
+
+Your trip page always shows the ride as it stands now: {site}/trip/{trip-1}
+
+— The Celeste Luxury Limo team
++1 (862) 425-8150 · reserve@celesteluxurylimousine.com
+
+==== 4. owner_ride_changed → owner@e2e.test
+Subject: Ride changed: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
+
+Adds a stop at 41-17 Main St, Flushing (Queens).
+Fare: $290.00 → $330.00. Paid $40.00 more.
+
+Reference: {ref-1}
+Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
+From:      12 Prospect Ave, Hackensack NJ
+Stop:      41-17 Main St, Flushing
+To:        JFK Terminal 4
+Guests:    2 · 2 large bags
+Price:     $330.00 all-in
+
+Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
+Your calendar now holds this trip until about Wed Nov 25, 2026 at 10:03 AM ET (a cautious estimate of when the drop-off is done). {site}/admin

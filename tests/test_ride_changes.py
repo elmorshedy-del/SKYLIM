@@ -286,7 +286,7 @@ def test_a_change_paid_after_it_was_replaced_is_refunded_in_full(now, gw):
     after = get(b["id"])
     assert after["revision"] == 0 and after["stops"] == [] and after["fare_cents"] == b["fare_cents"]
     note = mail(b["id"], "change_not_applied")
-    assert "refunded it in full" in note["body_text"] and "Your ride stands as it was" in note["body_text"]
+    assert "refunded it in full" in note["body_text"] and "Your ride as it stands now" in note["body_text"]
     with tx() as conn:   # the refund that comes back is the change's, so nothing is counted twice
         assert money.totals(conn, b["id"])["paid_cents"] == b["amount_cents"]
 

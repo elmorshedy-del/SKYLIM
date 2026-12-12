@@ -275,7 +275,11 @@ class Rider:
 
     # ------------------------------------------------------------------ the trip page
     def open(self, url: str) -> None:
-        """Open a link (from an email, say) in this browser."""
+        """Open a link (from an email, say) in this browser: a fresh page, as a link from an email opens, even when this
+        tab already shows that page (going to the same address with only a different #part wouldn't reload it)."""
+        full = url if url.startswith("http") else self.stage.base + url
+        if self.page.url.split("#")[0] == full.split("#")[0]:
+            self.page.goto("about:blank")
         self.win.go(url)
 
     def status(self) -> str:
@@ -337,7 +341,7 @@ class Rider:
     # ------------------------------------------------------------------ changing the ride (the trip page's card)
     def open_change(self, url: str) -> None:
         """Open the trip page at its change card (#change, where the emails' links go) and see the card open."""
-        self.win.go(url.split("#")[0] + "#change")
+        self.open(url.split("#")[0] + "#change")
         expect(self.page.locator("#change-box")).to_have_attribute("open", "")
         self.win.look()
 
