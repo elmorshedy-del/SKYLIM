@@ -367,7 +367,8 @@ def referral_check(conn: psycopg.Connection, code: Optional[str], *, email: str,
         """SELECT 1 FROM bookings
            WHERE (lower(contact_email) = %(email)s OR customer_id = ANY(%(ids)s)
                   OR (%(digits)s <> '' AND right(regexp_replace(contact_phone, '\\D', '', 'g'), 10) = %(digits)s))
-             AND (status = ANY(%(paid)s) OR (status IN ('requested', 'payment_pending') AND referral_cents > 0))
+             AND (status = ANY(%(paid)s)
+                  OR (status IN ('requested', 'payment_pending') AND (referral_cents > 0 OR referral_code IS NOT NULL)))
            LIMIT 1""", {"email": email, "ids": ids, "digits": digits, "paid": list(PAID_STATUSES)}).fetchone()
     if taken:
         return None, "The referral discount is for a first ride with us."
@@ -375,6 +376,11 @@ def referral_check(conn: psycopg.Connection, code: Optional[str], *, email: str,
 
 
 # ===================================================================== reserving
+NO_ROOM_FOR_REFERRAL = ("Code {code} is valid, but this fare is already as low as we can offer for this journey, "
+                        "so the welcome takes nothing more off (it's for a first ride, so it won't carry over). "
+                        "The friend who referred you still earns Stars when you ride.")
+
+
 @dataclass(frozen=True)
 class Offer:
     """The Stars side of a reservation: the credits, and what to tell the rider."""
@@ -388,9 +394,11 @@ class Offer:
         c = self.credits
         return {
             "fare_cents": c.fare_cents, "referral_cents": c.referral_cents, "amount_cents": c.amount_cents,
-            "referral": {"applied": bool(c.referral_cents), "code": self.referral_code if c.referral_cents else None,
-                         "message": self.referral_note,
-                         "label": f"Friend's welcome, {terms.friend_percent}% off" if c.referral_cents else None},
+            "referral": {"applied": bool(self.referrer_id), "code": self.referral_code,
+                         "message": self.referral_note or (
+                             NO_ROOM_FOR_REFERRAL.format(code=self.referral_code)
+                             if self.referrer_id and not c.referral_cents else None),
+                         "label": "Friend's welcome" if c.referral_cents else None},
             "stars": {"used": c.stars, "cents": c.stars_cents, "label": terms.label(c.stars) if c.stars else None,
                       "available": c.stars_available if verified else None,
                       "available_label": terms.label(c.stars_available) if verified and c.stars_available else None,
@@ -403,12 +411,26 @@ class Offer:
         }
 
 
+def quote_prices(conn: psycopg.Connection, quote_id) -> tuple[Optional[int], int]:
+    """A quote's regular price before any introductory offer, and the least a discount may leave (its cost
+    floor). 0 for hourly quotes, which keep the hourly rate's own terms, and for a quote priced before the floor
+    existed (quotes last 45 minutes): its discounts follow the rules it was priced under."""
+    if not quote_id:
+        return None, 0
+    q = conn.execute("SELECT snapshot FROM quotes WHERE id = %s", (quote_id,)).fetchone()
+    snap = (q or {}).get("snapshot") or {}
+    return snap.get("list_cents"), int(snap.get("floor_cents") or 0)
+
+
 def offer(conn: psycopg.Connection, *, fare_cents: int, email: str, phone: str, use_stars: bool,
           verified_customer=None, referral_code_given: Optional[str] = None, lock: bool = False,
-          terms: Optional[StarsTerms] = None, sw: Optional[Switches] = None) -> Offer:
+          terms: Optional[StarsTerms] = None, sw: Optional[Switches] = None, list_cents: Optional[int] = None,
+          floor_cents: int = 0) -> Offer:
     """What a reservation for this fare would be charged, with Stars and a referral as the server allows.
     The browser only asks ("use my Stars", a code); every amount is decided here. With lock=True (reserving,
-    not previewing) the customer row is locked so two reservations can't spend the same Stars."""
+    not previewing) the customer row is locked so two reservations can't spend the same Stars. list_cents and
+    floor_cents come from the quote (see quote_prices): the referral doesn't stack on the introductory offer and
+    stops at the journey's cost floor."""
     terms = terms or current(conn)
     sw = sw or switches(conn)
     referrer, note = (None, None)
@@ -422,7 +444,7 @@ def offer(conn: psycopg.Connection, *, fare_cents: int, email: str, phone: str, 
     if use_stars and sw.spend and not verified and lock:
         raise Forbidden("Please confirm your email to use your Stars.", code="stars_unverified")
     credits = terms.credits(fare_cents, balance=balance or 0, use_stars=use_stars and sw.spend and verified,
-                            referred=referrer is not None)
+                            referred=referrer is not None, list_cents=list_cents, floor_cents=floor_cents)
     return Offer(credits, referrer["id"] if referrer else None, normalize_code(referral_code_given) if referrer else None,
                  note, balance)
 
@@ -436,9 +458,14 @@ def on_reserved(conn: psycopg.Connection, b: dict, offer_: Offer, *, now: dateti
 
 def reprice(conn: psycopg.Connection, b: dict, new_fare_cents: int, *, now: datetime) -> dict:
     """The owner changed a request's price before approving it. The friend's discount follows the new fare; Stars
-    stay as the rider chose, less any that no longer fit (they go straight back). Returns the booking columns."""
+    stay as the rider chose, less any that no longer fit (they go straight back). Returns the booking columns.
+    The owner's price is the regular price now (no introductory offer on it), and the friend's discount still
+    stops at the journey's cost floor."""
     terms = current(conn)
-    referral = terms.referral_discount(new_fare_cents) if b["referral_cents"] else 0
+    referral = 0
+    if b["referral_cents"] or b.get("referral_code"):
+        _, floor = quote_prices(conn, b.get("quote_id"))
+        referral = terms.referral_discount(new_fare_cents, floor_cents=floor)
     stars = b["stars_spent"]
     if stars:
         balance = customer(conn, b["customer_id"], lock=True)["stars_balance"]

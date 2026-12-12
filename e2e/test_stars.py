@@ -3,8 +3,11 @@ with the emailed code (and a wrong or worn-out code), a friend's referral, Stars
 the owner adjusting a balance, and Stars expiring after a year without a ride, with the reminder a month before.
 
 Each Star is worth 5¢. A Member earns 1 Star per $1 paid and the first completed ride adds 500, so Jordan's first ride
-(Bergen County to JFK, $270, Wed Nov 25 2026) earns 270 + 500 = 770 Stars, worth $38.50. Stars go towards a fare in
-steps of 100, up to half of it: on a $270 fare Jordan can use 700 of them, $35.
+(Bergen County to JFK, $290, Wed Nov 25 2026) earns 290 + 500 = 790 Stars, worth $39.50. Stars go towards a fare in
+steps of 100, up to half of it: on a $290 fare Jordan can use 700 of them, $35.
+
+Bergen County to JFK is priced at its cost floor, so the introductory offer takes nothing off it, and nor does a
+friend's welcome; Hudson County to Manhattan has room above its floor, and the referral stories ride there.
 """
 from __future__ import annotations
 
@@ -50,10 +53,68 @@ def _code(story, email=JORDAN.email, after=0) -> str:
     return re.search(r"Your code is (\d{6})", story.mail.wait_for("stars_code", email, after=after).text).group(1)
 
 
-def _to_review(rider, **journey):
+def _to_review(rider, dropoff="JFK Terminal 4", pickup=None, **journey):
     rider.choose(**{**SECOND_TRIP, **journey})
-    rider.details(dropoff="JFK Terminal 4")
+    rider.details(dropoff=dropoff, **({"pickup": pickup} if pickup else {}))
     rider.cabin()
+
+
+HUDSON_TO_MANHATTAN = {"origin": "hudson", "destination": "manhattan", "pickup": "30 Hudson St, Jersey City",
+                       "dropoff": "200 Park Ave, New York"}
+
+
+def test_the_home_page_introduces_stars_while_the_programme_is_on(story):
+    """The home page says nothing about Stars while the programme is off. Once the owner switches it on, a section
+    after The Celeste Standard introduces it: the welcome credit and the share back in Stars, with 'How Stars work'
+    opening to how they are earned, used and kept and a link to the whole programme; and, apart from it, referrals:
+    what a friend gets and what the rider earns, with 'Referral limits' and a link to My Stars. With spending and
+    referrals off the welcome is counted in Stars, not dollars, and the referral band goes; with the programme off,
+    the whole section. (Each look is from a browser that hasn't kept an earlier copy of the page.)"""
+    jordan = story.rider()
+    jordan.open("/")
+    expect(jordan.page.locator("#stars")).to_have_count(0)
+    owner = _stars_on(story)
+
+    sam = story.rider(SAM)
+    home = sam.page
+    sam.open("/")
+    expect(home.locator("#stars")).to_be_visible()
+    sam.sees("New Rewards Program", "Introducing Celeste Stars.", "$25 Welcome Credit",
+             "500 Stars after your first completed ride", "5% to 7% Back in Stars", selector="#stars")
+    expect(home.locator("#stars .stars-body")).to_be_hidden()
+    home.click("#stars summary")
+    sam.win.look()
+    sam.sees("Earn: Every completed ride earns Stars back: 5% at Member, 6% at Gold and 7% at Black.",
+             "Use: When you reserve, from 500 Stars ($25), in steps of 100 Stars ($5), up to 50% of a fare.",
+             "Keep: Stars expire after 12 months without a completed ride.", selector="#stars")
+    sam.sees("Celeste Referrals", "Good Rides Are Worth Sharing.", "For Your Friend Up to 15% off",
+             "at most $50", "For You 1 Star per $1", selector="#referrals")
+    home.click("#referrals summary")
+    sam.win.look()
+    sam.sees("It doesn't add to other offers and never takes a fare below what the journey costs us",
+             selector="#referrals")
+    sam.win.snap("home-stars", full=True)
+    with home.expect_navigation():
+        home.click("#stars a[href='/stars']")
+    sam.sees("How You Earn")
+    sam.open("/")
+    with home.expect_navigation():
+        home.click("#referrals a[href='/stars/me']")
+    sam.sees("Email me a link")
+
+    assert owner.stars_switch("referrals", on=False) == "Referrals is off."
+    assert owner.stars_switch("stars_spend", on=False) == "Using Stars when reserving is off."
+    phone = story.rider(device="phone")
+    phone.open("/")
+    phone.sees("500 Welcome Stars", "Earn Stars on completed rides.", selector="#stars")
+    assert "Welcome Credit" not in phone.text("#stars") and "future fare" not in phone.text("#stars")
+    expect(phone.page.locator("#referrals")).to_have_count(0)
+    phone.win.snap("home-stars-earning-only", full=True)
+
+    assert owner.stars_switch("stars", on=False) == "Celeste Stars is off."
+    later = story.rider(JORDAN_WORK)
+    later.open("/")
+    expect(later.page.locator("#stars")).to_have_count(0)
 
 
 def test_owner_switches_stars_on(story):
@@ -78,14 +139,14 @@ def test_owner_switches_stars_on(story):
 
 
 def test_first_ride_earns_stars(story):
-    """With Stars on, Jordan's first ride earns 270 Stars for the $270 paid and the 500 welcome. The thank-you email
+    """With Stars on, Jordan's first ride earns 290 Stars for the $290 paid and the 500 welcome. The thank-you email
     says so; from the trip page Jordan emails himself the 'My Stars' link, and opening it shows the balance."""
     owner = _stars_on(story)
     jordan, b = _first_ride(story, owner)
-    assert _balance(story) == 770
+    assert _balance(story) == 790
     thanks = story.mail.one("review_request")
-    assert thanks.shown_subject == "Thank you — 770 Stars ($38.50) earned"
-    thanks.says("This trip earned you 270 Stars ($13.50).", "Welcome to Celeste Stars: 500 Stars ($25) are on us after "
+    assert thanks.shown_subject == "Thank you — 790 Stars ($39.50) earned"
+    thanks.says("This trip earned you 290 Stars ($14.50).", "Welcome to Celeste Stars: 500 Stars ($25) are on us after "
                 "your first ride.")
     thanks.says(f"Thank you for travelling with us — trip {b['ref']}, Wed Nov 25, 2026 at 6:30 AM ET.")
     jordan.open(story.stage.trip_url(b))
@@ -93,13 +154,13 @@ def test_first_ride_earns_stars(story):
     assert answer == "We've emailed a link to your Stars to the address on this trip."
     link = story.mail.wait_for("stars_link", JORDAN.email)
     page = jordan.open(link.link("/stars/me")) or jordan.text("main")
-    assert "770" in page, page
+    assert "790" in page, page
     jordan.win.snap("my-stars", full=True)
 
 
 def test_spend_stars_with_the_emailed_code(story):
     """On a new device, Jordan ticks 'Use my Celeste Stars' for a second trip. The site emails a 6-digit code; once
-    entered, the card takes 700 Stars ($35) off the $270 fare, Stripe asks for $235, and 70 Stars are left."""
+    entered, the card takes 700 Stars ($35) off the $290 fare, Stripe asks for $255, and 90 Stars are left."""
     owner = _stars_on(story)
     _first_ride(story, owner)
     phone = story.rider(device="phone")                    # a device the site hasn't seen Jordan use
@@ -109,19 +170,19 @@ def test_spend_stars_with_the_emailed_code(story):
     code = _code(story, after=sent)
     phone.enter_code(code)
     expect(phone.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 700 "))
-    assert phone.page.inner_text("#stars-use-label") == "Use 700 Stars ($35) of your 770 Stars ($38.50)"
-    assert phone.total() == "$235 all-inclusive"
+    assert phone.page.inner_text("#stars-use-label") == "Use 700 Stars ($35) of your 790 Stars ($39.50)"
+    assert phone.total() == "$255 all-inclusive"
     phone.win.snap("stars-applied")
-    assert phone.review() == "Reserve & Pay $235"
+    assert phone.review() == "Reserve & Pay $255"
     phone.send()
-    assert phone.on_stripe()["amount"] == "$235.00"
+    assert phone.on_stripe()["amount"] == "$255.00"
     phone.pay()
     b = story.booking()
-    assert (b["fare_cents"], b["stars_spent"], b["stars_cents"], b["amount_cents"]) == (27000, 700, 3500, 23500)
-    assert _balance(story) == 70
+    assert (b["fare_cents"], b["stars_spent"], b["stars_cents"], b["amount_cents"]) == (29000, 700, 3500, 25500)
+    assert _balance(story) == 90
     story.tick()
     receipt = [m for m in story.mail.of("confirmed") if m.booking_id == str(b["id"])][0]
-    receipt.says("$235.00", "700")
+    receipt.says("$255.00", "700")
 
 
 def test_wrong_code_then_too_many_tries(story):
@@ -150,34 +211,63 @@ def test_wrong_code_then_too_many_tries(story):
     expect(phone.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 700 "))
 
 
-def test_referral_gives_a_friend_15_percent_and_the_referrer_stars(story):
-    """Jordan's thank-you email carries a referral link. Sam, new to the site, opens it and reserves: the card takes
-    15% off Sam's first ride ($40.50), Stripe asks for $229.50, and when Sam's ride is completed Jordan earns 1 Star
-    per $1 Sam paid and is emailed about it."""
+def test_referral_gives_a_friend_15_percent_off_the_regular_price_and_the_referrer_stars(story):
+    """Jordan's thank-you email carries a referral link. Sam, new to the site, opens it and reserves Hudson County to
+    Manhattan, regularly $195 and $175 with the introductory offer. Offers don't add up: the friend's welcome is 15% of
+    the regular price ($29.25), so it takes $9.25 more off the offer price, and Stripe asks for $165.75. When Sam's ride
+    is completed Jordan earns 1 Star per $1 Sam paid and is emailed about it."""
     owner = _stars_on(story)
     _first_ride(story, owner)
-    link = re.search(r"https?://\S+/\?ref=[A-Z0-9-]+", story.mail.one("review_request").text).group(0)
+    link = re.search(r"https?://\S+/\?ref=([A-Z0-9-]+)", story.mail.one("review_request").text)
     sam = story.rider(SAM)
-    sam.open(link)
-    _to_review(sam, origin="bergen", destination="jfk")
+    sam.open(link.group(0))
+    _to_review(sam, **HUDSON_TO_MANHATTAN)
     expect(sam.page.locator("#ref-msg")).to_be_visible()
-    assert sam.page.inner_text("#ref-msg").startswith("A friend’s welcome: 15% off your first ride, with code ")
-    assert sam.total() == "$229.50 all-inclusive"
+    assert sam.page.inner_text("#ref-msg") == f"A friend’s welcome with code {link.group(1)}: $9.25 off your first ride."
+    assert sam.total() == "$165.75 all-inclusive"
     sam.win.snap("friends-welcome")
-    assert sam.review() == "Reserve & Pay $229.50"
+    assert sam.review() == "Reserve & Pay $165.75"
     sam.send()
-    assert sam.on_stripe()["amount"] == "$229.50"
+    assert sam.on_stripe()["amount"] == "$165.75"
     sam.pay()
     sb = story.booking()
-    assert (sb["fare_cents"], sb["referral_cents"], sb["amount_cents"]) == (27000, 4050, 22950)
+    assert (sb["fare_cents"], sb["referral_cents"], sb["amount_cents"]) == (17500, 925, 16575)
     _complete(story, owner, sb, "2026-12-02T05:40")
-    assert _balance(story, SAM.email) == 229 + 500
-    assert _balance(story) == 770 + 229
-    story.mail.one("stars_referral", JORDAN.email).says("you earned 229 Stars")
+    assert _balance(story, SAM.email) == 165 + 500
+    assert _balance(story) == 790 + 165
+    story.mail.one("stars_referral", JORDAN.email).says("you earned 165 Stars")
+
+
+def test_a_referral_on_a_fare_at_its_floor_takes_nothing_off_but_still_earns(story):
+    """Sam opens Jordan's link and reserves Bergen County to JFK, a journey priced at what it costs us: the card says
+    the code is valid but takes nothing more off, Sam pays the $290 fare, and the code still counts: when Sam's ride is
+    completed Jordan earns 290 Stars for it."""
+    owner = _stars_on(story)
+    _first_ride(story, owner)
+    link = re.search(r"https?://\S+/\?ref=([A-Z0-9-]+)", story.mail.one("review_request").text)
+    sam = story.rider(SAM)
+    sam.open(link.group(0))
+    _to_review(sam)
+    expect(sam.page.locator("#ref-msg")).to_be_visible()
+    assert sam.page.inner_text("#ref-msg") == (
+        f"Code {link.group(1)} is valid, but this fare is already as low as we can offer for this journey, so the "
+        "welcome takes nothing more off (it's for a first ride, so it won't carry over). The friend who referred you "
+        "still earns Stars when you ride.")
+    assert sam.total() == "$290 all-inclusive"
+    assert sam.review() == "Reserve & Pay $290"
+    sam.send()
+    assert sam.on_stripe()["amount"] == "$290.00"
+    sam.pay()
+    sb = story.booking()
+    assert (sb["fare_cents"], sb["referral_cents"], sb["amount_cents"]) == (29000, 0, 29000)
+    _complete(story, owner, sb, "2026-12-02T05:40")
+    assert _balance(story, SAM.email) == 290 + 500
+    assert _balance(story) == 790 + 290
+    story.mail.one("stars_referral", JORDAN.email).says("you earned 290 Stars")
 
 
 def test_stars_come_back_when_a_trip_is_cancelled(story):
-    """Jordan uses 700 Stars on a second trip, then cancels it in time for a full refund: the $235 paid goes back
+    """Jordan uses 700 Stars on a second trip, then cancels it in time for a full refund: the $255 paid goes back
     and so do the 700 Stars. The cancellation email says both."""
     owner = _stars_on(story)
     jordan, _ = _first_ride(story, owner)
@@ -191,17 +281,17 @@ def test_stars_come_back_when_a_trip_is_cancelled(story):
     jordan.on_stripe()
     jordan.pay()
     b = story.booking()
-    assert _balance(story) == 70
+    assert _balance(story) == 90
     story.stage.at("2026-11-29T09:00")
     jordan.open(story.stage.trip_url(b) + "#cancel")
     jordan.sees("700 of the 700 Celeste Stars you used come back to your balance.",
-                "Cancel now and $235.00, everything you paid, goes straight back to your original payment method.")
+                "Cancel now and $255.00, everything you paid, goes straight back to your original payment method.")
     question, answer = jordan.cancel()
-    assert answer == "Cancelled. $235.00 is on its way back to you, and a confirmation is in your inbox."
+    assert answer == "Cancelled. $255.00 is on its way back to you, and a confirmation is in your inbox."
     story.tick()
-    assert _balance(story) == 770
+    assert _balance(story) == 790
     cancelled = [m for m in story.mail.of("cancelled") if m.booking_id == str(b["id"])][0]
-    cancelled.says("A refund of $235.00 (everything you paid) is on its way",    # the fare was $270: $35 was Stars
+    cancelled.says("A refund of $255.00 (everything you paid) is on its way",    # the fare was $290: $35 was Stars
                    "700 Celeste Stars ($35) used on this trip are back in your balance.")
 
 
@@ -210,25 +300,25 @@ def test_owner_adjusts_a_riders_stars(story):
     owner = _stars_on(story)
     _first_ride(story, owner)
     assert owner.adjust_stars(JORDAN.email, 300, "Sorry for the wait at JFK") == "Added 300 Stars ($15)."
-    assert _balance(story) == 1070
+    assert _balance(story) == 1090
     owner.win.snap("rider-stars", full=True)
     with owner.win.expecting(400, 422):
         assert not owner.adjust_stars(JORDAN.email, -5000, "Too many").startswith("Took away")
-    assert _balance(story) == 1070
+    assert _balance(story) == 1090
 
 
 def test_stars_expire_after_a_year_without_a_ride(story):
     """Jordan's last completed ride was Nov 25 2026. A month before the year is up Jordan is reminded, with the date;
-    with no ride by then, the 770 Stars expire."""
+    with no ride by then, the 790 Stars expire."""
     owner = _stars_on(story)
     _first_ride(story, owner)
     story.stage.at("2027-10-25T10:00")
     assert not story.mail.of("stars_expiry_reminder")
     story.stage.at("2027-10-26T10:00")
     reminder = story.mail.one("stars_expiry_reminder", JORDAN.email)
-    reminder.says("A reminder that your 770 Stars", "2027")
+    reminder.says("A reminder that your 790 Stars", "2027")
     story.stage.at("2027-11-24T10:00")
-    assert _balance(story) == 770
+    assert _balance(story) == 790
     story.stage.at("2027-11-26T10:00")
     assert _balance(story) == 0
     assert len(story.mail.of("stars_expiry_reminder")) == 1
@@ -236,17 +326,18 @@ def test_stars_expire_after_a_year_without_a_ride(story):
 
 def test_owner_changes_the_stars_rules(story):
     """In the rules editor the owner doubles the welcome bonus to 1,000 Stars, lets Stars pay at most a fifth of a
-    fare, and no longer below the $125 minimum fare. Preview shows what riders would read, without saving; a word
-    typed where a number belongs is pointed out, keeping what was typed; Save puts the rules in force as a new
-    version, and saving them again changes nothing. The Stars page then says 1,000, and Jordan's first ride earns
-    270 + 1,000. On the next $270 trip Jordan may use 1,000 of them (a fifth of the fare is $54). On a $130 trip
-    (Hudson County to Manhattan) none: above the minimum fare there is room for 100, fewer than the 500 needed.
-    Once the owner lets Stars go below the minimum fare again, the same trip takes 500 Stars and costs $105."""
+    fare, from 1,000 at a time, and no longer below the $125 minimum fare. Preview shows what riders would read, without
+    saving; a word typed where a number belongs is pointed out, keeping what was typed; Save puts the rules in force as
+    a new version, and saving them again changes nothing. The Stars page then says 1,000, and Jordan's first ride earns
+    290 + 1,000. On the next $290 trip Jordan may use 1,100 of them (a fifth of the fare is $58). On a $170 trip
+    (Manhattan to LaGuardia) none: above the minimum fare there is room for $45, less than the $50 that 1,000 Stars
+    are worth. Once the owner lets Stars pay up to half a fare and go below the minimum fare again, the same trip takes
+    1,200 Stars and costs $110."""
     owner = _stars_on(story)
     jordan = story.rider()
     jordan.open("/stars")
     jordan.sees("adds a welcome 500 Stars ($25)", "Stars can pay up to 50% of a fare.")
-    assert owner.stars_rules({"welcome_stars": "1,000", "spend_max_percent": "20"},
+    assert owner.stars_rules({"welcome_stars": "1,000", "spend_max_percent": "20", "spend_min_stars": "1,000"},
                              ticks={"spend_below_min_fare": False}) == ""
     preview = " ".join(owner.page.text_content("main").split())      # the words, not their capitals on screen
     for words in ("Preview: riders will read", "adds a welcome 1,000 Stars ($50)", "Stars can pay up to 20% of a fare.",
@@ -272,18 +363,18 @@ def test_owner_changes_the_stars_rules(story):
     jordan.open("/stars")
     jordan.sees("adds a welcome 1,000 Stars ($50)", "Stars can pay up to 20% of a fare.")
     _first_ride(story, owner, jordan)
-    assert _balance(story) == 1270
-    assert story.mail.one("review_request").shown_subject == "Thank you — 1,270 Stars ($63.50) earned"
+    assert _balance(story) == 1290
+    assert story.mail.one("review_request").shown_subject == "Thank you — 1,290 Stars ($64.50) earned"
     _to_review(jordan)
     sent = len(story.mail.messages)
     jordan.use_stars()
     jordan.enter_code(_code(story, after=sent))
-    expect(jordan.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 1,000 Stars"))
-    assert jordan.total() == "$220 all-inclusive"
+    expect(jordan.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 1,100 Stars"))
+    assert jordan.total() == "$235 all-inclusive"
 
     def short_trip():
-        assert jordan.choose(**{**SECOND_TRIP, "origin": "hudson", "destination": "manhattan"}) == "$130"
-        jordan.details(pickup="30 Hudson St, Jersey City", dropoff="200 Park Ave, New York")
+        assert jordan.choose(**{**SECOND_TRIP, "origin": "manhattan", "destination": "lga"}) == "$170"
+        jordan.details(pickup="200 Park Ave, New York", dropoff="LaGuardia Terminal B")
         jordan.cabin()
         expect(jordan.page.locator("#book-price")).to_be_visible()
         jordan.page.wait_for_timeout(300)                          # the Stars line is priced after the step opens
@@ -291,25 +382,27 @@ def test_owner_changes_the_stars_rules(story):
     short_trip()
     expect(jordan.page.locator("#stars-use-row")).to_be_hidden()
     expect(jordan.page.locator("#stars-note")).to_have_text(       # the real reason: the minimum fare, not too few
-        "You have 1,270 Stars ($63.50). Stars can't be used on this trip: they never bring a fare below our "
+        "You have 1,290 Stars ($64.50). Stars can't be used on this trip: they never bring a fare below our "
         "$125 minimum.")
-    assert jordan.total() == "$130 all-inclusive"
-    assert owner.stars_rules(ticks={"spend_below_min_fare": True}, save=True).startswith("Saved (version ")
+    assert jordan.total() == "$170 all-inclusive"
+    assert owner.stars_rules({"spend_max_percent": "50"}, ticks={"spend_below_min_fare": True},
+                             save=True).startswith("Saved (version ")
     (now_when, now_rules), (was_when, was_rules) = owner.saved_versions()    # newest first
     assert now_when.endswith(" · in force") and "in force" not in was_when, (now_when, was_when)
-    assert any(r.endswith("Stars can pay up to 20% of a fare.") for r in now_rules), now_rules
+    assert any(r.endswith("Stars can pay up to 50% of a fare.") for r in now_rules), now_rules
     assert any(r.endswith("They never bring a fare below our $125 minimum.") for r in was_rules), was_rules
     owner.win.snap("stars-saved-versions", full=True)
     short_trip()
-    expect(jordan.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 500 Stars"))
+    expect(jordan.page.locator("#stars-use-label")).to_have_text(re.compile(r"^Use 1,200 Stars"))
     jordan.page.check("#stars-use")
-    expect(jordan.page.locator("#book-price dd").last).to_have_text("$105 all-inclusive")
+    expect(jordan.page.locator("#book-price dd").last).to_have_text("$110 all-inclusive")
 
 
 def test_a_typed_referral_code_and_the_owner_switching_it_off(story):
     """Sam was told Jordan's referral code rather than sent the link, and types it under 'Have a referral code?'.
     A made-up code is refused, and so is Jordan's own code on Jordan's reservation, each with the reason. While
-    the owner has switched Jordan's code off it gives Sam nothing; switched on again, Sam's first ride is 15% off."""
+    the owner has switched Jordan's code off it gives Sam nothing; switched on again, Sam's first ride (Hudson County
+    to Manhattan, $175 with the introductory offer, regularly $195) costs 15% less than the regular price."""
     owner = _stars_on(story)
     jordan, _ = _first_ride(story, owner)
     code = re.search(r"https?://\S+/\?ref=([A-Z0-9-]+)", story.mail.one("review_request").text).group(1)
@@ -317,7 +410,7 @@ def test_a_typed_referral_code_and_the_owner_switching_it_off(story):
     jordan.page.click("#ref-box summary")
     assert jordan.apply_referral(code) == "A referral code is for friends: it can't be used on your own reservation."
     sam = story.rider(SAM)
-    _to_review(sam)
+    _to_review(sam, **HUDSON_TO_MANHATTAN)
     sam.page.click("#ref-box summary")
     made_up = sam.apply_referral("NOTACODE")
     assert made_up in ("That referral code isn't active.", "That referral code isn't one we recognise."), made_up
@@ -325,10 +418,10 @@ def test_a_typed_referral_code_and_the_owner_switching_it_off(story):
     assert owner.referral_code(on=False) == ("Referral code switched off: it no longer gives a discount or earns "
                                              "Stars.")
     assert sam.apply_referral(code) == "That referral code isn't active."
-    assert sam.total() == "$270 all-inclusive"
+    assert sam.total() == "$175 all-inclusive"
     assert owner.referral_code(on=True) == "Referral code switched on."
-    assert sam.apply_referral(code).startswith("A friend’s welcome: 15% off your first ride, with code ")
-    assert sam.total() == "$229.50 all-inclusive"
+    assert sam.apply_referral(code) == f"A friend’s welcome with code {code}: $9.25 off your first ride."
+    assert sam.total() == "$165.75 all-inclusive"
     expect(sam.page.locator("#ref-box")).to_be_hidden()
 
 
@@ -342,29 +435,29 @@ def test_owner_combines_two_emails_and_corrects_one(story):
     jordan.open(story.stage.trip_url(b))
     jordan.email_my_stars()
     jordan.open(story.mail.wait_for("stars_link", JORDAN.email).link("/stars/me"))
-    jordan.sees("770", f"Signed in as {JORDAN.email} on this device.")
+    jordan.sees("790", f"Signed in as {JORDAN.email} on this device.")
     jordan.not_me()
     jordan.sees("Email me a link")
-    assert "770" not in jordan.text("main")
+    assert "790" not in jordan.text("main")
     sent = len(story.mail.messages)
     jordan.ask_for_my_stars(JORDAN.email)
     jordan.open(story.mail.wait_for("stars_link", JORDAN.email, after=sent).link("/stars/me"))
-    jordan.sees("770")
+    jordan.sees("790")
 
     at_work = story.rider(JORDAN_WORK)
     at_work.reserve(**SECOND_TRIP)
     at_work.on_stripe()
     at_work.pay()
     _complete(story, owner, story.booking(), "2026-12-02T05:40")
-    assert _balance(story, JORDAN_WORK.email) == 770
+    assert _balance(story, JORDAN_WORK.email) == 790
 
     owner.find_rider(JORDAN.email)
     said = owner.combine(JORDAN_WORK.email)
     # each email earned the 500-Star welcome on its first ride; the owner is told, and decides
-    assert said == (f"Combined with {JORDAN_WORK.email}: 770 Stars ($38.50) moved here, and future reservations "
+    assert said == (f"Combined with {JORDAN_WORK.email}: 790 Stars ($39.50) moved here, and future reservations "
                     "with that email collect Stars here. Both emails had earned the welcome bonus, so this rider "
                     "now has two; to keep one per person, take one away under Add or Take Away Stars."), said
-    assert _balance(story) == 1540 and _balance(story, JORDAN_WORK.email) == 0
+    assert _balance(story) == 1580 and _balance(story, JORDAN_WORK.email) == 0
     owner.win.snap("rider-combined", full=True)
     assert JORDAN_WORK.email in owner.page.inner_text("main")
 
@@ -377,13 +470,13 @@ def test_owner_combines_two_emails_and_corrects_one(story):
     sent = len(story.mail.messages)
     jordan.ask_for_my_stars(JORDAN_NEW.email)
     jordan.open(story.mail.wait_for("stars_link", JORDAN_NEW.email, after=sent).link("/stars/me"))
-    jordan.sees("1,540", f"Signed in as {JORDAN_NEW.email} on this device.")
+    jordan.sees("1,580", f"Signed in as {JORDAN_NEW.email} on this device.")
 
 
 def test_owner_uses_a_riders_stars_when_approving_a_request(story):
-    """Before riders can use Stars themselves, the owner can use them on a request. Jordan (770 Stars after a first
+    """Before riders can use Stars themselves, the owner can use them on a request. Jordan (790 Stars after a first
     ride) sends a request for a second trip and writes 'Please use my Stars'. The approve form offers 700 of them
-    ($35); ticked, the payment link asks for $235, Stripe charges $235, and 70 Stars are left."""
+    ($35); ticked, the payment link asks for $255, Stripe charges $255, and 90 Stars are left."""
     owner = story.owner()
     owner.stars_on(spend=False, referrals=False)
     jordan, _ = _first_ride(story, owner)
@@ -398,12 +491,12 @@ def test_owner_uses_a_riders_stars_when_approving_a_request(story):
     assert b["status"] == "requested"
     story.tick()
     offer = " ".join(owner.card(b).split())
-    assert "Use 700 Stars ($35) of the rider's 770 Stars ($38.50) — they pay $235.00. Only if they asked." in offer, offer
+    assert "Use 700 Stars ($35) of the rider's 790 Stars ($39.50) — they pay $255.00. Only if they asked." in offer, offer
     assert owner.approve(b, use_stars=True) == f"{b['ref']} approved — payment link emailed."
     story.tick()
-    story.mail.one("payment_link").says("$235.00")
+    story.mail.one("payment_link").says("$255.00")
     jordan.open(story.mail.one("payment_link").link("/trip/"))
     jordan.pay_from_trip_page()
-    assert jordan.on_stripe()["amount"] == "$235.00"
+    assert jordan.on_stripe()["amount"] == "$255.00"
     jordan.pay()
-    assert _balance(story) == 70
+    assert _balance(story) == 90

@@ -329,21 +329,25 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # Inputs to the cost model in app/domain/rates.py. Every number is the owner's to confirm.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
-    "version": "2026-11-23-uber-anchor",
+    "version": "2026-12-08-one-formula",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
     "hourly_max_hours": 12,
 
-    # ---- point to point: the same gap to Uber Black SUV in every county (app/domain/uber.py) ----
-    # Where Uber publishes the route (benchmarks/uber_routes.json, its own past-month averages): our price =
-    # Uber Black SUV for the trip starting outside NYC + 20% tip (ours includes gratuity), + premium. From
-    # the airport side Uber charges ~1.5x more, so there we sit well under it. Same price either way;
-    # all-in (tolls, congestion charges, gratuity); rounded to $5.
-    "uber_anchor": {
-        "file": "benchmarks/uber_routes.json", "premium": 0.05, "tip": 0.20,
+    # ---- point to point: one formula for every route, or the journey's cost floor where that is higher ----
+    # The owner's launch-pricing draft (docs/design-drafts/celeste-pricing, December 2026): a market target of
+    # $160 + $2.90 per passenger road mile for the first 25 miles + $4.80 per mile after (rates.market_cents).
+    # The price is the higher of the target and the cost floor below, rounded up to $5 (rates.journey). All-in
+    # (tolls, congestion charges, gratuity). No county tables, region multipliers or airport exceptions: a
+    # competitive market target, not a promise to match anyone.
+    "tariff": {"base_cents": 16000, "first_miles": 25, "first_per_mile_cents": 290, "then_per_mile_cents": 480},
+    # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
+    # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.
+    "uber_benchmark": {
+        "file": "benchmarks/uber_routes.json", "tip": 0.20,
         # which Uber price: "suburb" — the direction starting outside NYC, what a client sees in the app when
-        # booking from home (owner's choice, 2026-11-23); "average" — both directions averaged
+        # booking from home; "average" — both directions averaged
         "side": "suburb",
         # thin data: one direction only and far off every other published price for the route
         "exclude": [("somerset", "manhattan"), ("hamptons", "manhattan"), ("hamptons", "jfk")],
@@ -351,12 +355,6 @@ PRICING = {
         "extra": [{"route": ("manhattan", "lga"), "black_suv": 162,
                    "source": "Uber average LGA to Midtown West (gothamride.com/blog/black-car-vs-uber-black-nyc)"}],
     },
-    # Elsewhere: base + per-mile x road miles, fitted to the Uber anchors (least squares, log), times the
-    # county's own Uber factor where it has anchored routes (rates.county_factors).
-    "tariff": {"base_cents": 12500, "per_mile_cents": 535,
-               # beyond ~100 mi the market prices by time: the round trip at the hourly rate (+30 min
-               # turnaround) + tolls, whichever is lower
-               "turnaround_min": 30},
     # Road miles: a published route distance where one exists; otherwise straight line x
     # (road_factor + road_factor_near x e^(-straight/road_factor_scale_mi)) — urban trips wind more than
     # highway runs. Fitted on 24 routes with published distances (Detailed Drivers).
@@ -372,14 +370,19 @@ PRICING = {
         ("new-haven", "manhattan"): 79, ("new-haven", "jfk"): 76, ("new-haven", "lga"): 73,
     },
 
-    # ---- cost floor: never sell a journey below what it costs in committed vehicle time ----
-    # committed time x rate + running cost + tolls + fixed share, grossed up for card fees (rates.transfer)
-    "target_hourly_cents": 6500,          # chauffeur pay + vehicle margin per committed hour
-    "floor_hourly_cents": 5000,           # the least we accept per committed hour (round trip), before costs
+    # ---- cost floor: never sell a journey below what it costs plus the operating margin ----
+    # Everything the car is committed to — out from the price reference, waiting at the pickup, the journey,
+    # the drop-off and the empty drive back — at the floor rate per committed hour + running cost per mile +
+    # tolls and parking + a fixed share, grossed up so card fees and the margin come on top (rates.floor_cents).
+    # Each direction has its own floor (an airport pickup waits longer and pays parking). A discount (the
+    # introductory offer, a friend's first-ride discount) never takes a fare below it.
+    "floor_hourly_cents": 5000,           # chauffeur pay + vehicle per committed hour
+    "floor_margin": 0.15,                 # the modeled operating margin every journey keeps
     "price_reference": "manhattan",       # repositioning costed from Midtown
     "running_cents_per_mile": 60,         # fuel (~15 mpg at ~$3.30) + tyres, service, depreciation
     "fixed_cents_per_trip": 2200,         # livery insurance, licences, phone, hosting / expected trips
     "card_fee_rate": 0.029, "card_fee_fixed_cents": 30,
+    # the least Stars may bring a fare to while "Stars may take a fare below the minimum fare" is off
     "min_fare_cents": 12500,
     "max_committed_min_for_instant_price": 480,
     # drive-time planning model (straight line x detour, distance-dependent speed, crossing penalty)
@@ -396,18 +399,20 @@ PRICING = {
     "service_buffer_min": 20,             # padding after the empty return before the next job
 
     # Introductory offer. List prices stay at the long-run level (the reference price clients remember);
-    # the offer is a time-boxed discount from them, rounded down to $5 so it is always at least the stated
-    # percentage. Ending a discount meets far less resistance than raising a posted price (Kahneman,
+    # the offer is a time-boxed discount from them, rounded down to $5. It never takes a fare below the
+    # journey's cost floor: where the floor is close it takes off less (the site says "up to", and the booking
+    # card shows the amount before payment), and none where the price is the floor (rates.introductory).
+    # Ending a discount meets far less resistance than raising a posted price (Kahneman,
     # Knetsch & Thaler, AER 1986). NYC rule 6 RCNY 5-95: offered at launch (service not sold for more than
     # six weeks before), and the regular price must then be charged for at least 30 days.
     "introductory": {"active": True, "label": "Introductory rate", "percent_off": 10,
                      "ends_local": "2027-01-31T23:59"},
 }
 
-# Competitors on the same journeys — what clients compare us with. The anchor itself is Uber Black SUV
-# (benchmarks/uber_routes.json, PRICING["uber_anchor"]); these show where we sit against chauffeur services.
+# Competitors on the same journeys — what clients compare us with, beside Uber Black SUV
+# (benchmarks/uber_routes.json, PRICING["uber_benchmark"]); these show where we sit against chauffeur services.
 # all_in = what the client pays door to door: fare + tolls + fees + a 20% gratuity where not included.
-# Routes are place codes (both directions cost the same). Optional "at": the town the price is quoted for.
+# Routes are place codes, in the direction the price is quoted. Optional "at": the town the price is quoted for.
 BENCHMARKS = [
     # --- Detailed Drivers, Escalade ESV, all-in, published for every region with route miles ----------
     *[{"route": r, "at": at, "miles": mi, "who": "Detailed Drivers (Escalade ESV)", "role": "check",

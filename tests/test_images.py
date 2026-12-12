@@ -10,7 +10,7 @@ from html import escape
 import pytest
 
 import landing_pages
-from marketing import images, page as site
+from marketing import images, page as site, stars_section
 
 
 @pytest.fixture(scope="module")
@@ -66,9 +66,17 @@ def test_hero_slides_are_numbered_from_one_and_shown_in_order(rendered):
 
 
 def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
-    """The home page shows every slot once; each landing page shows the Escalade's cabin photographs, and no
-    other; Pricing and the FAQ show none."""
-    assert sorted(slots_on(rendered["/"])) == sorted(images.SLOTS)
+    """The home page shows every slot once, those of the section the server adds on each request included
+    (images.LIVE: Celeste Stars, in place of page.STARS_SLOT while the program is on); each landing page shows the
+    Escalade's cabin photographs, and no other; Pricing and the FAQ show none."""
+    from app.services import rewards
+    from app.web import site as served
+
+    assert served.STARS_SLOT == site.STARS_SLOT and rendered["/"].count(site.STARS_SLOT) == 1
+    live = stars_section.render(rewards.default(), rewards.Switches(True, True, True))
+    assert slots_on(live) == list(images.LIVE)
+    assert sorted(slots_on(rendered["/"].replace(site.STARS_SLOT, live))) == sorted(images.SLOTS)
+    assert not set(slots_on(rendered["/"])) & set(images.LIVE)
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
         if path != "/":

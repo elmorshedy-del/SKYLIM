@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 import data
 import landing_pages
-from marketing import policy_text
+from marketing import policy_text, stars_section
 
 from ..config import Settings, get_settings
 from ..db import tx
@@ -22,6 +22,7 @@ from .deps import TEMPLATES
 ROOT = Path(__file__).resolve().parent.parent.parent
 router = APIRouter(tags=["site"])
 ANALYTICS_SLOT = "<!--ANALYTICS-->"
+STARS_SLOT = "<!--STARS-->"           # the same placeholders as marketing/page.py, which is not loaded at run time
 SITE_JS_VERSION = sha256((ROOT / "static/site.js").read_bytes()).hexdigest()[:12]
 
 # Consent Mode v2 defaults. Analytics is on; advertising signals are withheld when the
@@ -80,8 +81,14 @@ def page_html(name: str) -> str:
     return _with_policy(name, policy.cached()[0])
 
 
+@lru_cache(maxsize=64)
+def _with_stars(html: str, terms, sw) -> str:
+    return html.replace(STARS_SLOT, stars_section.render(terms, sw))
+
+
 def index_html() -> str:
-    return page_html("index.html")
+    """The home page, with the Celeste Stars section while the program is on (the owner's switches in /admin)."""
+    return _with_stars(page_html("index.html"), *rewards.cached())
 
 
 PAGE_CACHE = {"Cache-Control": "public, max-age=300"}

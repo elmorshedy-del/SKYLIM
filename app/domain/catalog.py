@@ -57,8 +57,7 @@ class Catalog:
     pricing_approved: bool
     pricing_version: str
     scheduling: Mapping = field(default_factory=dict)
-    uber: Optional[object] = None                                 # uber.UberBenchmark, when configured
-    county_factor: Mapping[str, float] = field(default_factory=dict)
+    uber: Optional[object] = None             # uber.UberBenchmark, when configured: for comparison only
 
     @property
     def base(self) -> Place:
@@ -99,17 +98,16 @@ class Catalog:
                   amenities=dict(mod.AMENITIES), home_base=home,
                   pricing_approved=bool(pricing["approved"]), pricing_version=str(pricing["version"]),
                   scheduling=scheduling)
-        anchor = pricing.get("uber_anchor")
-        if anchor:
-            from . import rates, uber
-            bench = uber.load(Path(mod.__file__).resolve().parent / anchor["file"], tip=anchor["tip"],
-                              exclude={tuple(x) for x in anchor.get("exclude", [])}, extra=anchor.get("extra", []),
-                              side=anchor.get("side", "average"))
+        bench_cfg = pricing.get("uber_benchmark")          # shown beside our prices, never used to set them
+        if bench_cfg:
+            from . import uber
+            bench = uber.load(Path(mod.__file__).resolve().parent / bench_cfg["file"], tip=bench_cfg["tip"],
+                              exclude={tuple(x) for x in bench_cfg.get("exclude", [])},
+                              extra=bench_cfg.get("extra", []), side=bench_cfg.get("side", "average"))
             unknown = {c for pair in bench.anchors for c in pair} - set(places)
             if unknown:
                 raise ValueError(f"benchmark names unknown places: {sorted(unknown)}")
             cat = replace(cat, uber=bench)
-            cat = replace(cat, county_factor=rates.county_factors(cat))
         return cat
 
 

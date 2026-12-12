@@ -1,0 +1,6216 @@
+{
+ "priced_at": "2026-12-08",
+ "routes": {
+  "atlantic>cape-may": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "atlantic>dutchess": {
+   "instant": false,
+   "list_cents": 111500,
+   "rule": "formula",
+   "today_cents": 100000
+  },
+  "atlantic>fairfield": {
+   "instant": true,
+   "list_cents": 78500,
+   "rule": "formula",
+   "today_cents": 70500
+  },
+  "atlantic>hamptons": {
+   "instant": false,
+   "list_cents": 120000,
+   "rule": "formula",
+   "today_cents": 108000
+  },
+  "atlantic>litchfield": {
+   "instant": false,
+   "list_cents": 120000,
+   "rule": "formula",
+   "today_cents": 108000
+  },
+  "atlantic>nassau": {
+   "instant": true,
+   "list_cents": 74500,
+   "rule": "formula",
+   "today_cents": 67000
+  },
+  "atlantic>new-haven": {
+   "instant": false,
+   "list_cents": 89500,
+   "rule": "formula",
+   "today_cents": 80500
+  },
+  "atlantic>orange-ny": {
+   "instant": false,
+   "list_cents": 95000,
+   "rule": "formula",
+   "today_cents": 85500
+  },
+  "atlantic>philadelphia": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "atlantic>putnam": {
+   "instant": false,
+   "list_cents": 101000,
+   "rule": "formula",
+   "today_cents": 90500
+  },
+  "atlantic>rockland": {
+   "instant": true,
+   "list_cents": 90000,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "atlantic>suffolk": {
+   "instant": true,
+   "list_cents": 87000,
+   "rule": "formula",
+   "today_cents": 78000
+  },
+  "atlantic>ulster": {
+   "instant": false,
+   "list_cents": 113000,
+   "rule": "formula",
+   "today_cents": 101500
+  },
+  "atlantic>westchester": {
+   "instant": true,
+   "list_cents": 86000,
+   "rule": "formula",
+   "today_cents": 77000
+  },
+  "bergen>atlantic": {
+   "instant": true,
+   "list_cents": 74500,
+   "rule": "formula",
+   "today_cents": 67000
+  },
+  "bergen>burlington": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "bergen>camden": {
+   "instant": true,
+   "list_cents": 61000,
+   "rule": "formula",
+   "today_cents": 54500
+  },
+  "bergen>cape-may": {
+   "instant": true,
+   "list_cents": 90000,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "bergen>cumberland": {
+   "instant": true,
+   "list_cents": 76000,
+   "rule": "formula",
+   "today_cents": 68000
+  },
+  "bergen>dutchess": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "bergen>essex": {
+   "instant": true,
+   "list_cents": 19000,
+   "rule": "formula",
+   "today_cents": 17000
+  },
+  "bergen>fairfield": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "bergen>gloucester": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "formula",
+   "today_cents": 60500
+  },
+  "bergen>hamptons": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "bergen>hunterdon": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "bergen>litchfield": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "bergen>mercer": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "bergen>middlesex": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "bergen>monmouth": {
+   "instant": true,
+   "list_cents": 44500,
+   "rule": "formula",
+   "today_cents": 40000
+  },
+  "bergen>morris": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "bergen>nassau": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "bergen>new-haven": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "bergen>ocean": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "bergen>orange-ny": {
+   "instant": true,
+   "list_cents": 35000,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "bergen>passaic": {
+   "instant": true,
+   "list_cents": 19000,
+   "rule": "by_time",
+   "today_cents": 17000
+  },
+  "bergen>philadelphia": {
+   "instant": true,
+   "list_cents": 63000,
+   "rule": "formula",
+   "today_cents": 56500
+  },
+  "bergen>putnam": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "bergen>rockland": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "bergen>salem": {
+   "instant": true,
+   "list_cents": 78000,
+   "rule": "formula",
+   "today_cents": 70000
+  },
+  "bergen>somerset": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "bergen>suffolk": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "bergen>sussex": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "bergen>ulster": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "bergen>union": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "bergen>warren": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "bergen>westchester": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "bronx>atlantic": {
+   "instant": true,
+   "list_cents": 78500,
+   "rule": "formula",
+   "today_cents": 70500
+  },
+  "bronx>bergen": {
+   "instant": true,
+   "list_cents": 20500,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "bronx>burlington": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "bronx>camden": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "bronx>cape-may": {
+   "instant": true,
+   "list_cents": 94500,
+   "rule": "formula",
+   "today_cents": 85000
+  },
+  "bronx>cumberland": {
+   "instant": true,
+   "list_cents": 79500,
+   "rule": "formula",
+   "today_cents": 71500
+  },
+  "bronx>dutchess": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "bronx>essex": {
+   "instant": true,
+   "list_cents": 20500,
+   "rule": "cost_floor",
+   "today_cents": 18000
+  },
+  "bronx>fairfield": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "bronx>gloucester": {
+   "instant": true,
+   "list_cents": 72000,
+   "rule": "formula",
+   "today_cents": 64500
+  },
+  "bronx>hamptons": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "bronx>hudson": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "bronx>hunterdon": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "bronx>litchfield": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "bronx>mercer": {
+   "instant": true,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "bronx>middlesex": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "bronx>monmouth": {
+   "instant": true,
+   "list_cents": 48500,
+   "rule": "formula",
+   "today_cents": 43500
+  },
+  "bronx>morris": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "bronx>nassau": {
+   "instant": true,
+   "list_cents": 22000,
+   "rule": "formula",
+   "today_cents": 19500
+  },
+  "bronx>new-haven": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "bronx>ocean": {
+   "instant": true,
+   "list_cents": 57000,
+   "rule": "formula",
+   "today_cents": 51000
+  },
+  "bronx>orange-ny": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "bronx>passaic": {
+   "instant": true,
+   "list_cents": 25500,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "bronx>philadelphia": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "formula",
+   "today_cents": 60500
+  },
+  "bronx>putnam": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "bronx>rockland": {
+   "instant": true,
+   "list_cents": 27500,
+   "rule": "formula",
+   "today_cents": 24500
+  },
+  "bronx>salem": {
+   "instant": true,
+   "list_cents": 82500,
+   "rule": "formula",
+   "today_cents": 74000
+  },
+  "bronx>somerset": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "bronx>staten": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "bronx>suffolk": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "formula",
+   "today_cents": 27500
+  },
+  "bronx>sussex": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "bronx>ulster": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "bronx>union": {
+   "instant": true,
+   "list_cents": 34000,
+   "rule": "formula",
+   "today_cents": 30500
+  },
+  "bronx>warren": {
+   "instant": true,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "bronx>westchester": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "formula",
+   "today_cents": 21000
+  },
+  "brooklyn>atlantic": {
+   "instant": true,
+   "list_cents": 73000,
+   "rule": "formula",
+   "today_cents": 65500
+  },
+  "brooklyn>bergen": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "formula",
+   "today_cents": 21000
+  },
+  "brooklyn>bronx": {
+   "instant": true,
+   "list_cents": 22500,
+   "rule": "formula",
+   "today_cents": 20000
+  },
+  "brooklyn>burlington": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "brooklyn>camden": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "brooklyn>cape-may": {
+   "instant": true,
+   "list_cents": 89500,
+   "rule": "formula",
+   "today_cents": 80500
+  },
+  "brooklyn>cumberland": {
+   "instant": true,
+   "list_cents": 72500,
+   "rule": "formula",
+   "today_cents": 65000
+  },
+  "brooklyn>dutchess": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "brooklyn>essex": {
+   "instant": true,
+   "list_cents": 22000,
+   "rule": "cost_floor",
+   "today_cents": 19500
+  },
+  "brooklyn>fairfield": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "brooklyn>gloucester": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "brooklyn>hamptons": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "brooklyn>hudson": {
+   "instant": true,
+   "list_cents": 19500,
+   "rule": "formula",
+   "today_cents": 17500
+  },
+  "brooklyn>hunterdon": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "brooklyn>litchfield": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "brooklyn>mercer": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "brooklyn>middlesex": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "brooklyn>monmouth": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "brooklyn>morris": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "brooklyn>nassau": {
+   "instant": true,
+   "list_cents": 22500,
+   "rule": "formula",
+   "today_cents": 20000
+  },
+  "brooklyn>new-haven": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "formula",
+   "today_cents": 38500
+  },
+  "brooklyn>ocean": {
+   "instant": true,
+   "list_cents": 52000,
+   "rule": "formula",
+   "today_cents": 46500
+  },
+  "brooklyn>orange-ny": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "brooklyn>passaic": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "brooklyn>philadelphia": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "brooklyn>putnam": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "brooklyn>queens": {
+   "instant": true,
+   "list_cents": 20500,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "brooklyn>rockland": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "brooklyn>salem": {
+   "instant": true,
+   "list_cents": 76000,
+   "rule": "formula",
+   "today_cents": 68000
+  },
+  "brooklyn>somerset": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "brooklyn>staten": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "brooklyn>suffolk": {
+   "instant": true,
+   "list_cents": 34000,
+   "rule": "formula",
+   "today_cents": 30500
+  },
+  "brooklyn>sussex": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "brooklyn>ulster": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "brooklyn>union": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "brooklyn>warren": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "brooklyn>westchester": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "burlington>atlantic": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "burlington>camden": {
+   "instant": true,
+   "list_cents": 17500,
+   "rule": "by_time",
+   "today_cents": 15500
+  },
+  "burlington>cape-may": {
+   "instant": true,
+   "list_cents": 48500,
+   "rule": "formula",
+   "today_cents": 43500
+  },
+  "burlington>cumberland": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "burlington>dutchess": {
+   "instant": true,
+   "list_cents": 93500,
+   "rule": "formula",
+   "today_cents": 84000
+  },
+  "burlington>fairfield": {
+   "instant": true,
+   "list_cents": 64500,
+   "rule": "formula",
+   "today_cents": 58000
+  },
+  "burlington>gloucester": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "burlington>hamptons": {
+   "instant": false,
+   "list_cents": 100500,
+   "rule": "formula",
+   "today_cents": 90000
+  },
+  "burlington>litchfield": {
+   "instant": false,
+   "list_cents": 104000,
+   "rule": "formula",
+   "today_cents": 93500
+  },
+  "burlington>nassau": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "burlington>new-haven": {
+   "instant": false,
+   "list_cents": 76500,
+   "rule": "formula",
+   "today_cents": 68500
+  },
+  "burlington>orange-ny": {
+   "instant": true,
+   "list_cents": 75000,
+   "rule": "formula",
+   "today_cents": 67500
+  },
+  "burlington>philadelphia": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "formula",
+   "today_cents": 21000
+  },
+  "burlington>putnam": {
+   "instant": true,
+   "list_cents": 85000,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "burlington>rockland": {
+   "instant": true,
+   "list_cents": 72000,
+   "rule": "formula",
+   "today_cents": 64500
+  },
+  "burlington>salem": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "burlington>suffolk": {
+   "instant": true,
+   "list_cents": 70500,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "burlington>ulster": {
+   "instant": false,
+   "list_cents": 95000,
+   "rule": "formula",
+   "today_cents": 85500
+  },
+  "burlington>westchester": {
+   "instant": true,
+   "list_cents": 70000,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "camden>atlantic": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "camden>cape-may": {
+   "instant": true,
+   "list_cents": 48500,
+   "rule": "formula",
+   "today_cents": 43500
+  },
+  "camden>cumberland": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "camden>dutchess": {
+   "instant": false,
+   "list_cents": 96000,
+   "rule": "formula",
+   "today_cents": 86000
+  },
+  "camden>fairfield": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "formula",
+   "today_cents": 60500
+  },
+  "camden>gloucester": {
+   "instant": true,
+   "list_cents": 22000,
+   "rule": "formula",
+   "today_cents": 19500
+  },
+  "camden>hamptons": {
+   "instant": false,
+   "list_cents": 104500,
+   "rule": "formula",
+   "today_cents": 94000
+  },
+  "camden>litchfield": {
+   "instant": false,
+   "list_cents": 107500,
+   "rule": "formula",
+   "today_cents": 96500
+  },
+  "camden>nassau": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "camden>new-haven": {
+   "instant": false,
+   "list_cents": 79500,
+   "rule": "formula",
+   "today_cents": 71500
+  },
+  "camden>orange-ny": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "camden>philadelphia": {
+   "instant": true,
+   "list_cents": 19500,
+   "rule": "formula",
+   "today_cents": 17500
+  },
+  "camden>putnam": {
+   "instant": true,
+   "list_cents": 87500,
+   "rule": "formula",
+   "today_cents": 78500
+  },
+  "camden>rockland": {
+   "instant": true,
+   "list_cents": 75000,
+   "rule": "formula",
+   "today_cents": 67500
+  },
+  "camden>salem": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "formula",
+   "today_cents": 27500
+  },
+  "camden>suffolk": {
+   "instant": true,
+   "list_cents": 74000,
+   "rule": "formula",
+   "today_cents": 66500
+  },
+  "camden>ulster": {
+   "instant": false,
+   "list_cents": 97000,
+   "rule": "formula",
+   "today_cents": 87000
+  },
+  "camden>westchester": {
+   "instant": true,
+   "list_cents": 73000,
+   "rule": "formula",
+   "today_cents": 65500
+  },
+  "cape-may>dutchess": {
+   "instant": false,
+   "list_cents": 128000,
+   "rule": "formula",
+   "today_cents": 115000
+  },
+  "cape-may>fairfield": {
+   "instant": false,
+   "list_cents": 92500,
+   "rule": "formula",
+   "today_cents": 83000
+  },
+  "cape-may>hamptons": {
+   "instant": false,
+   "list_cents": 136000,
+   "rule": "formula",
+   "today_cents": 122000
+  },
+  "cape-may>litchfield": {
+   "instant": false,
+   "list_cents": 136000,
+   "rule": "formula",
+   "today_cents": 122000
+  },
+  "cape-may>nassau": {
+   "instant": false,
+   "list_cents": 89000,
+   "rule": "formula",
+   "today_cents": 80000
+  },
+  "cape-may>new-haven": {
+   "instant": false,
+   "list_cents": 102500,
+   "rule": "formula",
+   "today_cents": 92000
+  },
+  "cape-may>orange-ny": {
+   "instant": false,
+   "list_cents": 111000,
+   "rule": "formula",
+   "today_cents": 99500
+  },
+  "cape-may>philadelphia": {
+   "instant": true,
+   "list_cents": 50500,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "cape-may>putnam": {
+   "instant": false,
+   "list_cents": 117000,
+   "rule": "formula",
+   "today_cents": 105000
+  },
+  "cape-may>rockland": {
+   "instant": false,
+   "list_cents": 107000,
+   "rule": "formula",
+   "today_cents": 96000
+  },
+  "cape-may>suffolk": {
+   "instant": false,
+   "list_cents": 101500,
+   "rule": "formula",
+   "today_cents": 91000
+  },
+  "cape-may>ulster": {
+   "instant": false,
+   "list_cents": 129000,
+   "rule": "formula",
+   "today_cents": 116000
+  },
+  "cape-may>westchester": {
+   "instant": false,
+   "list_cents": 102000,
+   "rule": "formula",
+   "today_cents": 91500
+  },
+  "cumberland>atlantic": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "cumberland>cape-may": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "cumberland>dutchess": {
+   "instant": false,
+   "list_cents": 113000,
+   "rule": "formula",
+   "today_cents": 101500
+  },
+  "cumberland>fairfield": {
+   "instant": false,
+   "list_cents": 79500,
+   "rule": "formula",
+   "today_cents": 71500
+  },
+  "cumberland>hamptons": {
+   "instant": false,
+   "list_cents": 114000,
+   "rule": "formula",
+   "today_cents": 102500
+  },
+  "cumberland>litchfield": {
+   "instant": false,
+   "list_cents": 122500,
+   "rule": "formula",
+   "today_cents": 110000
+  },
+  "cumberland>nassau": {
+   "instant": true,
+   "list_cents": 73000,
+   "rule": "formula",
+   "today_cents": 65500
+  },
+  "cumberland>new-haven": {
+   "instant": false,
+   "list_cents": 90000,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "cumberland>orange-ny": {
+   "instant": false,
+   "list_cents": 94500,
+   "rule": "formula",
+   "today_cents": 85000
+  },
+  "cumberland>philadelphia": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "cumberland>putnam": {
+   "instant": false,
+   "list_cents": 103500,
+   "rule": "formula",
+   "today_cents": 93000
+  },
+  "cumberland>rockland": {
+   "instant": true,
+   "list_cents": 92000,
+   "rule": "formula",
+   "today_cents": 82500
+  },
+  "cumberland>salem": {
+   "instant": true,
+   "list_cents": 27500,
+   "rule": "formula",
+   "today_cents": 24500
+  },
+  "cumberland>suffolk": {
+   "instant": false,
+   "list_cents": 84500,
+   "rule": "formula",
+   "today_cents": 76000
+  },
+  "cumberland>ulster": {
+   "instant": false,
+   "list_cents": 114000,
+   "rule": "formula",
+   "today_cents": 102500
+  },
+  "cumberland>westchester": {
+   "instant": true,
+   "list_cents": 88000,
+   "rule": "formula",
+   "today_cents": 79000
+  },
+  "dutchess>fairfield": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "dutchess>litchfield": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "dutchess>new-haven": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "formula",
+   "today_cents": 38500
+  },
+  "dutchess>philadelphia": {
+   "instant": false,
+   "list_cents": 97000,
+   "rule": "formula",
+   "today_cents": 87000
+  },
+  "dutchess>ulster": {
+   "instant": true,
+   "list_cents": 22500,
+   "rule": "formula",
+   "today_cents": 20000
+  },
+  "essex>atlantic": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "essex>burlington": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "essex>camden": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "essex>cape-may": {
+   "instant": true,
+   "list_cents": 63000,
+   "rule": "formula",
+   "today_cents": 56500
+  },
+  "essex>cumberland": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "essex>dutchess": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "essex>fairfield": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "cost_floor",
+   "today_cents": 27000
+  },
+  "essex>gloucester": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "essex>hamptons": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "cost_floor",
+   "today_cents": 47500
+  },
+  "essex>hunterdon": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "essex>litchfield": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "cost_floor",
+   "today_cents": 41500
+  },
+  "essex>mercer": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "formula",
+   "today_cents": 29000
+  },
+  "essex>middlesex": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "essex>monmouth": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "essex>morris": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "essex>nassau": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "cost_floor",
+   "today_cents": 25500
+  },
+  "essex>new-haven": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "essex>ocean": {
+   "instant": true,
+   "list_cents": 36000,
+   "rule": "formula",
+   "today_cents": 32000
+  },
+  "essex>orange-ny": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "cost_floor",
+   "today_cents": 27500
+  },
+  "essex>passaic": {
+   "instant": true,
+   "list_cents": 14000,
+   "rule": "formula",
+   "today_cents": 12500
+  },
+  "essex>philadelphia": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "cost_floor",
+   "today_cents": 38000
+  },
+  "essex>putnam": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "cost_floor",
+   "today_cents": 29500
+  },
+  "essex>rockland": {
+   "instant": true,
+   "list_cents": 25500,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "essex>salem": {
+   "instant": true,
+   "list_cents": 52500,
+   "rule": "formula",
+   "today_cents": 47000
+  },
+  "essex>somerset": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "essex>suffolk": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "cost_floor",
+   "today_cents": 33000
+  },
+  "essex>sussex": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "formula",
+   "today_cents": 21000
+  },
+  "essex>ulster": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "cost_floor",
+   "today_cents": 37000
+  },
+  "essex>union": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "essex>warren": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "essex>westchester": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "ewr>atlantic": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "ewr>bergen": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "formula",
+   "today_cents": 21000
+  },
+  "ewr>bronx": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "ewr>brooklyn": {
+   "instant": true,
+   "list_cents": 22500,
+   "rule": "formula",
+   "today_cents": 20000
+  },
+  "ewr>burlington": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "ewr>camden": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "ewr>cape-may": {
+   "instant": true,
+   "list_cents": 85000,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "ewr>cumberland": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "ewr>dutchess": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "ewr>essex": {
+   "instant": true,
+   "list_cents": 15500,
+   "rule": "cost_floor",
+   "today_cents": 13500
+  },
+  "ewr>fairfield": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "formula",
+   "today_cents": 29000
+  },
+  "ewr>gloucester": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "ewr>hamptons": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "ewr>hpn": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "ewr>hudson": {
+   "instant": true,
+   "list_cents": 18000,
+   "rule": "formula",
+   "today_cents": 16000
+  },
+  "ewr>hunterdon": {
+   "instant": true,
+   "list_cents": 36000,
+   "rule": "formula",
+   "today_cents": 32000
+  },
+  "ewr>jfk": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "cost_floor",
+   "today_cents": 26000
+  },
+  "ewr>lga": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "cost_floor",
+   "today_cents": 23000
+  },
+  "ewr>litchfield": {
+   "instant": true,
+   "list_cents": 66000,
+   "rule": "formula",
+   "today_cents": 59000
+  },
+  "ewr>manhattan": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "uber",
+   "today_cents": 25500
+  },
+  "ewr>mercer": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "ewr>middlesex": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "ewr>mmu": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "ewr>monmouth": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "ewr>morris": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "ewr>nassau": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "cost_floor",
+   "today_cents": 26500
+  },
+  "ewr>new-haven": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "ewr>ocean": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "ewr>orange-ny": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "ewr>passaic": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "ewr>philadelphia": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "ewr>phl": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "ewr>putnam": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "ewr>queens": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "ewr>rockland": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "ewr>salem": {
+   "instant": true,
+   "list_cents": 71500,
+   "rule": "formula",
+   "today_cents": 64000
+  },
+  "ewr>somerset": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "ewr>staten": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "ewr>suffolk": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "ewr>sussex": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "ewr>teb": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "ewr>ulster": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "ewr>union": {
+   "instant": true,
+   "list_cents": 22000,
+   "rule": "formula",
+   "today_cents": 19500
+  },
+  "ewr>warren": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "ewr>westchester": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "fairfield>litchfield": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "fairfield>new-haven": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "fairfield>philadelphia": {
+   "instant": true,
+   "list_cents": 70000,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "gloucester>atlantic": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "gloucester>cape-may": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "gloucester>cumberland": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "gloucester>dutchess": {
+   "instant": false,
+   "list_cents": 103000,
+   "rule": "formula",
+   "today_cents": 92500
+  },
+  "gloucester>fairfield": {
+   "instant": true,
+   "list_cents": 73500,
+   "rule": "formula",
+   "today_cents": 66000
+  },
+  "gloucester>hamptons": {
+   "instant": false,
+   "list_cents": 110000,
+   "rule": "formula",
+   "today_cents": 99000
+  },
+  "gloucester>litchfield": {
+   "instant": false,
+   "list_cents": 114000,
+   "rule": "formula",
+   "today_cents": 102500
+  },
+  "gloucester>nassau": {
+   "instant": true,
+   "list_cents": 67000,
+   "rule": "formula",
+   "today_cents": 60000
+  },
+  "gloucester>new-haven": {
+   "instant": false,
+   "list_cents": 84500,
+   "rule": "formula",
+   "today_cents": 76000
+  },
+  "gloucester>orange-ny": {
+   "instant": true,
+   "list_cents": 84000,
+   "rule": "formula",
+   "today_cents": 75500
+  },
+  "gloucester>philadelphia": {
+   "instant": true,
+   "list_cents": 22500,
+   "rule": "formula",
+   "today_cents": 20000
+  },
+  "gloucester>putnam": {
+   "instant": false,
+   "list_cents": 94500,
+   "rule": "formula",
+   "today_cents": 85000
+  },
+  "gloucester>rockland": {
+   "instant": true,
+   "list_cents": 82500,
+   "rule": "formula",
+   "today_cents": 74000
+  },
+  "gloucester>salem": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "gloucester>suffolk": {
+   "instant": true,
+   "list_cents": 79500,
+   "rule": "formula",
+   "today_cents": 71500
+  },
+  "gloucester>ulster": {
+   "instant": false,
+   "list_cents": 104000,
+   "rule": "formula",
+   "today_cents": 93500
+  },
+  "gloucester>westchester": {
+   "instant": true,
+   "list_cents": 80000,
+   "rule": "formula",
+   "today_cents": 72000
+  },
+  "hamptons>dutchess": {
+   "instant": true,
+   "list_cents": 72500,
+   "rule": "formula",
+   "today_cents": 65000
+  },
+  "hamptons>fairfield": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "hamptons>litchfield": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "hamptons>new-haven": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "cost_floor",
+   "today_cents": 27000
+  },
+  "hamptons>orange-ny": {
+   "instant": true,
+   "list_cents": 76500,
+   "rule": "formula",
+   "today_cents": 68500
+  },
+  "hamptons>philadelphia": {
+   "instant": false,
+   "list_cents": 108000,
+   "rule": "formula",
+   "today_cents": 97000
+  },
+  "hamptons>putnam": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "hamptons>rockland": {
+   "instant": true,
+   "list_cents": 68500,
+   "rule": "formula",
+   "today_cents": 61500
+  },
+  "hamptons>ulster": {
+   "instant": false,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "hamptons>westchester": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "hpn>atlantic": {
+   "instant": true,
+   "list_cents": 88000,
+   "rule": "formula",
+   "today_cents": 79000
+  },
+  "hpn>bergen": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "hpn>bronx": {
+   "instant": true,
+   "list_cents": 25500,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "hpn>brooklyn": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "hpn>burlington": {
+   "instant": true,
+   "list_cents": 72000,
+   "rule": "formula",
+   "today_cents": 64500
+  },
+  "hpn>camden": {
+   "instant": true,
+   "list_cents": 75500,
+   "rule": "formula",
+   "today_cents": 67500
+  },
+  "hpn>cape-may": {
+   "instant": false,
+   "list_cents": 104000,
+   "rule": "formula",
+   "today_cents": 93500
+  },
+  "hpn>cumberland": {
+   "instant": false,
+   "list_cents": 90000,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "hpn>dutchess": {
+   "instant": true,
+   "list_cents": 41000,
+   "rule": "formula",
+   "today_cents": 36500
+  },
+  "hpn>essex": {
+   "instant": true,
+   "list_cents": 28000,
+   "rule": "cost_floor",
+   "today_cents": 25000
+  },
+  "hpn>fairfield": {
+   "instant": true,
+   "list_cents": 18000,
+   "rule": "formula",
+   "today_cents": 16000
+  },
+  "hpn>gloucester": {
+   "instant": true,
+   "list_cents": 82000,
+   "rule": "formula",
+   "today_cents": 73500
+  },
+  "hpn>hamptons": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "hpn>hudson": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "hpn>hunterdon": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "hpn>litchfield": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "hpn>manhattan": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "hpn>mercer": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "hpn>middlesex": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "hpn>monmouth": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "hpn>morris": {
+   "instant": true,
+   "list_cents": 44500,
+   "rule": "formula",
+   "today_cents": 40000
+  },
+  "hpn>nassau": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "hpn>new-haven": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "cost_floor",
+   "today_cents": 28500
+  },
+  "hpn>ocean": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "hpn>orange-ny": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "hpn>passaic": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "hpn>philadelphia": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "hpn>phl": {
+   "instant": true,
+   "list_cents": 81500,
+   "rule": "formula",
+   "today_cents": 73000
+  },
+  "hpn>putnam": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "hpn>queens": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "hpn>rockland": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "hpn>salem": {
+   "instant": false,
+   "list_cents": 93000,
+   "rule": "formula",
+   "today_cents": 83500
+  },
+  "hpn>somerset": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "hpn>staten": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "hpn>suffolk": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "hpn>sussex": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "hpn>ulster": {
+   "instant": true,
+   "list_cents": 46000,
+   "rule": "formula",
+   "today_cents": 41000
+  },
+  "hpn>union": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "hpn>warren": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "hpn>westchester": {
+   "instant": true,
+   "list_cents": 16500,
+   "rule": "formula",
+   "today_cents": 14500
+  },
+  "hudson>atlantic": {
+   "instant": true,
+   "list_cents": 70500,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "hudson>bergen": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "hudson>burlington": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "formula",
+   "today_cents": 47500
+  },
+  "hudson>camden": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "hudson>cape-may": {
+   "instant": true,
+   "list_cents": 86500,
+   "rule": "formula",
+   "today_cents": 77500
+  },
+  "hudson>cumberland": {
+   "instant": true,
+   "list_cents": 71000,
+   "rule": "formula",
+   "today_cents": 63500
+  },
+  "hudson>dutchess": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "hudson>essex": {
+   "instant": true,
+   "list_cents": 17500,
+   "rule": "formula",
+   "today_cents": 15500
+  },
+  "hudson>fairfield": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "hudson>gloucester": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "hudson>hamptons": {
+   "instant": true,
+   "list_cents": 64500,
+   "rule": "formula",
+   "today_cents": 58000
+  },
+  "hudson>hunterdon": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "hudson>litchfield": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "hudson>mercer": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "formula",
+   "today_cents": 35000
+  },
+  "hudson>middlesex": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "hudson>monmouth": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "by_time",
+   "today_cents": 35000
+  },
+  "hudson>morris": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "hudson>nassau": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "hudson>new-haven": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "hudson>ocean": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "hudson>orange-ny": {
+   "instant": true,
+   "list_cents": 41000,
+   "rule": "formula",
+   "today_cents": 36500
+  },
+  "hudson>passaic": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "hudson>philadelphia": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "hudson>putnam": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "hudson>rockland": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "hudson>salem": {
+   "instant": true,
+   "list_cents": 73500,
+   "rule": "formula",
+   "today_cents": 66000
+  },
+  "hudson>somerset": {
+   "instant": true,
+   "list_cents": 34000,
+   "rule": "formula",
+   "today_cents": 30500
+  },
+  "hudson>suffolk": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "hudson>sussex": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "hudson>ulster": {
+   "instant": true,
+   "list_cents": 57000,
+   "rule": "formula",
+   "today_cents": 51000
+  },
+  "hudson>union": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "by_time",
+   "today_cents": 21000
+  },
+  "hudson>warren": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "hudson>westchester": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "hunterdon>atlantic": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "hunterdon>burlington": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "hunterdon>camden": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "hunterdon>cape-may": {
+   "instant": true,
+   "list_cents": 71500,
+   "rule": "formula",
+   "today_cents": 64000
+  },
+  "hunterdon>cumberland": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "hunterdon>dutchess": {
+   "instant": true,
+   "list_cents": 71500,
+   "rule": "formula",
+   "today_cents": 64000
+  },
+  "hunterdon>fairfield": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "hunterdon>gloucester": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "hunterdon>hamptons": {
+   "instant": false,
+   "list_cents": 91500,
+   "rule": "formula",
+   "today_cents": 82000
+  },
+  "hunterdon>litchfield": {
+   "instant": true,
+   "list_cents": 85500,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "hunterdon>nassau": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "hunterdon>new-haven": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "hunterdon>ocean": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "hunterdon>orange-ny": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "formula",
+   "today_cents": 47500
+  },
+  "hunterdon>philadelphia": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "hunterdon>putnam": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "hunterdon>rockland": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "hunterdon>salem": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "formula",
+   "today_cents": 47500
+  },
+  "hunterdon>suffolk": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "hunterdon>ulster": {
+   "instant": true,
+   "list_cents": 72500,
+   "rule": "formula",
+   "today_cents": 65000
+  },
+  "hunterdon>westchester": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "jfk>atlantic": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "jfk>bergen": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "uber",
+   "today_cents": 27000
+  },
+  "jfk>bronx": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "jfk>brooklyn": {
+   "instant": true,
+   "list_cents": 21000,
+   "rule": "formula",
+   "today_cents": 18500
+  },
+  "jfk>burlington": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "jfk>camden": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "jfk>cape-may": {
+   "instant": false,
+   "list_cents": 93000,
+   "rule": "formula",
+   "today_cents": 83500
+  },
+  "jfk>cumberland": {
+   "instant": true,
+   "list_cents": 74500,
+   "rule": "formula",
+   "today_cents": 67000
+  },
+  "jfk>dutchess": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "uber",
+   "today_cents": 52000
+  },
+  "jfk>essex": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "cost_floor",
+   "today_cents": 26000
+  },
+  "jfk>fairfield": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "uber",
+   "today_cents": 27000
+  },
+  "jfk>gloucester": {
+   "instant": true,
+   "list_cents": 68000,
+   "rule": "formula",
+   "today_cents": 61000
+  },
+  "jfk>hamptons": {
+   "instant": true,
+   "list_cents": 57000,
+   "rule": "formula",
+   "today_cents": 51000
+  },
+  "jfk>hpn": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "jfk>hudson": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "uber",
+   "today_cents": 27000
+  },
+  "jfk>hunterdon": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "jfk>lga": {
+   "instant": true,
+   "list_cents": 22000,
+   "rule": "cost_floor",
+   "today_cents": 19500
+  },
+  "jfk>litchfield": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "jfk>manhattan": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "uber",
+   "today_cents": 24000
+  },
+  "jfk>mercer": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "uber",
+   "today_cents": 42000
+  },
+  "jfk>middlesex": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "uber",
+   "today_cents": 35500
+  },
+  "jfk>mmu": {
+   "instant": true,
+   "list_cents": 35000,
+   "rule": "cost_floor",
+   "today_cents": 31500
+  },
+  "jfk>monmouth": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "jfk>morris": {
+   "instant": true,
+   "list_cents": 44500,
+   "rule": "uber",
+   "today_cents": 40000
+  },
+  "jfk>nassau": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "cost_floor",
+   "today_cents": 18000
+  },
+  "jfk>new-haven": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "uber",
+   "today_cents": 38500
+  },
+  "jfk>ocean": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "jfk>orange-ny": {
+   "instant": true,
+   "list_cents": 48500,
+   "rule": "formula",
+   "today_cents": 43500
+  },
+  "jfk>passaic": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "formula",
+   "today_cents": 27500
+  },
+  "jfk>philadelphia": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "jfk>phl": {
+   "instant": true,
+   "list_cents": 68500,
+   "rule": "formula",
+   "today_cents": 61500
+  },
+  "jfk>putnam": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "jfk>queens": {
+   "instant": true,
+   "list_cents": 18500,
+   "rule": "formula",
+   "today_cents": 16500
+  },
+  "jfk>rockland": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "uber",
+   "today_cents": 33000
+  },
+  "jfk>salem": {
+   "instant": true,
+   "list_cents": 79000,
+   "rule": "formula",
+   "today_cents": 71000
+  },
+  "jfk>somerset": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "uber",
+   "today_cents": 40500
+  },
+  "jfk>staten": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "jfk>suffolk": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "cost_floor",
+   "today_cents": 28000
+  },
+  "jfk>sussex": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "jfk>teb": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "cost_floor",
+   "today_cents": 26000
+  },
+  "jfk>ulster": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "jfk>union": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "uber",
+   "today_cents": 32500
+  },
+  "jfk>warren": {
+   "instant": true,
+   "list_cents": 50500,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "jfk>westchester": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "uber",
+   "today_cents": 29000
+  },
+  "lga>atlantic": {
+   "instant": true,
+   "list_cents": 76500,
+   "rule": "formula",
+   "today_cents": 68500
+  },
+  "lga>bergen": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "lga>bronx": {
+   "instant": true,
+   "list_cents": 17500,
+   "rule": "formula",
+   "today_cents": 15500
+  },
+  "lga>brooklyn": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "lga>burlington": {
+   "instant": true,
+   "list_cents": 59500,
+   "rule": "formula",
+   "today_cents": 53500
+  },
+  "lga>camden": {
+   "instant": true,
+   "list_cents": 63000,
+   "rule": "formula",
+   "today_cents": 56500
+  },
+  "lga>cape-may": {
+   "instant": false,
+   "list_cents": 92500,
+   "rule": "formula",
+   "today_cents": 83000
+  },
+  "lga>cumberland": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "lga>dutchess": {
+   "instant": true,
+   "list_cents": 52000,
+   "rule": "formula",
+   "today_cents": 46500
+  },
+  "lga>essex": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "cost_floor",
+   "today_cents": 22500
+  },
+  "lga>fairfield": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "cost_floor",
+   "today_cents": 23500
+  },
+  "lga>gloucester": {
+   "instant": true,
+   "list_cents": 69500,
+   "rule": "formula",
+   "today_cents": 62500
+  },
+  "lga>hamptons": {
+   "instant": true,
+   "list_cents": 59000,
+   "rule": "formula",
+   "today_cents": 53000
+  },
+  "lga>hpn": {
+   "instant": true,
+   "list_cents": 27500,
+   "rule": "formula",
+   "today_cents": 24500
+  },
+  "lga>hudson": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "lga>hunterdon": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "lga>litchfield": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "lga>manhattan": {
+   "instant": true,
+   "list_cents": 20500,
+   "rule": "uber",
+   "today_cents": 18000
+  },
+  "lga>mercer": {
+   "instant": true,
+   "list_cents": 46000,
+   "rule": "formula",
+   "today_cents": 41000
+  },
+  "lga>middlesex": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "lga>mmu": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "cost_floor",
+   "today_cents": 28000
+  },
+  "lga>monmouth": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "lga>morris": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "lga>nassau": {
+   "instant": true,
+   "list_cents": 22000,
+   "rule": "formula",
+   "today_cents": 19500
+  },
+  "lga>new-haven": {
+   "instant": true,
+   "list_cents": 41000,
+   "rule": "formula",
+   "today_cents": 36500
+  },
+  "lga>ocean": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "lga>orange-ny": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "lga>passaic": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "lga>philadelphia": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "lga>phl": {
+   "instant": true,
+   "list_cents": 69500,
+   "rule": "formula",
+   "today_cents": 62500
+  },
+  "lga>putnam": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "lga>queens": {
+   "instant": true,
+   "list_cents": 18000,
+   "rule": "formula",
+   "today_cents": 16000
+  },
+  "lga>rockland": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "lga>salem": {
+   "instant": true,
+   "list_cents": 80500,
+   "rule": "formula",
+   "today_cents": 72000
+  },
+  "lga>somerset": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "lga>staten": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "lga>suffolk": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "lga>sussex": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "lga>teb": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "cost_floor",
+   "today_cents": 20500
+  },
+  "lga>ulster": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "lga>union": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "formula",
+   "today_cents": 29000
+  },
+  "lga>warren": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "lga>westchester": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "litchfield>philadelphia": {
+   "instant": false,
+   "list_cents": 109000,
+   "rule": "formula",
+   "today_cents": 98000
+  },
+  "manhattan>atlantic": {
+   "instant": true,
+   "list_cents": 74000,
+   "rule": "formula",
+   "today_cents": 66500
+  },
+  "manhattan>bergen": {
+   "instant": true,
+   "list_cents": 18000,
+   "rule": "uber",
+   "today_cents": 16000
+  },
+  "manhattan>bronx": {
+   "instant": true,
+   "list_cents": 20500,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "manhattan>brooklyn": {
+   "instant": true,
+   "list_cents": 18500,
+   "rule": "formula",
+   "today_cents": 16500
+  },
+  "manhattan>burlington": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "manhattan>camden": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "manhattan>cape-may": {
+   "instant": true,
+   "list_cents": 90000,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "manhattan>cumberland": {
+   "instant": true,
+   "list_cents": 74500,
+   "rule": "formula",
+   "today_cents": 67000
+  },
+  "manhattan>dutchess": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "formula",
+   "today_cents": 47500
+  },
+  "manhattan>essex": {
+   "instant": true,
+   "list_cents": 19000,
+   "rule": "cost_floor",
+   "today_cents": 17000
+  },
+  "manhattan>fairfield": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "cost_floor",
+   "today_cents": 24000
+  },
+  "manhattan>gloucester": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "manhattan>hamptons": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "formula",
+   "today_cents": 57000
+  },
+  "manhattan>hudson": {
+   "instant": true,
+   "list_cents": 14500,
+   "rule": "cost_floor",
+   "today_cents": 13000
+  },
+  "manhattan>hunterdon": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "manhattan>litchfield": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "manhattan>mercer": {
+   "instant": true,
+   "list_cents": 41000,
+   "rule": "uber",
+   "today_cents": 36500
+  },
+  "manhattan>middlesex": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "uber",
+   "today_cents": 29000
+  },
+  "manhattan>monmouth": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "uber",
+   "today_cents": 39000
+  },
+  "manhattan>morris": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "uber",
+   "today_cents": 27000
+  },
+  "manhattan>nassau": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "uber",
+   "today_cents": 24000
+  },
+  "manhattan>new-haven": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "uber",
+   "today_cents": 38500
+  },
+  "manhattan>ocean": {
+   "instant": true,
+   "list_cents": 52500,
+   "rule": "formula",
+   "today_cents": 47000
+  },
+  "manhattan>orange-ny": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "manhattan>passaic": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "manhattan>philadelphia": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "manhattan>putnam": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "manhattan>queens": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "manhattan>rockland": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "uber",
+   "today_cents": 26000
+  },
+  "manhattan>salem": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "manhattan>somerset": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "manhattan>staten": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "manhattan>suffolk": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "uber",
+   "today_cents": 34500
+  },
+  "manhattan>sussex": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "manhattan>ulster": {
+   "instant": true,
+   "list_cents": 57000,
+   "rule": "formula",
+   "today_cents": 51000
+  },
+  "manhattan>union": {
+   "instant": true,
+   "list_cents": 28000,
+   "rule": "uber",
+   "today_cents": 25000
+  },
+  "manhattan>warren": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "manhattan>westchester": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "uber",
+   "today_cents": 21500
+  },
+  "mercer>atlantic": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "mercer>burlington": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "formula",
+   "today_cents": 27500
+  },
+  "mercer>camden": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "mercer>cape-may": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "mercer>cumberland": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "mercer>dutchess": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "mercer>fairfield": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "mercer>gloucester": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "mercer>hamptons": {
+   "instant": true,
+   "list_cents": 90500,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "mercer>hunterdon": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "mercer>litchfield": {
+   "instant": true,
+   "list_cents": 90500,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "mercer>nassau": {
+   "instant": true,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "mercer>new-haven": {
+   "instant": true,
+   "list_cents": 74000,
+   "rule": "formula",
+   "today_cents": 66500
+  },
+  "mercer>ocean": {
+   "instant": true,
+   "list_cents": 35000,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "mercer>orange-ny": {
+   "instant": true,
+   "list_cents": 61000,
+   "rule": "formula",
+   "today_cents": 54500
+  },
+  "mercer>philadelphia": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "mercer>putnam": {
+   "instant": true,
+   "list_cents": 70500,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "mercer>rockland": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "mercer>salem": {
+   "instant": true,
+   "list_cents": 50500,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "mercer>suffolk": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "mercer>ulster": {
+   "instant": true,
+   "list_cents": 81000,
+   "rule": "formula",
+   "today_cents": 72500
+  },
+  "mercer>westchester": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "middlesex>atlantic": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "by_time",
+   "today_cents": 57000
+  },
+  "middlesex>burlington": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "middlesex>camden": {
+   "instant": true,
+   "list_cents": 48500,
+   "rule": "formula",
+   "today_cents": 43500
+  },
+  "middlesex>cape-may": {
+   "instant": true,
+   "list_cents": 81000,
+   "rule": "formula",
+   "today_cents": 72500
+  },
+  "middlesex>cumberland": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "by_time",
+   "today_cents": 58500
+  },
+  "middlesex>dutchess": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "middlesex>fairfield": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "middlesex>gloucester": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "middlesex>hamptons": {
+   "instant": true,
+   "list_cents": 86500,
+   "rule": "formula",
+   "today_cents": 77500
+  },
+  "middlesex>hunterdon": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "middlesex>litchfield": {
+   "instant": true,
+   "list_cents": 85500,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "middlesex>mercer": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "middlesex>monmouth": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "middlesex>nassau": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "middlesex>new-haven": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "middlesex>ocean": {
+   "instant": true,
+   "list_cents": 41000,
+   "rule": "formula",
+   "today_cents": 36500
+  },
+  "middlesex>orange-ny": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "middlesex>philadelphia": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "middlesex>putnam": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "formula",
+   "today_cents": 57000
+  },
+  "middlesex>rockland": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "middlesex>salem": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "by_time",
+   "today_cents": 60500
+  },
+  "middlesex>somerset": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "by_time",
+   "today_cents": 21500
+  },
+  "middlesex>suffolk": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "middlesex>ulster": {
+   "instant": true,
+   "list_cents": 76500,
+   "rule": "formula",
+   "today_cents": 68500
+  },
+  "middlesex>westchester": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "mmu>atlantic": {
+   "instant": true,
+   "list_cents": 72500,
+   "rule": "formula",
+   "today_cents": 65000
+  },
+  "mmu>bergen": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "mmu>bronx": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "formula",
+   "today_cents": 27500
+  },
+  "mmu>brooklyn": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "mmu>burlington": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "mmu>camden": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "mmu>cape-may": {
+   "instant": false,
+   "list_cents": 88500,
+   "rule": "formula",
+   "today_cents": 79500
+  },
+  "mmu>cumberland": {
+   "instant": true,
+   "list_cents": 70000,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "mmu>dutchess": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "mmu>essex": {
+   "instant": true,
+   "list_cents": 15500,
+   "rule": "cost_floor",
+   "today_cents": 13500
+  },
+  "mmu>fairfield": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "mmu>gloucester": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "mmu>hamptons": {
+   "instant": true,
+   "list_cents": 76000,
+   "rule": "formula",
+   "today_cents": 68000
+  },
+  "mmu>hpn": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "mmu>hudson": {
+   "instant": true,
+   "list_cents": 25500,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "mmu>hunterdon": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "mmu>litchfield": {
+   "instant": true,
+   "list_cents": 67000,
+   "rule": "formula",
+   "today_cents": 60000
+  },
+  "mmu>manhattan": {
+   "instant": true,
+   "list_cents": 28000,
+   "rule": "formula",
+   "today_cents": 25000
+  },
+  "mmu>mercer": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "mmu>middlesex": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "mmu>monmouth": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "mmu>morris": {
+   "instant": true,
+   "list_cents": 16000,
+   "rule": "by_time",
+   "today_cents": 14000
+  },
+  "mmu>nassau": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "mmu>new-haven": {
+   "instant": true,
+   "list_cents": 50500,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "mmu>ocean": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "mmu>orange-ny": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "mmu>passaic": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "mmu>philadelphia": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "mmu>phl": {
+   "instant": true,
+   "list_cents": 59000,
+   "rule": "formula",
+   "today_cents": 53000
+  },
+  "mmu>putnam": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "mmu>queens": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "mmu>rockland": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "mmu>salem": {
+   "instant": true,
+   "list_cents": 70500,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "mmu>somerset": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "mmu>staten": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "mmu>suffolk": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "mmu>sussex": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "mmu>ulster": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "mmu>union": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "by_time",
+   "today_cents": 22500
+  },
+  "mmu>warren": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "mmu>westchester": {
+   "instant": true,
+   "list_cents": 36000,
+   "rule": "formula",
+   "today_cents": 32000
+  },
+  "monmouth>atlantic": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "monmouth>burlington": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "monmouth>camden": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "monmouth>cape-may": {
+   "instant": true,
+   "list_cents": 72000,
+   "rule": "formula",
+   "today_cents": 64500
+  },
+  "monmouth>cumberland": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "monmouth>dutchess": {
+   "instant": true,
+   "list_cents": 79000,
+   "rule": "formula",
+   "today_cents": 71000
+  },
+  "monmouth>fairfield": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "monmouth>gloucester": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "monmouth>hamptons": {
+   "instant": true,
+   "list_cents": 92500,
+   "rule": "formula",
+   "today_cents": 83000
+  },
+  "monmouth>hunterdon": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "monmouth>litchfield": {
+   "instant": true,
+   "list_cents": 92500,
+   "rule": "formula",
+   "today_cents": 83000
+  },
+  "monmouth>mercer": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "monmouth>nassau": {
+   "instant": true,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "monmouth>new-haven": {
+   "instant": true,
+   "list_cents": 73500,
+   "rule": "formula",
+   "today_cents": 66000
+  },
+  "monmouth>ocean": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "monmouth>orange-ny": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "monmouth>philadelphia": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "monmouth>putnam": {
+   "instant": true,
+   "list_cents": 72000,
+   "rule": "formula",
+   "today_cents": 64500
+  },
+  "monmouth>rockland": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "monmouth>salem": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "monmouth>suffolk": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "monmouth>ulster": {
+   "instant": true,
+   "list_cents": 85000,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "monmouth>westchester": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "morris>atlantic": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "by_time",
+   "today_cents": 69500
+  },
+  "morris>burlington": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "morris>camden": {
+   "instant": true,
+   "list_cents": 59000,
+   "rule": "formula",
+   "today_cents": 53000
+  },
+  "morris>cape-may": {
+   "instant": true,
+   "list_cents": 96000,
+   "rule": "by_time",
+   "today_cents": 86000
+  },
+  "morris>cumberland": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "by_time",
+   "today_cents": 69500
+  },
+  "morris>dutchess": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "morris>fairfield": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "morris>gloucester": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "by_time",
+   "today_cents": 58500
+  },
+  "morris>hamptons": {
+   "instant": true,
+   "list_cents": 88500,
+   "rule": "formula",
+   "today_cents": 79500
+  },
+  "morris>hunterdon": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "morris>litchfield": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "morris>mercer": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "morris>middlesex": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "morris>monmouth": {
+   "instant": true,
+   "list_cents": 44000,
+   "rule": "formula",
+   "today_cents": 39500
+  },
+  "morris>nassau": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "morris>new-haven": {
+   "instant": true,
+   "list_cents": 63000,
+   "rule": "formula",
+   "today_cents": 56500
+  },
+  "morris>ocean": {
+   "instant": true,
+   "list_cents": 57500,
+   "rule": "by_time",
+   "today_cents": 51500
+  },
+  "morris>orange-ny": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "morris>philadelphia": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "morris>putnam": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "morris>rockland": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "morris>salem": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "by_time",
+   "today_cents": 69500
+  },
+  "morris>somerset": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "by_time",
+   "today_cents": 24000
+  },
+  "morris>suffolk": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "morris>sussex": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "morris>ulster": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "morris>warren": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "morris>westchester": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "nassau>dutchess": {
+   "instant": true,
+   "list_cents": 52000,
+   "rule": "formula",
+   "today_cents": 46500
+  },
+  "nassau>fairfield": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "nassau>hamptons": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "nassau>litchfield": {
+   "instant": true,
+   "list_cents": 52000,
+   "rule": "formula",
+   "today_cents": 46500
+  },
+  "nassau>new-haven": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "nassau>orange-ny": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "nassau>philadelphia": {
+   "instant": true,
+   "list_cents": 64500,
+   "rule": "formula",
+   "today_cents": 58000
+  },
+  "nassau>putnam": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "nassau>rockland": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "formula",
+   "today_cents": 29000
+  },
+  "nassau>suffolk": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "nassau>ulster": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "nassau>westchester": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "new-haven>litchfield": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "new-haven>philadelphia": {
+   "instant": false,
+   "list_cents": 81500,
+   "rule": "formula",
+   "today_cents": 73000
+  },
+  "ocean>atlantic": {
+   "instant": true,
+   "list_cents": 37500,
+   "rule": "formula",
+   "today_cents": 33500
+  },
+  "ocean>burlington": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "ocean>camden": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "ocean>cape-may": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "ocean>cumberland": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "ocean>dutchess": {
+   "instant": true,
+   "list_cents": 89500,
+   "rule": "formula",
+   "today_cents": 80500
+  },
+  "ocean>fairfield": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "ocean>gloucester": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "formula",
+   "today_cents": 38500
+  },
+  "ocean>hamptons": {
+   "instant": true,
+   "list_cents": 98500,
+   "rule": "formula",
+   "today_cents": 88500
+  },
+  "ocean>litchfield": {
+   "instant": false,
+   "list_cents": 98500,
+   "rule": "formula",
+   "today_cents": 88500
+  },
+  "ocean>nassau": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "ocean>new-haven": {
+   "instant": true,
+   "list_cents": 72500,
+   "rule": "formula",
+   "today_cents": 65000
+  },
+  "ocean>orange-ny": {
+   "instant": true,
+   "list_cents": 73500,
+   "rule": "formula",
+   "today_cents": 66000
+  },
+  "ocean>philadelphia": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "ocean>putnam": {
+   "instant": true,
+   "list_cents": 79500,
+   "rule": "formula",
+   "today_cents": 71500
+  },
+  "ocean>rockland": {
+   "instant": true,
+   "list_cents": 67000,
+   "rule": "formula",
+   "today_cents": 60000
+  },
+  "ocean>salem": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "formula",
+   "today_cents": 47500
+  },
+  "ocean>suffolk": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "formula",
+   "today_cents": 60500
+  },
+  "ocean>ulster": {
+   "instant": true,
+   "list_cents": 91500,
+   "rule": "formula",
+   "today_cents": 82000
+  },
+  "ocean>westchester": {
+   "instant": true,
+   "list_cents": 64500,
+   "rule": "formula",
+   "today_cents": 58000
+  },
+  "orange-ny>dutchess": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "orange-ny>fairfield": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "orange-ny>litchfield": {
+   "instant": true,
+   "list_cents": 50500,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "orange-ny>new-haven": {
+   "instant": true,
+   "list_cents": 44500,
+   "rule": "formula",
+   "today_cents": 40000
+  },
+  "orange-ny>philadelphia": {
+   "instant": true,
+   "list_cents": 78000,
+   "rule": "formula",
+   "today_cents": 70000
+  },
+  "orange-ny>ulster": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "passaic>atlantic": {
+   "instant": true,
+   "list_cents": 76000,
+   "rule": "formula",
+   "today_cents": 68000
+  },
+  "passaic>burlington": {
+   "instant": true,
+   "list_cents": 57500,
+   "rule": "formula",
+   "today_cents": 51500
+  },
+  "passaic>camden": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "passaic>cape-may": {
+   "instant": true,
+   "list_cents": 92000,
+   "rule": "formula",
+   "today_cents": 82500
+  },
+  "passaic>cumberland": {
+   "instant": true,
+   "list_cents": 76500,
+   "rule": "formula",
+   "today_cents": 68500
+  },
+  "passaic>dutchess": {
+   "instant": true,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "passaic>fairfield": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "passaic>gloucester": {
+   "instant": true,
+   "list_cents": 67000,
+   "rule": "formula",
+   "today_cents": 60000
+  },
+  "passaic>hamptons": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "passaic>hunterdon": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "formula",
+   "today_cents": 35000
+  },
+  "passaic>litchfield": {
+   "instant": true,
+   "list_cents": 59500,
+   "rule": "formula",
+   "today_cents": 53500
+  },
+  "passaic>mercer": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "formula",
+   "today_cents": 38500
+  },
+  "passaic>middlesex": {
+   "instant": true,
+   "list_cents": 35000,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "passaic>monmouth": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "passaic>morris": {
+   "instant": true,
+   "list_cents": 27500,
+   "rule": "by_time",
+   "today_cents": 24500
+  },
+  "passaic>nassau": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "passaic>new-haven": {
+   "instant": true,
+   "list_cents": 44500,
+   "rule": "formula",
+   "today_cents": 40000
+  },
+  "passaic>ocean": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "passaic>orange-ny": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "passaic>philadelphia": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "passaic>putnam": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "passaic>rockland": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "passaic>salem": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "passaic>somerset": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "passaic>suffolk": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "passaic>sussex": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "passaic>ulster": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "passaic>warren": {
+   "instant": true,
+   "list_cents": 38000,
+   "rule": "formula",
+   "today_cents": 34000
+  },
+  "passaic>westchester": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "phl>atlantic": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "phl>bergen": {
+   "instant": true,
+   "list_cents": 67000,
+   "rule": "formula",
+   "today_cents": 60000
+  },
+  "phl>bronx": {
+   "instant": true,
+   "list_cents": 71500,
+   "rule": "formula",
+   "today_cents": 64000
+  },
+  "phl>brooklyn": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "phl>burlington": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "phl>camden": {
+   "instant": true,
+   "list_cents": 22500,
+   "rule": "formula",
+   "today_cents": 20000
+  },
+  "phl>cape-may": {
+   "instant": false,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "phl>cumberland": {
+   "instant": true,
+   "list_cents": 31000,
+   "rule": "formula",
+   "today_cents": 27500
+  },
+  "phl>dutchess": {
+   "instant": false,
+   "list_cents": 101000,
+   "rule": "formula",
+   "today_cents": 90500
+  },
+  "phl>essex": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "cost_floor",
+   "today_cents": 42000
+  },
+  "phl>fairfield": {
+   "instant": true,
+   "list_cents": 73500,
+   "rule": "formula",
+   "today_cents": 66000
+  },
+  "phl>gloucester": {
+   "instant": true,
+   "list_cents": 21000,
+   "rule": "formula",
+   "today_cents": 18500
+  },
+  "phl>hamptons": {
+   "instant": false,
+   "list_cents": 111500,
+   "rule": "formula",
+   "today_cents": 100000
+  },
+  "phl>hudson": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "phl>hunterdon": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "phl>litchfield": {
+   "instant": false,
+   "list_cents": 113000,
+   "rule": "formula",
+   "today_cents": 101500
+  },
+  "phl>manhattan": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "phl>mercer": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "phl>middlesex": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "phl>monmouth": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "phl>morris": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "phl>nassau": {
+   "instant": true,
+   "list_cents": 68000,
+   "rule": "formula",
+   "today_cents": 61000
+  },
+  "phl>new-haven": {
+   "instant": false,
+   "list_cents": 85000,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "phl>ocean": {
+   "instant": true,
+   "list_cents": 46000,
+   "rule": "formula",
+   "today_cents": 41000
+  },
+  "phl>orange-ny": {
+   "instant": false,
+   "list_cents": 82000,
+   "rule": "formula",
+   "today_cents": 73500
+  },
+  "phl>passaic": {
+   "instant": true,
+   "list_cents": 66000,
+   "rule": "formula",
+   "today_cents": 59000
+  },
+  "phl>philadelphia": {
+   "instant": true,
+   "list_cents": 19000,
+   "rule": "formula",
+   "today_cents": 17000
+  },
+  "phl>putnam": {
+   "instant": false,
+   "list_cents": 93500,
+   "rule": "formula",
+   "today_cents": 84000
+  },
+  "phl>queens": {
+   "instant": true,
+   "list_cents": 70500,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "phl>rockland": {
+   "instant": true,
+   "list_cents": 81000,
+   "rule": "formula",
+   "today_cents": 72500
+  },
+  "phl>salem": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "phl>somerset": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "phl>staten": {
+   "instant": true,
+   "list_cents": 57500,
+   "rule": "formula",
+   "today_cents": 51500
+  },
+  "phl>suffolk": {
+   "instant": false,
+   "list_cents": 80500,
+   "rule": "formula",
+   "today_cents": 72000
+  },
+  "phl>sussex": {
+   "instant": true,
+   "list_cents": 64000,
+   "rule": "formula",
+   "today_cents": 57500
+  },
+  "phl>ulster": {
+   "instant": false,
+   "list_cents": 101500,
+   "rule": "formula",
+   "today_cents": 91000
+  },
+  "phl>union": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "phl>warren": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "phl>westchester": {
+   "instant": true,
+   "list_cents": 79500,
+   "rule": "formula",
+   "today_cents": 71500
+  },
+  "putnam>dutchess": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "putnam>fairfield": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "putnam>litchfield": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "putnam>new-haven": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "putnam>orange-ny": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "putnam>philadelphia": {
+   "instant": false,
+   "list_cents": 89500,
+   "rule": "formula",
+   "today_cents": 80500
+  },
+  "putnam>ulster": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "queens>atlantic": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "queens>bergen": {
+   "instant": true,
+   "list_cents": 24500,
+   "rule": "formula",
+   "today_cents": 22000
+  },
+  "queens>bronx": {
+   "instant": true,
+   "list_cents": 20500,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "queens>burlington": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "queens>camden": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "formula",
+   "today_cents": 57000
+  },
+  "queens>cape-may": {
+   "instant": true,
+   "list_cents": 93500,
+   "rule": "formula",
+   "today_cents": 84000
+  },
+  "queens>cumberland": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "queens>dutchess": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "queens>essex": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "cost_floor",
+   "today_cents": 22500
+  },
+  "queens>fairfield": {
+   "instant": true,
+   "list_cents": 25500,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "queens>gloucester": {
+   "instant": true,
+   "list_cents": 70000,
+   "rule": "formula",
+   "today_cents": 63000
+  },
+  "queens>hamptons": {
+   "instant": true,
+   "list_cents": 57000,
+   "rule": "formula",
+   "today_cents": 51000
+  },
+  "queens>hudson": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "formula",
+   "today_cents": 21000
+  },
+  "queens>hunterdon": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "queens>litchfield": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "queens>mercer": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "queens>middlesex": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "queens>monmouth": {
+   "instant": true,
+   "list_cents": 47500,
+   "rule": "formula",
+   "today_cents": 42500
+  },
+  "queens>morris": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "queens>nassau": {
+   "instant": true,
+   "list_cents": 18500,
+   "rule": "formula",
+   "today_cents": 16500
+  },
+  "queens>new-haven": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "formula",
+   "today_cents": 35000
+  },
+  "queens>ocean": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "queens>orange-ny": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "queens>passaic": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "queens>philadelphia": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "queens>putnam": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "queens>rockland": {
+   "instant": true,
+   "list_cents": 32500,
+   "rule": "formula",
+   "today_cents": 29000
+  },
+  "queens>salem": {
+   "instant": true,
+   "list_cents": 81000,
+   "rule": "formula",
+   "today_cents": 72500
+  },
+  "queens>somerset": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "queens>staten": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "queens>suffolk": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "queens>sussex": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "queens>ulster": {
+   "instant": true,
+   "list_cents": 59000,
+   "rule": "formula",
+   "today_cents": 53000
+  },
+  "queens>union": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "queens>warren": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "queens>westchester": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "rockland>dutchess": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "rockland>fairfield": {
+   "instant": true,
+   "list_cents": 28000,
+   "rule": "formula",
+   "today_cents": 25000
+  },
+  "rockland>litchfield": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "rockland>new-haven": {
+   "instant": true,
+   "list_cents": 44500,
+   "rule": "formula",
+   "today_cents": 40000
+  },
+  "rockland>orange-ny": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "rockland>philadelphia": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "rockland>putnam": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "rockland>ulster": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "salem>atlantic": {
+   "instant": true,
+   "list_cents": 41000,
+   "rule": "formula",
+   "today_cents": 36500
+  },
+  "salem>cape-may": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "salem>dutchess": {
+   "instant": false,
+   "list_cents": 113000,
+   "rule": "formula",
+   "today_cents": 101500
+  },
+  "salem>fairfield": {
+   "instant": false,
+   "list_cents": 82500,
+   "rule": "formula",
+   "today_cents": 74000
+  },
+  "salem>hamptons": {
+   "instant": false,
+   "list_cents": 121000,
+   "rule": "formula",
+   "today_cents": 108500
+  },
+  "salem>litchfield": {
+   "instant": false,
+   "list_cents": 124500,
+   "rule": "formula",
+   "today_cents": 112000
+  },
+  "salem>nassau": {
+   "instant": true,
+   "list_cents": 77500,
+   "rule": "formula",
+   "today_cents": 69500
+  },
+  "salem>new-haven": {
+   "instant": false,
+   "list_cents": 93500,
+   "rule": "formula",
+   "today_cents": 84000
+  },
+  "salem>orange-ny": {
+   "instant": false,
+   "list_cents": 93500,
+   "rule": "formula",
+   "today_cents": 84000
+  },
+  "salem>philadelphia": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "salem>putnam": {
+   "instant": false,
+   "list_cents": 105000,
+   "rule": "formula",
+   "today_cents": 94500
+  },
+  "salem>rockland": {
+   "instant": true,
+   "list_cents": 93500,
+   "rule": "formula",
+   "today_cents": 84000
+  },
+  "salem>suffolk": {
+   "instant": false,
+   "list_cents": 89500,
+   "rule": "formula",
+   "today_cents": 80500
+  },
+  "salem>ulster": {
+   "instant": false,
+   "list_cents": 113500,
+   "rule": "formula",
+   "today_cents": 102000
+  },
+  "salem>westchester": {
+   "instant": true,
+   "list_cents": 90500,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "somerset>atlantic": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "by_time",
+   "today_cents": 60500
+  },
+  "somerset>burlington": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "somerset>camden": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "somerset>cape-may": {
+   "instant": true,
+   "list_cents": 85000,
+   "rule": "by_time",
+   "today_cents": 76500
+  },
+  "somerset>cumberland": {
+   "instant": true,
+   "list_cents": 66000,
+   "rule": "by_time",
+   "today_cents": 59000
+  },
+  "somerset>dutchess": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "somerset>fairfield": {
+   "instant": true,
+   "list_cents": 52000,
+   "rule": "formula",
+   "today_cents": 46500
+  },
+  "somerset>gloucester": {
+   "instant": true,
+   "list_cents": 57500,
+   "rule": "formula",
+   "today_cents": 51500
+  },
+  "somerset>hamptons": {
+   "instant": true,
+   "list_cents": 96500,
+   "rule": "formula",
+   "today_cents": 86500
+  },
+  "somerset>hunterdon": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "by_time",
+   "today_cents": 22500
+  },
+  "somerset>litchfield": {
+   "instant": true,
+   "list_cents": 90000,
+   "rule": "formula",
+   "today_cents": 81000
+  },
+  "somerset>mercer": {
+   "instant": true,
+   "list_cents": 29000,
+   "rule": "formula",
+   "today_cents": 26000
+  },
+  "somerset>monmouth": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "by_time",
+   "today_cents": 36000
+  },
+  "somerset>nassau": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "somerset>new-haven": {
+   "instant": true,
+   "list_cents": 71500,
+   "rule": "formula",
+   "today_cents": 64000
+  },
+  "somerset>ocean": {
+   "instant": true,
+   "list_cents": 52000,
+   "rule": "by_time",
+   "today_cents": 46500
+  },
+  "somerset>orange-ny": {
+   "instant": true,
+   "list_cents": 54500,
+   "rule": "formula",
+   "today_cents": 49000
+  },
+  "somerset>philadelphia": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "somerset>putnam": {
+   "instant": true,
+   "list_cents": 67000,
+   "rule": "formula",
+   "today_cents": 60000
+  },
+  "somerset>rockland": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "somerset>salem": {
+   "instant": true,
+   "list_cents": 66000,
+   "rule": "by_time",
+   "today_cents": 59000
+  },
+  "somerset>suffolk": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "somerset>ulster": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "somerset>westchester": {
+   "instant": true,
+   "list_cents": 48500,
+   "rule": "formula",
+   "today_cents": 43500
+  },
+  "staten>atlantic": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "staten>bergen": {
+   "instant": true,
+   "list_cents": 27000,
+   "rule": "formula",
+   "today_cents": 24000
+  },
+  "staten>burlington": {
+   "instant": true,
+   "list_cents": 48000,
+   "rule": "formula",
+   "today_cents": 43000
+  },
+  "staten>camden": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "staten>cape-may": {
+   "instant": true,
+   "list_cents": 82500,
+   "rule": "formula",
+   "today_cents": 74000
+  },
+  "staten>cumberland": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "staten>dutchess": {
+   "instant": true,
+   "list_cents": 61000,
+   "rule": "formula",
+   "today_cents": 54500
+  },
+  "staten>essex": {
+   "instant": true,
+   "list_cents": 17500,
+   "rule": "formula",
+   "today_cents": 15500
+  },
+  "staten>fairfield": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "staten>gloucester": {
+   "instant": true,
+   "list_cents": 57500,
+   "rule": "formula",
+   "today_cents": 51500
+  },
+  "staten>hamptons": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "staten>hudson": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "staten>hunterdon": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "staten>litchfield": {
+   "instant": true,
+   "list_cents": 69500,
+   "rule": "formula",
+   "today_cents": 62500
+  },
+  "staten>mercer": {
+   "instant": true,
+   "list_cents": 34500,
+   "rule": "formula",
+   "today_cents": 31000
+  },
+  "staten>middlesex": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "staten>monmouth": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "by_time",
+   "today_cents": 31500
+  },
+  "staten>morris": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "staten>nassau": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "staten>new-haven": {
+   "instant": true,
+   "list_cents": 49000,
+   "rule": "formula",
+   "today_cents": 44000
+  },
+  "staten>ocean": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "staten>orange-ny": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "staten>passaic": {
+   "instant": true,
+   "list_cents": 27500,
+   "rule": "formula",
+   "today_cents": 24500
+  },
+  "staten>philadelphia": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "staten>putnam": {
+   "instant": true,
+   "list_cents": 50500,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "staten>rockland": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "staten>salem": {
+   "instant": true,
+   "list_cents": 68500,
+   "rule": "formula",
+   "today_cents": 61500
+  },
+  "staten>somerset": {
+   "instant": true,
+   "list_cents": 33500,
+   "rule": "formula",
+   "today_cents": 30000
+  },
+  "staten>suffolk": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "staten>sussex": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "staten>ulster": {
+   "instant": true,
+   "list_cents": 64500,
+   "rule": "formula",
+   "today_cents": 58000
+  },
+  "staten>union": {
+   "instant": true,
+   "list_cents": 24500,
+   "rule": "formula",
+   "today_cents": 22000
+  },
+  "staten>warren": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "staten>westchester": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "suffolk>dutchess": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "suffolk>fairfield": {
+   "instant": true,
+   "list_cents": 25000,
+   "rule": "formula",
+   "today_cents": 22500
+  },
+  "suffolk>hamptons": {
+   "instant": true,
+   "list_cents": 35000,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "suffolk>litchfield": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "suffolk>new-haven": {
+   "instant": true,
+   "list_cents": 30000,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "suffolk>orange-ny": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "suffolk>philadelphia": {
+   "instant": true,
+   "list_cents": 77000,
+   "rule": "formula",
+   "today_cents": 69000
+  },
+  "suffolk>putnam": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "suffolk>rockland": {
+   "instant": true,
+   "list_cents": 40000,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "suffolk>ulster": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "suffolk>westchester": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "sussex>atlantic": {
+   "instant": true,
+   "list_cents": 85000,
+   "rule": "formula",
+   "today_cents": 76500
+  },
+  "sussex>burlington": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "sussex>camden": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "sussex>cape-may": {
+   "instant": false,
+   "list_cents": 101000,
+   "rule": "formula",
+   "today_cents": 90500
+  },
+  "sussex>cumberland": {
+   "instant": true,
+   "list_cents": 78000,
+   "rule": "formula",
+   "today_cents": 70000
+  },
+  "sussex>dutchess": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "sussex>fairfield": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "sussex>gloucester": {
+   "instant": true,
+   "list_cents": 66500,
+   "rule": "formula",
+   "today_cents": 59500
+  },
+  "sussex>hamptons": {
+   "instant": true,
+   "list_cents": 86500,
+   "rule": "formula",
+   "today_cents": 77500
+  },
+  "sussex>hunterdon": {
+   "instant": true,
+   "list_cents": 36000,
+   "rule": "formula",
+   "today_cents": 32000
+  },
+  "sussex>litchfield": {
+   "instant": true,
+   "list_cents": 69000,
+   "rule": "formula",
+   "today_cents": 62000
+  },
+  "sussex>mercer": {
+   "instant": true,
+   "list_cents": 45500,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "sussex>middlesex": {
+   "instant": true,
+   "list_cents": 43000,
+   "rule": "formula",
+   "today_cents": 38500
+  },
+  "sussex>monmouth": {
+   "instant": true,
+   "list_cents": 55500,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "sussex>nassau": {
+   "instant": true,
+   "list_cents": 46000,
+   "rule": "formula",
+   "today_cents": 41000
+  },
+  "sussex>new-haven": {
+   "instant": true,
+   "list_cents": 56000,
+   "rule": "formula",
+   "today_cents": 50000
+  },
+  "sussex>ocean": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "formula",
+   "today_cents": 57000
+  },
+  "sussex>orange-ny": {
+   "instant": true,
+   "list_cents": 33000,
+   "rule": "formula",
+   "today_cents": 29500
+  },
+  "sussex>philadelphia": {
+   "instant": true,
+   "list_cents": 60000,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "sussex>putnam": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "sussex>rockland": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "formula",
+   "today_cents": 35000
+  },
+  "sussex>salem": {
+   "instant": true,
+   "list_cents": 75500,
+   "rule": "formula",
+   "today_cents": 67500
+  },
+  "sussex>somerset": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "sussex>suffolk": {
+   "instant": true,
+   "list_cents": 56500,
+   "rule": "formula",
+   "today_cents": 50500
+  },
+  "sussex>ulster": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "formula",
+   "today_cents": 46000
+  },
+  "sussex>warren": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "sussex>westchester": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "teb>atlantic": {
+   "instant": true,
+   "list_cents": 75500,
+   "rule": "formula",
+   "today_cents": 67500
+  },
+  "teb>bergen": {
+   "instant": true,
+   "list_cents": 15000,
+   "rule": "by_time",
+   "today_cents": 13500
+  },
+  "teb>bronx": {
+   "instant": true,
+   "list_cents": 21500,
+   "rule": "formula",
+   "today_cents": 19000
+  },
+  "teb>brooklyn": {
+   "instant": true,
+   "list_cents": 23000,
+   "rule": "formula",
+   "today_cents": 20500
+  },
+  "teb>burlington": {
+   "instant": true,
+   "list_cents": 58000,
+   "rule": "formula",
+   "today_cents": 52000
+  },
+  "teb>camden": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "teb>cape-may": {
+   "instant": true,
+   "list_cents": 91500,
+   "rule": "formula",
+   "today_cents": 82000
+  },
+  "teb>cumberland": {
+   "instant": true,
+   "list_cents": 76500,
+   "rule": "formula",
+   "today_cents": 68500
+  },
+  "teb>dutchess": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "teb>essex": {
+   "instant": true,
+   "list_cents": 15500,
+   "rule": "cost_floor",
+   "today_cents": 13500
+  },
+  "teb>fairfield": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "cost_floor",
+   "today_cents": 25500
+  },
+  "teb>gloucester": {
+   "instant": true,
+   "list_cents": 68000,
+   "rule": "formula",
+   "today_cents": 61000
+  },
+  "teb>hamptons": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "teb>hpn": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "formula",
+   "today_cents": 25500
+  },
+  "teb>hudson": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "teb>hunterdon": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "teb>litchfield": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "teb>manhattan": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "teb>mercer": {
+   "instant": true,
+   "list_cents": 43500,
+   "rule": "formula",
+   "today_cents": 39000
+  },
+  "teb>middlesex": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "teb>mmu": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "teb>monmouth": {
+   "instant": true,
+   "list_cents": 45000,
+   "rule": "formula",
+   "today_cents": 40500
+  },
+  "teb>morris": {
+   "instant": true,
+   "list_cents": 31500,
+   "rule": "formula",
+   "today_cents": 28000
+  },
+  "teb>nassau": {
+   "instant": true,
+   "list_cents": 27500,
+   "rule": "cost_floor",
+   "today_cents": 24500
+  },
+  "teb>new-haven": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "teb>ocean": {
+   "instant": true,
+   "list_cents": 54000,
+   "rule": "formula",
+   "today_cents": 48500
+  },
+  "teb>orange-ny": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "teb>passaic": {
+   "instant": true,
+   "list_cents": 20000,
+   "rule": "formula",
+   "today_cents": 18000
+  },
+  "teb>philadelphia": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "formula",
+   "today_cents": 57000
+  },
+  "teb>phl": {
+   "instant": true,
+   "list_cents": 67500,
+   "rule": "formula",
+   "today_cents": 60500
+  },
+  "teb>putnam": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "teb>queens": {
+   "instant": true,
+   "list_cents": 24500,
+   "rule": "formula",
+   "today_cents": 22000
+  },
+  "teb>rockland": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "teb>salem": {
+   "instant": true,
+   "list_cents": 78500,
+   "rule": "formula",
+   "today_cents": 70500
+  },
+  "teb>somerset": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "formula",
+   "today_cents": 35000
+  },
+  "teb>staten": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "teb>suffolk": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "teb>sussex": {
+   "instant": true,
+   "list_cents": 36500,
+   "rule": "formula",
+   "today_cents": 32500
+  },
+  "teb>ulster": {
+   "instant": true,
+   "list_cents": 53000,
+   "rule": "formula",
+   "today_cents": 47500
+  },
+  "teb>union": {
+   "instant": true,
+   "list_cents": 29500,
+   "rule": "formula",
+   "today_cents": 26500
+  },
+  "teb>warren": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "teb>westchester": {
+   "instant": true,
+   "list_cents": 26500,
+   "rule": "formula",
+   "today_cents": 23500
+  },
+  "ulster>fairfield": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "ulster>litchfield": {
+   "instant": true,
+   "list_cents": 39500,
+   "rule": "formula",
+   "today_cents": 35500
+  },
+  "ulster>new-haven": {
+   "instant": true,
+   "list_cents": 42500,
+   "rule": "formula",
+   "today_cents": 38000
+  },
+  "ulster>philadelphia": {
+   "instant": false,
+   "list_cents": 97500,
+   "rule": "formula",
+   "today_cents": 87500
+  },
+  "union>atlantic": {
+   "instant": true,
+   "list_cents": 71500,
+   "rule": "by_time",
+   "today_cents": 64000
+  },
+  "union>burlington": {
+   "instant": true,
+   "list_cents": 55000,
+   "rule": "formula",
+   "today_cents": 49500
+  },
+  "union>camden": {
+   "instant": true,
+   "list_cents": 58500,
+   "rule": "formula",
+   "today_cents": 52500
+  },
+  "union>cape-may": {
+   "instant": true,
+   "list_cents": 90500,
+   "rule": "by_time",
+   "today_cents": 81000
+  },
+  "union>cumberland": {
+   "instant": true,
+   "list_cents": 74000,
+   "rule": "by_time",
+   "today_cents": 66500
+  },
+  "union>dutchess": {
+   "instant": true,
+   "list_cents": 62000,
+   "rule": "formula",
+   "today_cents": 55500
+  },
+  "union>fairfield": {
+   "instant": true,
+   "list_cents": 42000,
+   "rule": "formula",
+   "today_cents": 37500
+  },
+  "union>gloucester": {
+   "instant": true,
+   "list_cents": 63500,
+   "rule": "by_time",
+   "today_cents": 57000
+  },
+  "union>hamptons": {
+   "instant": true,
+   "list_cents": 84000,
+   "rule": "formula",
+   "today_cents": 75500
+  },
+  "union>hunterdon": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "union>litchfield": {
+   "instant": true,
+   "list_cents": 80000,
+   "rule": "formula",
+   "today_cents": 72000
+  },
+  "union>mercer": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "union>middlesex": {
+   "instant": true,
+   "list_cents": 23500,
+   "rule": "by_time",
+   "today_cents": 21000
+  },
+  "union>monmouth": {
+   "instant": true,
+   "list_cents": 36000,
+   "rule": "by_time",
+   "today_cents": 32000
+  },
+  "union>morris": {
+   "instant": true,
+   "list_cents": 24500,
+   "rule": "by_time",
+   "today_cents": 22000
+  },
+  "union>nassau": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "union>new-haven": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "union>ocean": {
+   "instant": true,
+   "list_cents": 51500,
+   "rule": "by_time",
+   "today_cents": 46000
+  },
+  "union>orange-ny": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "union>passaic": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "by_time",
+   "today_cents": 25500
+  },
+  "union>philadelphia": {
+   "instant": true,
+   "list_cents": 60500,
+   "rule": "formula",
+   "today_cents": 54000
+  },
+  "union>putnam": {
+   "instant": true,
+   "list_cents": 57500,
+   "rule": "formula",
+   "today_cents": 51500
+  },
+  "union>rockland": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "union>salem": {
+   "instant": true,
+   "list_cents": 76000,
+   "rule": "by_time",
+   "today_cents": 68000
+  },
+  "union>somerset": {
+   "instant": true,
+   "list_cents": 28500,
+   "rule": "by_time",
+   "today_cents": 25500
+  },
+  "union>suffolk": {
+   "instant": true,
+   "list_cents": 49500,
+   "rule": "formula",
+   "today_cents": 44500
+  },
+  "union>sussex": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "union>ulster": {
+   "instant": true,
+   "list_cents": 71000,
+   "rule": "formula",
+   "today_cents": 63500
+  },
+  "union>warren": {
+   "instant": true,
+   "list_cents": 40500,
+   "rule": "formula",
+   "today_cents": 36000
+  },
+  "union>westchester": {
+   "instant": true,
+   "list_cents": 39000,
+   "rule": "formula",
+   "today_cents": 35000
+  },
+  "warren>atlantic": {
+   "instant": true,
+   "list_cents": 78000,
+   "rule": "by_time",
+   "today_cents": 70000
+  },
+  "warren>burlington": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "warren>camden": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "warren>cape-may": {
+   "instant": false,
+   "list_cents": 93500,
+   "rule": "by_time",
+   "today_cents": 84000
+  },
+  "warren>cumberland": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "warren>dutchess": {
+   "instant": true,
+   "list_cents": 65000,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "warren>fairfield": {
+   "instant": true,
+   "list_cents": 51000,
+   "rule": "formula",
+   "today_cents": 45500
+  },
+  "warren>gloucester": {
+   "instant": true,
+   "list_cents": 53500,
+   "rule": "formula",
+   "today_cents": 48000
+  },
+  "warren>hamptons": {
+   "instant": false,
+   "list_cents": 94000,
+   "rule": "formula",
+   "today_cents": 84500
+  },
+  "warren>hunterdon": {
+   "instant": true,
+   "list_cents": 26000,
+   "rule": "formula",
+   "today_cents": 23000
+  },
+  "warren>litchfield": {
+   "instant": true,
+   "list_cents": 81500,
+   "rule": "formula",
+   "today_cents": 73000
+  },
+  "warren>mercer": {
+   "instant": true,
+   "list_cents": 35500,
+   "rule": "formula",
+   "today_cents": 31500
+  },
+  "warren>middlesex": {
+   "instant": true,
+   "list_cents": 38500,
+   "rule": "formula",
+   "today_cents": 34500
+  },
+  "warren>monmouth": {
+   "instant": true,
+   "list_cents": 52500,
+   "rule": "formula",
+   "today_cents": 47000
+  },
+  "warren>nassau": {
+   "instant": true,
+   "list_cents": 50000,
+   "rule": "formula",
+   "today_cents": 45000
+  },
+  "warren>new-haven": {
+   "instant": true,
+   "list_cents": 64000,
+   "rule": "formula",
+   "today_cents": 57500
+  },
+  "warren>ocean": {
+   "instant": true,
+   "list_cents": 61000,
+   "rule": "formula",
+   "today_cents": 54500
+  },
+  "warren>orange-ny": {
+   "instant": true,
+   "list_cents": 46000,
+   "rule": "formula",
+   "today_cents": 41000
+  },
+  "warren>philadelphia": {
+   "instant": true,
+   "list_cents": 46500,
+   "rule": "formula",
+   "today_cents": 41500
+  },
+  "warren>putnam": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "warren>rockland": {
+   "instant": true,
+   "list_cents": 49000,
+   "rule": "formula",
+   "today_cents": 44000
+  },
+  "warren>salem": {
+   "instant": true,
+   "list_cents": 61500,
+   "rule": "formula",
+   "today_cents": 55000
+  },
+  "warren>somerset": {
+   "instant": true,
+   "list_cents": 32000,
+   "rule": "formula",
+   "today_cents": 28500
+  },
+  "warren>suffolk": {
+   "instant": true,
+   "list_cents": 62500,
+   "rule": "formula",
+   "today_cents": 56000
+  },
+  "warren>ulster": {
+   "instant": true,
+   "list_cents": 65500,
+   "rule": "formula",
+   "today_cents": 58500
+  },
+  "warren>westchester": {
+   "instant": true,
+   "list_cents": 52500,
+   "rule": "formula",
+   "today_cents": 47000
+  },
+  "westchester>dutchess": {
+   "instant": true,
+   "list_cents": 41500,
+   "rule": "formula",
+   "today_cents": 37000
+  },
+  "westchester>fairfield": {
+   "instant": true,
+   "list_cents": 21000,
+   "rule": "formula",
+   "today_cents": 18500
+  },
+  "westchester>litchfield": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  },
+  "westchester>new-haven": {
+   "instant": true,
+   "list_cents": 37000,
+   "rule": "formula",
+   "today_cents": 33000
+  },
+  "westchester>orange-ny": {
+   "instant": true,
+   "list_cents": 36000,
+   "rule": "formula",
+   "today_cents": 32000
+  },
+  "westchester>philadelphia": {
+   "instant": true,
+   "list_cents": 75500,
+   "rule": "formula",
+   "today_cents": 67500
+  },
+  "westchester>putnam": {
+   "instant": true,
+   "list_cents": 30500,
+   "rule": "formula",
+   "today_cents": 27000
+  },
+  "westchester>rockland": {
+   "instant": true,
+   "list_cents": 24000,
+   "rule": "formula",
+   "today_cents": 21500
+  },
+  "westchester>ulster": {
+   "instant": true,
+   "list_cents": 47000,
+   "rule": "formula",
+   "today_cents": 42000
+  }
+ },
+ "version": "2026-11-23-uber-anchor"
+}

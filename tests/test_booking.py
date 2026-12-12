@@ -19,9 +19,9 @@ from tests.helpers import approve, later, quote, request
 def test_server_calculates_amount_from_cost_model(now):
     cat = get_catalog()
     q = quote(now, origin="bergen", destination="jfk")
-    list_cents = rates.journey(cat, cat.places["bergen"], cat.places["jfk"]).cents
-    assert q["list_amount_cents"] == list_cents
-    assert q["amount_cents"] == rates.introductory(cat, list_cents, now)[0]
+    est = rates.journey(cat, cat.places["bergen"], cat.places["jfk"])
+    assert q["list_amount_cents"] == est.cents
+    assert q["amount_cents"] == rates.introductory(cat, est.cents, now, est.cost_cents)[0]
     assert q["currency"] == "usd"
     assert q["price_status"] == ("firm" if cat.pricing_approved else "estimate")
 

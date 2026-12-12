@@ -94,15 +94,19 @@ calendar already supports multiple vehicles and drivers.
   demand-driven surges unfair.
 
 **Policy**
-1. **List price = the long-run price**, at the same gap to Uber Black SUV in every county: Uber's own
-   published route average for the trip starting outside NYC (what a client sees when booking from home) + a
-   20% tip + 5% (`data.PRICING["uber_anchor"]`, `benchmarks/uber_routes.json`, `app/domain/uber.py`); counties
-   Uber does not publish use a formula fitted to those prices; never below cost. Examples: Manhattan ↔ JFK $270
-   · LaGuardia $205 · Newark $285 · Princeton ↔ JFK $470 · hourly $150. Every county with the Uber and
-   chauffeur comparisons: `pricing-proposal.md` (`python3 tools/rate_model.py --write`).
-2. **Launch with a visible "Introductory rate"** (10% off, rounded down to $5, until 31 January 2027) instead of
-   lower list prices: clients see ~~$275~~ $245. NYC rule 6 RCNY § 5-95: offered at launch, and the regular
-   price must then be kept for at least 30 days. Switch: `PRICING["introductory"]["active"]`.
+1. **One price formula, never below cost** (the owner's launch-pricing draft, December 2026,
+   `app/domain/rates.py`): $160 + $2.90 per road mile for the first 25 miles + $4.80 per mile after, or the
+   journey's cost floor where that is higher: everything the car is committed to (the drive out, the wait, the
+   journey with traffic, the empty drive back) at $50 per committed hour, plus running cost, tolls, airport parking,
+   card fees and a 15% margin, each direction on its own. Rounded up to $5, all-in. Examples: Manhattan → JFK $230
+   (JFK → Manhattan $275, with the airport wait and parking) · LaGuardia $190 / $215 · Newark $210 / $245 ·
+   Princeton → JFK $475 · hourly $150. Uber's prices are kept for comparison only: `pricing-proposal.md`
+   (`python3 tools/rate_model.py --write`) has every route before and after, and the competitors.
+2. **Launch with a visible "Introductory rate"** (up to 10% off, rounded down to $5, until 31 January 2027, never
+   below the cost floor) instead of lower list prices: clients see ~~$195~~ $175 (Hudson → Manhattan); where the
+   floor is close the card shows the smaller amount, and on journeys priced at the floor there is no offer. NYC
+   rule 6 RCNY § 5-95: offered at launch, and the regular price must then be kept for at least 30 days. Switch:
+   `PRICING["introductory"]["active"]`.
 3. **Compete where Uber is weak**: fixed all-inclusive price (no tip, toll or surge add-ons), guaranteed
    Escalade, pre-set cabin, private aviation. Keep the $125 minimum; steer short hops to hourly.
 4. **Raise prices without losing clients**: end the founding rate first; then small annual list increases

@@ -63,7 +63,7 @@ def test_request_approved_at_a_new_price(story):
     assert owner.approve(b, amount="300", reason="Holiday traffic") == f"{b['ref']} approved — payment link emailed."
     story.tick()
     story.mail.one("payment_link").says("$300.00",
-                                        "The price is now $300.00, changed from the $270.00 first quoted: Holiday traffic")
+                                        "The price is now $300.00, changed from the $290.00 first quoted: Holiday traffic")
     jordan.open(story.stage.trip_url(b))
     assert jordan.row("All-in price") == "$300.00"
     jordan.sees("Price note: Holiday traffic")

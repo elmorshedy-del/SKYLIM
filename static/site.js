@@ -206,9 +206,10 @@
     var was = $('#r-was'), offer = $('#r-offer');
     was.textContent = q.offer ? money(q.list_amount_cents) : '';
     offer.hidden = !q.offer;
-    offer.textContent = q.offer ? q.offer.label + ' — ' + q.offer.percent_off + '% off our regular price of '
-      + money(q.list_amount_cents) + ' until ' + new Date(q.offer.ends).toLocaleDateString('en-US',
-        { month: 'long', day: 'numeric', timeZone: 'America/New_York' }) : '';
+    offer.textContent = q.offer ? q.offer.label + ' — ' + (q.offer.limited ? money(q.offer.off_cents)
+      : q.offer.percent_off + '%') + ' off our regular price of ' + money(q.list_amount_cents) + ' until '
+      + new Date(q.offer.ends).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' })
+      + (q.offer.limited ? ' (the most this journey allows)' : '') : '';
     $('#r-meta').textContent = fmtWhen(q.pickup_at) + ' · ' + (q.price_status === 'custom' ? 'We will confirm a price personally'
       : 'All-inclusive' + (q.price_status === 'estimate' && !q.instant ? ' · confirmed before payment' : ''));
     var msgs = $('#r-msgs'); msgs.innerHTML = '';
@@ -403,8 +404,8 @@
       showCode(v.spend && ST.use && !v.verified);
       var r = v.referral || {}, msg = $('#ref-msg');
       $('#ref-row').hidden = !v.referrals;
-      msg.textContent = r.applied ? 'A friend\u2019s welcome: ' + (starsCfg() || {}).friend_percent + '% off your first ride, '
-        + 'with code ' + r.code + '.' : (r.message || '');
+      msg.textContent = r.applied && v.referral_cents ? 'A friend\u2019s welcome with code ' + r.code + ': '
+        + money(v.referral_cents) + ' off your first ride.' : (r.message || '');
       msg.hidden = !msg.textContent;
       $('#ref-box').hidden = !!r.applied;
     }

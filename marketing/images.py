@@ -55,6 +55,10 @@ class Photo:
         return DIR / self.thumb
 
 
+# Slots shown by a section the server adds to the home page only while its feature is on (static pages carry
+# a placeholder): the Celeste Stars section (marketing/stars_section.py).
+LIVE = ("stars",)
+
 SLOTS: dict[str, Photo] = {
     # Home page hero: the slides take turns in this order (static/site.js)
     "hero.1": Photo(
@@ -78,6 +82,12 @@ SLOTS: dict[str, Photo] = {
         "standard.jpg",
         "A chauffeur in an overcoat and gloves holds the car door open for a guest beneath a lit marquee",
         focus="50% 56%", source=DRAFT),
+    # Celeste Stars on the home page, while the program is on. Campaign imagery: Celeste issues no physical card
+    # and needs no invitation (docs/design-drafts/celeste-stars-and-referrals)
+    "stars": Photo(
+        "stars.webp",
+        "A silver-embossed Celeste Stars launch invitation resting on a black leather Escalade seat",
+        focus="50% 51%", source="Campaign image from the Celeste Stars design draft (December 2026)"),
     # Services: one photo card per service that has a slot, in the order of data.SERVICES
     "services.airport": Photo(
         "services-airport.webp",

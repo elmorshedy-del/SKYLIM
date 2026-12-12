@@ -447,6 +447,77 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .last{padding:65px 20px 70px;background:var(--soft);text-align:center}
 .last .btn{margin-top:27px}
 
+/* ========================================================= Celeste Stars
+   The program and, apart from it, referrals (marketing/stars_section.py): on the home page only while the program
+   is on. From the owner's design draft (docs/design-drafts/celeste-stars-and-referrals). */
+.stars-home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;
+  gap:clamp(32px,6vw,100px)}
+.stars-kicker{display:flex;align-items:center;gap:11px}
+.stars-kicker svg{width:18px;height:18px;color:var(--ink)}
+.stars-home .h2 span,.stars-home .h2 em{display:block}
+.stars-home .h2 em{font-style:italic;font-weight:455}
+.stars-home .lede{max-width:32rem}
+.stars-metrics{display:grid;grid-template-columns:1fr 1fr;margin:32px 0 22px;padding:0;list-style:none;
+  border-block:1px solid var(--line)}
+.stars-metrics.one{grid-template-columns:1fr}
+.stars-metrics li{padding:17px 16px 18px 0}
+.stars-metrics li+li{border-left:1px solid var(--line);padding-left:24px}
+.stars-metrics strong{display:block;margin-bottom:5px;font:500 clamp(37px,3.3vw,56px)/.95 var(--serif);
+  letter-spacing:-.045em}
+.stars-metrics small{font-size:.55em;letter-spacing:0}
+.stars-metrics span{display:block;font-size:14px;line-height:1.38;color:var(--muted)}
+.stars-metrics b{font-weight:750;color:var(--ink)}
+.stars-home summary,.stars-ref summary{display:inline-flex;align-items:center;gap:11px;min-height:46px;cursor:pointer;
+  list-style:none;font-size:14px;font-weight:700}
+.stars-home summary::-webkit-details-marker,.stars-ref summary::-webkit-details-marker{display:none}
+.stars-home summary{padding:10px 16px;background:var(--night);color:#fff}
+.stars-home .plus,.stars-ref .plus{position:relative;width:12px;height:12px}
+.stars-home .plus::before,.stars-home .plus::after,.stars-ref .plus::before,.stars-ref .plus::after{content:"";
+  position:absolute;inset:5px 0 auto;height:1px;background:currentColor}
+.stars-home .plus::after,.stars-ref .plus::after{transform:rotate(90deg)}
+.stars-home details[open] .plus::after,.stars-ref details[open] .plus::after{transform:none}
+.stars-body{margin:13px 0 0;padding:16px 17px;background:var(--soft);font-size:15px;color:var(--muted)}
+.stars-body p{margin:0 0 10px}
+.stars-body p:last-child{margin:0}
+.stars-body b{color:var(--ink)}
+.stars-art{margin:0}
+.stars-art img{display:block;width:100%;height:auto;aspect-ratio:1.12;object-fit:cover;
+  object-position:var(--pos,50% 51%);background:var(--night)}
+.stars-ref{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;
+  column-gap:clamp(24px,5vw,75px);width:calc(min(100% - 2 * var(--gutter),var(--mx)) - 2 * var(--inset));margin:0 auto;
+  padding:clamp(28px,4.5vw,65px);background:var(--night);color:#fff}
+.stars-ref .kicker{margin-bottom:12px;color:#CDD2DE}
+.stars-ref h2{margin:0 0 14px;font:465 clamp(36px,4.1vw,67px)/1 var(--serif);letter-spacing:-.04em;text-wrap:balance}
+.stars-ref-intro{max-width:31rem;margin:0 0 22px;color:#D7DBE4}
+.stars-ref .btn{border-color:var(--paper)}
+.stars-ref-offer{display:grid;grid-template-columns:1fr 1fr;margin:0}
+.stars-ref-offer>div{padding:4px 16px 4px 0}
+.stars-ref-offer>div+div{padding:4px 0 4px 20px;border-left:1px solid #58616F}
+.stars-ref-offer dt{font-size:13px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:#CDD2DE}
+.stars-ref-offer dd{margin:0;font-size:14px;line-height:1.48;color:var(--on-night)}
+.stars-ref-offer strong{display:block;margin:7px 0 6px;font:500 clamp(26px,2.4vw,38px)/1.11 var(--serif);
+  letter-spacing:-.03em;color:#fff}
+.stars-ref-terms{grid-column:1/-1;margin-top:20px;padding-top:11px;border-top:1px solid #58616F}
+.stars-ref-terms summary{color:var(--on-night);text-decoration:underline;text-underline-offset:4px}
+.stars-ref-terms p{max-width:70ch;margin:4px 0 8px;font-size:14px;line-height:1.6;color:#D7DBE4}
+@media (max-width:850px){
+  .stars-ref{grid-template-columns:minmax(0,1fr);row-gap:22px}
+  .stars-ref-terms{margin-top:0}
+  .stars-ref-offer>div+div{padding-left:15px}
+}
+@media (max-width:480px){
+  .stars-ref-offer{grid-template-columns:minmax(0,1fr);row-gap:16px}
+  .stars-ref-offer>div+div{padding:16px 0 0;border-left:0;border-top:1px solid #58616F}
+}
+@media (max-width:720px){
+  .stars-home{grid-template-columns:minmax(0,1fr);gap:24px}
+  .stars-tx{display:contents}
+  .stars-intro{order:0}.stars-art{order:1}.stars-benefits{order:2}
+  .stars-metrics{margin:0 0 18px}
+  .stars-metrics li+li{padding-left:16px}
+  .stars-art img{aspect-ratio:1.24}
+}
+
 /* ================================================================ footer
    The full logo at the centre (its motion plays as it comes into view, site.js), the page links and how to
    reach us beneath it; then the search pages and the fine print. */
@@ -624,9 +695,11 @@ body.sheet-open{overflow:hidden}
    display cuts, whose hairlines come out a fifth of a pixel wide and all but vanish on white. The same typeface's
    smaller cuts keep the letterforms and give the hairlines half a pixel to a pixel: 18 for headlines (40px and up),
    12 for titles. Last in the file, because the font shorthand above resets these properties. */
-.hero h1,.h1-page,.h2,.result-price,.hourly-price,.steps .n,.fit-cards b{font-optical-sizing:none;
+.hero h1,.h1-page,.h2,.result-price,.hourly-price,.steps .n,.fit-cards b,.stars-metrics strong,.stars-ref h2{
+  font-optical-sizing:none;
   font-variation-settings:"opsz" 18}
-.svc h3,.pillars h3,.steps h3,.port h3,.quote-h,.jr-p b,.sheet-hd h2,.done h3{font-optical-sizing:none;
+.svc h3,.pillars h3,.steps h3,.port h3,.quote-h,.jr-p b,.sheet-hd h2,.done h3,.stars-ref-offer strong{
+  font-optical-sizing:none;
   font-variation-settings:"opsz" 12}
 
 /* Celeste Stars on the Review step (marketing/booking.py stars_box) */

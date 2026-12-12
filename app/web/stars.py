@@ -167,9 +167,11 @@ def preview(body: PreviewIn, request: Request, now: datetime = Depends(clock)):
         if not q or q["amount_cents"] is None:
             raise NotFound("Quote not found — please price the trip again.")
         cid = verified_customer(conn, request, body.email)
+        snap = q["snapshot"] or {}
         offer = rewards.offer(conn, fare_cents=q["amount_cents"], email=body.email, phone=body.phone or "",
                               use_stars=body.use_stars, verified_customer=cid,
-                              referral_code_given=body.referral_code, terms=terms, sw=sw)
+                              referral_code_given=body.referral_code, terms=terms, sw=sw,
+                              list_cents=snap.get("list_cents"), floor_cents=int(snap.get("floor_cents") or 0))
     return _json({"on": True, "spend": sw.spend, "referrals": sw.referrals, "name": terms.name,
                   "needs_code": bool(body.use_stars and sw.spend and not cid), **offer.view(terms, verified=bool(cid))})
 

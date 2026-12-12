@@ -42,7 +42,7 @@ def journey_price(origin: str, destination: str) -> tuple[int | None, int | None
     est = rates.journey(cat, cat.places[origin], cat.places[destination])
     if est.committed_minutes > cat.params["max_committed_min_for_instant_price"]:
         return None, None, None
-    amount, offer = rates.introductory(cat, est.cents, datetime.datetime.now(datetime.timezone.utc))
+    amount, offer = rates.introductory(cat, est.cents, datetime.datetime.now(datetime.timezone.utc), est.cost_cents)
     return est.cents, amount, offer
 
 
@@ -228,8 +228,10 @@ def pricing_md() -> str:
         "Wi-Fi; up to 6 guests.",
         "", f"- **By the Hour:** ${data.PRICING['hourly_cents'] // 100} per hour, gratuity included, "
         f"{data.PRICING['hourly_min_hours']}-hour minimum.",
-        "- **Point to Point:** one fixed, all-inclusive price per route, the same in either direction, no surge; "
-        f"very long journeys are capped at the round trip by the hour. Instant quote at {SITE}/#reserve", "", "## Popular journeys (one way)", "", "| Journey | From |", "|---|---|"]
+        "- **Point to Point:** one fixed, all-inclusive price per journey, set by its road miles, no surge; an "
+        f"airport pickup includes waiting time and parking. Instant quote at {SITE}/#reserve", "",
+        "## Popular journeys (one way)", "",
+        "| Journey | From |", "|---|---|"]
     for a, b in data.POPULAR_JOURNEYS:
         list_cents, _, _ = journey_price(a, b)
         lines.append(f"| {cat.places[a].name} → {cat.places[b].name} | "

@@ -1,12 +1,13 @@
 """Pricing — one implementation shared by live quotes, the website and tools/rate_model.py.
 
-A journey's regular price keeps the same gap to Uber Black SUV in every county (app/domain/uber.py,
-PRICING["uber_anchor"]): where Uber publishes the route, its Black SUV benchmark + premium; elsewhere a base
-plus a rate per road mile fitted to those anchors, times the county's own Uber factor. All-in, the same in
-either direction. Long journeys never cost more than the round trip at the hourly rate. A cost floor (the
-journey and the drive back at a minimum rate per committed hour + running cost + tolls + fixed share, grossed
-up for card fees) guarantees a journey is never sold below what it costs. Hourly service is a published
-all-inclusive rate with a minimum.
+One formula prices every journey (data.PRICING["tariff"]): a base, plus a rate per passenger road mile for the
+first miles and a higher one beyond. A cost floor makes sure no journey is sold below what it costs plus the
+operating margin: everything the car is committed to (the drive out from the price reference, waiting, the
+journey, the empty drive back) at a rate per committed hour, plus running cost per mile, tolls, parking and a
+fixed share, grossed up for card fees and the margin. The price is the higher of the two, rounded up to $5,
+all-in. Each direction clears its own floor, so an airport pickup (a longer wait, parking) can cost more than the
+drop-off. A discount never takes a journey below its floor, rounded up to $5 (Estimate.cost_cents). Hourly
+service is a published all-inclusive rate with a minimum.
 """
 from __future__ import annotations
 
@@ -29,12 +30,17 @@ class Estimate:
     miles: int
     tolls_cents: int
     road_miles: float = 0.0    # the client's journey, as priced
-    rule: str = "cost"         # what set the price: uber | formula | by_time | cost_floor | min_fare
-    cost_cents: int = 0        # the cost floor for this journey
+    rule: str = "cost_floor"   # what set the price: formula | cost_floor
+    cost_cents: int = 0        # the cost floor rounded up to $5: the least a discount may leave
 
 
 def _leg(cat: Catalog, a: Place, b: Place, crossing: float = 0) -> tuple[float, float]:
     return geo.leg(a.point, b.point, cat.params, crossing)
+
+
+def up5(cents: float) -> int:
+    """Rounded up to the next whole $5, as every fare is (from whole cents, so float noise can't add $5)."""
+    return int(math.ceil(round(cents) / 500) * 500)
 
 
 def price_reference(cat: Catalog) -> Place:
@@ -65,16 +71,20 @@ def tolls_cents(cat: Catalog, origin: Place, dest: Place, total_miles: float) ->
     return round(t)
 
 
-def _price(cat: Catalog, committed_min: float, miles: float, extras_cents: float) -> int:
+def floor_cents(cat: Catalog, committed_min: float, miles: float, cash_cents: float) -> int:
+    """What the car's commitment costs with the operating margin: committed time at the floor rate per hour,
+    running cost per mile, cash costs (tolls, parking) and a fixed share per trip, grossed up so that card fees
+    and the margin come on top. In whole cents, rounded up."""
     p = cat.params
-    cost = (committed_min / 60 * p["target_hourly_cents"] + miles * p["running_cents_per_mile"]
-            + extras_cents + p["fixed_cents_per_trip"])
-    gross = (cost + p["card_fee_fixed_cents"]) / (1 - p["card_fee_rate"])
-    return int(max(p["min_fare_cents"], math.ceil(gross / 500) * 500))
+    cost = (committed_min / 60 * p["floor_hourly_cents"] + miles * p["running_cents_per_mile"] + cash_cents
+            + p["fixed_cents_per_trip"])
+    return math.ceil((cost + p["card_fee_fixed_cents"]) / (1 - p["floor_margin"] - p["card_fee_rate"]))
 
 
 def transfer(cat: Catalog, origin: Place, dest: Place) -> Estimate:
-    """What one direction costs in committed vehicle time, from and back to the price reference."""
+    """One direction as the car drives it: out from the price reference, waiting at the pickup, the journey,
+    the curbside drop-off and the empty drive back (unless a next job is confirmed, the car returns empty).
+    cents is this direction's cost floor."""
     p = cat.params
     base = price_reference(cat)
     app_mi, app_min = _leg(cat, base, origin, origin.crossing_min * 0.5)
@@ -86,14 +96,14 @@ def transfer(cat: Catalog, origin: Place, dest: Place) -> Estimate:
                  + p["curbside_min"] + ret_min * p["return_traffic_allowance"])
     miles = app_mi + load_mi + ret_mi
     tolls = tolls_cents(cat, origin, dest, miles)
-    return Estimate(cents=_price(cat, committed, miles, tolls + parking), loaded_minutes=round(load_min),
+    return Estimate(cents=floor_cents(cat, committed, miles, tolls + parking), loaded_minutes=round(load_min),
                     committed_minutes=round(committed), miles=round(miles), tolls_cents=tolls)
 
 
 def road_miles(cat: Catalog, a: Place, b: Place) -> float:
-    """Driving distance of the client's journey: the benchmark's published route distance where one is
-    recorded (PRICING["road_miles"]), otherwise straight line x a road factor fitted on published routes
-    (short urban trips wind more than long highway runs)."""
+    """Driving distance of the client's journey: a published route distance where one is recorded
+    (PRICING["road_miles"]), otherwise straight line x a road factor fitted on published routes (short urban
+    trips wind more than long highway runs)."""
     if a.code == b.code:
         return 0.0
     p = cat.params
@@ -115,88 +125,22 @@ def _road(p, x: tuple[float, float], y: tuple[float, float]) -> float:
     return s * (p["road_factor"] + p["road_factor_near"] * math.exp(-s / p["road_factor_scale_mi"]))
 
 
-def _round5(cents: float) -> int:
-    return int(math.floor(cents / 500 + 0.5) * 500)
-
-
-def uber_anchor_cents(cat: Catalog, a: Place, b: Place) -> int | None:
-    """Our price where Uber publishes the route: its Black SUV benchmark (both directions, tip added) plus
-    our premium (PRICING["uber_anchor"]["premium"]), rounded to $5. None where Uber publishes nothing."""
-    bench = cat.uber
-    if bench is None or (a.code, b.code) not in bench.anchors:
-        return None
-    return _round5(bench.anchors[(a.code, b.code)] * 100 * (1 + cat.params["uber_anchor"]["premium"]))
-
-
-def formula_cents(cat: Catalog, a: Place, b: Place, miles: float) -> float:
-    """The tariff fitted to the Uber anchors (base + per road mile), for routes Uber does not publish."""
+def market_cents(cat: Catalog, miles: float) -> float:
+    """The market target for a journey of `miles` passenger road miles (PRICING["tariff"]): the base, the first
+    miles at one rate and every mile after at another. Not rounded."""
     t = cat.params["tariff"]
-    return t["base_cents"] + t["per_mile_cents"] * miles
-
-
-def county_factors(cat: Catalog) -> dict[str, float]:
-    """For each county with Uber-anchored routes, how far its anchored prices sit from the formula (mean
-    ratio). Its other routes (e.g. to LaGuardia) use the same factor, so a county is priced consistently."""
-    ratios: dict[str, list[float]] = {}
-    for (x, y) in cat.uber.anchors if cat.uber else ():
-        for county, other in ((x, y), (y, x)):
-            if cat.places[county].kind == "area":
-                a, b = cat.places[county], cat.places[other]
-                ratios.setdefault(county, []).append(uber_anchor_cents(cat, a, b)
-                                                     / formula_cents(cat, a, b, road_miles(cat, a, b)))
-    return {c: sum(r) / len(r) for c, r in ratios.items()}
-
-
-def round_trip_cost(cat: Catalog, a: Place, b: Place) -> int:
-    """The cost floor: the journey and the empty drive back (or on to the next pickup), at the target rate
-    per committed hour + running cost + tolls + fixed share, grossed up for card fees. Waiting and parking
-    at an airport pickup are shared between the two directions, as the price is."""
-    p = cat.params
-    miles = road_miles(cat, a, b)
-    loaded = _leg(cat, a, b, max(a.crossing_min, b.crossing_min))[1]
-    wait = sum(p["airport_wait_min"] if x.is_airport else p["early_arrival_min"] for x in (a, b)) / 2
-    parking = sum(p["airport_parking_cents"] for x in (a, b) if x.is_airport) / 2
-    committed = wait + loaded * p["traffic_allowance"] + p["curbside_min"] + loaded * p["return_traffic_allowance"]
-    rate = dict(p, target_hourly_cents=p.get("floor_hourly_cents", p["target_hourly_cents"]))
-    return _price(replace(cat, params=rate), committed, 2 * miles, tolls_cents(cat, a, b, 2 * miles) + parking)
-
-
-def market_price(cat: Catalog, a: Place, b: Place, cost_cents: int) -> tuple[int, str, float]:
-    """(regular price in cents, the rule that set it, road miles) for a journey between two places."""
-    p, t = cat.params, cat.params["tariff"]
-    miles = road_miles(cat, a, b)
-    anchored = uber_anchor_cents(cat, a, b)
-    if anchored is not None:
-        rule, cents = "uber", anchored
-    else:
-        factors = [cat.county_factor[x.code] for x in (a, b) if x.code in cat.county_factor]
-        factor = sum(factors) / len(factors) if factors else 1.0
-        candidates = {"formula": formula_cents(cat, a, b, miles) * factor}
-        # long journeys: the round trip at the hourly rate (the market prices distance work by time)
-        loaded = _leg(cat, a, b, max(a.crossing_min, b.crossing_min))[1]
-        candidates["by_time"] = (p["hourly_cents"] * (2 * loaded + t["turnaround_min"]) / 60
-                                 + tolls_cents(cat, a, b, 2 * miles))
-        rule = min(candidates, key=candidates.get)
-        cents = _round5(candidates[rule])
-    if cents < cost_cents:
-        rule, cents = "cost_floor", cost_cents
-    if cents < p["min_fare_cents"]:
-        rule, cents = "min_fare", int(p["min_fare_cents"])
-    return cents, rule, miles
+    first = min(miles, t["first_miles"])
+    return t["base_cents"] + t["first_per_mile_cents"] * first + t["then_per_mile_cents"] * (miles - first)
 
 
 def journey(cat: Catalog, a: Place, b: Place) -> Estimate:
-    """The price of a journey between two places — the same in either direction, as the market quotes
-    airport transfers. Committed time, miles and tolls average both directions (an airport pickup's waiting
-    time and parking are shared with the drop-off); the price follows market_price."""
-    there, back = transfer(cat, a, b), transfer(cat, b, a)
-    cost = round_trip_cost(cat, a, b)
-    cents, rule, miles = market_price(cat, a, b, cost)
-    return Estimate(cents=cents, loaded_minutes=there.loaded_minutes,
-                    committed_minutes=round((there.committed_minutes + back.committed_minutes) / 2),
-                    miles=round((there.miles + back.miles) / 2),
-                    tolls_cents=round((there.tolls_cents + back.tolls_cents) / 2),
-                    road_miles=round(miles, 1), rule=rule, cost_cents=cost)
+    """The price of a journey from a to b: the market target or this direction's cost floor, whichever is higher,
+    rounded up to $5 (the owner's draft: one upfront fare that always clears the floor)."""
+    est = transfer(cat, a, b)
+    miles = road_miles(cat, a, b)
+    market = market_cents(cat, miles)
+    return replace(est, cents=up5(max(market, est.cents)), road_miles=round(miles, 1),
+                   rule="formula" if round(market) >= est.cents else "cost_floor", cost_cents=up5(est.cents))
 
 
 def hourly(cat: Catalog, hours: float) -> int:
@@ -217,14 +161,21 @@ def drive_minutes(cat: Catalog, a: Place, b: Place) -> float:
     return max(cat.params["min_approach_min"], _leg(cat, a, b, max(a.crossing_min, b.crossing_min))[1])
 
 
-def introductory(cat: Catalog, list_cents: int, now: datetime) -> tuple[int, dict | None]:
-    """Apply the time-boxed launch offer, if active, to a list price. Returns (amount, offer)."""
+def introductory(cat: Catalog, list_cents: int, now: datetime, floor_cents: int = 0) -> tuple[int, dict | None]:
+    """Apply the time-boxed launch offer, if active, to a list price, never below floor_cents (a journey's
+    cost floor rounded up to $5: Estimate.cost_cents). Returns (amount, offer). The offer says what it takes
+    off: the percentage, rounded down to $5 so it is never less than the percentage shown, unless the floor
+    stops it short (`limited`, and the rider is shown the amount instead). No offer where the floor leaves no
+    room for one."""
     offer = cat.params.get("introductory") or {}
     if not offer.get("active"):
         return list_cents, None
     ends = datetime.strptime(offer["ends_local"], "%Y-%m-%dT%H:%M").replace(tzinfo=LOCAL_TZ)
     if now > ends:
         return list_cents, None
-    # rounded down to $5, so the discount is never less than the percentage shown
-    amount = int(list_cents * (100 - offer["percent_off"]) / 100) // 500 * 500
-    return amount, {"label": offer["label"], "percent_off": offer["percent_off"], "ends": ends.isoformat()}
+    full = int(list_cents * (100 - offer["percent_off"]) / 100) // 500 * 500
+    amount = max(full, floor_cents)
+    if amount >= list_cents:
+        return list_cents, None
+    return amount, {"label": offer["label"], "percent_off": offer["percent_off"], "ends": ends.isoformat(),
+                    "off_cents": list_cents - amount, "limited": amount > full}

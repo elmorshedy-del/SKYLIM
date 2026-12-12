@@ -385,8 +385,8 @@ def offer_note() -> str:
     if not offer:
         return ""
     ends = datetime.fromisoformat(offer["ends"])
-    return (f' <span data-offer-note{_offer_attr(offer)}>{e(offer["label"])}: {offer["percent_off"]}% off our '
-            f'regular prices until {ends:%B} {ends.day}, {ends.year} — regular prices shown struck through.</span>')
+    return (f' <span data-offer-note{_offer_attr(offer)}>{e(offer["label"])}: up to {offer["percent_off"]}% off '
+            f'our regular prices until {ends:%B} {ends.day}, {ends.year} — regular prices shown struck through.</span>')
 
 
 def price_tag(origin: str, destination: str) -> str:

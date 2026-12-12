@@ -10,6 +10,7 @@ from . import booking, brand, landing, policy_text, sections, seo
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 ANALYTICS_SLOT = "<!--ANALYTICS-->"   # replaced at serve time (app/web/site.py) from environment settings
+STARS_SLOT = "<!--STARS-->"           # replaced at serve time with the Celeste Stars section (marketing/stars_section.py)
 
 ASSET_VERSION = seo.TODAY.replace("-", "")   # cache-busts site.js on each build
 
@@ -65,7 +66,7 @@ def render() -> str:
     body = "".join([
         sections.header(),
         '<main id="main">',
-        sections.hero(), sections.services(), sections.cabin(), sections.standard(), sections.how(),
+        sections.hero(), sections.services(), sections.cabin(), sections.standard(), STARS_SLOT, sections.how(),
         sections.secure(), sections.realtime(), sections.closing(),
         "</main>",
         sections.footer(),

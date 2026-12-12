@@ -66,9 +66,10 @@ def give(stars, email=EMAIL, phone=PHONE) -> str:
 
 
 def reserve(now=NOW, *, day=0, pickup=None, email=EMAIL, phone=PHONE, use_stars=False, referral=None,
-            verified=None, expected=None) -> tuple[dict, str]:
-    """A reservation as bookings.create makes it (a request; pay() approves it)."""
-    q = quote(now, pickup=pickup or DAYS[day])
+            verified=None, expected=None, route=("bergen", "jfk")) -> tuple[dict, str]:
+    """A reservation as bookings.create makes it (a request; pay() approves it). Bergen to JFK is priced at its
+    cost floor; Hudson to Manhattan has room above it."""
+    q = quote(now, pickup=pickup or DAYS[day], origin=route[0], destination=route[1])
     with tx() as conn:
         return bookings.create(
             conn, quote_id=q["quote_id"], contact=bookings.Contact(NAME, email, phone),
@@ -456,8 +457,15 @@ def referrer_code(email="host@example.com") -> str:
 def test_a_friend_gets_the_welcome_and_the_referrer_earns_on_what_they_pay(gw):
     everything_on()
     code = referrer_code()
-    b, token = reserve(referral=code.lower())
-    assert b["referral_cents"] == rewards.default().referral_discount(b["fare_cents"]) > 0
+    b, token = reserve(referral=code.lower(), route=("hudson", "manhattan"))
+    with tx() as conn:
+        list_cents, floor = rewards.quote_prices(conn, b["quote_id"])
+    t = rewards.default()
+    # what the introductory offer already took off counts against it (no stacking), and never below the floor
+    assert list_cents > b["fare_cents"] > floor > 0
+    assert b["referral_cents"] == t.referral_discount(b["fare_cents"], list_cents=list_cents, floor_cents=floor)
+    assert 0 < b["referral_cents"] < t.referral_discount(b["fare_cents"])
+    assert b["fare_cents"] - b["referral_cents"] >= floor
     b = complete(pay(b, token, gw))
     net = paid(b)
     assert net == b["fare_cents"] - b["referral_cents"]
@@ -469,6 +477,24 @@ def test_a_friend_gets_the_welcome_and_the_referrer_earns_on_what_they_pay(gw):
     assert balance("host@example.com") == 1 + net // 100 + paid(second) // 100
     assert stripe_refund(second, paid(second)) == "refund_recorded"       # and refunds take it back
     assert balance("host@example.com") == 1 + net // 100
+
+
+def test_a_code_on_a_fare_at_its_floor_takes_nothing_off_but_the_referrer_still_earns(gw):
+    everything_on()
+    code = referrer_code()
+    with tx() as conn:                          # what the booking card is told before the rider reserves
+        q = quote(NOW, pickup=DAYS[0])
+        snap = conn.execute("SELECT snapshot FROM quotes WHERE id = %s", (q["quote_id"],)).fetchone()["snapshot"]
+        assert q["amount_cents"] == snap["floor_cents"]                       # Bergen to JFK sells at its floor
+        o = rewards.offer(conn, fare_cents=q["amount_cents"], email=EMAIL, phone=PHONE, use_stars=False,
+                          referral_code_given=code, list_cents=snap["list_cents"], floor_cents=snap["floor_cents"])
+        v = o.view(rewards.current(conn), verified=False)
+    assert v["referral_cents"] == 0 and v["referral"]["applied"] and v["referral"]["code"] == code
+    assert "still earns Stars" in v["referral"]["message"]
+    b = complete(pay(*reserve(referral=code), gw))
+    assert b["referral_cents"] == 0 and b["referral_code"] == code
+    assert customer()["referred_by"] == customer("host@example.com")["id"]
+    assert balance("host@example.com") == 1 + paid(b) // 100
 
 
 def test_referrer_stars_stop_at_the_cap_per_friend(gw):
@@ -618,6 +644,61 @@ def test_pages_and_terms_follow_the_switches_and_the_settings(client, admin):
         rewards.save(conn, {**data.STARS["settings"], "welcome_stars": 1_000}, now=NOW)
     rewards.forget()
     assert "1,000 Stars ($50)" in client.get("/stars").text and "1,000 Stars ($50)" in client.get("/terms").text
+
+
+def test_the_home_page_shows_the_program_only_while_it_is_on(client):
+    """The built home page holds a placeholder after The Celeste Standard; each request fills it from the switches
+    and settings in force (marketing/stars_section.py): nothing while the program is off, no word of using Stars or
+    of their dollar value while spending is off, no referral band while referrals are off."""
+    def home() -> str:
+        r = client.get("/")
+        assert r.status_code == 200
+        return " ".join(r.text.split())
+
+    def part(page: str, pattern: str) -> str:
+        return re.search(pattern + r".*?</section>", page).group()
+
+    off = home()
+    assert 'id="stars"' not in off and 'class="sec stars-home"' not in off and "<!--STARS-->" not in off
+    assert 'data-slot="stars"' not in off
+
+    switch()                                     # the program alone: earning, no spending, no referrals
+    page = home()
+    assert page.index('id="standard"') < page.index('id="stars"') < page.index('id="how"')
+    section = part(page, r'<section class="sec stars-home" id="stars"')
+    assert "Introducing</span> <em>Celeste Stars.</em>" in section and "500</strong>" in section
+    assert "Welcome Stars" in section and "Welcome Credit" not in section and "$25" not in section
+    assert "toward a future fare" not in section and "<b>Use:</b>" not in section
+    assert "5% at Member, 6% at Gold and 7% at Black" in section and "last 12 months" in section
+    assert "expire after 12 months" in section and 'href="/stars"' in section
+    img = re.search(r'<img [^>]*data-slot="stars"[^>]*>', section).group()
+    assert 'loading="lazy"' in img and 'width="1320" height="1024"' in img
+    assert 'id="referrals"' not in page
+
+    everything_on()
+    page = home()
+    section = part(page, r'<section class="sec stars-home" id="stars"')
+    assert "$25</strong>" in section and "Welcome Credit" in section and "500 Stars after your first" in section
+    assert "toward a future fare" in section and "<b>Use:</b> When you reserve, from 500 Stars ($25)" in section
+    assert "up to 50% of a fare" in section
+    band = part(page, r'<section class="stars-ref" id="referrals"')
+    assert "Up to 15% off" in band and "at most $50" in band and "1 Star per $1" in band
+    assert "first 12 months" in band and 'href="/stars/me"' in band
+    assert "never takes a fare below" in band and "5,000 Stars per friend" in band and "20,000 Stars" in band
+
+    with tx() as conn:                           # the owner's numbers, not figures written into the page
+        rewards.save(conn, {**data.STARS["settings"], "friend_percent": 10, "friend_max_cents": 4000,
+                            "welcome_stars": 1_000}, now=NOW)
+    page = home()
+    assert "$50</strong>" in page and "1,000 Stars after your first" in page
+    assert "Up to 10% off" in page and "at most $40" in page and "Up to 15% off" not in page
+
+    switch(rewards.SPEND_ON, rewards.REFERRALS_ON, on=False)
+    page = home()
+    assert 'id="stars"' in page and "1,000</strong>" in page and "Welcome Credit" not in page
+    assert 'id="referrals"' not in page and "<b>Use:</b>" not in page
+    switch(on=False)
+    assert 'id="stars"' not in home()
 
 
 # ------------------------------------------------------------------ the owner's section

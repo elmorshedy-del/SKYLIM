@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Pricing plan for owner review — generated from the same code that prices live quotes and the website.
+"""Pricing plan for owner review: every price before and after the one-formula draft, from the same code that
+prices live quotes and the website.
 
     python3 tools/rate_model.py            # print the plan
     python3 tools/rate_model.py --write    # write pricing-proposal.md
 
-Change inputs in data.PRICING (rules), benchmarks/uber_routes.json (Uber's published averages) and
-data.BENCHMARKS / data.COMPETITOR_NOTES (chauffeur competitors); this plan, the website and live quotes update
-together. tests/test_pricing_benchmark.py fails if any Uber-published route leaves the gap.
+The rules are in data.PRICING (the formula, the cost floor and its levers); this plan, the website and live
+quotes change together. "Before" is benchmarks/prices_before_one_formula.json: every route priced by the
+previous model (2026-11-23, Uber-anchored), kept so the change can be read route by route.
 """
 from __future__ import annotations
 
 import datetime as dt
+import json
 import statistics
 import sys
 from pathlib import Path
@@ -20,113 +22,221 @@ sys.path.insert(0, str(ROOT))
 
 import data  # noqa: E402
 from app.config import LOCAL_TZ  # noqa: E402
-from app.domain import rates  # noqa: E402
+from app.domain import pricing, rates  # noqa: E402
 from app.domain.catalog import Catalog  # noqa: E402
 
+BEFORE = ROOT / "benchmarks" / "prices_before_one_formula.json"
 CITY = ["manhattan", "jfk", "lga"]
 REGIONS = ["New Jersey", "Long Island", "Westchester & Hudson Valley", "Connecticut"]
-MARK = {"uber": "*", "formula": "", "by_time": "†", "cost_floor": "‡", "min_fare": "§"}
+MARK = {"formula": "", "cost_floor": "‡"}
 
 
 def money(c: int | float | None) -> str:
     return "on request" if c is None else f"${c / 100:,.0f}"
 
 
+def cents2(c: float) -> str:
+    return f"${c / 100:,.2f}"
+
+
 def pct(a: float, b: float) -> str:
     return f"{(a - b) / b * 100:+.0f}%"
 
 
+class Model:
+    """Every route's price now, beside its price before."""
+
+    def __init__(self):
+        self.cat = cat = Catalog.from_module(data)
+        self.p = cat.params
+        self.places = cat.places
+        self.during = dt.datetime(2026, 12, 15, 12, tzinfo=LOCAL_TZ)        # while the introductory offer runs
+        self.before = json.loads(BEFORE.read_text())
+        self.limit = self.p["max_committed_min_for_instant_price"]
+
+    def name(self, code: str) -> str:
+        return self.places[code].short
+
+    def online(self, a: str, b: str) -> bool:
+        """Booked online today: the licence covers it (pricing.route_class) and it is instantly priced."""
+        return self.cat.authority.get(pricing.route_class(self.cat, a, b), False)
+
+    def now(self, a: str, b: str) -> dict:
+        e = rates.journey(self.cat, self.places[a], self.places[b])
+        instant = e.committed_minutes <= self.limit
+        today, offer = rates.introductory(self.cat, e.cents, self.during, e.cost_cents)
+        market = rates.market_cents(self.cat, rates.road_miles(self.cat, self.places[a], self.places[b]))
+        return {"est": e, "list": e.cents if instant else None, "today": today if instant else None,
+                "offer": offer if instant else None, "market": market, "floor": e.cost_cents, "rule": e.rule}
+
+    def then(self, a: str, b: str) -> dict:
+        r = self.before["routes"].get(f"{a}>{b}") or self.before["routes"].get(f"{b}>{a}")
+        if not r:
+            return {"list": None, "today": None}
+        return {"list": r["list_cents"] if r["instant"] else None, "today": r["today_cents"] if r["instant"] else None}
+
+    def routes(self):
+        """Every journey, each direction on its own (an airport pickup can cost more than the drop-off)."""
+        for a in self.places:
+            for b in self.places:
+                if a != b:
+                    yield a, b
+
+
 def plan() -> str:
-    cat = Catalog.from_module(data)
-    p, t, ua = cat.params, cat.params["tariff"], cat.params["uber_anchor"]
-    bench, places = cat.uber, cat.places
-    limit = p["max_committed_min_for_instant_price"]
-    offer = p["introductory"]
-    during = dt.datetime(2026, 12, 1, 12, tzinfo=LOCAL_TZ)
-    ends = dt.datetime.strptime(offer["ends_local"], "%Y-%m-%dT%H:%M")
-    prem = ua["premium"] * 100
-    suburb = ua.get("side") == "suburb"
-
-    def est(a: str, b: str):
-        e = rates.journey(cat, places[a], places[b])
-        return e, (None if e.committed_minutes > limit else e.cents)
-
-    def intro(c):
-        return None if c is None else rates.introductory(cat, c, during)[0]
-
-    def name(code: str) -> str:
-        return places[code].short
-
-    pairs = sorted({tuple(sorted(k)) for k in bench.anchors}, key=lambda k: (places[k[0]].group, k))
-    gaps = []
-    for a, b in pairs:
-        e, _ = est(a, b)
-        gaps.append(e.cents / (bench.anchors[(a, b)] * 100) - 1)
-    rows = {(r["from"], r["to"]): r for r in bench.rows}
-    pr_out, pr_back = rows.get(("princeton-nj", "jfk")), rows.get(("jfk", "princeton-nj"))
-
+    m = Model()
+    p, t, cat = m.p, m.p["tariff"], m.cat
+    offer_cfg = p["introductory"]
+    ends = dt.datetime.strptime(offer_cfg["ends_local"], "%Y-%m-%dT%H:%M")
     status = ("**Approved** — prices are firm." if p["approved"] else
               "**Awaiting owner approval** — the site shows prices as estimates until `PRICING['approved']` is True.")
+
+    rows = []
+    for a, b in m.routes():
+        if not m.online(a, b):
+            continue
+        now, then = m.now(a, b), m.then(a, b)
+        if now["list"] is None or then["list"] is None:
+            continue
+        rows.append((a, b, now, then))
+    changes = [now["list"] / then["list"] - 1 for _, _, now, then in rows]
+    up = sum(c > 0.0005 for c in changes)
+    down = sum(c < -0.0005 for c in changes)
+    by_floor = sum(now["rule"] == "cost_floor" for _, _, now, _ in rows)
+    full = sum(bool(now["offer"]) and not now["offer"]["limited"] for _, _, now, _ in rows)
+    limited = sum(bool(now["offer"]) and now["offer"]["limited"] for _, _, now, _ in rows)
+    none = len(rows) - full - limited
+    pay_now = [now["today"] / then["today"] - 1 for _, _, now, then in rows]
+
     out = [
         "# Pricing plan — Celeste Luxury Limo", "",
         f"Version `{p['version']}`. {status}", "",
-        "## 1. How every price is set — the same gap to Uber Black SUV in every county", "",
-        f"**The anchor is Uber Black SUV.** Uber publishes, for popular routes, the average price of each ride "
-        f"option over the past month (checked {bench.checked}; {len(bench.rows)} route-directions with prices, "
-        "file `benchmarks/uber_routes.json`). Uber's prices are not the same in both directions: a trip that "
-        f"starts in New York City costs about **{bench.nyc_origin_factor:.2f}×** the same trip starting in the "
-        "suburbs (NYC rates and airport fees), and from most suburbs Uber shows no Black SUV at all.", "",
-        (f"1. **Where Uber publishes the route: our price = the Uber Black SUV price for the trip starting "
-         f"outside New York City — what a client sees in the app when booking from home — plus a "
-         f"{ua['tip'] * 100:.0f}% tip (ours includes gratuity), plus {prem:.0f}%.** From the airport or Manhattan "
-         f"side Uber charges about {bench.nyc_origin_factor:.2f}× more, so there we sit well under it. "
-         if suburb else
-         f"1. **Where Uber publishes the route: our price = Uber Black SUV averaged over both directions, plus "
-         f"a {ua['tip'] * 100:.0f}% tip (ours includes gratuity), plus {prem:.0f}%.** ")
-        + f"Where Uber shows no Black SUV price it uses the average route price × {bench.suv_per_route_avg:.2f} "
-        "(Black SUV ÷ average on the routes that show both); a direction Uber does not publish is inferred from "
-        "the other with the NYC-origin ratio. Routes between Manhattan and the airports use Uber's own figures "
-        "both ways. Marked * below.",
-        f"2. **Where Uber publishes nothing:** ${t['base_cents'] / 100:.0f} + ${t['per_mile_cents'] / 100:.2f} "
-        "per road mile — the line fitted to all the Uber-anchored routes — times the county's own Uber factor "
-        "where it has anchored routes (so its LaGuardia price matches its JFK and Manhattan prices).",
-        f"3. **Long journeys:** never more than the round trip at the hourly rate (${p['hourly_cents'] / 100:.0f}/h) "
-        f"+ {t['turnaround_min']} minutes' turnaround + tolls. Marked †.",
-        f"4. **Never below cost:** the journey plus the empty drive back at "
-        f"${p['floor_hourly_cents'] / 100:.0f} per committed hour + running cost + tolls + fixed costs + card "
-        "fees. Marked ‡ (it lifts a short airport hop above the gap where Uber's suburban fares are very low).",
-        f"5. **Hourly:** {money(p['hourly_cents'])}/hour all-in, {p['hourly_min_hours']}-hour minimum.",
-        f"6. **{offer['label']}:** {offer['percent_off']}% off every regular price (rounded down to $5) until "
-        f"{ends:%B %-d, %Y}; then the regular price for at least 30 days (NYC rule 6 RCNY § 5-95). "
-        + ("Active." if offer["active"] else "Not active."), "",
-        f"**Result:** on the {len(pairs)} routes Uber publishes, our regular price is "
-        f"{min(gaps) * 100:+.0f}% to {max(gaps) * 100:+.0f}% from Uber Black SUV with tip "
-        f"(median {statistics.median(gaps) * 100:+.0f}%). All prices are one fixed price, all-in, the same "
-        f"either way. Journeys committing the vehicle for more than {limit / 60:.0f} hours are quoted individually.", "",
+        "## 1. How every price is set", "",
+        "From the owner's launch-pricing draft (`docs/design-drafts/celeste-pricing`, December 2026), in the "
+        "server's quote code (`app/domain/rates.py`). One formula for every route; no county tables, region "
+        "multipliers or airport exceptions.", "",
+        f"1. **Market target:** ${t['base_cents'] / 100:.0f} + ${t['first_per_mile_cents'] / 100:.2f} per road "
+        f"mile for the first {t['first_miles']} miles + ${t['then_per_mile_cents'] / 100:.2f} per mile after "
+        "(passenger road miles, the journey itself).",
+        f"2. **Cost floor:** everything the car is committed to — the drive out from "
+        f"{m.places[p['price_reference']].short}, waiting at the pickup ({p['airport_wait_min']} minutes at an "
+        f"airport, {p['early_arrival_min']} elsewhere), the journey with a traffic allowance, the drop-off and the "
+        f"empty drive back — at ${p['floor_hourly_cents'] / 100:.0f} per committed hour, "
+        f"+ {p['running_cents_per_mile']}¢ per operating mile + tolls and airport parking "
+        f"+ ${p['fixed_cents_per_trip'] / 100:.0f} fixed per trip, grossed up so card fees "
+        f"({p['card_fee_rate'] * 100:.1f}% + {p['card_fee_fixed_cents']}¢) and a {p['floor_margin'] * 100:.0f}% "
+        "operating margin come on top. Each direction has its own floor, so an airport pickup (the longer wait, "
+        "parking) can cost more than the drop-off.",
+        "3. **The price is whichever is higher, rounded up to the next $5.** All-in: tolls, congestion charges, "
+        "airport parking and gratuity. Marked ‡ where the floor sets it.",
+        f"4. **{offer_cfg['label']}:** up to {offer_cfg['percent_off']}% off (rounded down to $5) until "
+        f"{ends:%B %-d, %Y}, never below the cost floor. Where the floor is close it takes off less, and none "
+        "where the price is the floor; the booking card shows the exact amount before payment. "
+        + ("Active." if offer_cfg["active"] else "Not active."),
+        "5. **A friend's first-ride discount** (Celeste Stars referrals) doesn't stack on the introductory offer "
+        "(the friend gets only what their discount adds beyond it) and never goes below the cost floor. Stars "
+        "a rider spends are not held to the floor: earlier rides paid for them.",
+        f"6. **By the hour:** {money(p['hourly_cents'])}/hour all-in, {p['hourly_min_hours']}-hour minimum "
+        "(unchanged by this draft).",
+        f"7. Journeys that commit the car for more than {m.limit / 60:.0f} hours are quoted personally, as before.", "",
     ]
-    if pr_out and pr_back:
-        e, c = est("mercer", "jfk")
-        out += [
-            "**Why the gap to Uber looks different depending on where you stand — Princeton ↔ JFK:** Uber's "
-            f"average UberX is ${pr_out['uberx']} from Princeton but ${pr_back['uberx']} from JFK. From Princeton "
-            "Uber shows no Black SUV, only sedans (Premier ≈ $300 in the app, ≈ $360 with tip); from JFK the "
-            f"Black SUV equivalent is ≈ {money(pr_back['route_avg'] * bench.suv_per_route_avg * 120)} with tip. "
-            f"Our price is {money(c)} ({money(intro(c))} introductory) in either direction: "
-            f"{pct(c, bench.anchors[('mercer', 'jfk')] * 100)} against Uber's Black SUV equivalent from Princeton "
-            f"(≈ {money(bench.anchors[('mercer', 'jfk')] * 100)} with tip) and "
-            f"{pct(c, pr_back['route_avg'] * bench.suv_per_route_avg * 120)} against it from JFK.", "",
-        ]
-    out += ["## 2. Against Uber Black SUV, route by route", "",
-            "| Journey | Uber data | Uber Black SUV + tip" + (" (trip from the suburb)" if suburb else " (both ways averaged)")
-            + " | Our regular price | Gap | "
-            f"{offer['label']} |", "|---|---|---|---|---|---|"]
-    for a, b in pairs:
-        e, c = est(a, b)
-        u = bench.anchors[(a, b)] * 100
-        out.append(f"| {name(a)} ↔ {name(b)} | {bench.basis[(a, b)]} | {money(u)} | {money(c)}{MARK[e.rule]} | "
-                   f"{pct(e.cents, u)} | {money(intro(c))} |")
 
-    out += ["", "## 3. Against chauffeur services on the same journeys", "",
+    # the draft's own worked example, reproduced by the live code
+    a, b = m.places["mercer"], m.places["jfk"]
+    miles = rates.road_miles(cat, a, b)
+    example = rates.floor_cents(cat, 269, 139.4, 3800)
+    there, back = rates.transfer(cat, a, b), rates.transfer(cat, b, a)
+    now, back_now = m.now("mercer", "jfk"), m.now("jfk", "mercer")
+    out += [
+        "## 2. The draft's example: Princeton ↔ JFK", "",
+        f"- Draft inputs (269 committed minutes, 139.4 operating miles, $38 cash costs): floor "
+        f"**{cents2(example)}** → **{money(rates.up5(example))}**, as in the draft ($448.37 → $450).",
+        f"- Live model: {miles:.1f} road miles (the draft says 62.9) → market target "
+        f"{cents2(rates.market_cents(cat, miles))}. Floor Princeton → JFK {cents2(there.cents)} "
+        f"({there.committed_minutes} min, {there.miles} mi), JFK → Princeton {cents2(back.cents)} "
+        f"({back.committed_minutes} min, {back.miles} mi, with the airport wait and parking).",
+        f"- Price Princeton → JFK **{money(now['list'])}**{MARK[now['rule']]} ({offer_cfg['label'].lower()} "
+        f"{money(now['today'])}); JFK → Princeton **{money(back_now['list'])}**{MARK[back_now['rule']]} "
+        f"({offer_cfg['label'].lower()} {money(back_now['today'])}).", "",
+    ]
+
+    out += [
+        "## 3. Before and after, on every route booked online", "",
+        f"{len(rows)} journeys (every route into or out of New York City, each direction on its own). "
+        f"Before = the previous model ({m.before['version']}), which charged the same both ways.", "",
+        f"- **Regular prices:** {up} go up, {down} go down, {len(rows) - up - down} stay the same; median change "
+        f"{statistics.median(changes) * 100:+.0f}% (from {min(changes) * 100:+.0f}% to {max(changes) * 100:+.0f}%).",
+        f"- **What riders pay during the {offer_cfg['label'].lower()}:** median change "
+        f"{statistics.median(pay_now) * 100:+.0f}% (from {min(pay_now) * 100:+.0f}% to {max(pay_now) * 100:+.0f}%).",
+        f"- **What sets the price:** the market target on {len(rows) - by_floor} routes, the cost floor on "
+        f"{by_floor}.",
+        f"- **The {offer_cfg['label'].lower()}:** the full {offer_cfg['percent_off']}% on {full} routes, less on "
+        f"{limited} (the floor is close), none on {none} (the price is the floor).", "",
+        "Levers, all in `data.PRICING`: the floor's rate per committed hour (`floor_hourly_cents`), the margin "
+        "(`floor_margin`), where repositioning is costed from (`price_reference`), the airport wait and "
+        "parking, and the market target (`tariff`).", "",
+    ]
+    ranked = sorted(rows, key=lambda r: r[2]["list"] / r[3]["list"])
+    for title, pick in (("Largest decreases", ranked[:10]), ("Largest increases", ranked[::-1][:10])):
+        out += [f"### {title}", "", "| Journey | Road miles | Before | After | Change | Set by |",
+                "|---|---|---|---|---|---|"]
+        for a, b, now, then in pick:
+            out.append(f"| {m.name(a)} → {m.name(b)} | {now['est'].road_miles:.0f} | {money(then['list'])} | "
+                       f"{money(now['list'])} | {pct(now['list'], then['list'])} | "
+                       f"{'cost floor' if now['rule'] == 'cost_floor' else 'formula'} |")
+        out.append("")
+
+    out += ["## 4. Popular journeys", "",
+            f"| Journey | Before | After | {offer_cfg['label']} before | {offer_cfg['label']} after | "
+            "Market target | Cost floor |", "|---|---|---|---|---|---|---|"]
+    for a, b in data.POPULAR_JOURNEYS:
+        now, then = m.now(a, b), m.then(a, b)
+        offer = now["offer"]
+        after = money(now["today"]) + (" (limited)" if offer and offer["limited"] else "" if offer else " (none)")
+        out.append(f"| {m.name(a)} → {m.name(b)} | {money(then['list'])} | {money(now['list'])}{MARK[now['rule']]} | "
+                   f"{money(then['today'])} | {after} | {cents2(now['market'])} | {money(now['floor'])} |")
+    out.append("")
+
+    out += ["## 5. Every commuter county to and from the city", "",
+            "To the city / from the city, with the price before (the same both ways) in brackets. All of these "
+            "book online. Miles are road miles to Manhattan (Midtown).", ""]
+    for group in REGIONS:
+        out += [f"### {group}", "", "| County | Miles to Manhattan | Manhattan | JFK | LaGuardia |",
+                "|---|---|---|---|---|"]
+        for pl in m.places.values():
+            if pl.kind != "area" or pl.group != group:
+                continue
+            cells = []
+            for d in CITY:
+                to, back, then = m.now(pl.code, d), m.now(d, pl.code), m.then(pl.code, d)
+                cells.append(f"{money(to['list'])}{MARK[to['rule']]} / {money(back['list'])}{MARK[back['rule']]} "
+                             f"({money(then['list'])})" if to["list"] else "on request")
+            out.append(f"| {pl.name} | {rates.road_miles(cat, pl, m.places['manhattan']):.0f} | "
+                       + " | ".join(cells) + " |")
+        out.append("")
+    out += ["‡ the cost floor sets the price · no mark: the market target", ""]
+
+    bench = cat.uber
+    if bench:
+        pairs = sorted({tuple(sorted(k)) for k in bench.anchors}, key=lambda k: (m.places[k[0]].group, k))
+        gaps = []
+        lines = []
+        for a, b in pairs:
+            u = bench.anchors[(a, b)] * 100
+            if m.places[a].nyc and not m.places[b].nyc:      # Uber's figure is for the trip from the suburb
+                a, b = b, a
+            now = m.now(a, b)
+            gaps.append(now["est"].cents / u - 1)
+            lines.append(f"| {m.name(a)} → {m.name(b)} | {money(u)} | {money(now['list'])}{MARK[now['rule']]} | "
+                         f"{pct(now['est'].cents, u)} |")
+        out += ["## 6. Beside Uber Black SUV (for comparison only)", "",
+                f"Uber's published monthly averages (checked {bench.checked}, `benchmarks/uber_routes.json`), the "
+                "trip starting outside New York City, plus a 20% tip (ours includes gratuity). Not used to set "
+                f"any price. Our regular price is {min(gaps) * 100:+.0f}% to {max(gaps) * 100:+.0f}% from it "
+                f"(median {statistics.median(gaps) * 100:+.0f}%).", "",
+                "| Journey | Uber Black SUV + tip | Our regular price | Gap |", "|---|---|---|---|", *lines, ""]
+
+    out += ["## 7. Beside chauffeur services on the same journeys", "",
             "All-in = what the client pays door to door: fare + tolls + fees + a 20% gratuity where the operator "
             "does not include one.", "",
             "| Journey | Competitor | Their all-in | Our regular price | Gap | Source, checked |",
@@ -135,67 +245,22 @@ def plan() -> str:
         if not bm["route"]:
             continue
         a, b = bm["route"]
-        e, c = est(a, b)
+        now = m.now(a, b)
         theirs = money(bm["all_in_cents"]) + (f" {bm['plus']}" if bm.get("plus") else "")
         at = f" ({bm['at']})" if bm.get("at") else ""
-        out.append(f"| {name(a)} ↔ {name(b)}{at} | {bm['who']} | {theirs} | {money(c)} | "
-                   f"{pct(e.cents, bm['all_in_cents'])} | {bm['source']}, {bm['checked']} |")
+        out.append(f"| {m.name(a)} → {m.name(b)}{at} | {bm['who']} | {theirs} | {money(now['list'])} | "
+                   f"{pct(now['est'].cents, bm['all_in_cents'])} | {bm['source']}, {bm['checked']} |")
     for bm in data.BENCHMARKS:
         if bm.get("unit") == "hour":
             out.append(f"| By the hour | {bm['who']} | {money(bm['all_in_cents'])}/h | {money(p['hourly_cents'])}/h"
                        f" | {pct(p['hourly_cents'], bm['all_in_cents'])} | {bm['source']}, {bm['checked']} |")
     out += ["", "**Competitors that publish no prices** (quote or account only):", ""]
     out += [f"- **{n['who']}** — {n['how']} ({n['source']})" for n in data.COMPETITOR_NOTES]
-    out += ["", "Both bill the vehicle's time from and back to their garage and add surcharges, fees, tolls and "
-            "(for EmpireCLS) gratuity on top, so on suburban journeys they price above an all-in fixed fare.", ""]
-
-    out += ["## 4. Every commuter county to and from the city", "",
-            f"Regular price, with the {offer['label'].lower()} in brackets. The same price in either direction; "
-            "all of these book online (the TLC licence covers trips into New York City and pickups in it). "
-            "Miles are road miles to Manhattan (Midtown).", ""]
-    for group in REGIONS:
-        out += [f"### {group}", "", "| County | Miles to Manhattan | Manhattan | JFK | LaGuardia |",
-                "|---|---|---|---|---|"]
-        for pl in places.values():
-            if pl.kind != "area" or pl.group != group:
-                continue
-            cells = []
-            for d in CITY:
-                e, c = est(pl.code, d)
-                cells.append(f"{money(c)}{MARK[e.rule]} ({money(intro(c))})" if c else "on request")
-            out.append(f"| {pl.name} | {rates.road_miles(cat, pl, places['manhattan']):.0f} | " + " | ".join(cells) + " |")
-        out.append("")
-    out += ["\\* Uber Black SUV + " + f"{prem:.0f}% (Uber publishes this route) · no mark: formula fitted to Uber × "
-            "county factor · † round trip by the hour · ‡ cost floor", ""]
-
-    out += ["## 5. Airports and the city", "",
-            "| Journey | Regular price | " + offer["label"] + " | Road miles | Vehicle committed |",
-            "|---|---|---|---|---|"]
-    for a, b in data.POPULAR_JOURNEYS:
-        e, c = est(a, b)
-        out.append(f"| {name(a)} → {name(b)} | {money(c)}{MARK[e.rule]} | {money(intro(c))} | "
-                   f"{e.road_miles:.0f} | {e.committed_minutes // 60}h{e.committed_minutes % 60:02d} |")
-
-    out += ["", "## 6. What it earns", "",
-            "Per hour of the car's time for the journey and the drive back, after card fees, tolls and running "
-            "costs (fuel, tyres, servicing); what is left pays the chauffeur, the vehicle and the business.", "",
-            "| Journey | Regular price | Round trip | Per hour |", "|---|---|---|---|"]
-    for a, b in data.POPULAR_JOURNEYS + [("mercer", "jfk"), ("nassau", "jfk"), ("monmouth", "manhattan")]:
-        e, c = est(a, b)
-        if not c:
-            continue
-        A, B = places[a], places[b]
-        loaded = rates._leg(cat, A, B, max(A.crossing_min, B.crossing_min))[1]
-        hours = (loaded * (p["traffic_allowance"] + p["return_traffic_allowance"]) + 30) / 60
-        net = c * (1 - p["card_fee_rate"]) - rates.tolls_cents(cat, A, B, 2 * e.road_miles) \
-            - 2 * e.road_miles * p["running_cents_per_mile"]
-        out.append(f"| {name(a)} → {name(b)} | {money(c)} | {hours:.1f}h | {money(net / hours)} |")
-
-    out += ["", "## 7. Keeping it current", "",
-            "- Each quarter, re-read Uber's route pages listed in `benchmarks/uber_routes.json` (both directions), "
-            "update the file and run `python3 tools/rate_model.py --write`; prices follow automatically and the "
-            "tests check every route keeps the gap.",
-            "- Re-check the chauffeur competitors in `data.BENCHMARKS` at the same time.",
+    out += ["", "## 8. Keeping it current", "",
+            "- Change a lever in `data.PRICING` and run `python3 tools/rate_model.py --write`: this plan, the "
+            "website and live quotes follow together; the tests check the formula, the floor and the offers.",
+            "- Re-check Uber's route pages (`benchmarks/uber_routes.json`) and the chauffeur competitors in "
+            "`data.BENCHMARKS` each quarter, to see where we sit.",
             "- Raise prices once a year in January, by a small step tied to real costs, with 30 days' notice. "
             "Never change a booked trip. No surge pricing.", ""]
     return "\n".join(out)

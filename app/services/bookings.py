@@ -144,9 +144,11 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
     customer_id = rewards.resolve(conn, customer["id"])      # an email the owner merged collects Stars there
     offer = None
     if (use_stars or referral_code) and not is_test:
+        snap = q["snapshot"] or {}
         offer = rewards.offer(conn, fare_cents=q["amount_cents"], email=email, phone=contact.phone,
                               use_stars=use_stars, verified_customer=stars_customer,
-                              referral_code_given=referral_code, lock=True)
+                              referral_code_given=referral_code, lock=True, list_cents=snap.get("list_cents"),
+                              floor_cents=int(snap.get("floor_cents") or 0))
     credits = offer.credits if offer else rewards.Credits(q["amount_cents"])
     if expected_amount_cents is not None and expected_amount_cents != credits.amount_cents:
         raise Conflict("The total has changed since it was shown. Please check it and reserve again.",
@@ -183,7 +185,7 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
          "amount": credits.amount_cents, "flag": _review_flag(q, preferences),
          "source": (source or "")[:120] or None, "attribution": Jsonb(attribution) if attribution else None,
          "instant": instant, "is_test": is_test, "fare": credits.fare_cents, "stars": credits.stars,
-         "stars_cents": credits.stars_cents, "ref_code": offer.referral_code if offer and credits.referral_cents else None,
+         "stars_cents": credits.stars_cents, "ref_code": offer.referral_code if offer else None,      # kept with no discount too: the referrer earns
          "ref_cents": credits.referral_cents, "now": now}).fetchone()
     log_event(conn, booking["id"], "customer", None, Status.REQUESTED)
     if offer:

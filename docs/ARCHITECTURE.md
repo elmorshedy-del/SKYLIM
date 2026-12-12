@@ -18,7 +18,8 @@ app/
   errors.py             domain errors → HTTP status codes
   domain/               PURE business rules — no I/O, fully unit-testable
     catalog.py          typed, validated view of data.py
-    geo.py, rates.py    drive-time model and the pricing cost model (shared with tools/rate_model.py)
+    geo.py, rates.py    drive-time model and the price: one road-mile formula, never below what the journey
+                        costs in each direction (its cost floor; shared with tools/rate_model.py)
     pricing.py          quote decisions: price, eligibility, authority class, capacity, service window
     cancellation.py     refund windows → the refund for a cancellation, and every sentence about it
     rewards.py          Celeste Stars rules: Stars per $1 by level, how many may be used, the friend's
@@ -33,8 +34,9 @@ app/
   web/                  thin HTTP layer: public_api · trips · admin · admin_stars · stars · integrations · site · deps
   templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (227 tests, incl. SEO, logo, type and photograph guardrails)
-tools/rate_model.py     pricing proposal for owner review
+tests/                  pytest against real PostgreSQL (256 tests, incl. SEO, logo, type and photograph guardrails)
+tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
+                        (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
 tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico
 ```
@@ -52,6 +54,8 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | Every sentence about cancelling, everywhere, comes from the same refund windows | `domain/cancellation.py`; built pages carry marked spans swapped at serve time (`marketing/policy_text.py`, `web/site.py`) |
 | A reminder to pay reaches only riders who haven't paid | `outbox.send_after`, withdrawn on payment, cancellation or expiry (`notifications.withdraw`) |
 | The browser never sets a price | Request models reject unknown fields; amount comes from the stored quote |
+| No price, launch offer or friend's welcome takes a journey below what it costs us | `rates.journey` (the larger of the road-mile formula and the journey's cost floor, each direction on its own); `rates.introductory` and `StarsTerms.referral_discount` stop at `Estimate.cost_cents`, carried on the quote (`tests/test_pricing_benchmark.py`) |
+| Offers don't add up | the friend's welcome counts what the launch offer already took off the regular price (`StarsTerms.referral_discount`); a valid code is kept even when it takes nothing off, so the referrer still earns |
 | Payment confirmed only by a verified, matching, first-seen Stripe event | `services/payments.py`, `stripe_events` primary key |
 | Test events never confirm production bookings (and vice versa) | livemode check in `handle_event` |
 | One email / analytics event per business event | transactional outboxes with unique dedupe keys |
@@ -71,6 +75,7 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | Stars follow the money | `rewards.settle`: an unpaid end returns every Star spent; a refund returns them in proportion; a refund after the ride takes back what it earned, in proportion |
 | The owner's test trips never earn Stars | `is_test` checked in `rewards.on_completed`, `owner_offer`, `apply_by_owner` |
 | Every number riders read about Stars comes from the settings in force | `StarsTerms` (`domain/rewards.py`); the owner's changes are new versions in `stars_settings`; the FAQ and terms fill their numbers from it |
+| The home page mentions Celeste Stars only while the programme is on, and only the parts that are switched on | the built page holds `<!--STARS-->`, filled on each request from the switches and settings in force (`web/site.py`, `marketing/stars_section.py`) |
 
 ## Request lifecycle
 
@@ -120,5 +125,10 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   setting: add it to `data.STARS`, validate it in `StarsTerms` (`domain/rewards.py`), and add one row to
   `admin_stars.EDITOR`; the form, preview and saved versions follow. The switches are in `/admin/stars`, all off
   by default; "Using Stars" and "Referrals" stay off until the programme terms are reviewed (LAUNCH-PLAN.md).
+- **Prices**: the levers are in `data.PRICING`: the road-mile tariff, and for the cost floor the cost of a
+  committed hour (`floor_hourly_cents`), the margin every journey keeps (`floor_margin`), running cost per mile
+  and where the car starts from (`price_reference`). After a change, `python3 tools/rate_model.py --write`
+  shows every route before and after; `tests/test_pricing_benchmark.py` keeps the rules. Uber's prices are kept
+  for comparison only and never set a price.
 - **Corporate accounts** (later): `inquiries.kind = 'corporate'` exists; add an `accounts` table and invoicing.
 - **Address autocomplete / exact routing**: add a provider behind `domain/geo.py`'s interface.

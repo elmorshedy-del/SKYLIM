@@ -280,10 +280,14 @@ class StarsTerms:
         return max(0, min(stars, self.referrer_cap_per_friend - from_friend, self.referrer_cap_per_year - this_year))
 
     # ----------------------------------------------------------- spending
-    def referral_discount(self, fare_cents: int) -> int:
-        """What a referred friend's first ride takes off the fare: a share, up to a limit."""
-        off = min((fare_cents * self.friend_percent + 50) // 100, self.friend_max_cents)
-        return max(0, min(off, fare_cents - STRIPE_MIN_CHARGE_CENTS))
+    def referral_discount(self, fare_cents: int, *, list_cents: Optional[int] = None, floor_cents: int = 0) -> int:
+        """What a referred friend's first ride takes off the fare: a share of the regular price (list_cents),
+        up to a limit. Offers don't stack: where the fare is already discounted (the introductory offer), the
+        friend gets only what their discount adds beyond it. Never below the journey's cost floor (floor_cents)
+        or Stripe's minimum charge."""
+        regular = max(list_cents or 0, fare_cents)
+        off = min((regular * self.friend_percent + 50) // 100, self.friend_max_cents) - (regular - fare_cents)
+        return max(0, min(off, fare_cents - max(floor_cents, STRIPE_MIN_CHARGE_CENTS)))
 
     def usable(self, balance: int, fare_cents: int, referral_cents: int = 0) -> int:
         """The most Stars that can pay towards this fare: within the balance, the share of the fare Stars may
@@ -314,10 +318,11 @@ class StarsTerms:
                     f"{self.label(self.spend_min_stars)} needed to use them.")
         return "Stars can't be used on this trip."
 
-    def credits(self, fare_cents: int, *, balance: int = 0, use_stars: bool = False,
-                referred: bool = False) -> Credits:
-        """How this fare would be paid: the referral discount first, then as many Stars as may be used."""
-        referral = self.referral_discount(fare_cents) if referred else 0
+    def credits(self, fare_cents: int, *, balance: int = 0, use_stars: bool = False, referred: bool = False,
+                list_cents: Optional[int] = None, floor_cents: int = 0) -> Credits:
+        """How this fare would be paid: the referral discount first (see referral_discount), then as many Stars
+        as may be used. Stars aren't held to the cost floor: they were paid for by earlier rides."""
+        referral = self.referral_discount(fare_cents, list_cents=list_cents, floor_cents=floor_cents) if referred else 0
         available = self.usable(balance, fare_cents, referral)
         stars = available if use_stars else 0
         return Credits(fare_cents, referral, stars, self.value_cents(stars), available)
@@ -368,7 +373,7 @@ class StarsTerms:
                 f"when you reserve.{cap}{floor}")
 
     def referral_line(self) -> str:
-        friend = f"{self.friend_percent}% off their first ride, up to {dollars(self.friend_max_cents)}"
+        friend = f"up to {self.friend_percent}% off their first ride, at most {dollars(self.friend_max_cents)}"
         mine = (f"you earn {self._rate(self.referrer_stars_per_dollar)} for every $1 they pay in their first "
                 f"{self.referrer_months} months, up to {self.label(self.referrer_cap_per_friend)} per friend")
         return f"Share your link: a friend new to {self.name.split()[0]} gets {friend}, and {mine}."
@@ -420,7 +425,9 @@ class StarsTerms:
                          f"{', paying ' + dollars(self.min_fare_cents - self.value_cents(low)) if low else ''}.")
         off = self.referral_discount(fare_cents)
         lines.append(f"A referred friend's first {dollars(fare_cents)} ride costs {dollars(fare_cents - off)}; "
-                     f"their referrer then earns {self.label(self.referrer_stars(fare_cents - off))}.")
+                     f"their referrer then earns {self.label(self.referrer_stars(fare_cents - off))}. The friend's "
+                     f"discount never takes a fare below the journey's cost floor, and doesn't add to the "
+                     f"introductory offer: where that offer already took more off, it's the one that applies.")
         return lines
 
 
