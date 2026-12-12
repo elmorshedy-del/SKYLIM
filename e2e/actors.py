@@ -194,7 +194,8 @@ class Rider:
         p.fill("#stars-code-in", code)
         with p.expect_response(lambda r: r.url.endswith("/api/stars/verify")):
             p.click("#stars-verify")
-        p.wait_for_timeout(150)
+        # Confirm stays disabled until the card has checked the code and repainted the Stars box (site.js verifyCode).
+        p.wait_for_function("() => !document.querySelector('#stars-verify').disabled")
         self.win.look()
         return p.inner_text("#stars-code-msg") if p.is_visible("#stars-code-msg") else ""
 

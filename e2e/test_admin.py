@@ -284,6 +284,9 @@ def test_a_journey_we_arrange_personally(story):
     expect(go).to_have_text("Arrange this journey")
     go.click()
     expect(f).to_be_visible()
+    # As on the reservation card (actors.Rider.details): the form puts the cursor in Email a moment after it opens.
+    # A person can't type sooner; a test can, and its typing would land wherever the cursor jumped to.
+    expect(f.locator("[name=email]")).to_be_focused()
     details.fill("")
     f.locator("button[type=submit]").click()
     assert jordan.text("#arrange .form-out") == "Please add your email and a few details."
@@ -294,7 +297,8 @@ def test_a_journey_we_arrange_personally(story):
     details.fill("Bergen County to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
     with p.expect_response(lambda r: r.url.endswith("/api/inquiries")):
         f.locator("button[type=submit]").click()
-    assert jordan.text("#arrange .form-out") == "Thank you. We will be in touch personally."
+    # The page writes its thanks once it has read the answer, a moment after the answer arrives: wait for the words.
+    expect(f.locator(".form-out")).to_have_text("Thank you. We will be in touch personally.")
     jordan.win.snap("arrange-sent")
     story.tick()
     note = story.mail.one("inquiry", OWNER_EMAIL)
