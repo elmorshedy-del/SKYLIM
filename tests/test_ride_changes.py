@@ -417,3 +417,24 @@ def test_trip_page_says_to_call_once_changes_close(client, now, gw):
     client.app.dependency_overrides[clock] = lambda: b["pickup_at"] - timedelta(minutes=60)
     page = client.get(f"/trip/{token}").text
     assert "Change your ride" not in page and "Changes online close 2 hours before pickup" in page
+
+
+def test_owner_sees_the_ride_and_proposes_a_change_for_the_rider(admin, now, gw):
+    b, token = confirmed(now, gw, origin="jfk", destination="manhattan")
+    with tx() as conn:
+        conn.execute("UPDATE bookings SET pickup_style = 'meet', terminal = 'Terminal 4' WHERE id = %s", (b["id"],))
+    page = admin.get("/admin").text
+    assert "Inside, at baggage claim · Terminal 4 · park:" in page and "Propose a change" in page
+    r = admin.post(f"/admin/bookings/{b['id']}/propose-change", follow_redirects=False,
+                   data={"stop_place_1": "queens", "stop_address_1": "41-17 Main St, Flushing",
+                         "dropoff_place": "manhattan", "dropoff_address": b["dropoff_address"],
+                         "pickup_style": "curbside", "terminal": "Terminal 4"})
+    assert r.status_code == 303 and "msg=" in r.headers["location"], r.headers["location"]
+    assert "change_proposed" in kinds(b["id"])
+    with tx() as conn:
+        waiting = ride_changes.pending(conn, get(b["id"]), now)
+    assert waiting["actor"] == "admin" and "41-17 Main St" in waiting["summary"]
+    assert "A change for you to confirm." in admin.get(f"/trip/{token}").text
+    bad = admin.post(f"/admin/bookings/{b['id']}/propose-change", follow_redirects=False,
+                     data={"stop_place_1": "atlantis", "stop_address_1": "1 Main St", "dropoff_address": "x y z"})
+    assert "err=" in bad.headers["location"]

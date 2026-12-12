@@ -64,6 +64,13 @@ hours, a time tight against another trip) isn't offered online; the rider sees t
 calls. Luggage beyond the guide is paid at once and flagged for the owner to call. Routes "arranged by
 request" go through the contact form.
 
+**Changing a ride.** Riders change a confirmed ride on their trip page until 2 hours before pickup: stops (up to
+3), the drop-off, extra time by the hour, and where we meet them at the airport (inside at baggage claim by
+default, or at the curb; airport parking stays in the all-in fare). They see one revised total before anything
+changes and pay or get back only the difference; one nearby stop is on us. Pickup time, passengers and the kind of
+service are changed by phone. After the cut-off the owner proposes the change from `/admin` and the rider confirms
+it. Details: `docs/RIDE-CHANGES.md`.
+
 ## 5. Capacity plan for one chauffeur
 
 | Protection | Default | Where |

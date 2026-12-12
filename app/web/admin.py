@@ -25,8 +25,9 @@ from ..domain.status import LABELS, OPERATIONAL_NEXT, Status, TransitionError
 from ..errors import AppError
 from ..security import ADMIN_COOKIE, ADMIN_SESSION_SECONDS, make_admin_session, verify_password
 from ..domain.cancellation import MAX_TIERS, CancellationPolicy, PolicyError
-from ..services import bookings, flags, insights, payments, policy, rewards, test_trip
-from ..services.notifications import trip_url
+from ..domain import meeting
+from ..services import bookings, flags, insights, payments, policy, rewards, ride_changes, test_trip
+from ..services.notifications import meeting_line, stop_lines, trip_url
 from .deps import TEMPLATES, clock, is_admin, require_admin, same_origin, within_limit
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -93,8 +94,9 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
     with tx() as conn:
         bookings.release_expired_holds(conn, now)
         rows = conn.execute(
-            """SELECT b.*, r.expires_at AS hold_until FROM bookings b
+            """SELECT b.*, r.expires_at AS hold_until, q.origin AS origin_code FROM bookings b
                LEFT JOIN reservations r ON r.booking_id = b.id AND r.released_at IS NULL
+               LEFT JOIN quotes q ON q.id = b.quote_id
                WHERE b.status NOT IN ('completed', 'cancelled', 'declined', 'expired')
                   OR b.review_flag IS NOT NULL
                   OR b.updated_at > %s
@@ -120,6 +122,8 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         for b in rows:
             b["stars_offer"] = (rewards.owner_offer(conn, b, stars_terms)
                                 if stars_sw.on and b["status"] == Status.REQUESTED else None)
+            b["changes"] = ride_changes.history(conn, b["id"])
+            b["change_form"] = _change_form(conn, b, now)
     for b in rows:
         terms = policy.for_booking(b)
         percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
@@ -127,6 +131,9 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         b["next"] = OPERATIONAL_NEXT.get(Status(b["status"]))
         b["checklist"] = JourneyPreferences(**b["preferences"]).checklist() if b["preferences"] else []
         b["trip_url"] = trip_url(b["id"])
+        b["meeting"] = meeting_line(b)
+        b["lot"] = meeting.lot(b["origin_code"], b["terminal"]) if b["pickup_style"] == "meet" else ""
+        b["stop_list"] = stop_lines(b)
     groups = {
         "attention": [b for b in rows if b["review_flag"]],
         "requests": [b for b in rows if b["status"] == Status.REQUESTED],
@@ -145,7 +152,25 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         "terms": terms_in_force, "terms_saved": terms_saved,
         "stars": {"sw": stars_sw, "terms": stars_terms, "owed": stars_owed},
         "settings": s, "msg": request.query_params.get("msg"), "err": request.query_params.get("err"),
+        "places": [{"group": g, "places": [{"code": p["code"], "name": p["name"]} for p in data.PLACES
+                                           if p["group"] == g]} for g in data.PLACE_GROUPS],
+        "styles": meeting.STYLES,
     }, headers=NO_STORE)
+
+
+def _change_form(conn, b: dict, now: datetime) -> Optional[dict]:
+    """What the owner's "Propose a change" form starts from: the ride as it stands (services/ride_changes.py)."""
+    if b["is_test"] or ride_changes.refusal(b, actor="admin", now=now):
+        return None
+    ride = ride_changes.ride_of(conn, b)
+    stops = list(ride.stops) + [None] * (ride_changes.RULES["max_stops"] - len(ride.stops))
+    hours = []
+    if ride.service == "hourly" and ride.hours is not None:
+        h, top = ride.hours, get_catalog().params["hourly_max_hours"]
+        while h <= top + 1e-9:
+            hours.append(round(h, 1))
+            h += ride_changes.RULES["extend_step_minutes"] / 60
+    return {"ride": ride, "stops": stops, "hours": hours, "terminals": meeting.terminals(ride.origin)}
 
 
 # ------------------------------------------------------------------ actions
@@ -210,6 +235,37 @@ def cancel(booking_id: uuid.UUID, reason: Optional[str] = Form(None), refund: st
         amount = f"${outcome['refund_cents'] / 100:,.2f}"
         note = f" {amount} refund sent to Stripe." if ok else f" The {amount} refund FAILED — see the flag."
     return _back(f"{b['ref']} cancelled.{note}")
+
+
+@router.post("/bookings/{booking_id}/propose-change", dependencies=[Depends(require_admin)])
+async def propose_change(booking_id: uuid.UUID, request: Request, now: datetime = Depends(clock)):
+    """The owner arranges a change the rider asked for (by phone, or once changes online have closed): it is priced
+    like the rider's own and emailed to them to confirm on their trip page, where they pay or get back the
+    difference. Nothing changes until they confirm."""
+    form = await request.form()
+    field = lambda name: (form.get(name) or "").strip()
+    stops = [{"place": field(f"stop_place_{i}"), "address": field(f"stop_address_{i}")}
+             for i in range(1, ride_changes.RULES["max_stops"] + 1) if field(f"stop_place_{i}") or field(f"stop_address_{i}")]
+    ask = {"stops": stops, "dropoff": {"address": field("dropoff_address")}}
+    if "dropoff_place" in form:
+        ask["dropoff"]["place"] = field("dropoff_place") or None
+    if field("hours"):
+        try:
+            ask["hours"] = float(field("hours"))
+        except ValueError:
+            return _back("Choose the hours from the list.", error=True)
+    if "pickup_style" in form:
+        ask["pickup_style"], ask["terminal"] = field("pickup_style") or None, field("terminal") or None
+    try:
+        with tx() as conn:
+            view = ride_changes.quote(conn, booking_id, ask, actor="admin", now=now)
+            ref = bookings.get(conn, booking_id)["ref"]
+    except AppError as e:
+        return _back(e.message, error=True)
+    payments.close_checkouts(booking_id)
+    d = view["delta_cents"]
+    money = (f"${d / 100:,.2f} more" if d > 0 else f"a ${-d / 100:,.2f} refund" if d < 0 else "no charge")
+    return _back(f"{ref}: change sent to the rider to confirm ({money}). {view['summary']}")
 
 
 @router.post("/bookings/{booking_id}/clear-flag", dependencies=[Depends(require_admin)])

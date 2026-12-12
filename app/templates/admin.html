@@ -19,12 +19,55 @@
     {%- if b.stars_cents %} − {{ b.stars_spent|thousands }} Stars ({{ b.stars_cents|money }}){% endif %}
     = {{ b.amount_cents|money }}</b></div>{% endif %}
   <div class="row"><span>From</span><b>{{ b.pickup_address }}</b></div>
+  {% if b.meeting %}<div class="row"><span>Meeting</span><b>{{ b.meeting }}{% if b.lot %} · park: {{ b.lot }}{% endif %}</b></div>{% endif %}
+  {% for s in b.stop_list %}<div class="row"><span>Stop {{ loop.index }}</span><b>{{ s }}</b></div>{% endfor %}
   <div class="row"><span>To</span><b>{{ b.dropoff_address }}</b></div>
+  {% if b.service == 'hourly' and b.hours %}<div class="row"><span>Booked</span><b>{{ '%g'|format(b.hours|float) }} hours</b></div>{% endif %}
   <div class="row"><span>Rider</span><b>{{ b.contact_name }} · <a href="tel:{{ b.contact_phone }}">{{ b.contact_phone }}</a></b></div>
   <div class="row"><span>Party</span><b>{{ b.passengers }} guests · {{ b.large_bags }} large · {{ b.carry_ons }} carry-on{% if b.flight_number %} · {{ b.flight_number }}{% endif %}</b></div>
   <div class="row"><span>Car blocked</span><b>{{ b.service_start|et('%-I:%M %p') }} – {{ b.service_end|et('%-I:%M %p') }}</b></div>
   {% if b.notes %}<div class="row"><span>Notes</span><b>{{ b.notes }}</b></div>{% endif %}
   {% if b.checklist %}<details><summary>Cabin checklist</summary><ul class="check">{% for i in b.checklist %}<li>{{ i }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if b.changes %}<details><summary>Ride changes ({{ b.changes|length }})</summary>
+    {% for c in b.changes %}<div class="row"><span>{{ (c.applied_at or c.created_at)|et }} · {{ c.summary }}
+      {%- if c.status == 'not_applied' %} <span class="flag">paid too late, refunded</span>{% endif %}
+      {%- if c.refund_status == 'failed' %} <span class="flag">refund failed: send it from Stripe</span>{% endif %}</span>
+      <b class="num">{{ c.old_fare_cents|money }} → {{ c.new_fare_cents|money }}</b></div>{% endfor %}
+  </details>{% endif %}
+{% endmacro %}
+
+{% macro place_select(name, selected, label, places) %}
+<select name="{{ name }}" aria-label="{{ label }}"><option value="">Area</option>
+  {%- for g in places %}<optgroup label="{{ g.group }}">{% for p in g.places %}<option value="{{ p.code }}"
+  {%- if p.code == selected %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+{% endmacro %}
+
+{% macro change_form(b, places, styles) %}
+{% set f = b.change_form %}
+<details><summary>Propose a change</summary>
+  <form method="post" action="/admin/bookings/{{ b.id }}/propose-change">
+    <p class="small muted">Priced like the rider's own change and emailed to them to confirm on their trip page, where
+      they pay or get back the difference. Nothing changes until they confirm. Pickup time changes: cancel and rebook.</p>
+    {% for s in f.stops %}
+    <div class="grid2">
+      <div><label>Stop {{ loop.index }}</label>{{ place_select('stop_place_' ~ loop.index, s.place if s else '', 'Stop ' ~ loop.index ~ ' area', places) }}</div>
+      <div><label for="sa-{{ b.id }}-{{ loop.index }}">Address</label><input id="sa-{{ b.id }}-{{ loop.index }}" name="stop_address_{{ loop.index }}" value="{{ s.address if s else '' }}" maxlength="300"></div>
+    </div>
+    {% endfor %}
+    <div class="grid2">
+      {% if f.ride.service == 'transfer' %}<div><label>Drop-off</label>{{ place_select('dropoff_place', f.ride.dropoff_place, 'Drop-off area', places) }}</div>{% endif %}
+      <div><label for="da-{{ b.id }}">Drop-off address</label><input id="da-{{ b.id }}" name="dropoff_address" value="{{ f.ride.dropoff_address }}" maxlength="300"></div>
+    </div>
+    {% if f.hours %}<label for="hr-{{ b.id }}">Hours</label><select id="hr-{{ b.id }}" name="hours">{% for h in f.hours %}<option value="{{ h }}">{{ '%g'|format(h) }} hours{% if loop.first %} (as booked){% endif %}</option>{% endfor %}</select>{% endif %}
+    {% if f.terminals %}
+    <div class="grid2">
+      <div><label for="ps-{{ b.id }}">Meeting</label><select id="ps-{{ b.id }}" name="pickup_style">{% for v, l in styles.items() %}<option value="{{ v }}"{% if v == (f.ride.pickup_style or 'meet') %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="tm-{{ b.id }}">Terminal</label><select id="tm-{{ b.id }}" name="terminal"><option value="">Not sure yet</option>{% for n in f.terminals %}<option value="{{ n }}"{% if n == f.ride.terminal %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    </div>
+    {% endif %}
+    <button class="btn" type="submit" style="margin-top:12px">Price it and send to the rider</button>
+  </form>
+</details>
 {% endmacro %}
 
 {% block content %}
@@ -176,6 +219,7 @@
   </form>
   <p class="small muted">Tap before you drive. Never use the phone while moving.</p>
   {% endif %}
+  {% if b.change_form %}{{ change_form(b, places, styles) }}{% endif %}
   <details><summary>More</summary>
     {% if b.status == 'en_route' %}
     <form method="post" action="/admin/bookings/{{ b.id }}/advance"><input type="hidden" name="target" value="confirmed">

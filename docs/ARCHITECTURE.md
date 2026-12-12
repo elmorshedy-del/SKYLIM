@@ -77,6 +77,12 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | Every number riders read about Stars comes from the settings in force | `StarsTerms` (`domain/rewards.py`); the owner's changes are new versions in `stars_settings`; the FAQ and terms fill their numbers from it |
 | The home page mentions Celeste Stars only while the programme is on, and only the parts that are switched on | the built page holds `<!--STARS-->`, filled on each request from the switches and settings in force (`web/site.py`, `marketing/stars_section.py`) |
 
+| A ride change is priced on the fare agreed and never costs more than booking the changed ride new | `domain/ride_changes.price` (the draft's formula, capped at `fresh(new)` plus the owner's premium); a route that didn't change never moves (`tests/test_ride_changes.py`) |
+| A change costing more applies only once Stripe says it was paid, and only on the ride it was priced on | `ride_changes.on_paid` checks the booking's `revision`, status and the calendar; otherwise the payment is refunded in full (`refund_unapplied`) |
+| A change applies once | `ride_changes` row locked and set to `applied` in the same transaction as the booking; `payments_one_paid_per_change` |
+| Every payment for a trip counts, less what changes gave back | `services/money.py` (`totals`, `refundable`, `allocate`), used by cancellation, the trip page and Stars |
+| A changed ride still fits the chauffeur's day | `availability.fit(..., exclude=booking)`: its own time left out, owner blocks still counted; a rider's change may not make the day tight |
+
 ## Request lifecycle
 
 `POST /api/quotes` → `domain.pricing.decide_quote` (+ `availability.fit`) → stored quote, with the cancellation
@@ -88,6 +94,13 @@ refund deadlines and the cancel link, the owner's "Confirmed and paid", GA4 purc
 Cancelling: `/trip/{token}#cancel` → `POST /api/trips/{token}/cancel` → `bookings.cancel` (refund by the
 booking's own windows) → Stripe refund → `charge.refunded` webhook records it. While payments are off, or the
 owner has paused instant booking, a reservation is a request instead: `/admin` approve → payment link email.
+
+Changing a ride (`docs/RIDE-CHANGES.md`): `/trip/{token}#change` → `POST /api/trips/{token}/changes/quote` →
+`ride_changes.quote` (priced, checked against the calendar, held 5 minutes) → `POST …/changes/{id}/confirm` →
+at no charge or cheaper `ride_changes.apply` at once (refund newest payment first, after commit); costing more
+`payments.start_change_checkout` → Stripe → webhook → `ride_changes.on_paid` → `apply`, or a full refund if the
+change can no longer be made. The owner's "Propose a change" in `/admin` makes the same quote for the rider to
+confirm.
 
 Celeste Stars ride along inside the same transactions (`services/rewards.py`): `bookings.create` → `rewards.offer`
 (Stars used and the friend's discount, decided by the server) → `on_reserved` (Stars spent) → paid →

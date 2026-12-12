@@ -57,7 +57,10 @@ def fill(text: str) -> str:
         return money(list_cents) if list_cents else "a price on request"
     text = re.sub(r"\{([a-z-]+)>([a-z-]+)\}", journey, text)
     p = data.PRICING
+    notice = data.RIDE_CHANGES["notice_minutes"]
+    words = {60: "one hour", 120: "two hours", 180: "three hours", 240: "four hours"}.get(notice, f"{notice} minutes")
     return (text.replace("{hourly}", money(p["hourly_cents"]))
+                .replace("{change_notice}", words)
                 .replace("{hourly_min}", str(p["hourly_min_hours"]))
                 .replace("{airport_wait}", str(p["airport_wait_min"]))
                 .replace("{cancellation}", policy_text.DEFAULT.details()))   # swapped for the policy in force

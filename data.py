@@ -653,14 +653,19 @@ FAQS = [
      "We follow your flight number — or tail number, for private flights — so a delay moves your pickup with it "
      "whenever the calendar allows. {airport_wait} minutes of waiting are included at every airport pickup."),
     ("How will I find my chauffeur?",
-     "At the airport, your chauffeur waits inside near baggage claim, or at your FBO. For every pickup, your "
-     "private trip page shows their name, the vehicle and its plate — and, once they set off, where the car is."),
+     "At the airport, your chauffeur waits inside near baggage claim, or at the curb if you prefer, or at your FBO. "
+     "For every pickup, your private trip page shows their name, the vehicle and its plate — and, once they set "
+     "off, where the car is."),
     ("How quickly is my reservation confirmed?",
      "The moment payment clears: we only offer times we can keep, and your confirmation arrives by email straight "
      "away. Journeys we arrange personally are confirmed by us, typically within the hour."),
     ("Is it safe to pay online?",
      "Yes. Stripe processes your payment and emails your receipt; Celeste never sees or stores your card number. "
      "Your details are used only for your journey, and trip links are private and expire."),
+    ("Can I change my ride after booking?",
+     "Yes, up to {change_notice} before pickup, on your private trip page: add or remove stops, change the drop-off, add "
+     "time by the hour, or choose where we meet you. You see the new total before anything changes, and pay or get "
+     "back only the difference; one nearby stop is on us. To change the pickup time, call us."),
     ("What is your cancellation policy?", "{cancellation}"),   # worded from the policy in force (/admin)
 ]
 
