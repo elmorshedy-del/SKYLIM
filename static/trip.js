@@ -172,7 +172,7 @@
     });
   });
   /* Ride changes (services/ride_changes.py): edit the ride, see the new total, confirm. Nothing changes before. */
-  var chBox = $('#change-chBox'), quoted = null;
+  var chBox = $('#change-box'), quoted = null;
   function confirmChange(id, delta, btn, out) {
     btn.disabled = true;
     api('POST', '/api/trips/' + cfg.token + '/changes/' + id + '/confirm', { expected_delta_cents: delta }).then(function (r) {
