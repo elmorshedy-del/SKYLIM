@@ -171,6 +171,101 @@
       cancel.disabled = false;
     });
   });
+  /* Ride changes (services/ride_changes.py): edit the ride, see the new total, confirm. Nothing changes before. */
+  var chBox = $('#change-chBox'), quoted = null;
+  function confirmChange(id, delta, btn, out) {
+    btn.disabled = true;
+    api('POST', '/api/trips/' + cfg.token + '/changes/' + id + '/confirm', { expected_delta_cents: delta }).then(function (r) {
+      if (r.checkout_url) { out.textContent = 'Opening secure payment…'; window.location.assign(r.checkout_url); return; }
+      out.textContent = r.refund_cents ? 'Done. ' + money(r.refund_cents) + ' is on its way back to you, and a confirmation is in your inbox.'
+        : 'Done. Your ride is changed, and a confirmation is in your inbox.';
+      setTimeout(function () { location.replace(location.pathname); }, 2400);
+    }).catch(function (e) {
+      out.textContent = e.message; btn.disabled = false;
+      if (e.code === 'change_expired' || e.code === 'change_stale') clearQuote();
+    });
+  }
+  function clearQuote() {
+    quoted = null;
+    var q = $('#change-quote'); if (q) q.hidden = true;
+    var o = $('#change-out'); if (o) o.textContent = '';
+  }
+  if (chBox) {
+    var stops = $('#stops'), max = +stops.getAttribute('data-max');
+    var syncStops = function () {
+      var rows = stops.querySelectorAll('[data-stop]');
+      $('#add-stop').hidden = rows.length >= max;
+      rows.forEach(function (li, i) {
+        li.querySelector('[data-up]').disabled = i === 0;
+        li.querySelector('[data-down]').disabled = i === rows.length - 1;
+      });
+    };
+    syncStops();
+    $('#add-stop').addEventListener('click', function () {
+      stops.appendChild($('#stop-tpl').content.cloneNode(true));
+      syncStops(); clearQuote();
+      stops.lastElementChild.querySelector('select').focus();
+    });
+    stops.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var li = b.closest('[data-stop]');
+      if (b.hasAttribute('data-remove')) li.remove();
+      else if (b.hasAttribute('data-up') && li.previousElementSibling) stops.insertBefore(li, li.previousElementSibling);
+      else if (b.hasAttribute('data-down') && li.nextElementSibling) stops.insertBefore(li.nextElementSibling, li);
+      syncStops(); clearQuote();
+    });
+    chBox.addEventListener('input', clearQuote);
+    chBox.addEventListener('change', function (e) { if (e.target.name) clearQuote(); });
+    var value = function (name) { var el = chBox.querySelector('[name="' + name + '"]'); return el ? el.value.trim() : null; };
+    var wish = function () {
+      var w = { stops: [] };
+      stops.querySelectorAll('[data-stop]').forEach(function (li) {
+        w.stops.push({ place: li.querySelector('select').value, address: li.querySelector('input').value.trim() });
+      });
+      var place = chBox.querySelector('[name="dropoff_place"]');
+      w.dropoff = place ? { place: place.value || null, address: value('dropoff_address') } : { address: value('dropoff_address') };
+      if (chBox.querySelector('[name="hours"]')) w.hours = +value('hours');
+      var style = chBox.querySelector('[name="pickup_style"]:checked');
+      if (style) { w.pickup_style = style.value; w.terminal = value('terminal') || null; }
+      return w;
+    };
+    var priceBtn = $('#change-price-btn'), out = $('#change-out');
+    priceBtn.addEventListener('click', function () {
+      var w = wish();
+      if (w.stops.some(function (s) { return !s.place || s.address.length < 3; })) {
+        out.textContent = 'Choose the area and give the address of each stop, or remove it.'; return;
+      }
+      priceBtn.disabled = true; out.textContent = 'Working out the new total…';
+      api('POST', '/api/trips/' + cfg.token + '/changes/quote', w).then(function (q) {
+        quoted = q; out.textContent = '';
+        $('#change-summary').textContent = q.summary;
+        $('#change-old').textContent = money(q.old_fare_cents);
+        $('#change-new').textContent = money(q.new_fare_cents);
+        $('#change-diff').textContent = q.delta_cents > 0 ? '+' + money(q.delta_cents)
+          : q.delta_cents < 0 ? '−' + money(-q.delta_cents) : 'No charge';
+        $('#change-confirm-btn').textContent = q.button;
+        $('#change-confirm-btn').disabled = false;
+        $('#change-quote').hidden = false;
+      }).catch(function (e) { out.textContent = e.message; }).then(function () { priceBtn.disabled = false; });
+    });
+    $('#change-confirm-btn').addEventListener('click', function () {
+      if (quoted) confirmChange(quoted.id, quoted.delta_cents, $('#change-confirm-btn'), out);
+    });
+    if (location.hash === '#change') chBox.open = true;
+  }
+  var pendingBtn = $('#change-pending-btn');
+  if (pendingBtn) pendingBtn.addEventListener('click', function () {
+    confirmChange(pendingBtn.getAttribute('data-id'), +pendingBtn.getAttribute('data-delta'), pendingBtn,
+      $('#change-pending-out'));
+  });
+  if (cfg.changeWaiting) {           /* back from paying for a change: the page follows once Stripe has confirmed */
+    var tries = 0, wait = setInterval(function () {
+      if (++tries > 24) { clearInterval(wait); return; }
+      api('GET', '/api/trips/' + cfg.token).then(function (t) {
+        if (!t.changes || !t.changes.pending) { clearInterval(wait); location.replace(location.pathname); }
+      }).catch(function () {});
+    }, 2500);
+  }
   /* Celeste Stars: the balance is shown only after the rider opens the link we email to the booking address. */
   var starsBtn = $('#stars-link-btn');
   if (starsBtn) starsBtn.addEventListener('click', function () {

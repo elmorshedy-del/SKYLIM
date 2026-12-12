@@ -389,6 +389,7 @@ PRICING = {
     "detour_factor": 1.3, "base_mph": 30, "max_extra_mph": 25, "mph_per_mile": 0.25,
     "early_arrival_min": 10, "curbside_min": 10, "min_approach_min": 15,
     "airport_wait_min": 45, "airport_parking_cents": 1200,
+    "stop_dwell_min": 5,                  # a changed ride: each stop on the way (docs/RIDE-CHANGES.md)
     "traffic_allowance": 1.2, "return_traffic_allowance": 1.1,
     # tolls — PANYNJ E-ZPass peak, class 1, 2026 table ($16.79, collected entering NY only);
     # Manhattan CBD charge $9 peak less up to $3 tunnel credit.
@@ -407,6 +408,35 @@ PRICING = {
     # six weeks before), and the regular price must then be charged for at least 30 days.
     "introductory": {"active": True, "label": "Introductory rate", "percent_off": 10,
                      "ends_local": "2027-01-31T23:59"},
+}
+
+# ----------------------------------------------------------------- ride changes
+# What a rider can change from the private trip page once a ride is confirmed (docs/RIDE-CHANGES.md): the stops on
+# the way, the drop-off, the hours of a ride by the hour, and how they meet the chauffeur at the airport. One revised
+# total; only the difference is paid (on a Stripe page of its own) or refunded to the card. Pickup time and date,
+# guests and the kind of service stay as booked: for those, cancel under the policy and reserve again, or call.
+RIDE_CHANGES = {
+    "notice_minutes": 120,           # online until this long before pickup; after that, a call
+    "max_stops": 3,
+    "quote_minutes": 5,              # a quoted change holds this long
+    # one nearby stop per ride is on us: at most this much extra driving, its curbside dwell included
+    "courtesy": {"max_miles": 1.0, "max_minutes": 5.0, "dwell_min": 2},
+    "extend_step_minutes": 30,       # a ride by the hour grows in these steps, at the rate it was booked at
+}
+
+# Meeting the chauffeur at a commercial airport: inside, at baggage claim (the default, as promised), or at the curb.
+# The terminal helps the chauffeur, who follows the flight either way, and names the lot they use. Airport parking
+# stays in the all-in fare (PRICING["airport_parking_cents"] budgets it): never a separate charge. Lots as published
+# by the airports, checked December 8, 2026; Terminal A at LaGuardia is closed to the commercial public.
+AIRPORT_PICKUP = {
+    "jfk": [("Terminal 1", "Terminal 8 Red lot, while the Terminal 1 lot is closed"),
+            ("Terminal 4", "Terminal 4 Blue lot"), ("Terminal 5", "Terminal 5 Zone A (Yellow)"),
+            ("Terminal 6", "Terminal 6 Zone A (Yellow)"), ("Terminal 8", "Terminal 8 Red lot")],
+    "lga": [("Terminal B", "Terminal B garage"), ("Terminal C", "Terminal C garage")],
+    "ewr": [("Terminal A", "Short Term A"), ("Terminal B", "Short Term B"), ("Terminal C", "Short Term C")],
+    "hpn": [("Main Terminal", "Main Terminal Garage")],
+    "phl": [("Terminal A", ""), ("Terminal B", ""), ("Terminal C", ""), ("Terminal D", ""), ("Terminal E", ""),
+            ("Terminal F", "")],
 }
 
 # Competitors on the same journeys — what clients compare us with, beside Uber Black SUV

@@ -8,6 +8,7 @@ from __future__ import annotations
 from html import escape as e
 
 import data
+from app.domain import meeting
 from . import policy_text
 from .icons import icon
 
@@ -67,6 +68,12 @@ def dialog() -> str:
         placeholder="Street and town, or terminal"></label>
       <label data-airport>Flight or tail number <span class="opt">optional</span><input name="flight_number"
         maxlength="12" placeholder="e.g. UA 1234 or N123AB" pattern="[A-Za-z0-9 ]*"></label>
+      <fieldset class="meet" data-meet hidden><legend>Meeting your chauffeur</legend>
+        <div class="seg">{_seg('pickup_style', list(meeting.STYLES.items()), meeting.DEFAULT)}</div>
+        <label data-terminal>Terminal <span class="opt">optional</span><select name="terminal">
+          <option value="">Not sure yet</option></select></label>
+        <p class="hint">Parking at the airport is included in your price, either way.</p>
+      </fieldset>
       <div class="two">
         <label>Full name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label>
         <label>Mobile<input name="phone" type="tel" required autocomplete="tel" maxlength="25"></label>

@@ -20,6 +20,7 @@ import psycopg
 
 import data
 from ..config import LOCAL_TZ, Settings, get_settings
+from ..domain import meeting
 from ..domain.cancellation import CancellationPolicy
 from ..domain.rewards import dollars
 from ..security import make_stars_token, trip_token
@@ -76,13 +77,46 @@ def party(b: dict) -> str:
     return " · ".join(parts)
 
 
+def stop_lines(b: dict) -> list[str]:
+    """The stops on the way, in order, as the rider gave them."""
+    return [s["address"] for s in b.get("stops") or []]
+
+
+def meeting_line(b: dict) -> str:
+    """Where the chauffeur meets the rider at an airport pickup ("Inside, at baggage claim · Terminal 4"), or ""."""
+    return meeting.label(b.get("pickup_style"), b.get("terminal")) if b.get("pickup_style") else ""
+
+
 def _summary(b: dict) -> str:
+    stops = "".join(f"Stop:      {s}\n" for s in stop_lines(b))
+    meet = f"Meeting:   {meeting_line(b)}\n" if meeting_line(b) else ""
+    hours = f"Booked:    {b['hours']:g} hours\n" if b.get("service") == "hourly" and b.get("hours") else ""
     return (f"Reference: {b['ref']}\n"
             f"Pickup:    {local_time(b['pickup_at'])}\n"
             f"From:      {b['pickup_address']}\n"
+            + meet + stops +
             f"To:        {b['dropoff_address']}\n"
+            + hours +
             f"Guests:    {party(b)}\n"
             + _price_lines(b))
+
+
+def _park(extra: dict) -> str:
+    """For the owner: where to park for an airport pickup met inside (data.AIRPORT_PICKUP), as a line, or ""."""
+    return f"Park:      {extra['lot']}\n" if extra.get("lot") else ""
+
+
+def _change_money(extra: dict) -> str:
+    """What a ride change did to the price, in one line for the rider."""
+    old, new = money(extra["old_fare_cents"]), money(extra["new_fare_cents"])
+    if extra.get("paid_cents"):
+        return f"The fare is now {new} (was {old}). You paid the difference of {money(extra['paid_cents'])}."
+    if extra.get("refund_cents"):
+        return (f"The fare is now {new} (was {old}). The difference of {money(extra['refund_cents'])} is on its way "
+                f"back to your original payment method; it usually appears within 5–10 business days.")
+    if extra.get("courtesy"):
+        return f"This stop is on us: the fare stays {new}."
+    return f"There is no charge: the fare stays {new}."
 
 
 def refund_share(percent: int, b: dict) -> str:
@@ -200,7 +234,7 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
         return get_settings().owner_email, f"New request {b['ref']} — {local_time(b['pickup_at'])}", (
             f"{_summary(b)}\n\nRider: {b['contact_name']} · {b['contact_phone']} · {b['contact_email']}\n"
             f"Flight: {b.get('flight_number') or '—'}\nNotes: {b.get('notes') or '—'}\n"
-            f"Review flag: {b.get('review_flag') or '—'}\n\nApprove or decline: "
+            f"Review flag: {b.get('review_flag') or '—'}\n{_park(extra)}\nApprove or decline: "
             f"{get_settings().public_base_url}/admin\n")
     if kind == "payment_link":
         note = b.get("price_adjust_reason")         # the owner's reason for the price, as on the trip page
@@ -230,7 +264,7 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
             + _signature())
     if kind == "owner_confirmed":
         return get_settings().owner_email, f"Confirmed and paid: {b['ref']} — {local_time(b['pickup_at'])}", (
-            f"{_summary(b)}\nPaid:      {money(extra['paid_cents'])}\n\n"
+            f"{_summary(b)}\nPaid:      {money(extra['paid_cents'])}\n{_park(extra)}\n"
             f"Rider: {b['contact_name']} · {b['contact_phone']} · {b['contact_email']}\n"
             f"Flight: {b.get('flight_number') or '—'}\nNotes: {b.get('notes') or '—'}\n"
             f"Check: {(b.get('review_flag') or '—').replace('_', ' ')}\n\n"
@@ -327,6 +361,39 @@ def _compose(kind: str, b: dict, extra: dict) -> tuple[str, str, str]:
         return rider, f"Refund issued — {b['ref']}", (
             f"Hi {first},\n\nA refund of {money(extra['refund_cents'])} has been issued to your card. It usually "
             f"appears within 5–10 business days.\n\n{_summary(b)}{_stars_back(extra)}" + _signature())
+    if kind == "ride_changed":
+        return rider, f"Your ride has been changed — {b['ref']}", (
+            f"Hi {first},\n\nYour ride has been changed as asked. {extra['summary']}\n\n{_change_money(extra)}\n\n"
+            f"{_summary(b)}\n\nYour trip page always shows the ride as it stands now: {url}" + _signature())
+    if kind == "owner_ride_changed":
+        moved = (f"Paid {money(extra['paid_cents'])} more" if extra.get("paid_cents") else
+                 f"Refund of {money(extra['refund_cents'])} sent automatically" if extra.get("refund_cents") else
+                 "Courtesy stop, no charge" if extra.get("courtesy") else "No change to the fare")
+        return get_settings().owner_email, f"Ride changed: {b['ref']} — {local_time(b['pickup_at'])}", (
+            f"{extra['summary']}\nFare: {money(extra['old_fare_cents'])} → {money(extra['new_fare_cents'])}. "
+            f"{moved}.\n\n{_summary(b)}\n{_park(extra)}" +
+            f"Ends about {local_time(b['service_end'])}.\n\n"
+            f"Rider: {b['contact_name']} · {b['contact_phone']} · {b['contact_email']}\n"
+            f"Your calendar is updated. {get_settings().public_base_url}/admin\n")
+    if kind == "change_not_applied":
+        amount = money(extra["refund_cents"])
+        when = ("We will email you as soon as the refund has been sent; it then usually appears within 5–10 business "
+                "days." if extra.get("refund_failed") else "It usually appears within 5–10 business days.")
+        return rider, f"Your change couldn't be made — refunded — {b['ref']}", (
+            f"Hi {first},\n\nYour payment of {amount} for a change to your ride reached us after the change could no "
+            f"longer be made ({extra['summary'].rstrip('.')}), so we have refunded it in full. {when}\n\n"
+            f"Your ride stands as it was:\n\n{_summary(b)}\n\nTo change it, open your trip page and look at the "
+            f"change again, or call us: {url}" + _signature())
+    if kind == "change_proposed":
+        ch = extra["change"]
+        d = ch["delta_cents"]
+        price = (f"It costs {money(d)} more (the fare becomes {money(ch['new_fare_cents'])})." if d > 0 else
+                 f"It saves {money(-d)}, refunded to your original payment method." if d < 0 else
+                 "There is no charge.")
+        return rider, f"A change to your ride to confirm — {b['ref']}", (
+            f"Hi {first},\n\nAs we discussed, here is the change to your ride for you to confirm: "
+            f"{extra['summary']}\n\n{price}\n\nNothing changes until you confirm it on your trip page:\n"
+            f"{url}#change\n\n{_summary(b)}" + _signature())
     raise ValueError(f"unknown email kind {kind}")
 
 
@@ -362,6 +429,9 @@ def _compose_customer(kind: str, c: dict, extra: dict) -> tuple[str, str, str]:
 def enqueue(conn: psycopg.Connection, kind: str, booking: dict, *, dedupe: str | None = None,
             send_after: datetime | None = None, **extra) -> None:
     """Queue a message, to go at once or, with send_after, not before then (see withdraw)."""
+    if booking.get("terminal") and booking.get("pickup_style") == "meet" and "lot" not in extra:
+        q = conn.execute("SELECT origin FROM quotes WHERE id = %s", (booking["quote_id"],)).fetchone()
+        extra["lot"] = meeting.lot(q["origin"], booking["terminal"]) if q else ""
     to, subject, body = _compose(kind, booking, extra)
     if not to:
         log.warning("no recipient for %s on %s", kind, booking.get("ref"))

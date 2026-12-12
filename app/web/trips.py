@@ -3,7 +3,7 @@ pages are never indexed, cached or leaked through the Referer header."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -12,11 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field
 import data
 from ..config import LOCAL_TZ, get_settings, payments_live
 from ..db import tx
+from ..domain import meeting
+from ..domain.catalog import get_catalog
 from ..domain.preferences import JourneyPreferences
 from ..domain.status import ACTIVE_TRIP, Status, label_for
 from ..errors import AppError, NotFound, Unavailable
-from ..services import bookings, payments, policy, rewards, tracking
-from ..services.notifications import refund_share, trip_url
+from ..services import bookings, money, payments, policy, rewards, ride_changes, tracking
+from ..services.notifications import meeting_line, refund_share, stop_lines, trip_url
 from .deps import TEMPLATES, clock, rate_limit, within_limit
 
 router = APIRouter(tags=["trips"])
@@ -60,7 +62,9 @@ def _view(conn, b: dict, now: datetime) -> dict:
         # why we cancelled or couldn't take the trip, as the owner wrote it (a rider's own reason isn't repeated)
         "our_reason": b["cancel_reason"] if ended_by and ended_by["actor"] == "admin" else None,
         "pickup_at": b["pickup_at"].isoformat(), "pickup_address": b["pickup_address"],
-        "dropoff_address": b["dropoff_address"], "passengers": b["passengers"], "large_bags": b["large_bags"],
+        "dropoff_address": b["dropoff_address"], "stops": stop_lines(b), "meeting": meeting_line(b),
+        "service": b["service"], "hours": float(b["hours"]) if b["hours"] is not None else None,
+        "passengers": b["passengers"], "large_bags": b["large_bags"],
         "carry_ons": b["carry_ons"],
         "flight_number": b["flight_number"], "amount_cents": b["amount_cents"],
         "fare_cents": b["fare_cents"], "stars_cents": b["stars_cents"], "stars_spent": b["stars_spent"],
@@ -79,15 +83,49 @@ def _view(conn, b: dict, now: datetime) -> dict:
         "can_share": s.tracking_enabled and status in ({Status.CONFIRMED} | ACTIVE_TRIP),
         "share_active": bool(b["share_expires_at"] and b["share_expires_at"] > now),
         "tracking": s.tracking_enabled and status in ACTIVE_TRIP,
+        "changes": _changes(conn, b, status, now),
+    }
+
+
+def _changes(conn, b: dict, status: Status, now: datetime) -> Optional[dict]:
+    """The trip page's change card (services/ride_changes.py): the ride as it stands, what can be changed, a change
+    waiting for the rider, and the changes made."""
+    s = get_settings()
+    if b["is_test"] or not s.ride_changes_enabled or status not in ({Status.CONFIRMED} | ACTIVE_TRIP):
+        return None
+    pending = ride_changes.pending(conn, b, now)
+    made = [{"summary": h["summary"], "old_fare_cents": h["old_fare_cents"], "new_fare_cents": h["new_fare_cents"],
+             "at": (h["applied_at"] or h["created_at"]).isoformat()}
+            for h in ride_changes.history(conn, b["id"]) if h["status"] == "applied"]
+    why = ride_changes.refusal(b, actor="customer", now=now, s=s)
+    if why == "ended" and not pending:
+        return {"open": False, "closed": None, "pending": None, "made": made} if made else None
+    ride = ride_changes.ride_of(conn, b)
+    cat = get_catalog()
+    step, top = ride_changes.RULES["extend_step_minutes"] / 60, cat.params["hourly_max_hours"]
+    hours = []
+    if ride.service == "hourly" and ride.hours is not None:
+        h = ride.hours
+        while h <= top + 1e-9:
+            hours.append(round(h, 1))
+            h += step
+    return {
+        "open": why is None, "closed": ride_changes.refusal_message(why) if why == "too_late" else None,
+        "pending": pending, "made": made, "ride": ride.as_json(),
+        "places": [{"group": g, "places": [{"code": p["code"], "name": p["name"]} for p in data.PLACES
+                                           if p["group"] == g]} for g in data.PLACE_GROUPS],
+        "terminals": meeting.terminals(ride.origin), "styles": meeting.STYLES,
+        "max_stops": ride_changes.RULES["max_stops"], "hours": hours,
+        "notice": ride_changes.notice_words(), "quote_minutes": ride_changes.RULES["quote_minutes"],
     }
 
 
 def _cancellation(conn, b: dict, status: Status, now: datetime) -> dict:
     """What cancelling would refund now, and the deadlines still ahead, under the terms this trip was sold with."""
     terms = policy.for_booking(b)
-    paid = conn.execute("""SELECT amount_cents, refunded_cents FROM payments WHERE booking_id = %s
-                           AND status IN ('paid', 'partially_refunded')""", (b["id"],)).fetchone()
-    fare = paid["amount_cents"] if paid else b["amount_cents"]
+    paid = money.totals(conn, b["id"])          # every payment for the fare, less what ride changes gave back
+    paid = paid if paid and paid["paid_cents"] > 0 and (paid["paid_cents"] > paid["refunded_cents"]) else None
+    fare = paid["paid_cents"] if paid else b["amount_cents"]
     percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
     refund_now = max(0, (fare * percent + 50) // 100 - paid["refunded_cents"]) if paid else 0
     spent = b["stars_spent"] or 0          # Stars follow the money: back in the share refunded (all, if unpaid)
@@ -159,6 +197,7 @@ def trip_page(request: Request, token: str, now: datetime = Depends(clock)):
     return _private(TEMPLATES.TemplateResponse(request, "trip.html", {
         "trip": view, "stars": stars, "token": token, "tiles": s.map_tile_url, "attribution": s.map_attribution,
         "stale_after": s.stale_after_seconds, "notice": request.query_params.get("checkout"),
+        "change_notice": request.query_params.get("change"),
         "methods": [METHOD_LABELS.get(m, m.replace("_", " ").title()) for m in s.payment_methods_display],
         "pay_error": request.query_params.get("pay_error")}))
 
@@ -233,6 +272,33 @@ class ShareIn(BaseModel):
     hours: int = Field(default=4, ge=1, le=tracking.SHARE_MAX_HOURS)
 
 
+class StopIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    place: str = Field(max_length=20)
+    address: str = Field(max_length=300)
+
+
+class DropoffIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    place: Optional[str] = Field(default=None, max_length=20)
+    address: str = Field(max_length=300)
+
+
+class ChangeIn(BaseModel):
+    """The ride as the rider wants it (services/ride_changes.build); anything left out stays as it is."""
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    stops: Optional[list[StopIn]] = Field(default=None, max_length=10)
+    dropoff: Optional[DropoffIn] = None
+    hours: Optional[float] = Field(default=None, ge=0, le=24)
+    pickup_style: Optional[Literal["meet", "curbside"]] = None
+    terminal: Optional[str] = Field(default=None, max_length=40)
+
+
+class ConfirmChangeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_delta_cents: Optional[int] = Field(default=None, description="the difference the rider was shown")
+
+
 @router.get("/api/trips/{token}")
 def trip_json(token: str, now: datetime = Depends(clock)):
     with tx() as conn:
@@ -259,6 +325,24 @@ def cancel_trip(token: str, body: CancelIn, now: datetime = Depends(clock)):
     return _private_json({"status": row["status"], "refund_cents": outcome["refund_cents"] if refunded else 0,
                           "refund_failed": outcome["refund_due"] and not refunded,
                           "was_paid": outcome["percent"] is not None})
+
+
+@router.post("/api/trips/{token}/changes/quote", dependencies=[rate_limit("change", 30)])
+def quote_change(token: str, body: ChangeIn, now: datetime = Depends(clock)):
+    """Price a change to the ride; nothing changes until it is confirmed."""
+    ask = body.model_dump(exclude_unset=True)
+    with tx() as conn:
+        b = bookings.by_token(conn, token)
+        view = ride_changes.quote(conn, b["id"], ask, actor="customer", now=now)
+    payments.close_checkouts(b["id"])         # a page still open for a change this one replaces can't be paid now
+    return _private_json(view)
+
+
+@router.post("/api/trips/{token}/changes/{change_id}/confirm", dependencies=[rate_limit("change_confirm", 10)])
+def confirm_change(token: str, change_id: str, body: ConfirmChangeIn, now: datetime = Depends(clock)):
+    """Make a quoted change: at once at no charge or with a refund; through Stripe when it costs more."""
+    return _private_json(ride_changes.confirm(token, change_id, expected_delta_cents=body.expected_delta_cents,
+                                              now=now))
 
 
 @router.post("/api/trips/{token}/share", dependencies=[rate_limit("share", 10)])

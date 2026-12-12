@@ -42,7 +42,7 @@ import data
 from ..config import LOCAL_TZ, get_settings
 from ..domain.rewards import Credits, RewardsError, StarsTerms, add_months, dollars
 from ..errors import Forbidden
-from . import flags
+from . import flags, money
 
 log = logging.getLogger("celeste.stars")
 
@@ -212,9 +212,10 @@ def _family(conn: psycopg.Connection, customer_id) -> list:
 
 
 def _paid_payment(conn: psycopg.Connection, booking_id) -> Optional[dict]:
-    return conn.execute("""SELECT * FROM payments WHERE booking_id = %s
-                           AND status IN ('paid', 'partially_refunded', 'refunded')
-                           ORDER BY paid_at NULLS LAST LIMIT 1""", (booking_id,)).fetchone()
+    """The ride's money as one payment (services/money.py): every payment for it, less what ride changes gave back,
+    so Stars spent on the fare don't come back when a change refunds the difference."""
+    t = money.totals(conn, booking_id)
+    return {"amount_cents": t["paid_cents"], "refunded_cents": t["refunded_cents"]} if t else None
 
 
 def _posted(conn: psycopg.Connection, booking_id, kind: str, of: str) -> int:

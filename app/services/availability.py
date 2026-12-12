@@ -33,6 +33,7 @@ from ..domain.catalog import Catalog
 from ..domain.pricing import QuoteDecision, TripRequest, decide_quote, leg_minutes, risk_of, service_window
 
 LIVE = "released_at IS NULL AND NOT (kind = 'hold' AND expires_at <= %(now)s)"
+NOT_SELF = "(%(x)s::uuid IS NULL OR booking_id IS DISTINCT FROM %(x)s::uuid)"   # owner blocks have no booking
 # Minutes either side of a busy time, nearest first; reaches 6 hours so heavy days still offer something.
 ALTERNATIVE_OFFSETS = (-30, 30, -60, 60, -90, 90, 120, -120, 150, 180, -180, 210, 240, 270, 300, 330, 360)
 BOOKABLE = ("available", "tight")
@@ -61,16 +62,16 @@ def job_from_decision(cat: Catalog, req: TripRequest, d: QuoteDecision) -> Job:
 
 
 def overlaps(conn: psycopg.Connection, start: datetime, end: datetime, now: datetime,
-             vehicle_id=VEHICLE_ID, driver_id=DRIVER_ID) -> bool:
+             vehicle_id=VEHICLE_ID, driver_id=DRIVER_ID, exclude=None) -> bool:
     row = conn.execute(
         f"""SELECT 1 FROM reservations
-            WHERE (vehicle_id = %(v)s OR driver_id = %(d)s) AND {LIVE}
+            WHERE (vehicle_id = %(v)s OR driver_id = %(d)s) AND {LIVE} AND {NOT_SELF}
               AND during && tstzrange(%(s)s, %(e)s, '[)') LIMIT 1""",
-        {"v": vehicle_id, "d": driver_id, "s": start, "e": end, "now": now}).fetchone()
+        {"v": vehicle_id, "d": driver_id, "s": start, "e": end, "now": now, "x": exclude}).fetchone()
     return row is not None
 
 
-def day_minutes(conn: psycopg.Connection, start: datetime, now: datetime, driver_id=DRIVER_ID) -> int:
+def day_minutes(conn: psycopg.Connection, start: datetime, now: datetime, driver_id=DRIVER_ID, exclude=None) -> int:
     """Minutes already committed to trips on the chauffeur's local calendar day (blocks excluded)."""
     local = start.astimezone(LOCAL_TZ)
     day0 = local.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -79,16 +80,17 @@ def day_minutes(conn: psycopg.Connection, start: datetime, now: datetime, driver
         f"""SELECT COALESCE(sum(EXTRACT(EPOCH FROM (LEAST(upper(during), %(d1)s) - GREATEST(lower(during), %(d0)s)))) / 60, 0)
                    AS minutes
             FROM reservations
-            WHERE driver_id = %(d)s AND kind <> 'block' AND {LIVE}
+            WHERE driver_id = %(d)s AND kind <> 'block' AND {LIVE} AND {NOT_SELF}
               AND during && tstzrange(%(d0)s, %(d1)s, '[)')""",
-        {"d": driver_id, "d0": day0, "d1": day1, "now": now}).fetchone()
+        {"d": driver_id, "d0": day0, "d1": day1, "now": now, "x": exclude}).fetchone()
     return int(row["minutes"])
 
 
-def _neighbours(conn, job: Job, now: datetime, vehicle_id, driver_id) -> tuple[Optional[dict], Optional[dict]]:
+def _neighbours(conn, job: Job, now: datetime, vehicle_id, driver_id,
+                exclude=None) -> tuple[Optional[dict], Optional[dict]]:
     """The trip (or block) just before this one, and just after."""
-    args = {"v": vehicle_id, "d": driver_id, "s": job.start, "e": job.end, "now": now}
-    scope = f"(vehicle_id = %(v)s OR driver_id = %(d)s) AND {LIVE}"
+    args = {"v": vehicle_id, "d": driver_id, "s": job.start, "e": job.end, "now": now, "x": exclude}
+    scope = f"(vehicle_id = %(v)s OR driver_id = %(d)s) AND {LIVE} AND {NOT_SELF}"
     before = conn.execute(
         f"""SELECT upper(during) AS at, end_place AS place, COALESCE(risk, CASE WHEN kind = 'block'
                    THEN 'block' ELSE 'standard' END) AS risk
@@ -102,14 +104,15 @@ def _neighbours(conn, job: Job, now: datetime, vehicle_id, driver_id) -> tuple[O
 
 
 def fit(conn: psycopg.Connection, cat: Catalog, job: Job, now: datetime, s: Settings,
-        vehicle_id=VEHICLE_ID, driver_id=DRIVER_ID) -> str:
-    """'available', 'tight', 'unavailable' or 'day_full' — see the module docstring."""
-    if overlaps(conn, job.start, job.end, now, vehicle_id, driver_id):
+        vehicle_id=VEHICLE_ID, driver_id=DRIVER_ID, exclude=None) -> str:
+    """'available', 'tight', 'unavailable' or 'day_full' — see the module docstring. exclude: a booking whose own
+    time doesn't count (a ride change is checked against everything but the ride it changes)."""
+    if overlaps(conn, job.start, job.end, now, vehicle_id, driver_id, exclude):
         return "unavailable"
-    if day_minutes(conn, job.start, now, driver_id) + job.minutes > s.max_daily_minutes:
+    if day_minutes(conn, job.start, now, driver_id, exclude) + job.minutes > s.max_daily_minutes:
         return "day_full"
     buffers = cat.scheduling["buffer_after_min"]
-    before, after = _neighbours(conn, job, now, vehicle_id, driver_id)
+    before, after = _neighbours(conn, job, now, vehicle_id, driver_id, exclude)
     tight = False
     if before:   # can the chauffeur get here from the previous drop-off — with margin for it running late?
         arrive = before["at"] + timedelta(minutes=leg_minutes(cat, before["place"], job.origin, before["at"]))

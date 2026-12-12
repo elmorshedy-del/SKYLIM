@@ -21,6 +21,11 @@
 {% if notice == 'returned' and trip.status == 'payment_pending' %}
   <div class="notice ok" role="status">Thank you. Stripe is confirming your payment — this page updates by itself
     within a minute. You'll also get a receipt by email.</div>
+{% elif change_notice == 'returned' %}
+  <div class="notice ok" role="status" id="change-returned">Thank you. Stripe is confirming your payment — your ride
+    updates here by itself in a moment, and a confirmation is on its way to your inbox.</div>
+{% elif change_notice == 'cancelled' %}
+  <div class="notice" role="status">Payment wasn't completed, so your ride hasn't changed.</div>
 {% elif notice == 'cancelled' and trip.status == 'payment_pending' %}
   <div class="notice">Payment wasn't completed. Your car is still held{% if trip.hold_until %} until
     <span data-local-time="{{ trip.hold_until }}"></span>{% endif %} — you can try again below.</div>
@@ -96,7 +101,10 @@
   <p class="label">Trip</p>
   <div class="row"><span>Pickup</span><b data-local-time="{{ trip.pickup_at }}">{{ trip.pickup_at }}</b></div>
   <div class="row"><span>From</span><b>{{ trip.pickup_address }}</b></div>
+  {% if trip.meeting %}<div class="row"><span>Meeting</span><b>{{ trip.meeting }}</b></div>{% endif %}
+  {% for stop in trip.stops %}<div class="row"><span>Stop</span><b>{{ stop }}</b></div>{% endfor %}
   <div class="row"><span>To</span><b>{{ trip.dropoff_address }}</b></div>
+  {% if trip.service == 'hourly' and trip.hours %}<div class="row"><span>Booked</span><b>{{ '%g'|format(trip.hours) }} hours</b></div>{% endif %}
   <div class="row"><span>Guests</span><b>{{ trip.passengers }} · {{ trip.large_bags }} large · {{ trip.carry_ons }} carry-on</b></div>
   {% if trip.flight_number %}<div class="row"><span>Flight</span><b>{{ trip.flight_number }}</b></div>{% endif %}
   {{ price_rows(trip) }}
@@ -152,6 +160,97 @@
 </section>
 {% endif %}
 
+{% macro place_select(name, selected, label, places, blank) %}
+<select name="{{ name }}" aria-label="{{ label }}"><option value="">{{ blank }}</option>
+  {%- for g in places %}<optgroup label="{{ g.group }}">{% for p in g.places %}<option value="{{ p.code }}"
+  {%- if p.code == selected %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+{% endmacro %}
+{% macro stop_row(stop, places) %}
+<li class="stop" data-stop>
+  {{ place_select('place', stop.place if stop else '', 'Area of this stop', places, 'Area') }}
+  <input name="address" value="{{ stop.address if stop else '' }}" maxlength="300" placeholder="Street and town"
+         aria-label="Address of this stop" autocomplete="off">
+  <span class="stop-tools">
+    <button class="tool" type="button" data-up aria-label="Move this stop earlier">↑</button>
+    <button class="tool" type="button" data-down aria-label="Move this stop later">↓</button>
+    <button class="tool" type="button" data-remove aria-label="Remove this stop">×</button>
+  </span>
+  {% if stop and stop.courtesy %}<span class="small muted on-us">This stop is on us</span>{% endif %}
+</li>
+{% endmacro %}
+
+{% set ch = trip.changes %}
+{% if ch %}
+<section class="card" id="change">
+  {% if ch.pending %}
+  <div class="change-pending">
+    <p><b>{{ 'Your change is waiting for payment.' if ch.pending.status == 'awaiting_payment'
+             else 'A change for you to confirm.' }}</b> {{ ch.pending.summary }}</p>
+    <div class="row"><span>Current total</span><b class="num">{{ ch.pending.old_fare_cents|money }}</b></div>
+    <div class="row"><span>New total</span><b class="num">{{ ch.pending.new_fare_cents|money }}</b></div>
+    <button class="btn btn-primary" id="change-pending-btn" type="button" data-id="{{ ch.pending.id }}"
+            data-delta="{{ ch.pending.delta_cents }}">{{ ch.pending.button }}</button>
+    <p class="small" id="change-pending-out" role="status"></p>
+  </div>
+  {% endif %}
+  {% if ch.open %}
+  <details id="change-box">
+    <summary>Change your ride</summary>
+    <p class="small muted">Add, remove or reorder stops, change the drop-off{% if ch.hours %} or add time{% endif %}
+      {%- if ch.terminals %}, or change where we meet you{% endif %}, up to {{ ch.notice }} before pickup. You see the
+      new total before anything changes. To change the pickup time, please call
+      <a href="tel:{{ brand.phone_raw }}">{{ brand.phone_display }}</a>.</p>
+    <fieldset class="chg"><legend>Stops on the way</legend>
+      <ol class="stops" id="stops" data-max="{{ ch.max_stops }}">
+        {% for stop in ch.ride.stops %}{{ stop_row(stop, ch.places) }}{% endfor %}
+      </ol>
+      <template id="stop-tpl">{{ stop_row(none, ch.places) }}</template>
+      <button class="btn" id="add-stop" type="button">Add a stop</button>
+    </fieldset>
+    <fieldset class="chg"><legend>Drop-off</legend>
+      {% if ch.ride.service == 'transfer' %}{{ place_select('dropoff_place', ch.ride.dropoff_place, 'Area of the drop-off', ch.places, 'Area') }}{% endif %}
+      <input name="dropoff_address" value="{{ ch.ride.dropoff_address }}" maxlength="300" aria-label="Drop-off address"
+             placeholder="Street and town" autocomplete="off">
+    </fieldset>
+    {% if ch.hours %}
+    <fieldset class="chg"><legend>Time</legend>
+      <select name="hours" aria-label="Hours">{% for h in ch.hours %}<option value="{{ h }}">{{ '%g'|format(h) }} hours
+        {%- if loop.first %} (as booked){% endif %}</option>{% endfor %}</select>
+    </fieldset>
+    {% endif %}
+    {% if ch.terminals %}
+    <fieldset class="chg"><legend>Meeting your chauffeur</legend>
+      <div class="seg">{% for value, label in ch.styles.items() %}<input type="radio" name="pickup_style" id="chg-{{ value }}"
+        value="{{ value }}"{% if value == (ch.ride.pickup_style or 'meet') %} checked{% endif %}><label for="chg-{{ value }}">{{ label }}</label>{% endfor %}</div>
+      {% if ch.terminals|length > 1 %}
+      <select name="terminal" aria-label="Terminal"><option value="">Terminal: not sure yet</option>
+        {%- for name in ch.terminals %}<option value="{{ name }}"{% if name == ch.ride.terminal %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      {% endif %}
+    </fieldset>
+    {% endif %}
+    <button class="btn" id="change-price-btn" type="button">See the new total</button>
+    <div class="change-quote" id="change-quote" hidden>
+      <p id="change-summary"></p>
+      <div class="row"><span>Current total</span><b class="num" id="change-old"></b></div>
+      <div class="row"><span>New total</span><b class="num" id="change-new"></b></div>
+      <div class="row"><span>Difference</span><b class="num" id="change-diff"></b></div>
+      <button class="btn btn-primary btn-full" id="change-confirm-btn" type="button"></button>
+      <p class="small muted">This total is held for {{ ch.quote_minutes }} minutes.</p>
+    </div>
+    <p class="small" id="change-out" role="status"></p>
+  </details>
+  {% elif ch.closed %}
+  <p class="small">{{ ch.closed }} <a href="tel:{{ brand.phone_raw }}">{{ brand.phone_display }}</a></p>
+  {% endif %}
+  {% if ch.made %}
+  <div class="changes-made">
+    <p class="label">Changes made</p>
+    {% for m in ch.made %}<div class="row"><span>{{ m.summary }}</span><b class="num">{{ m.old_fare_cents|money }} → {{ m.new_fare_cents|money }}</b></div>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if trip.can_cancel %}
 {% set c = trip.cancellation %}
 <section class="card flat" id="cancel">
@@ -189,6 +288,7 @@
 {% endif %}
 
 <script id="trip-config" type="application/json">{{ {"token": token, "status": trip.status, "tracking": trip.tracking,
+  "changeWaiting": change_notice == 'returned' and bool(trip.changes and trip.changes.pending),
   "tiles": tiles, "attribution": attribution, "staleAfter": stale_after}|tojson }}</script>
 {% endblock %}
 {% block scripts %}

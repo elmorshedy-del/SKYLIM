@@ -333,6 +333,17 @@
     $$('[data-transfer]', bform).forEach(function (n) { n.hidden = !isTransfer; $('input', n).required = isTransfer; });
     var airport = (PAGE.airports || []).indexOf(S.trip.origin) >= 0 || (PAGE.airports || []).indexOf(S.trip.destination) >= 0;
     $$('[data-airport]', bform).forEach(function (n) { n.hidden = !airport; });
+    var halls = (PAGE.terminals || {})[S.trip.origin], meet = $('[data-meet]', bform);
+    if (meet) {                              /* commercial airport pickups: meet inside (default) or at the curb */
+      meet.hidden = !halls;
+      var pick = field('terminal'), kept = pick.value;
+      while (pick.options.length > 1) pick.remove(1);
+      (halls || []).forEach(function (name) {
+        var o = document.createElement('option'); o.value = o.textContent = name; pick.appendChild(o);
+      });
+      pick.value = (halls || []).indexOf(kept) >= 0 ? kept : '';
+      $('[data-terminal]', bform).hidden = !halls || halls.length < 2;
+    }
     if (isTransfer && !field('dropoff_address').value) field('dropoff_address').value = PAGE.places[S.trip.destination] || '';
     go(1);
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
@@ -469,6 +480,7 @@
   }
   function buildReview() {
     var q = S.quote, pr = prefs(), rows = [['When', fmtWhen(q.pickup_at)], ['From', field('pickup_address').value]];
+    if (meetChoice()) rows.push(['Meeting', cabinChoice('pickup_style') + (field('terminal').value ? ' · ' + field('terminal').value : '')]);
     if (S.trip.service === 'transfer') rows.push(['To', field('dropoff_address').value]);
     else rows.push(['Duration', S.trip.hours + ' hours']);
     rows.push(['Guests', S.trip.passengers + ' · ' + S.trip.large_bags + ' large · ' + S.trip.carry_ons + ' carry-on'],
@@ -483,6 +495,10 @@
     if (terms.summary) $('#book-terms-note').textContent = terms.summary;
     if (note) { note.textContent = terms.note || ''; note.hidden = !terms.note; }
   }
+  function meetChoice() {
+    var meet = $('[data-meet]', bform), on = meet && !meet.hidden && $('[name=pickup_style]:checked', bform);
+    return on ? on.value : null;
+  }
   function submit() {
     if (ST.use && ST.view && ST.view.spend && !ST.view.verified) {
       bookError('Enter the 6-digit code we emailed you, or untick \u201cUse my Stars\u201d.'); return;
@@ -493,7 +509,8 @@
       contact: { name: field('name').value.trim(), email: field('email').value.trim(), phone: field('phone').value.trim() },
       trip: { pickup_address: field('pickup_address').value.trim(),
         dropoff_address: S.trip.service === 'transfer' ? field('dropoff_address').value.trim() : 'As directed (hourly)',
-        flight_number: field('flight_number').value.trim() || null, notes: field('notes').value.trim() || null },
+        flight_number: field('flight_number').value.trim() || null, notes: field('notes').value.trim() || null,
+        pickup_style: meetChoice(), terminal: meetChoice() ? (field('terminal').value || null) : null },
       preferences: prefs(), remember_preferences: field('remember_preferences').checked,
       accept_policy_version: (S.quote.policy && S.quote.policy.version) || (S.cfg && S.cfg.policy.version) || PAGE.policyVersion,
       source: (attribution().utm_source) || 'direct', attribution: attribution(), website: field('website').value,

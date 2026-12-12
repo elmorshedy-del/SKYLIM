@@ -65,6 +65,7 @@ class Settings:
     quote_ttl_minutes: int
 
     # tracking
+    ride_changes_enabled: bool        # riders change stops, drop-off, hours and meeting point on the trip page
     tracking_enabled: bool
     tracker_phone_id: str             # Traccar Client "device identifier" on the chauffeur's phone (secret)
     tracker_vehicle_id: str           # uniqueId of an in-car tracker forwarded by a Traccar server (secret)
@@ -125,6 +126,7 @@ def get_settings() -> Settings:
         max_daily_minutes=_int("MAX_DAILY_MINUTES", 540),   # time on trips; drives between them come on top
         max_advance_days=_int("MAX_ADVANCE_DAYS", 180),
         quote_ttl_minutes=_int("QUOTE_TTL_MINUTES", 45),
+        ride_changes_enabled=_bool("RIDE_CHANGES_ENABLED", True),
         tracking_enabled=_bool("TRACKING_ENABLED", False),
         tracker_phone_id=_str("TRACKER_PHONE_ID"),
         tracker_vehicle_id=_str("TRACKER_VEHICLE_ID"),

@@ -599,6 +599,8 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .pane label .opt{font-weight:400;color:var(--muted)}
 .pane .bad{border-color:var(--negative)!important}
 .pane fieldset{margin-top:18px}
+.meet .seg{margin-bottom:12px}
+.meet .hint{margin:4px 0 0;font-size:12px;color:var(--muted)}
 .pane label.check{display:flex;align-items:center;gap:10px;font-weight:500}
 .pane label.check input{width:20px;height:20px;accent-color:var(--ink)}
 .pane-lede{margin:4px 0 0;color:var(--muted)}

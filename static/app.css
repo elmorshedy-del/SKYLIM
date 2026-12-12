@@ -144,3 +144,30 @@ a.rowlink{text-decoration:none} a.rowlink:hover span{color:var(--tx)}
   .tier-row.spare .tier-legend{font-weight:400;color:var(--tx-2)}
   .tier-l{position:static;width:auto;height:auto;margin:0 0 4px;clip:auto;overflow:visible;white-space:normal;display:block;font-size:.8rem;color:var(--tx-2)}
 }
+
+/* ride changes (trip page) */
+.change-pending{margin-bottom:14px}
+.chg{margin:14px 0 4px}
+.chg legend{font-weight:600;margin-bottom:6px}
+.chg select+input,.chg select+select{margin-top:8px}
+.stops{list-style:none;margin:0 0 8px;padding:0;counter-reset:stop}
+.stop{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.stop select,.stop input{grid-column:1}
+.stop .stop-tools{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:4px}
+.stop .on-us{grid-column:1 / -1}
+.tool{width:40px;height:40px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);
+  font:inherit;font-weight:600;cursor:pointer}
+.tool:disabled{opacity:.35;cursor:default}
+.tool:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.chg .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;margin-bottom:8px}
+.chg .seg input{position:absolute;opacity:0;pointer-events:none;width:auto}
+.chg .seg label{display:grid;place-items:center;min-height:44px;margin:0;padding:0 8px;font-size:.875rem;font-weight:600;
+  text-align:center;cursor:pointer}
+.chg .seg label+input+label{border-left:1px solid var(--line)}
+.chg .seg input:checked+label{background:var(--tx);color:var(--surface)}
+.chg .seg input:focus-visible+label{outline:2px solid var(--tx);outline-offset:-2px}
+#change-price-btn{margin-top:12px}
+.change-quote{margin-top:14px}
+.change-quote .btn{margin-top:12px}
+.changes-made{margin-top:14px}

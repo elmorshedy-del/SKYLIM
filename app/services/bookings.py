@@ -16,13 +16,14 @@ from psycopg.types.json import Jsonb
 
 from ..config import Settings
 from ..db import DRIVER_ID, VEHICLE_ID
+from ..domain import meeting
 from ..domain.catalog import Catalog, get_catalog
 from ..domain.preferences import JourneyPreferences
 from ..domain.pricing import TripRequest
 from ..domain.status import ACTIVE_TRIP, Status, assert_transition
 from ..errors import Conflict, Invalid, NotFound
 from ..security import booking_ref, token_hash, trip_token
-from . import analytics, availability, notifications, policy, rewards
+from . import analytics, availability, money, notifications, policy, rewards
 
 MIN_PAYMENT_WINDOW = timedelta(minutes=35)   # Stripe Checkout sessions must live >= 30 minutes
 PAYMENT_REMINDER = timedelta(minutes=10)     # an instant reservation still unpaid this long after gets a reminder
@@ -42,6 +43,8 @@ class TripDetails:
     dropoff_address: str
     flight_number: Optional[str] = None
     notes: Optional[str] = None
+    pickup_style: Optional[str] = None      # airport pickups: meet (inside) | curbside — domain/meeting.py
+    terminal: Optional[str] = None
 
 
 # ------------------------------------------------------------------ helpers
@@ -136,6 +139,11 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
     if conn.execute("SELECT 1 FROM bookings WHERE quote_id = %s", (quote_id,)).fetchone():
         raise Conflict("This quote has already been used for a request.", code="quote_used")
 
+    try:
+        style, terminal = meeting.choose(q["origin"], trip.pickup_style, trip.terminal)
+    except meeting.MeetingError as e:
+        raise Invalid(str(e), code="bad_meeting")
+
     email = contact.email.strip().lower()
     customer = conn.execute(
         """INSERT INTO customers (email, full_name, phone) VALUES (%s, %s, %s)
@@ -167,13 +175,13 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
                flight_number, passengers, large_bags, carry_ons, notes, preferences, remember_preferences,
                policy_version, refund_tiers, amount_cents, access_token_hash, review_flag, source, attribution,
                instant, is_test, fare_cents, stars_spent, stars_cents, referral_code, referral_cents,
-               created_at, updated_at)
+               pickup_style, terminal, created_at, updated_at)
            VALUES (%(id)s, %(ref)s, %(quote)s, %(customer)s, %(name)s, %(email)s, %(phone)s, 'requested',
                %(service)s, %(hours)s, %(pickup_at)s, %(start)s, %(end)s, %(pickup)s, %(drop)s, %(flight)s,
                %(pax)s, %(bags)s, %(carry)s,
                %(notes)s, %(prefs)s, %(remember)s, %(policy)s, %(tiers)s, %(amount)s, %(token_hash)s, %(flag)s,
                %(source)s, %(attribution)s, %(instant)s, %(is_test)s, %(fare)s, %(stars)s, %(stars_cents)s,
-               %(ref_code)s, %(ref_cents)s, %(now)s, %(now)s)
+               %(ref_code)s, %(ref_cents)s, %(style)s, %(terminal)s, %(now)s, %(now)s)
            RETURNING *""",
         {"id": booking_id, "token_hash": token_hash(token), "ref": ref, "quote": q["id"],
          "customer": customer_id, "name": contact.name, "email": email, "phone": contact.phone,
@@ -185,6 +193,7 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
          "amount": credits.amount_cents, "flag": _review_flag(q, preferences),
          "source": (source or "")[:120] or None, "attribution": Jsonb(attribution) if attribution else None,
          "instant": instant, "is_test": is_test, "fare": credits.fare_cents, "stars": credits.stars,
+         "style": style, "terminal": terminal,
          "stars_cents": credits.stars_cents, "ref_code": offer.referral_code if offer else None,      # kept with no discount too: the referrer earns
          "ref_cents": credits.referral_cents, "now": now}).fetchone()
     log_event(conn, booking["id"], "customer", None, Status.REQUESTED)
@@ -432,16 +441,20 @@ def cancel(conn: psycopg.Connection, booking_id, *, actor: str, reason: str | No
         if status in ACTIVE_TRIP:
             raise Conflict("Your chauffeur is already on the way — please call to cancel.", code="trip_active")
         refund = "policy"
-    payment = conn.execute(
-        """SELECT * FROM payments WHERE booking_id = %s AND status IN ('paid', 'partially_refunded')""",
-        (b["id"],)).fetchone()
+    paid_in = money.totals(conn, b["id"])              # every payment for the fare, less what ride changes gave back
     terms = policy.for_booking(b)
     percent = terms.percent_at(terms.hours_left(b["pickup_at"], now)) if refund == "policy" else (
         100 if refund == "full" else 0)
-    refund_cents, due = 0, None
-    if paid and payment:
-        due = (payment["amount_cents"] * percent + 50) // 100     # the share of the fare refunded in total
-        refund_cents = max(0, due - payment["refunded_cents"])
+    refund_cents, due, refunds = 0, None, []
+    if paid and paid_in and paid_in["paid_cents"] > 0:
+        due = (paid_in["paid_cents"] * percent + 50) // 100     # the share of the fare refunded in total
+        refund_cents = max(0, due - paid_in["refunded_cents"])
+        if refund_cents:                                        # from the newest payment first (a ride change's)
+            try:
+                refunds = money.allocate(conn, b["id"], refund_cents)
+            except ValueError:                                  # Stripe already gave back more than recorded here
+                refunds = [(p["id"], p["remaining"]) for p in money.refundable(conn, b["id"])]
+                refund_cents = sum(c for _, c in refunds)
     if expected_refund_cents is not None and expected_refund_cents != refund_cents:
         raise Conflict("The refund for cancelling has changed because a deadline has just passed. "
                        "Please check the new amount.", code="refund_changed")
@@ -454,7 +467,7 @@ def cancel(conn: psycopg.Connection, booking_id, *, actor: str, reason: str | No
     # Stars follow the money: all of them back if nothing was paid, else the share of the fare refunded
     back = rewards.settle(conn, row, now=now, refunded_cents=due, actor=actor)
     outcome = {"booking_id": row["id"], "refund_due": bool(refund_cents), "refund_cents": refund_cents,
-               "percent": percent if paid else None, "payment_id": payment["id"] if payment else None,
+               "percent": percent if paid else None, "refunds": refunds,
                "stars_returned": back["returned"], "was_paid": paid, "actor": actor}
     notifications.withdraw(conn, row["id"], *notifications.STALE_ONCE_ENDED)
     if not refund_cents:                  # nothing to wait for; a refund's emails wait for Stripe's answer

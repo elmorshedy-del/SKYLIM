@@ -104,8 +104,10 @@ class TripIn(Strict):
     dropoff_address: str = Field(min_length=3, max_length=300)
     flight_number: Optional[str] = Field(default=None, max_length=12, pattern=r"^[A-Za-z0-9 ]*$")
     notes: Optional[str] = Field(default=None, max_length=500)
+    pickup_style: Optional[Literal["meet", "curbside"]] = None      # airport pickups (domain/meeting.py)
+    terminal: Optional[str] = Field(default=None, max_length=40)
 
-    @field_validator("pickup_address", "dropoff_address", "flight_number", "notes")
+    @field_validator("pickup_address", "dropoff_address", "flight_number", "notes", "terminal")
     @classmethod
     def _tidy(cls, v: Optional[str]) -> Optional[str]:
         return _clean(v)
@@ -252,7 +254,8 @@ def create_booking(body: BookingIn, request: Request, now: datetime = Depends(cl
             conn, quote_id=body.quote_id,
             contact=bookings.Contact(body.contact.name, body.contact.email, body.contact.phone),
             trip=bookings.TripDetails(body.trip.pickup_address, body.trip.dropoff_address,
-                                      body.trip.flight_number, body.trip.notes),
+                                      body.trip.flight_number, body.trip.notes,
+                                      body.trip.pickup_style, body.trip.terminal),
             preferences=body.preferences, remember=body.remember_preferences,
             accepted_policy_version=body.accept_policy_version, source=body.source,
             cat=get_catalog(), now=now, attribution=_attribution(body.attribution), instant=instant, settings=s,

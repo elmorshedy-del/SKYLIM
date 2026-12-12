@@ -56,16 +56,20 @@ def price_reference(cat: Catalog) -> Place:
 
 def tolls_cents(cat: Catalog, origin: Place, dest: Place, total_miles: float) -> int:
     """Round-trip toll estimate for reference -> origin -> destination -> reference."""
+    return route_tolls_cents(cat, (origin, dest), total_miles)
+
+
+def route_tolls_cents(cat: Catalog, places, total_miles: float) -> int:
+    """Round-trip toll estimate for reference -> each place in turn -> reference (a ride with stops on the way)."""
     p = cat.params
-    ends = (origin, dest)
-    loop = (price_reference(cat), origin, dest)
+    loop = (price_reference(cat), *places)
     t = 0.0
     if any(x.state == "NJ" for x in loop) and any(x.state in NY_EAST for x in loop):
         t += p["panynj_crossing_cents"]                   # one eastbound Hudson crossing per round trip
-    if any(x.code == "manhattan" for x in ends):
+    if any(x.code == "manhattan" for x in places):
         t += p["cbd_net_cents"]
-    t += 2 * p["mta_bridge_cents"] * max(x.mta for x in ends)
-    if any(x.state == "PA" for x in ends):
+    t += 2 * p["mta_bridge_cents"] * max(x.mta for x in places)
+    if any(x.state == "PA" for x in places):
         t += p["delaware_bridge_cents"]
     t += max(0.0, total_miles - 20) * p["nj_toll_cents_per_mile"]
     return round(t)
@@ -98,6 +102,43 @@ def transfer(cat: Catalog, origin: Place, dest: Place) -> Estimate:
     tolls = tolls_cents(cat, origin, dest, miles)
     return Estimate(cents=floor_cents(cat, committed, miles, tolls + parking), loaded_minutes=round(load_min),
                     committed_minutes=round(committed), miles=round(miles), tolls_cents=tolls)
+
+
+def hop(cat: Catalog, a: Place, b: Place) -> tuple[float, float]:
+    """(planning miles, off-peak minutes) from one point of a ride to the next. A stop in the same place as the
+    point before it costs no drive and no crossing: the car is already there."""
+    if a.code == b.code:
+        return 0.0, 0.0
+    return _leg(cat, a, b, max(a.crossing_min, b.crossing_min))
+
+
+def route(cat: Catalog, places) -> Estimate:
+    """One direction with stops on the way (a changed ride, docs/RIDE-CHANGES.md): out from the price reference,
+    waiting at the pickup, each leg, a short dwell at each stop, the drop-off and the empty drive back. With no
+    stops it is transfer() exactly (between two different places). cents is this direction's cost floor."""
+    p = cat.params
+    base = price_reference(cat)
+    origin, dest = places[0], places[-1]
+    app_mi, app_min = _leg(cat, base, origin, origin.crossing_min * 0.5)
+    load_mi = load_min = 0.0
+    for a, b in zip(places, places[1:]):
+        mi, mins = hop(cat, a, b)
+        load_mi, load_min = load_mi + mi, load_min + mins
+    ret_mi, ret_min = _leg(cat, dest, base, dest.crossing_min * 0.5)
+    wait = p["airport_wait_min"] if origin.is_airport else p["early_arrival_min"]
+    parking = p["airport_parking_cents"] if origin.is_airport else 0
+    committed = (max(p["min_approach_min"], app_min) + wait + load_min * p["traffic_allowance"]
+                 + (len(places) - 2) * p["stop_dwell_min"] + p["curbside_min"]
+                 + ret_min * p["return_traffic_allowance"])
+    miles = app_mi + load_mi + ret_mi
+    tolls = route_tolls_cents(cat, places, miles)
+    return Estimate(cents=floor_cents(cat, committed, miles, tolls + parking), loaded_minutes=round(load_min),
+                    committed_minutes=round(committed), miles=round(miles), tolls_cents=tolls)
+
+
+def route_road_miles(cat: Catalog, places) -> float:
+    """Passenger road miles of a ride with stops: each leg in turn (road_miles)."""
+    return sum(road_miles(cat, a, b) for a, b in zip(places, places[1:]))
 
 
 def road_miles(cat: Catalog, a: Place, b: Place) -> float:

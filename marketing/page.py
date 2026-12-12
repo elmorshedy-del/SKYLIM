@@ -20,6 +20,7 @@ def page_config() -> str:
     return json.dumps({
         "places": {p["code"]: p["short"] for p in data.PLACES},
         "airports": [p["code"] for p in data.PLACES if p["kind"] in ("airport", "aviation")],
+        "terminals": {code: [name for name, _ in rows] for code, rows in data.AIRPORT_PICKUP.items()},
         "policyVersion": policy_text.DEFAULT.version,   # swapped for the policy in force when served
         "maxPassengers": data.VEHICLE["max_passengers"],
         "luggageCapacity": data.VEHICLE["luggage_capacity"],
