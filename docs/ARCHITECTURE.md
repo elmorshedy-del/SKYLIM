@@ -38,7 +38,7 @@ app/
   templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars); email/ holds the two
                         designs every email is drawn in (message.html, and confirmed.html for the receipt)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (337 tests, incl. SEO, logo, type, photograph and email guardrails)
+tests/                  pytest against real PostgreSQL (338 tests, incl. SEO, logo, type, photograph and email guardrails)
 tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
                         (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
@@ -83,7 +83,7 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | Every email the site sends has one entry, one original wording and the owner's wording in force | the registry in `services/email_templates.py` and `data.EMAILS`; `tests/test_email_templates.py` matches it against every email the code queues |
 | Rewording an email can't break it | `email_templates.check` refuses, in words, a placeholder the email can't fill, one that must stay, a link or the trip summary in the subject, and a malformed brace; a saved wording that still fails when sending is replaced by the original and logged (`notifications.compose`) |
 | A line about something a trip doesn't have is left out, not shown empty | optional placeholders: the line holding one is dropped when there is nothing to show (`email_templates.text`, `blocks`) |
-| A rider's own words never become markup in an email | names, notes and messages are escaped in the designed copy (`email_templates.linked`, Jinja autoescape) |
+| A rider's own words never become markup in an email, and no visitor can put a link into one | names, notes and messages are escaped in the designed copy, and only the site's own addresses become links (`email_templates.linked`, Jinja autoescape) |
 | The plain and designed copies of an email say the same | both are written from the same wording and facts (`notifications.write`); the e2e mailbox checks their amounts match |
 
 | A ride change is priced on the fare agreed and never costs more than booking the changed ride new | `domain/ride_changes.price` (the draft's formula, capped at `fresh(new)` plus the owner's premium); a route that didn't change never moves (`tests/test_ride_changes.py`) |

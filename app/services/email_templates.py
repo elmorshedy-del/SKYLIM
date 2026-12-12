@@ -31,6 +31,8 @@ from psycopg.types.json import Json
 
 import data
 
+from ..config import get_settings
+
 log = logging.getLogger("celeste.email")
 _FMT = string.Formatter()
 
@@ -387,10 +389,13 @@ def shown(url: str) -> str:
 
 
 def linked(value: str) -> Markup:
-    """A fact for the designed version: line breaks kept, and any web address in it made a link."""
+    """A fact for the designed version: line breaks kept, and any address on this site in it made a link. Other web
+    addresses stay words: a message from the website or a rider's note can't put a link into an email from us."""
+    site = get_settings().public_base_url.rstrip("/")
     out = Markup("")
     for i, part in enumerate(re.split(r"(https?://[^\s<>\"]+)", value)):
-        out += (Markup('<a class="link" href="{}">{}</a>').format(part, shown(part)) if i % 2 else
+        ours = i % 2 and site and (part == site or part.startswith(site + "/"))
+        out += (Markup('<a class="link" href="{}">{}</a>').format(part, shown(part)) if ours else
                 Markup("<br>").join(escape(x) for x in part.split("\n")))
     return out
 

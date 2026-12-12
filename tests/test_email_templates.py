@@ -169,6 +169,19 @@ def test_what_a_rider_typed_stays_words_in_the_designed_version(now):
     assert "Jordan &lt;Ellis&gt;" in row["body_html"]
 
 
+def test_only_the_sites_own_addresses_become_links():
+    """A message from the website or a rider's note may hold a web address: the designed version shows it as
+    words, so no visitor can put a link into an email from us. The site's own addresses still become links."""
+    facts = notifications._inquiry_facts({"kind": "custom_request", "name": "Pat Lee", "email": "pat@example.com",
+                                          "phone": "", "message": "Our venue: https://venue.example/map?day=2 — "
+                                          "or see https://test.example/pricing"})
+    _, text, page = notifications.write("inquiry", templates.original("inquiry"), facts)
+    assert "https://venue.example/map?day=2" in text and "https://venue.example/map?day=2" in page
+    assert 'href="https://venue.example' not in page
+    assert re.search(r'<a class="link" href="https://test.example/pricing"[^>]*>test.example/pricing</a>', page)
+    assert str(templates.linked("http://test.example.evil/x")) == "http://test.example.evil/x"
+
+
 # ------------------------------------------------------------------ the owner's wording in force
 def test_the_next_email_goes_in_the_saved_wording_and_reset_brings_back_the_original(now):
     words = {**templates.original("request_received"), "subject": "Got it — {ref}",
