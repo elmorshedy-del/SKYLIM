@@ -21,9 +21,12 @@
 {% if notice == 'returned' and trip.status == 'payment_pending' %}
   <div class="notice ok" role="status">Thank you. Stripe is confirming your payment — this page updates by itself
     within a minute. You'll also get a receipt by email.</div>
-{% elif change_notice == 'returned' %}
+{% elif change_notice == 'returned' and trip.changes and trip.changes.pending %}
   <div class="notice ok" role="status" id="change-returned">Thank you. Stripe is confirming your payment — your ride
     updates here by itself in a moment, and a confirmation is on its way to your inbox.</div>
+{% elif change_notice == 'returned' %}
+  <div class="notice ok" role="status" id="change-returned">Thank you. Your payment has gone through. Below is your
+    ride as it stands now; an email with the details is on its way.</div>
 {% elif change_notice == 'cancelled' %}
   <div class="notice" role="status">Payment wasn't completed, so your ride hasn't changed.</div>
 {% elif notice == 'cancelled' and trip.status == 'payment_pending' %}
@@ -288,7 +291,7 @@
 {% endif %}
 
 <script id="trip-config" type="application/json">{{ {"token": token, "status": trip.status, "tracking": trip.tracking,
-  "changeWaiting": change_notice == 'returned' and bool(trip.changes and trip.changes.pending),
+  "changeWaiting": change_notice == 'returned' and trip.changes is not none and trip.changes.pending is not none,
   "tiles": tiles, "attribution": attribution, "staleAfter": stale_after}|tojson }}</script>
 {% endblock %}
 {% block scripts %}

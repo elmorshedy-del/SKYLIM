@@ -79,8 +79,9 @@ class Rider:
         return self.page.inner_text("#r-price")
 
     def details(self, *, pickup: str = PICKUP, dropoff: str | None = None, flight: str | None = None,
-                notes: str | None = None) -> None:
-        """Press Reserve, then fill in step 1, Your Details."""
+                notes: str | None = None, meeting: str | None = None, terminal: str | None = None) -> None:
+        """Press Reserve, then fill in step 1, Your Details (at an airport pickup, where to meet: `meeting` is
+        "meet" or "curbside", `terminal` one of the airport's terminals)."""
         p = self.page
         p.click("#r-book")
         expect(p.locator("#book")).to_have_attribute("open", "")
@@ -93,6 +94,11 @@ class Rider:
             f.locator("[name=dropoff_address]").fill(dropoff)
         if flight and f.locator("[name=flight_number]").is_visible():
             f.locator("[name=flight_number]").fill(flight)
+        if meeting:
+            expect(f.locator("[data-meet]")).to_be_visible()
+            self.tap("pickup_style", meeting)
+        if terminal:
+            f.locator("select[name=terminal]").select_option(terminal)
         f.locator("[name=name]").fill(self.person.name)
         f.locator("[name=phone]").fill(self.person.phone)
         f.locator("[name=email]").fill(self.person.email)
@@ -219,11 +225,12 @@ class Rider:
 
     def reserve(self, *, origin="bergen", destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
                 guests=2, bags=2, carry_ons=0, dropoff="JFK Terminal 4", hourly=None, flight=None, notes=None,
-                mode=None, remember=False, path="/") -> str:
+                mode=None, remember=False, path="/", meeting=None, terminal=None) -> str:
         """The whole card, start to finish, with the usual answers. Returns the price that was shown."""
         price = self.choose(origin=origin, destination=destination, date=date, local=local, guests=guests,
                             bags=bags, carry_ons=carry_ons, hourly=hourly, path=path)
-        self.details(dropoff=None if hourly else dropoff, flight=flight, notes=notes)
+        self.details(dropoff=None if hourly else dropoff, flight=flight, notes=notes, meeting=meeting,
+                     terminal=terminal)
         self.cabin(mode=mode, remember=remember)
         self.review()
         self.send()
@@ -326,6 +333,120 @@ class Rider:
         answer = p.inner_text("#cancel-out")
         question = self.win.dialogs[asked] if len(self.win.dialogs) > asked else ""
         return question, answer
+
+    # ------------------------------------------------------------------ changing the ride (the trip page's card)
+    def open_change(self, url: str) -> None:
+        """Open the trip page at its change card (#change, where the emails' links go) and see the card open."""
+        self.win.go(url.split("#")[0] + "#change")
+        expect(self.page.locator("#change-box")).to_have_attribute("open", "")
+        self.win.look()
+
+    def stops(self) -> list[tuple[str, str]]:
+        """The stops in the change card, in order: (area chosen, address typed)."""
+        return [(li.locator("select").input_value(), li.locator("input").input_value())
+                for li in self.page.locator("#stops [data-stop]").all()]
+
+    def add_stop(self, place: str, address: str) -> None:
+        """Press Add a stop, choose its area and type its address."""
+        p = self.page
+        p.click("#add-stop")
+        row = p.locator("#stops [data-stop]").last
+        expect(row.locator("select")).to_be_focused()
+        row.locator("select").select_option(place)
+        row.locator("input").fill(address)
+        self.win.look()
+
+    def _stop_tool(self, n: int, tool: str) -> None:
+        self.page.locator("#stops [data-stop]").nth(n - 1).locator(f"[data-{tool}]").click()
+        self.win.look()
+
+    def move_stop_earlier(self, n: int) -> None:
+        self._stop_tool(n, "up")
+
+    def move_stop_later(self, n: int) -> None:
+        self._stop_tool(n, "down")
+
+    def remove_stop(self, n: int) -> None:
+        self._stop_tool(n, "remove")
+
+    def change_dropoff(self, *, place: str | None = None, address: str | None = None) -> None:
+        box = self.page.locator("#change-box")
+        if place:
+            box.locator("select[name=dropoff_place]").select_option(place)
+        if address is not None:
+            box.locator("input[name=dropoff_address]").fill(address)
+
+    def change_hours(self, hours: float) -> None:
+        self.page.locator("#change-box select[name=hours]").select_option(f"{hours:g}" if hours % 1 else f"{hours:.1f}")
+
+    def change_meeting(self, style: str, terminal: str | None = None) -> None:
+        """Where the chauffeur meets the rider: tap 'Inside, at baggage claim' (meet) or 'At the curb' (curbside)."""
+        p = self.page
+        p.click(f"#change-box label[for=chg-{style}]")
+        expect(p.locator(f"#chg-{style}")).to_be_checked()
+        if terminal is not None:
+            p.locator("#change-box select[name=terminal]").select_option(terminal)
+
+    def see_new_total(self) -> dict:
+        """Press See the new total. Returns what the card shows: summary, current, new, difference and the button's
+        words — or {"message": ...} when it can't be priced."""
+        p = self.page
+        p.click("#change-price-btn")
+        p.wait_for_function("""() => !document.querySelector('#change-quote').hidden ||
+            (document.querySelector('#change-out').textContent.trim() &&
+             !/Working out/.test(document.querySelector('#change-out').textContent))""")
+        self.win.look()
+        if p.locator("#change-quote").is_hidden():
+            return {"message": p.inner_text("#change-out").strip()}
+        return {"summary": p.inner_text("#change-summary"), "current": p.inner_text("#change-old"),
+                "new": p.inner_text("#change-new"), "difference": p.inner_text("#change-diff"),
+                "button": p.inner_text("#change-confirm-btn")}
+
+    def _confirmed(self, button: str, out: str) -> str:
+        """Press a change's confirm button. A change that costs more opens Stripe's page ("Stripe"); one at no
+        charge or with a refund is made at once: returns what the card says, after the page has refreshed."""
+        p = self.page
+        p.click(button)
+        p.wait_for_function("""([out]) => location.href.startsWith('https://checkout.stripe.com/') ||
+            (document.querySelector(out) && document.querySelector(out).textContent.trim() &&
+             !/Opening secure payment/.test(document.querySelector(out).textContent))""", arg=[out])
+        if p.url.startswith("https://checkout.stripe.com/"):
+            return "Stripe"
+        said = p.inner_text(out).strip()
+        if said.startswith("Done."):
+            with p.expect_navigation(timeout=10_000):
+                pass                                        # the page refreshes itself to show the ride as changed
+            self.win.look()
+        return said
+
+    def confirm_change(self) -> str:
+        return self._confirmed("#change-confirm-btn", "#change-out")
+
+    def confirm_waiting_change(self) -> str:
+        """Press the button on a change waiting for the rider (one the owner proposed, or one not paid yet)."""
+        return self._confirmed("#change-pending-btn", "#change-pending-out")
+
+    def pay_for_change(self) -> None:
+        """On Stripe's page for a change: press Pay and come back to the trip page."""
+        self.page.click("[data-testid=pay]")
+        self.page.wait_for_url(re.compile(re.escape(self.stage.base) + r"/trip/.*change=returned"))
+        self.win.look()
+
+    def back_from_stripe_change(self) -> None:
+        self.page.click("[data-testid=back]")
+        self.page.wait_for_url(re.compile(re.escape(self.stage.base) + r"/trip/.*change=cancelled"))
+        self.win.look()
+
+    def wait_for_change_to_show(self) -> None:
+        """Back from paying for a change, the trip page follows by itself once Stripe has confirmed (it asks every
+        couple of seconds, then refreshes)."""
+        self.page.wait_for_url(lambda u: "change=returned" not in u, timeout=15_000)
+        self.page.wait_for_load_state("load")
+        self.win.look()
+
+    def stop_rows(self) -> list[str]:
+        """The stops on the trip card, in order."""
+        return [t.strip() for t in self.page.locator(".row:has(> span:text-is('Stop')) b").all_inner_texts()]
 
     def share(self) -> str:
         p = self.page
@@ -482,6 +603,27 @@ class Owner:
             details.locator("summary").first.click()
         self.win.look()
         return [" ".join(t.split()) for t in form.locator("select[name=refund] option").all_text_contents()]
+
+    def propose_change(self, booking: dict, *, stops: list[tuple[str, str]] = (), dropoff_place: str | None = None,
+                       dropoff_address: str | None = None, hours: float | None = None, meeting: str | None = None,
+                       terminal: str | None = None) -> str:
+        """Upcoming Trips → the trip's "Propose a change": fill it in and press "Price it and send to the rider"."""
+        fill, select = {}, {}
+        for i, (place, address) in enumerate(stops, 1):
+            select[f"stop_place_{i}"] = place
+            fill[f"stop_address_{i}"] = address
+        if dropoff_place:
+            select["dropoff_place"] = dropoff_place
+        if dropoff_address is not None:
+            fill["dropoff_address"] = dropoff_address
+        if hours is not None:
+            select["hours"] = f"{hours:g}" if hours % 1 else f"{hours:.1f}"
+        if meeting:
+            select["pickup_style"] = meeting
+        if terminal is not None:
+            select["terminal"] = terminal
+        return self._press(f"form[action='/admin/bookings/{booking['id']}/propose-change']", fill=fill,
+                           select=select, open_details=True)
 
     def release_hold(self, booking: dict) -> str:
         return self._press(f"form[action='/admin/bookings/{booking['id']}/cancel']:has(input[value=none])")

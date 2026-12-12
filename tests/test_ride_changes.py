@@ -438,3 +438,31 @@ def test_owner_sees_the_ride_and_proposes_a_change_for_the_rider(admin, now, gw)
     bad = admin.post(f"/admin/bookings/{b['id']}/propose-change", follow_redirects=False,
                      data={"stop_place_1": "atlantis", "stop_address_1": "1 Main St", "dropoff_address": "x y z"})
     assert "err=" in bad.headers["location"]
+
+
+def test_hours_read_as_a_person_writes_them_in_every_email(now, gw):
+    """The database keeps hours to one decimal (3.0, 3.5): the emails say '3 hours' and '3.5 hours', not '3.0'."""
+    b, token = confirmed(now, gw, service="hourly", origin="manhattan", hours=3)
+    with tx() as conn:
+        from app.services import notifications
+        assert "Booked:    3 hours\n" in notifications._summary(bookings.get(conn, b["id"]))
+    q = quote(b["id"], {"hours": 3.5}, now)
+    assert q["delta_cents"] > 0 and "to 3.5 hours in all" in q["summary"]
+    with tx() as conn:
+        conn.execute("UPDATE bookings SET hours = 3.5 WHERE id = %s", (b["id"],))
+        assert "Booked:    3.5 hours\n" in notifications._summary(bookings.get(conn, b["id"]))
+
+
+def test_back_from_paying_the_page_says_what_it_knows(client, now, gw):
+    """Back from Stripe: while Stripe's message is on its way the page says it will update by itself; once the change
+    is settled (made, or refunded because it couldn't be), it says the payment went through, not that it's waiting."""
+    b, token = confirmed(now, gw)
+    q = client.post(f"/api/trips/{token}/changes/quote", json={"stops": QUEENS_STOP}).json()
+    r = client.post(f"/api/trips/{token}/changes/{q['id']}/confirm", json={"expected_delta_cents": q["delta_cents"]})
+    assert r.json()["status"] == "awaiting_payment"
+    waiting = client.get(f"/trip/{token}?change=returned").text
+    assert "Stripe is confirming your payment" in waiting and '"changeWaiting": true' in waiting
+    assert pay_change(gw, b["id"], q["delta_cents"], now) == "change_applied"
+    settled = client.get(f"/trip/{token}?change=returned").text
+    assert "Your payment has gone through" in settled and "Stripe is confirming" not in settled
+    assert '"changeWaiting": false' in settled

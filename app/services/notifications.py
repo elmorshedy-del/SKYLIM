@@ -90,7 +90,7 @@ def meeting_line(b: dict) -> str:
 def _summary(b: dict) -> str:
     stops = "".join(f"Stop:      {s}\n" for s in stop_lines(b))
     meet = f"Meeting:   {meeting_line(b)}\n" if meeting_line(b) else ""
-    hours = f"Booked:    {b['hours']:g} hours\n" if b.get("service") == "hourly" and b.get("hours") else ""
+    hours = f"Booked:    {float(b['hours']):g} hours\n" if b.get("service") == "hourly" and b.get("hours") else ""
     return (f"Reference: {b['ref']}\n"
             f"Pickup:    {local_time(b['pickup_at'])}\n"
             f"From:      {b['pickup_address']}\n"
