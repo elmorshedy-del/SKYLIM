@@ -8,6 +8,7 @@ You're confirmed. This email is your receipt.
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 2:00 PM ET
 From:      12 Prospect Ave, Hackensack NJ
+Meeting:   Inside, at baggage claim
 To:        200 Park Ave, New York
 Guests:    3 · 1 large bag · 2 carry-ons
 Price:     $245.00 all-in
@@ -33,6 +34,7 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 2:00 PM ET
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 2:00 PM ET
 From:      12 Prospect Ave, Hackensack NJ
+Meeting:   Inside, at baggage claim
 To:        200 Park Ave, New York
 Guests:    3 · 1 large bag · 2 carry-ons
 Price:     $245.00 all-in

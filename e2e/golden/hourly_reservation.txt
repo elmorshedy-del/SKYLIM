@@ -9,6 +9,7 @@ Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:00 PM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        As directed (hourly)
+Booked:    4 hours
 Guests:    4
 Price:     $540.00 all-in
 Paid:      $540.00 (card via Stripe)
@@ -34,6 +35,7 @@ Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:00 PM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        As directed (hourly)
+Booked:    4 hours
 Guests:    4
 Price:     $540.00 all-in
 Paid:      $540.00
