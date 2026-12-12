@@ -157,6 +157,13 @@
   <a class="btn" href="/admin/stars">Open {{ stars.terms.name }}</a>
 </section>
 
+<section class="card">
+  <p class="label">Emails</p>
+  <p>The {{ emails.count }} emails the site sends: to riders, to you, and for {{ stars.terms.name }}.
+    {% if emails.changed %}{{ emails.changed }} {{ 'is' if emails.changed == 1 else 'are' }} in your own wording.{% else %}Each is in the original wording.{% endif %}</p>
+  <a class="btn" href="/admin/emails">Change the wording</a>
+</section>
+
 {% if g.attention %}
 <div class="sec"><h2>Needs Your Attention</h2><span class="count">{{ g.attention|length }}</span></div>
 {% for b in g.attention %}

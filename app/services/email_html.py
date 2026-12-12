@@ -1,8 +1,10 @@
-"""Branded HTML emails: app/templates/email/<kind>.html, drawn from the same facts as the plain-text copy.
+"""Branded HTML emails: every email goes with a designed version beside its plain text, from the same wording.
 
-Only kinds with a template get an HTML part; the rest go as plain text. The page is written with classes in a
-<style> block, and css_inline copies those rules onto each element (the form Gmail and Outlook read), keeping the
-block for the mail apps that also honour it: the brand web fonts and the narrow-screen layout.
+Two designs, in app/templates/email/: confirmed.html, the receipt, and message.html for every other email — its
+heading, the message's paragraphs, the trip at a glance as a table and its links as buttons (services/
+email_templates turns the wording into those blocks). The page is written with classes in a <style> block, and
+css_inline copies those rules onto each element (the form Gmail and Outlook read), keeping the block for the mail
+apps that also honour it: the brand web fonts and the narrow-screen layout.
 """
 from __future__ import annotations
 
@@ -20,16 +22,9 @@ _env = Environment(loader=FileSystemLoader(str(DIR)), autoescape=select_autoesca
 _inliner = css_inline.CSSInliner(keep_style_tags=True)
 
 
-def designed(kind: str) -> bool:
-    """Whether this kind of email has a designed HTML version."""
-    return (DIR / f"{kind}.html").is_file()
-
-
-def render(kind: str, subject: str, **facts) -> str | None:
-    """The finished HTML for one email, or None if this kind has no design yet."""
-    if not designed(kind):
-        return None
-    html = _env.get_template(f"{kind}.html").render(
-        subject=subject, base=get_settings().public_base_url.rstrip("/"), brand=data.BRAND,
-        copy=data.EMAILS[kind], preheader=data.EMAILS[kind].get("preheader", ""), **facts)
+def render(design: str, subject: str, *, copy: dict, preheader: str = "", **facts) -> str:
+    """The finished HTML for one email: `design` is "confirmed" or "message", `copy` the email's wording."""
+    html = _env.get_template(f"{design}.html").render(
+        subject=subject, base=get_settings().public_base_url.rstrip("/"), brand=data.BRAND, copy=copy,
+        preheader=preheader, **facts)
     return _inliner.inline(html)

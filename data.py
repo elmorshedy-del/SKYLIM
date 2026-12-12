@@ -672,14 +672,50 @@ FAQS = [
 # Only real, attributable reviews, published with the client's permission. None yet.
 REVIEWS = []
 
-# The words of each designed email (app/templates/email/<kind>.html; plain-text copy alongside). The facts in
-# them — the trip, prices, refund deadlines, Stars — are filled in by the site and can't drift from the
-# booking; these are the sentences around those facts. Headings in Title Case, the rest in sentence case.
+# The wording of every email the site sends: "the original wording" the owner can change in /admin → Emails
+# (app/services/email_templates.py lists each email and the placeholders it can use). A {placeholder} is filled in
+# for each trip; a line holding an optional placeholder with nothing to show is left out. Subjects and messages in
+# sentence case, headings (shown in the designed version) in Title Case. The receipt keeps a design of its own:
+# its extra words (preheader to stars_link) are the sentences around the facts it lays out.
+_SIGN = "\n\n{signature}\n"
 EMAILS = {
+    "request_received": {
+        "subject": "We received your request — {ref}",
+        "heading": "Request Received",
+        "body": "Hi {first_name},\n\nThank you. Your trip request is in, and no payment has been taken.\n\n{summary}\n\n"
+                "Next: we check the calendar for your trip — including the drive to you and back — and reply with a "
+                "secure payment link, usually within a few hours. The time is reserved for you once you are approved "
+                "and is confirmed when payment clears.\n\nYour private trip page: {trip_url}\n\n{policy}" + _SIGN,
+    },
+    "payment_link": {
+        "subject": "Your trip is approved — complete payment ({ref})",
+        "heading": "Your Trip Is Approved",
+        "body": "Hi {first_name},\n\nGood news: the car is available and held for you until {hold_until}.\n\n"
+                "The price is now {new_price}, changed from the {first_price} first quoted: {price_change_reason}\n\n"
+                "A note about the price: {price_note}\n\n{summary}\n\nPay securely with Stripe here: {trip_url}\n\n"
+                "Your trip is confirmed the moment payment clears. If the hold lapses first, the time is released."
+                "\n\n{policy}" + _SIGN,
+    },
+    "finish_payment": {
+        "subject": "Finish reserving your trip — {ref}",
+        "heading": "Finish Reserving Your Trip",
+        "body": "Hi {first_name},\n\nYour trip is held for you until {hold_until}, but payment hasn't gone through "
+                "yet.\n\n{summary}\n\nFinish securely with Stripe from your trip page: {trip_url}\n\nYour "
+                "confirmation arrives by email the moment payment clears. If you've changed your mind, there's "
+                "nothing to do: the time is released when the hold ends, and nothing is charged." + _SIGN,
+    },
     "confirmed": {
+        "subject": "Confirmed: {pickup} — receipt {ref}",
+        "heading": "You’re Confirmed",
+        "body": "Hi {first_name},\n\nYou're confirmed. This email is your receipt.\n\n{summary}\n"
+                "Paid:      {paid} (card via Stripe)\n\nYour trip page shows your chauffeur, the car and plate, and "
+                "— once your chauffeur sets off — the car's live position: {trip_url}\n\nCancelling\n{policy}\n"
+                "{refund_schedule}\n\nTo cancel, open your trip page and press \"Cancel this trip\". You can do it "
+                "any time before pickup, and any refund is sent straight back to your original payment method:\n"
+                "{cancel_url}\n\n{stars_heading}\nThis trip earns about {stars_earn} once it is complete.\n"
+                "Your balance: {stars_balance}.\nSee your Stars: {stars_url}" + _SIGN,
         "preheader": "Your receipt, your trip page and how to cancel.",
         "kicker": "Receipt",
-        "heading": "You’re Confirmed",
         "intro": "your chauffeur is booked. This email is your receipt.",
         "paid_label": "Paid",
         "paid_note": "Charged to your card through Stripe.",
@@ -690,5 +726,161 @@ EMAILS = {
         "cancel_link": "Cancel this trip",
         "cancel_note": "any time before pickup. A refund goes straight back to your card.",
         "stars_link": "See your Stars",
+    },
+    "en_route": {
+        "subject": "Your chauffeur is on the way — {ref}",
+        "heading": "Your Chauffeur Is on the Way",
+        "body": "Hi {first_name},\n\n{chauffeur} has set off for your {pickup} pickup. Follow the car on your trip "
+                "page: {trip_url}\n\n{vehicle}" + _SIGN,
+    },
+    "en_route_undone": {
+        "subject": "Correction: your chauffeur hasn't set off yet — {ref}",
+        "heading": "Not on the Way Yet",
+        "body": "Hi {first_name},\n\nWe emailed you that your chauffeur was on the way. That was a mistake, and we're "
+                "sorry for the confusion: your chauffeur hasn't set off yet. Your trip is confirmed as before, and we "
+                "will email you again when your chauffeur is on the way.\n\n{summary}\n\nTrip page: {trip_url}"
+                + _SIGN,
+    },
+    "arrived": {
+        "subject": "Your car is outside — {ref}",
+        "heading": "Your Car Is Outside",
+        "body": "Hi {first_name},\n\n{chauffeur} has arrived at {pickup_address}.\n{vehicle}\nYour price includes "
+                "{wait_minutes} minutes of waiting.\n\nTrip page: {trip_url}" + _SIGN,
+    },
+    "review_request": {
+        "subject": "How was your journey?",
+        "heading": "Thank You",
+        "body": "Hi {first_name},\n\nThank you for travelling with us — trip {ref}, {pickup}.\n\n{stars_lines}\n\n"
+                "Know someone who would enjoy the ride? {referral_line}\n{referral_url}\n\nIf everything was as it "
+                "should be, a short Google review helps others find us — it takes a minute: {review_url}\n\nIf "
+                "anything fell short, simply reply to this email. It comes straight to us." + _SIGN,
+    },
+    "review_request_stars": {
+        "subject": "Thank you — {stars_earned} earned",
+        "heading": "Thank You",
+        "body": "Hi {first_name},\n\nThank you for travelling with us — trip {ref}, {pickup}.\n\n{stars_lines}\n\n"
+                "Know someone who would enjoy the ride? {referral_line}\n{referral_url}\n\nIf everything was as it "
+                "should be, a short Google review helps others find us — it takes a minute: {review_url}\n\nIf "
+                "anything fell short, simply reply to this email. It comes straight to us." + _SIGN,
+    },
+    "declined": {
+        "subject": "About your request {ref}",
+        "heading": "About Your Request",
+        "body": "Hi {first_name},\n\nWe're sorry — we can't take this trip{reason}. No payment was taken.\n\n"
+                "{summary}\n\n{stars_returned} used on this trip are back in your balance.\n\nIf another time works, "
+                "reply to this email and we'll check it for you." + _SIGN,
+    },
+    "expired": {
+        "subject": "Your hold has lapsed — {ref}",
+        "heading": "Your Hold Has Lapsed",
+        "body": "Hi {first_name},\n\nThe time held for your trip has been released because payment wasn't "
+                "completed. No payment was taken. If you still need the ride, book it again on our website: "
+                "{site_url}\n\n{summary}\n\n{stars_returned} used on this trip are back in your balance." + _SIGN,
+    },
+    "cancelled": {
+        "subject": "Cancelled: {ref}",
+        "heading": "Trip Cancelled",
+        "body": "Hi {first_name},\n\n{cancel_line}\n\n{summary}\n\n{refund_line}\n\n{stars_returned} used on this "
+                "trip are back in your balance." + _SIGN,
+    },
+    "refunded": {
+        "subject": "Refund issued — {ref}",
+        "heading": "Refund Issued",
+        "body": "Hi {first_name},\n\nA refund of {refund} has been issued to your card. It usually appears within "
+                "5–10 business days.\n\n{summary}\n\n{stars_returned} used on this trip are back in your balance."
+                + _SIGN,
+    },
+    "late_payment_refunded": {
+        "subject": "Your payment has been refunded — {ref}",
+        "heading": "Your Payment Is Refunded",
+        "body": "Hi {first_name},\n\nYour payment of {payment} reached us {arrived_when}, so we {refund_action} it in "
+                "full. {refund_timing}\n\n{summary}\n\nIf you still need the ride, you can reserve it again on our "
+                "website: {site_url}" + _SIGN,
+    },
+    "second_payment_refunded": {
+        "subject": "Your second payment has been refunded — {ref}",
+        "heading": "Second Payment Refunded",
+        "body": "Hi {first_name},\n\nThis trip had already been paid for when a second payment of {payment} reached "
+                "us, so we {refund_action} that second payment in full. {refund_timing} Your trip is confirmed as "
+                "before.\n\n{summary}" + _SIGN,
+    },
+    "ride_changed": {
+        "subject": "Your ride has been changed — {ref}",
+        "heading": "Your Ride Is Changed",
+        "body": "Hi {first_name},\n\nYour ride has been changed as asked. {change}\n\n{change_money}\n\n{summary}\n\n"
+                "Your trip page always shows the ride as it stands now: {trip_url}" + _SIGN,
+    },
+    "change_proposed": {
+        "subject": "A change to your ride to confirm — {ref}",
+        "heading": "A Change to Confirm",
+        "body": "Hi {first_name},\n\nAs we discussed, here is the change to your ride for you to confirm: {change}\n\n"
+                "{change_price}\n\nNothing changes until you confirm it on your trip page, by {confirm_by}:\n"
+                "{change_url}\n\n{summary}" + _SIGN,
+    },
+    "change_not_applied": {
+        "subject": "Your change couldn't be made — refunded — {ref}",
+        "heading": "Your Change Couldn’t Be Made",
+        "body": "Hi {first_name},\n\nYour payment of {payment} for a change to your ride reached us after the change "
+                "could no longer be made ({change}), so we have refunded it in full. {refund_timing}\n\nYour ride as "
+                "it stands now:\n\n{summary}\n\nTo change it, open your trip page and look at the change again, or "
+                "call us: {trip_url}" + _SIGN,
+    },
+    "owner_new_request": {
+        "subject": "New request {ref} — {pickup}",
+        "heading": "New Request",
+        "body": "{summary}\n\nRider: {rider}\nFlight: {flight}\nNotes: {notes}\nReview flag: {review_flag}\n"
+                "Park:      {lot}\n\nApprove or decline: {admin_url}\n",
+    },
+    "owner_confirmed": {
+        "subject": "Confirmed and paid: {ref} — {pickup}",
+        "heading": "Confirmed and Paid",
+        "body": "{summary}\nPaid:      {paid}\nPark:      {lot}\n\nRider: {rider}\nFlight: {flight}\nNotes: {notes}\n"
+                "Check: {review_flag}\n\nNothing to approve: it is on your calendar. {admin_url}\n",
+    },
+    "owner_cancelled": {
+        "subject": "Rider cancelled {ref} — {pickup}",
+        "heading": "Rider Cancelled",
+        "body": "{summary}\n\nRider: {rider}\nReason: {cancel_reason}\n\n{refund_line}\nThe time is free again on "
+                "your calendar.\n",
+    },
+    "owner_ride_changed": {
+        "subject": "Ride changed: {ref} — {pickup}",
+        "heading": "Ride Changed",
+        "body": "{change}\nFare: {old_fare} → {new_fare}. {money_moved}.\n\n{summary}\nPark:      {lot}\n\n"
+                "Rider: {rider}\nYour calendar now holds this trip until about {calendar_until} (a cautious estimate "
+                "of when the drop-off is done). {admin_url}\n",
+    },
+    "inquiry": {
+        "subject": "New {inquiry_kind} from {email}",
+        "heading": "New Message",
+        "body": "From: {name} · {email} · {phone}\n\n{message}\n\nReply directly to the rider. — {brand_short} "
+                "website\n",
+    },
+    "stars_code": {
+        "subject": "Your code for {stars_name}: {code}",
+        "heading": "Your Code",
+        "body": "Hi {first_name},\n\nYour code is {code}. Enter it where you are reserving to use your Stars. It works "
+                "once, for the next {code_minutes} minutes.\n\nIf you didn't ask for it, you can ignore this email: "
+                "nothing changes without the code." + _SIGN,
+    },
+    "stars_link": {
+        "subject": "Your {stars_name}",
+        "heading": "Your {stars_name}",
+        "body": "Hi {first_name},\n\nHere is the link to your {stars_name}: your balance, your status and your "
+                "referral link.\n{stars_url}\n\nIt works for {link_days} days. If you didn't ask for it, you can "
+                "ignore this email." + _SIGN,
+    },
+    "stars_expiry_reminder": {
+        "subject": "Your {stars_name} expire on {expiry_short}",
+        "heading": "Your Stars Expire Soon",
+        "body": "Hi {first_name},\n\nA reminder that your {balance} expire on {expiry_date}, as it will soon be a year "
+                "since your last ride with us. Your next completed ride keeps them, and every Star you hold can go "
+                "towards it.\n\nReserve: {site_url}\nYour Stars: {stars_url}" + _SIGN,
+    },
+    "stars_referral": {
+        "subject": "A friend rode with us — {earned} for you",
+        "heading": "Thank You for the Referral",
+        "body": "Hi {first_name},\n\nA friend you referred has ridden with {brand_short}. Thank you: you earned "
+                "{earned}.\nYour balance: {balance}.\n\nYour Stars: {stars_url}" + _SIGN,
     },
 }

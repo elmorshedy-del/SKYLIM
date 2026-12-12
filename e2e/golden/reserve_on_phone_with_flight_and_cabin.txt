@@ -7,8 +7,8 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 2:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
-Meeting:   Inside, at baggage claim
+From:      Newark Liberty Airport
+Meeting:   Inside, at baggage claim · Terminal C
 To:        200 Park Ave, New York
 Guests:    3 · 1 large bag · 2 carry-ons
 Price:     $245.00 all-in
@@ -33,12 +33,13 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 2:00 PM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 2:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
-Meeting:   Inside, at baggage claim
+From:      Newark Liberty Airport
+Meeting:   Inside, at baggage claim · Terminal C
 To:        200 Park Ave, New York
 Guests:    3 · 1 large bag · 2 carry-ons
 Price:     $245.00 all-in
 Paid:      $245.00
+Park:      Short Term C
 
 Rider: Sam Rivera · +1 973 555 0182 · sam@e2e.test
 Flight: UA 1234

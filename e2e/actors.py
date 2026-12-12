@@ -224,12 +224,12 @@ class Rider:
         return self.pick(local)
 
     def reserve(self, *, origin="bergen", destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
-                guests=2, bags=2, carry_ons=0, dropoff="JFK Terminal 4", hourly=None, flight=None, notes=None,
-                mode=None, remember=False, path="/", meeting=None, terminal=None) -> str:
+                guests=2, bags=2, carry_ons=0, pickup=PICKUP, dropoff="JFK Terminal 4", hourly=None, flight=None,
+                notes=None, mode=None, remember=False, path="/", meeting=None, terminal=None) -> str:
         """The whole card, start to finish, with the usual answers. Returns the price that was shown."""
         price = self.choose(origin=origin, destination=destination, date=date, local=local, guests=guests,
                             bags=bags, carry_ons=carry_ons, hourly=hourly, path=path)
-        self.details(dropoff=None if hourly else dropoff, flight=flight, notes=notes, meeting=meeting,
+        self.details(pickup=pickup, dropoff=None if hourly else dropoff, flight=flight, notes=notes, meeting=meeting,
                      terminal=terminal)
         self.cabin(mode=mode, remember=remember)
         self.review()
@@ -647,6 +647,16 @@ class Owner:
         self.home()
         return self.page.locator(f"section.card:has(form[action^='/admin/bookings/{booking['id']}/'])").first.inner_text()
 
+    def ride_changes(self, booking: dict) -> list[str]:
+        """Tap 'Ride changes' on the trip's card and read each change: when, what, and the fare before → after."""
+        self.home()
+        card = self.page.locator(f"section.card:has(form[action^='/admin/bookings/{booking['id']}/'])").first
+        summary = card.locator("summary", has_text="Ride changes")
+        summary.click()
+        self.win.look()
+        rows = summary.locator("xpath=..").locator(".row")
+        return [" ".join(t.split()) for t in rows.all_inner_texts()]
+
     def checklist(self, booking: dict) -> list[str]:
         """Tap 'Cabin checklist' on the trip's card and read the list (empty if the card has none)."""
         self.home()
@@ -788,6 +798,52 @@ class Owner:
 
     def remove_block(self) -> str:
         return self._press("form[action^='/admin/blocks/'][action$='/remove']")
+
+    # ------------------------------------------------------------------ Emails
+    def open_email(self, label: str) -> None:
+        """Dashboard → Emails ("Change the wording") → the email by its name in the list."""
+        self.home()
+        with self.page.expect_navigation():
+            self.page.click("a[href='/admin/emails']")
+        self.win.look()
+        with self.page.expect_navigation():
+            self.page.locator("a.email-row", has_text=label).first.click()
+        self.win.look()
+
+    def word_email(self, *, subject: str | None = None, heading: str | None = None, body: str | None = None,
+                   press: str = "preview") -> str:
+        """Change the open email's wording and press Preview or Save; returns the message the page shows."""
+        f = self.page.locator("form.email-form")
+        for name, value in (("subject", subject), ("heading", heading), ("body", body)):
+            if value is not None:
+                f.locator(f"[name={name}]").fill(value)
+        with self.page.expect_navigation():
+            f.locator(f"button[value={press}]").click()
+        self.win.look()
+        return self.notice()
+
+    def email_preview(self) -> dict:
+        """What Preview shows: who it goes to, the subject, the plain copy, and the designed copy as a reader sees
+        it (its words, and the words on its buttons)."""
+        box = self.page.locator("#preview")
+        expect(box).to_be_visible()
+        frame = self.page.frame_locator("#preview iframe.email-frame")
+        return {"to": box.locator("p.small").first.inner_text(), "subject": box.locator("p b").first.inner_text(),
+                "text": box.locator("pre.email-text").inner_text(), "designed": frame.locator("body").inner_text(),
+                "buttons": [" ".join(t.split()) for t in frame.locator("td.btn a").all_inner_texts()]}
+
+    def email_list(self) -> dict[str, str]:
+        """The Emails list: each email's name and whether it is in the owner's wording or the original."""
+        self.win.go("/admin/emails")
+        rows = self.page.locator("a.email-row")
+        return {rows.nth(i).locator("b").inner_text(): rows.nth(i).locator(".pill").inner_text()
+                for i in range(rows.count())}
+
+    def email_back_to_original(self) -> str:
+        with self.page.expect_navigation():
+            self.page.click("form[action$='/reset'] button")
+        self.win.look()
+        return self.notice()
 
     def policy(self, rows: list[tuple[int, int]], *, save: bool = True) -> str:
         """Set the refund windows (hours before pickup, percent) in the policy editor; returns its message."""

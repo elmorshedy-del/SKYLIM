@@ -1,0 +1,36 @@
+{% extends "_layout.html" %}
+{#- Every email but the receipt, drawn from the same lines as its plain text (services/email_templates.blocks):
+    paragraphs, the trip at a glance as a table, and a link that ends a line as a button. The wording is the
+    owner's, from /admin → Emails. #}
+{% block body %}
+      <tr><td class="px" style="padding-top:34px">
+        <p class="kicker" style="margin:0 0 12px">{{ kicker }}</p>
+        <h1 class="serif h1">{{ heading }}</h1>
+      </td></tr>
+{% for b in blocks %}
+{% if 'facts' in b %}
+      <tr><td class="px" style="padding-top:18px">
+        <table role="presentation" width="100%" class="band" cellpadding="0" cellspacing="0">
+          <tr><td style="padding:16px 20px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{% for label, value in b.facts %}
+              <tr><td class="sans label">{{ label }}</td><td class="sans value">{{ value }}</td></tr>
+{% endfor %}
+            </table>
+          </td></tr>
+        </table>
+      </td></tr>
+{% elif 'button' in b %}
+      <tr><td class="px" style="padding-top:20px">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="btn">
+          <a href="{{ b.url }}">{{ b.button }}</a>
+        </td></tr></table>
+      </td></tr>
+{% else %}
+      <tr><td class="px" style="padding-top:16px">
+        <p class="sans p">{{ b.p }}</p>
+      </td></tr>
+{% endif %}
+{% endfor %}
+      <tr><td style="padding-top:36px"></td></tr>
+{% endblock %}

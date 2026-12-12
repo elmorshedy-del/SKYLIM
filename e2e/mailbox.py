@@ -91,11 +91,20 @@ class Message:
         return found[0]
 
     def says(self, *phrases: str) -> None:
-        """Assert the plain-text copy contains each phrase (and the HTML too, when there is one)."""
+        """Assert the plain-text copy contains each phrase, and the designed copy too, as a reader sees it (the
+        spaces that line up the plain copy's columns are the designed copy's layout)."""
+        shown = " ".join(visible_text(self.html).split()) if self.html else ""
         for p in phrases:
             assert p in self.text, f"the {self.kind} email doesn't say {p!r}:\n{self.text}"
             if self.html:
-                assert p in visible_text(self.html), f"the designed {self.kind} email doesn't show {p!r}"
+                assert " ".join(p.split()) in shown, f"the designed {self.kind} email doesn't show {p!r}:\n{shown}"
+
+    def row(self, label: str, value: str) -> None:
+        """Assert both copies give this line of the trip at a glance: "Stop:      1 Bridge Plaza, Fort Lee" in the
+        plain copy, a row of the table (label, then value) in the designed one."""
+        self.says_text(f"{label + ':':<11}{value}")
+        if self.html:
+            self.shows(f"{label} {value}")
 
     def says_text(self, *phrases: str) -> None:
         """Assert the plain-text copy contains each phrase (where the designed copy words it its own way)."""
@@ -128,6 +137,8 @@ class _Text(HTMLParser):
             self.skip += 1
         if tag in ("p", "br", "tr", "h1", "h2", "div"):
             self.parts.append("\n")
+        elif tag in ("td", "th"):              # cells side by side read as separate words
+            self.parts.append(" ")
 
     def handle_endtag(self, tag):
         if tag in ("style", "script", "title", "head"):

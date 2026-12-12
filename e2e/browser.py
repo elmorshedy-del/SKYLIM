@@ -48,7 +48,8 @@ PRESS_JS = r"""
   const txt = el => (el.getAttribute('aria-label') || el.innerText || el.value || el.title || '')
     .replace(/\s+/g, ' ').trim();
   const norm = h => h && h.replace(/\/(trip|s)\/[A-Za-z0-9_-]{20,}/, '/$1/{token}').replace(/cs_test_[A-Za-z0-9]+/, '{session}')
-    .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, '{id}').replace(/[?&]v=[0-9a-f]+/, '').replace(/[?&]t=[^&#]+/, '?t={token}');
+    .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/g, '{id}').replace(/[?&]v=[0-9a-f]+/, '').replace(/[?&]t=[^&#]+/, '?t={token}')
+    .replace(/^\/admin\/emails\/[a-z_]+/, '/admin/emails/{email}');
   // Dates in a label (a saved version, a trip) change from story to story: the key names the control, not the day.
   const DATES = new RegExp('\\b(Mon(day)?|Tue(s(day)?)?|Wed(nesday)?|Thu(rs(day)?)?|Fri(day)?|Sat(urday)?|Sun(day)?'
     + '|Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sep(t(ember)?)?|Oct(ober)?|Nov(ember)?'
@@ -214,6 +215,10 @@ class Window:
             return                                    # an outside address we blocked: noted in _route
         if re.search(r"Failed to load resource: the server responded with a status of (\d+)", text):
             return                                    # judged by _response, which knows what is expected
+        if text.startswith("Blocked script execution in 'about:srcdoc'"):
+            return                                    # our own helper script (it runs in every frame) refused by
+                                                      # the owner's sandboxed email preview, as it should be; the
+                                                      # emails themselves carry no script (tests/test_email_templates)
         self.problems.append(f"console error on {page_key(urlparse(self.page.url).path)}: {text}")
 
     def _response(self, resp):

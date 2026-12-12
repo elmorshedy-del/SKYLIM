@@ -1,6 +1,6 @@
 """The owner's page (/admin) and what reaches it: signing in and out, blocking time on the calendar, changing the
-refund terms while a rider is booking, the $1 test trip, vehicle details, email the site could not send, a journey
-the site arranges personally, and the Google Ads conversions download.
+refund terms while a rider is booking, the $1 test trip, vehicle details, the wording of the site's emails, email
+the site could not send, a journey the site arranges personally, and the Google Ads conversions download.
 
 Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, $290, and the
 stories start on Fri Nov 20 at 10:00 AM ET.
@@ -134,6 +134,70 @@ def test_owner_terms_editor_mistakes(story):
     assert owner.policy([(24, 100)]).startswith("Saved.")      # approving the built-in terms as they are
     assert owner.policy([(24, 100)]) == "No change: these terms are already in force."
     assert story.stage.one("SELECT count(*) AS n FROM cancellation_policies")["n"] == 1
+
+
+# ---------------------------------------------------------------------------------------------- the emails' wording
+OWN_BODY = ("Hello {first_name},\n\nThank you for asking us to drive you. We will look at the day and reply within "
+            "the hour; no payment has been taken.\n\n{summary}\n\nYour trip page: {trip_url}\n\n{signature}\n")
+
+
+def _requests(story, rider, **journey) -> dict:
+    """The rider sends a request (instant booking is paused) and the emails go. Returns the booking."""
+    rider.choose(**journey)
+    rider.details(dropoff="JFK Terminal 4")
+    rider.cabin()
+    assert rider.review() == "Send request"
+    rider.send()
+    rider.done()
+    story.tick()
+    return story.booking()
+
+
+def test_owner_words_an_email_their_own_way(story):
+    """From the dashboard the owner opens Emails and picks Request Received: a new subject and a warmer message,
+    the trip at a glance and the trip page link kept. A misspelt placeholder ({frist_name}) is explained, with what
+    was typed kept to correct. Preview writes the email for a sample trip, plain and designed, and saves nothing.
+    Saved, Jordan's request is answered in the owner's words — the trip page link a button in the designed copy.
+    Back to the original wording, Sam's request the next morning gets the email as it shipped."""
+    owner = story.owner()
+    assert owner.instant() == "Instant booking paused — new reservations come to you for approval."
+    owner.open_email("Request Received")
+    page = owner.page.inner_text("main")
+    assert "When a rider asks for a trip that needs your approval." in page and "The original wording." in page
+    assert "{trip_url}" in page and "{summary}" in page
+    with owner.win.expecting(422):
+        said = owner.word_email(subject="Thank you, {first_name} — request {ref}",
+                                body=OWN_BODY.replace("Hello {first_name}", "Hello {frist_name}"), press="save")
+    assert said == ("{frist_name} isn’t a placeholder this email can use. The ones it can use are listed under the "
+                    "message.")
+    assert "Hello {frist_name}" in owner.page.input_value("form.email-form [name=body]"), "what was typed is kept"
+    owner.word_email(body=OWN_BODY)
+    shown = owner.email_preview()
+    assert shown["subject"] == "Thank you, Jordan — request CL-7KQ2MX" and shown["to"] == "To jordan@example.com"
+    assert shown["text"].startswith("Hello Jordan,\n\nThank you for asking us to drive you.")
+    assert "Reference: CL-7KQ2MX" in shown["text"] and "/trip/" in shown["text"]
+    assert "Thank you for asking us to drive you." in shown["designed"] and shown["buttons"] == ["Open your trip page"]
+    owner.win.snap("email-preview", full=True)
+    assert story.stage.one("SELECT count(*) AS n FROM email_templates")["n"] == 0, "a preview saves nothing"
+    assert owner.word_email(press="save") == "Saved. The next “Request Received” email uses this wording."
+    listed = owner.email_list()
+    assert listed["Request Received"].startswith("Your wording") and listed["Request Declined"] == "Original"
+    assert len(listed) == 27
+    b = _requests(story, story.rider())
+    story.mail.expect(("request_received", JORDAN.email), ("owner_new_request", OWNER_EMAIL))
+    mine = story.mail.one("request_received")
+    assert mine.shown_subject == f"Thank you, Jordan — request {b['ref']}"
+    mine.says("Thank you for asking us to drive you. We will look at the day and reply within the hour;")
+    mine.row("Reference", b["ref"])
+    mine.shows("Open your trip page")
+    owner.open_email("Request Received")
+    assert owner.email_back_to_original() == "Back to the original wording. The next “Request Received” email uses it."
+    assert owner.email_list()["Request Received"] == "Original"
+    story.stage.at("2026-11-21T09:00")
+    b2 = _requests(story, story.rider(SAM), date="2026-11-24", local="2026-11-24T06:30")
+    story.mail.expect(("request_received", JORDAN.email), ("owner_new_request", OWNER_EMAIL),
+                      ("request_received", SAM.email), ("owner_new_request", OWNER_EMAIL))
+    assert story.mail.one("request_received", SAM.email).shown_subject == f"We received your request — {b2['ref']}"
 
 
 # ---------------------------------------------------------------------------------------------- the test trip

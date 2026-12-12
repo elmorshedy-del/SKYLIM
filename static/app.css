@@ -171,3 +171,15 @@ a.rowlink{text-decoration:none} a.rowlink:hover span{color:var(--tx)}
 .change-quote{margin-top:14px}
 .change-quote .btn{margin-top:12px}
 .changes-made{margin-top:14px}
+
+/* Owner's Emails (/admin/emails): the list, the editor and its preview */
+a.email-row{align-items:center}
+.email-row>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.email-row .small{color:var(--tx-2);overflow-wrap:anywhere}
+.email-row .pill{flex:none;margin-left:0}
+.email-form textarea{line-height:1.5;resize:vertical}
+pre.email-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.85rem;background:var(--subtle);
+  padding:12px;border-radius:var(--radius)}
+.email-frame{display:block;width:100%;height:760px;border:1px solid var(--line);border-radius:var(--radius);
+  background:#F5F6F7}
+.placeholder code{font-size:.85rem;background:var(--subtle);padding:1px 6px;border-radius:4px}

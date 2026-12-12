@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ email.label }} · Emails · {{ brand.name }}{% endblock %}
+{% block topright %}<a class="btn" href="/admin/emails">All emails</a>{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
+{% if err %}<div class="notice bad" role="alert">{{ err }}</div>{% endif %}
+
+<div class="head">
+  <div>
+    <p class="label">Emails · {{ 'To You' if email.to == 'owner' else 'To the Rider' }}</p>
+    <h1>{{ email.label }}</h1>
+  </div>
+</div>
+
+<section class="card flat">
+  <p class="small muted" style="margin:0">{{ email.when }}
+    {% if edited %}Your wording, saved {{ saved.created_at|et }}.{% else %}The original wording.{% endif %}</p>
+</section>
+
+<form method="post" action="/admin/emails/{{ email.key }}#preview" class="card email-form">
+  <label class="label" for="f-subject">Subject</label>
+  <input id="f-subject" name="subject" value="{{ fields.subject }}" maxlength="160" autocomplete="off">
+  <label class="label" for="f-heading">Heading in the Designed Version</label>
+  <input id="f-heading" name="heading" value="{{ fields.heading }}" maxlength="80" autocomplete="off">
+  <label class="label" for="f-body">Message</label>
+  <textarea id="f-body" name="body" rows="18" spellcheck="true">{{ fields.body }}</textarea>
+  <p class="small muted">Write a placeholder in braces, like {first_name}: the list is below. A line holding an
+    optional placeholder is left out when there is nothing to show for that trip. A link at the end of a line becomes
+    a button in the designed version.</p>
+{% if email.design == 'confirmed' %}
+  <p class="label" style="margin-top:22px">The Designed Receipt</p>
+  <p class="small muted">The designed receipt lays out the same facts in a design of its own. These are the words
+    around them.</p>
+{% for f in receipt %}
+  <label class="label" for="f-{{ f }}">{{ form_labels[f] }}</label>
+  <input id="f-{{ f }}" name="{{ f }}" value="{{ fields[f] }}" maxlength="300" autocomplete="off">
+{% endfor %}
+{% endif %}
+  <div class="actions">
+    <button class="btn" type="submit" name="action" value="preview">Preview</button>
+    <button class="btn btn-primary" type="submit" name="action" value="save">Save</button>
+  </div>
+</form>
+
+{% if preview %}
+<section class="card" id="preview">
+  <p class="label">Preview · A Sample Trip · Not Saved</p>
+  <p class="small muted">To {{ preview.to }}</p>
+  <p><b>{{ preview.subject }}</b></p>
+  <pre class="email-text">{{ preview.text }}</pre>
+  <p class="label" style="margin-top:18px">Designed Version</p>
+  <iframe class="email-frame" title="The designed version of this email" sandbox="allow-same-origin"
+          srcdoc="{{ preview.html }}"></iframe>
+</section>
+{% endif %}
+
+<section class="card">
+  <p class="label">Placeholders</p>
+{% for name, what, optional, required, example in placeholders %}
+  <div class="row placeholder"><span><code>{{ '{' ~ name ~ '}' }}</code> {{ what }}{% if example and example|length < 70
+    and '\n' not in example %} · <i>{{ example }}</i>{% endif %}</span>
+    {% if required %}<b class="small">Must stay</b>{% elif optional %}<b class="small">Optional</b>{% endif %}</div>
+{% endfor %}
+</section>
+
+{% if edited %}
+<form method="post" action="/admin/emails/{{ email.key }}/reset" class="card flat">
+  <p class="small muted">Return this email to the wording it shipped with. Your wording stays in the history.</p>
+  <button class="btn" type="submit">Back to the original wording</button>
+</form>
+{% endif %}
+{% endblock %}

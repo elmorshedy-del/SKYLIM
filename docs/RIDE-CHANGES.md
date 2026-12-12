@@ -91,7 +91,9 @@ refund is not a cancellation: it never flags the trip and never takes back Stars
 | `change_proposed` | rider | the owner priced a change for them to confirm on the trip page |
 
 Every booking email now shows the stops and the airport meeting point in the trip summary; the owner's
-"New request" and "Confirmed and paid" emails add the lot to park in.
+"New request" and "Confirmed and paid" emails add the lot to park in. The owner can reword each of these emails
+in `/admin` → Emails ("Ride Changed", "Rider Changed the Ride", "Change Couldn’t Be Made: Refunded", "A Change to
+Confirm"); the facts of the change are filled in when each one goes.
 
 ## Settings (`data.py`)
 

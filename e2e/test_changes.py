@@ -17,6 +17,7 @@ from e2e.stage import JORDAN, OWNER_EMAIL
 
 FORT_LEE = ("bergen", "1 Bridge Plaza, Fort Lee")          # on the way: the courtesy stop
 FLUSHING = ("queens", "41-17 Main St, Flushing")            # out of the way: $40 more
+MIDTOWN = ("manhattan", "350 Fifth Ave, New York")
 PAID = [("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL)]
 CHANGED = [("ride_changed", JORDAN.email), ("owner_ride_changed", OWNER_EMAIL)]
 
@@ -66,10 +67,10 @@ def test_rider_adds_a_nearby_stop_at_no_charge(story):
     story.tick()
     story.mail.expect(*PAID, *CHANGED)
     story.mail.one("ride_changed").says("Your ride has been changed as asked. Adds a stop at 1 Bridge Plaza, Fort Lee "
-                                        "(Bergen).", "This stop is on us: the fare stays $290.00.",
-                                        "Stop:      1 Bridge Plaza, Fort Lee")
+                                        "(Bergen).", "This stop is on us: the fare stays $290.00.")
+    story.mail.one("ride_changed").row("Stop", "1 Bridge Plaza, Fort Lee")
+    story.mail.one("owner_ride_changed").row("Stop", "1 Bridge Plaza, Fort Lee")
     story.mail.one("owner_ride_changed").says("Fare: $290.00 → $290.00. Courtesy stop, no charge.",
-                                              "Stop:      1 Bridge Plaza, Fort Lee",
                                               "Your calendar now holds this trip until about")
     card = story.owner().card(b)
     assert "1 Bridge Plaza, Fort Lee" in card and "Ride changes (1)" in card
@@ -112,8 +113,9 @@ def test_rider_adds_a_stop_out_of_the_way_and_pays_the_difference(story):
     assert _payments(story, b) == [(29000, 0, False), (4000, 0, True)]
     story.tick()
     story.mail.expect(*PAID, *CHANGED)
-    story.mail.one("ride_changed").says("The fare is now $330.00 (was $290.00). You paid the difference of $40.00.",
-                                        "Stop:      41-17 Main St, Flushing", "Price:     $330.00")
+    story.mail.one("ride_changed").says("The fare is now $330.00 (was $290.00). You paid the difference of $40.00.")
+    story.mail.one("ride_changed").row("Stop", "41-17 Main St, Flushing")
+    story.mail.one("ride_changed").row("Price", "$330.00 all-in")
     story.mail.one("owner_ride_changed").says("Fare: $290.00 → $330.00. Paid $40.00 more.")
     # two days before pickup Jordan cancels: everything paid comes back, the change's payment first
     story.stage.at("2026-11-23T09:00")
@@ -187,7 +189,8 @@ def test_rider_changes_the_drop_off_and_gets_the_difference_back(story):
     assert _payments(story, b) == [(29000, 6500, False)]
     story.mail.expect(*PAID, *CHANGED, ("refunded", JORDAN.email))
     story.mail.one("ride_changed").says("The fare is now $225.00 (was $290.00). The difference of $65.00 is on its way "
-                                        "back to your original payment method", "To:        LaGuardia Terminal B")
+                                        "back to your original payment method")
+    story.mail.one("ride_changed").row("To", "LaGuardia Terminal B")
     story.mail.one("owner_ride_changed").says("Refund of $65.00 sent automatically.")
     story.mail.one("refunded").says("A refund of $65.00 has been issued")
     assert story.booking()["review_flag"] is None, "a change's refund is not a refund outside a cancellation"
@@ -259,7 +262,8 @@ def test_rider_adds_time_to_a_ride_by_the_hour(story):
     story.tick()
     story.mail.expect(*PAID, *CHANGED)
     story.mail.one("confirmed").says_text("Booked:    3 hours\n")
-    story.mail.one("ride_changed").says("Booked:    3.5 hours", "You paid the difference of $67.50.")
+    story.mail.one("ride_changed").says("You paid the difference of $67.50.")
+    story.mail.one("ride_changed").row("Booked", "3.5 hours")
     story.mail.one("owner_ride_changed").says("Adds 30 minutes, to 3.5 hours in all.", "Paid $67.50 more.")
 
 
@@ -267,8 +271,9 @@ def test_meeting_point_at_an_airport_pickup(story):
     """Jordan books a pickup at JFK. The booking window asks where to meet — inside at baggage claim unless they'd
     rather be met at the curb — and, optionally, the terminal; parking is included either way. Jordan picks the curb
     at Terminal 4: the review, Stripe's receipt, the trip page and the owner's email say so. Later, on the trip
-    page, Jordan asks to be met inside at Terminal 8 instead: no charge, and the owner's email names the lot to
-    park in."""
+    page, Jordan first moves only the terminal, to Terminal 8, and sees there is no charge; then asks to be met
+    inside instead, and the card prices that afresh: still no charge, and the owner's email names the lot to park
+    in."""
     jordan = story.rider()
     jordan.choose(origin="jfk", destination="manhattan", local="2026-11-25T14:00")
     jordan.details(pickup="JFK Airport, arriving on JetBlue", dropoff="200 Park Ave, New York", flight="B6 516",
@@ -293,12 +298,15 @@ def test_meeting_point_at_an_airport_pickup(story):
     story.mail.expect(*PAID)
     story.mail.one("confirmed").says("At the curb · Terminal 4")
     owner_mail = story.mail.one("owner_confirmed")
-    owner_mail.says("Meeting:   At the curb · Terminal 4")
+    owner_mail.row("Meeting", "At the curb · Terminal 4")
     assert "Park:" not in owner_mail.text, "met at the curb: no lot to park in"
     story.stage.at("2026-11-23T12:00")
     jordan.open_change(story.stage.trip_url(b))
     jordan.sees("or change where we meet you")
-    jordan.change_meeting("meet", "Terminal 8")
+    jordan.change_meeting("curbside", "Terminal 8")
+    assert jordan.see_new_total() == {"summary": "Meeting: At the curb · Terminal 8.", "current": "$275.00",
+                                      "new": "$275.00", "difference": "No charge", "button": "Confirm at no charge"}
+    jordan.change_meeting("meet")
     shown = jordan.see_new_total()
     assert shown == {"summary": "Meeting: Inside, at baggage claim · Terminal 8.", "current": "$275.00",
                      "new": "$275.00", "difference": "No charge", "button": "Confirm at no charge"}
@@ -306,8 +314,8 @@ def test_meeting_point_at_an_airport_pickup(story):
     assert jordan.row("Meeting") == "Inside, at baggage claim · Terminal 8"
     story.tick()
     story.mail.expect(*PAID, *CHANGED)
-    story.mail.one("ride_changed").says("There is no charge: the fare stays $275.00.",
-                                        "Meeting:   Inside, at baggage claim · Terminal 8")
+    story.mail.one("ride_changed").says("There is no charge: the fare stays $275.00.")
+    story.mail.one("ride_changed").row("Meeting", "Inside, at baggage claim · Terminal 8")
     story.mail.one("owner_ride_changed").says("Park:      Terminal 8 Red lot")
 
 
@@ -367,8 +375,8 @@ def test_a_change_paid_after_it_was_replaced_is_refunded(story):
     story.mail.expect(*PAID, *CHANGED, ("change_not_applied", JORDAN.email), ("refunded", JORDAN.email))
     story.mail.one("change_not_applied").says(
         "Your payment of $40.00 for a change to your ride reached us after the change could no longer be made (Adds "
-        "a stop at 41-17 Main St, Flushing (Queens)), so we have refunded it in full.",
-        "Stop:      1 Bridge Plaza, Fort Lee")
+        "a stop at 41-17 Main St, Flushing (Queens)), so we have refunded it in full.")
+    story.mail.one("change_not_applied").row("Stop", "1 Bridge Plaza, Fort Lee")
     assert b["review_flag"] is None, "the money went back by itself: nothing for the owner to do"
     history = story.owner().card(b)
     assert "Ride changes" in history
@@ -404,3 +412,35 @@ def test_owner_proposes_a_change_the_rider_confirms(story):
     story.mail.one("owner_ride_changed").says("Paid $40.00 more.")
     card = owner.card(b)
     assert "41-17 Main St, Flushing" in card and "Ride changes (1)" in card
+    [change] = owner.ride_changes(b)
+    assert "Adds a stop at 41-17 Main St, Flushing (Queens)." in change and change.endswith("$290.00 → $330.00")
+
+
+def test_owner_proposes_three_stops_and_a_new_drop_off(story):
+    """The day before, Jordan calls: collect three colleagues on the way — in Fort Lee, Flushing and Midtown — and
+    drop everyone at LaGuardia instead of JFK. The owner fills in all three stops, the most a ride can have (the
+    form offers no fourth), and the new drop-off. The proposal is priced the same way — $375, what the changed ride
+    costs reserved new today, which caps the formula's $395 — emailed to Jordan, and waits on the trip page to be
+    confirmed; nothing changes until then."""
+    jordan, b = _paid_trip(story)
+    story.stage.at("2026-11-24T10:00")
+    owner = story.owner()
+    owner.home()
+    form = owner.page.locator(f"form[action='/admin/bookings/{b['id']}/propose-change']")
+    assert form.locator("select[name=stop_place_3]").count() == 1 and form.locator("[name=stop_place_4]").count() == 0
+    said = owner.propose_change(b, stops=[FORT_LEE, FLUSHING, MIDTOWN], dropoff_place="lga",
+                                dropoff_address="LaGuardia Terminal B")
+    summary = ("Adds a stop at 1 Bridge Plaza, Fort Lee (Bergen). Adds a stop at 41-17 Main St, Flushing (Queens). "
+               "Adds a stop at 350 Fifth Ave, New York (Manhattan). Drop-off at LaGuardia Terminal B (LaGuardia).")
+    assert said == f"{b['ref']}: change sent to the rider to confirm ($85.00 more). {summary}", said
+    story.tick()
+    story.mail.expect(*PAID, ("change_proposed", JORDAN.email))
+    proposal = story.mail.one("change_proposed")
+    proposal.says(summary, "It costs $85.00 more (the fare becomes $375.00).")
+    jordan.open(proposal.link("#change"))
+    jordan.sees(f"A change for you to confirm. {summary}")
+    shown = jordan.text("#change")
+    assert "New total" in shown and "$375.00" in shown, shown
+    b2 = story.booking()
+    assert (b2["fare_cents"], b2["revision"], b2["dropoff_address"]) == (29000, 0, b["dropoff_address"])
+    assert jordan.stop_rows() == []

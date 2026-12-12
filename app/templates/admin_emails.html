@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Emails · Owner · {{ brand.name }}{% endblock %}
+{% block topright %}<a class="btn" href="/admin">Dashboard</a>{% endblock %}
+
+{% block content %}
+{% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
+
+<div class="head">
+  <div>
+    <p class="label">Owner</p>
+    <h1>Emails</h1>
+  </div>
+</div>
+
+<section class="card flat">
+  <p class="small muted" style="margin:0">Every email the site sends, in your words. Open one to change what it says;
+    the facts of each trip (the summary, the price, the links) are filled in when it goes. Each email is sent as plain
+    text and in the designed version, both from the same words.</p>
+</section>
+
+{% for title, items in groups %}
+<section class="card">
+  <p class="label">{{ title }}</p>
+  {% for e in items %}
+  <a class="row rowlink email-row" href="/admin/emails/{{ e.key }}">
+    <span><b>{{ e.label }}</b><span class="small">{{ subjects[e.key] }}</span></span>
+    {% if e.key in changed %}<span class="pill ok">Your wording · {{ changed[e.key]|et('%b %-d') }}</span>
+    {% else %}<span class="pill">Original</span>{% endif %}
+  </a>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

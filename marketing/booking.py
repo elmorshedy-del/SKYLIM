@@ -70,7 +70,7 @@ def dialog() -> str:
         maxlength="12" placeholder="e.g. UA 1234 or N123AB" pattern="[A-Za-z0-9 ]*"></label>
       <fieldset class="meet" data-meet hidden><legend>Meeting your chauffeur</legend>
         <div class="seg">{_seg('pickup_style', list(meeting.STYLES.items()), meeting.DEFAULT)}</div>
-        <label data-terminal>Terminal <span class="opt">optional</span><select name="terminal">
+        <label data-terminal>Terminal <span class="opt">optional</span><select name="terminal" aria-label="Terminal">
           <option value="">Not sure yet</option></select></label>
         <p class="hint">Parking at the airport is included in your price, either way.</p>
       </fieldset>

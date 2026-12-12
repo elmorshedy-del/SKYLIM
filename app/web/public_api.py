@@ -17,7 +17,7 @@ from ..domain.preferences import MODE_DEFAULTS, JourneyPreferences
 from ..domain.pricing import (BLOCKING, TIME_REASONS, QuoteInputError, TripRequest, decide_quote, explain,
                               parse_local_pickup)
 from ..errors import AppError, Invalid
-from ..services import availability, bookings, payments, policy, quotes, rewards
+from ..services import availability, bookings, notifications, payments, policy, quotes, rewards
 from ..services.notifications import trip_url
 from .deps import clock, rate_limit
 
@@ -281,12 +281,7 @@ def create_inquiry(body: InquiryIn, now: datetime = Depends(clock)) -> dict:
                VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
             (body.kind, body.email, _clean(body.name), _clean(body.phone), body.message, body.source, now)
         ).fetchone()
-        owner = get_settings().owner_email
-        if owner:
-            conn.execute(          # pressing Reply answers the rider, as the email says
-                """INSERT INTO outbox (dedupe_key, kind, to_email, subject, body_text, reply_to)
-                   VALUES (%s, 'inquiry', %s, %s, %s, %s)""",
-                (f"inquiry:{row['id']}", owner, f"New {body.kind.replace('_', ' ')} from {body.email}",
-                 f"From: {body.name or '—'} · {body.email} · {body.phone or '—'}\n\n{body.message or ''}\n\n"
-                 f"Reply directly to the rider. — {data.BRAND['short']} website", body.email))
+        notifications.enqueue_inquiry(conn, {"kind": body.kind, "email": body.email, "name": _clean(body.name),
+                                             "phone": _clean(body.phone), "message": body.message},
+                                      dedupe=f"inquiry:{row['id']}")   # pressing Reply answers them
     return {"ok": True}

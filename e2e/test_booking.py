@@ -88,13 +88,14 @@ def test_the_introductory_offer_never_goes_below_what_a_journey_costs(story):
 
 
 def test_reserve_on_phone_with_flight_and_cabin(story):
-    """Sam reserves on an iPhone: Newark to Manhattan with a flight number, a note for the chauffeur, three
-    guests with a large bag and two carry-ons, the Work cabin, remembered for next time. Every detail reaches
-    Stripe, the receipt, the owner's email and the trip page as Sam typed it."""
+    """Sam reserves on an iPhone: Newark to Manhattan with a flight number, to be met inside at baggage claim at
+    Terminal C, a note for the chauffeur, three guests with a large bag and two carry-ons, the Work cabin,
+    remembered for next time. Every detail reaches Stripe, the receipt, the owner's email (with the lot to park in)
+    and the trip page as Sam typed it."""
     sam = story.rider(SAM, device="phone")
     price = sam.reserve(origin="ewr", destination="manhattan", local="2026-11-25T14:00", guests=3, bags=1,
-                        carry_ons=2, dropoff="200 Park Ave, New York", flight="UA 1234",
-                        notes="Gate code 4512", mode="work", remember=True)
+                        carry_ons=2, pickup="Newark Liberty Airport", dropoff="200 Park Ave, New York", flight="UA 1234",
+                        notes="Gate code 4512", mode="work", remember=True, meeting="meet", terminal="Terminal C")
     sam.on_stripe()
     sam.win.snap("stripe-on-phone")
     sam.pay()
@@ -105,12 +106,16 @@ def test_reserve_on_phone_with_flight_and_cabin(story):
         ("UA 1234", "Gate code 4512", 3, 1, 2)
     assert b["preferences"]["mode"] == "work" and b["remember_preferences"]
     assert sam.row("Flight") == "UA 1234"
+    assert (b["pickup_style"], b["terminal"]) == ("meet", "Terminal C")
+    assert sam.row("Meeting") == "Inside, at baggage claim · Terminal C"
     cabin = sam.text("ul.check")
     assert "Cabin cool (about 68°F)" in cabin and "Charging cables out; smooth, steady driving" in cabin
     story.tick()
     story.mail.expect(("confirmed", SAM.email), ("owner_confirmed", OWNER_EMAIL))
     story.mail.one("confirmed").says("3 · 1 large bag · 2 carry-ons", "200 Park Ave, New York")    # both copies
     story.mail.one("owner_confirmed").says("Flight: UA 1234", "Notes: Gate code 4512", SAM.phone)
+    story.mail.one("owner_confirmed").row("Meeting", "Inside, at baggage claim · Terminal C")
+    story.mail.one("owner_confirmed").says("Park:      Short Term C")
     saved = story.stage.one("SELECT saved_preferences FROM customers WHERE email = %s", SAM.email)
     assert saved["saved_preferences"]["mode"] == "work", "remembered for next time"
 

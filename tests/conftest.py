@@ -49,7 +49,8 @@ NOW = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)   # Fri Nov 20 2026, 10
 
 DATA_TABLES = ["positions", "outbox", "analytics_outbox", "stripe_events", "payments", "reservations",
                "booking_events", "bookings", "quotes", "customers", "inquiries", "app_secrets",
-               "cancellation_policies", "stars_ledger", "stars_codes", "stars_settings", "job_runs", "ride_changes"]
+               "cancellation_policies", "stars_ledger", "stars_codes", "stars_settings", "job_runs", "ride_changes",
+               "email_templates"]
 
 
 @pytest.fixture(scope="session", autouse=True)

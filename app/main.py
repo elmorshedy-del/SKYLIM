@@ -24,7 +24,7 @@ from .config import get_settings
 from .domain.status import TransitionError
 from .errors import AppError
 from .services import analytics, bookings, notifications, rewards, stripe_setup, tracking
-from .web import admin, admin_stars, integrations, public_api, site, stars, trips
+from .web import admin, admin_emails, admin_stars, integrations, public_api, site, stars, trips
 
 log = logging.getLogger("celeste")
 SWEEP_SECONDS = 60
@@ -120,7 +120,8 @@ def create_app() -> FastAPI:
     async def transition_error(_: Request, e: TransitionError):
         return JSONResponse({"error": "invalid_transition", "message": str(e)}, status_code=409)
 
-    for r in (public_api.router, trips.router, stars.router, integrations.router, admin.router, admin_stars.router):
+    for r in (public_api.router, trips.router, stars.router, integrations.router, admin.router, admin_stars.router,
+              admin_emails.router):
         app.include_router(r)
     static_dir = site.ROOT / "static"
     static_dir.mkdir(exist_ok=True)

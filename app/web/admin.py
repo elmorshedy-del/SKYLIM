@@ -26,7 +26,7 @@ from ..errors import AppError
 from ..security import ADMIN_COOKIE, ADMIN_SESSION_SECONDS, make_admin_session, verify_password
 from ..domain.cancellation import MAX_TIERS, CancellationPolicy, PolicyError
 from ..domain import meeting
-from ..services import bookings, flags, insights, payments, policy, rewards, ride_changes, test_trip
+from ..services import bookings, email_templates, flags, insights, payments, policy, rewards, ride_changes, test_trip
 from ..services.notifications import meeting_line, stop_lines, trip_url
 from .deps import TEMPLATES, clock, is_admin, require_admin, same_origin, within_limit
 
@@ -119,6 +119,7 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         stars_sw = rewards.switches(conn)
         stars_terms = rewards.current(conn)
         stars_owed = rewards.totals(conn, now) if stars_sw.on else None
+        emails_changed = len(email_templates.edited(conn))
         for b in rows:
             b["stars_offer"] = (rewards.owner_offer(conn, b, stars_terms)
                                 if stars_sw.on and b["status"] == Status.REQUESTED else None)
@@ -151,6 +152,7 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         "blocks": blocks, "instant_on": instant_on, "stats": stats,
         "terms": terms_in_force, "terms_saved": terms_saved,
         "stars": {"sw": stars_sw, "terms": stars_terms, "owed": stars_owed},
+        "emails": {"count": len(email_templates.EMAILS), "changed": emails_changed},
         "settings": s, "msg": request.query_params.get("msg"), "err": request.query_params.get("err"),
         "places": [{"group": g, "places": [{"code": p["code"], "name": p["name"]} for p in data.PLACES
                                            if p["group"] == g]} for g in data.PLACE_GROUPS],

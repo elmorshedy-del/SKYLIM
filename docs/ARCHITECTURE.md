@@ -30,11 +30,15 @@ app/
   services/             transactions and side effects, one module per concern
     quotes · bookings · availability · payments · policy (refund windows in force, saved versions) ·
     rewards (Celeste Stars: switches, settings in force, the ledger, the Stars side of each booking event) ·
-    tracking · notifications · analytics · insights · flags
-  web/                  thin HTTP layer: public_api · trips · admin · admin_stars · stars · integrations · site · deps
-  templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars)
+    email_templates (every email: its wording, placeholders and the owner's saved versions) ·
+    notifications (the facts each email fills in, the outbox, sending) · email_html (the designed copy) ·
+    tracking · analytics · insights · flags
+  web/                  thin HTTP layer: public_api · trips · admin · admin_stars · admin_emails · stars ·
+                        integrations · site · deps
+  templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars); email/ holds the two
+                        designs every email is drawn in (message.html, and confirmed.html for the receipt)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (256 tests, incl. SEO, logo, type and photograph guardrails)
+tests/                  pytest against real PostgreSQL (337 tests, incl. SEO, logo, type, photograph and email guardrails)
 tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
                         (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
@@ -76,6 +80,11 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | The owner's test trips never earn Stars | `is_test` checked in `rewards.on_completed`, `owner_offer`, `apply_by_owner` |
 | Every number riders read about Stars comes from the settings in force | `StarsTerms` (`domain/rewards.py`); the owner's changes are new versions in `stars_settings`; the FAQ and terms fill their numbers from it |
 | The home page mentions Celeste Stars only while the programme is on, and only the parts that are switched on | the built page holds `<!--STARS-->`, filled on each request from the switches and settings in force (`web/site.py`, `marketing/stars_section.py`) |
+| Every email the site sends has one entry, one original wording and the owner's wording in force | the registry in `services/email_templates.py` and `data.EMAILS`; `tests/test_email_templates.py` matches it against every email the code queues |
+| Rewording an email can't break it | `email_templates.check` refuses, in words, a placeholder the email can't fill, one that must stay, a link or the trip summary in the subject, and a malformed brace; a saved wording that still fails when sending is replaced by the original and logged (`notifications.compose`) |
+| A line about something a trip doesn't have is left out, not shown empty | optional placeholders: the line holding one is dropped when there is nothing to show (`email_templates.text`, `blocks`) |
+| A rider's own words never become markup in an email | names, notes and messages are escaped in the designed copy (`email_templates.linked`, Jinja autoescape) |
+| The plain and designed copies of an email say the same | both are written from the same wording and facts (`notifications.write`); the e2e mailbox checks their amounts match |
 
 | A ride change is priced on the fare agreed and never costs more than booking the changed ride new | `domain/ride_changes.price` (the draft's formula, capped at `fresh(new)` plus the owner's premium); a route that didn't change never moves (`tests/test_ride_changes.py`) |
 | A change costing more applies only once Stripe says it was paid, and only on the ride it was priced on | `ride_changes.on_paid` checks the booking's `revision`, status and the calendar; otherwise the payment is refunded in full (`refund_unapplied`) |
@@ -132,6 +141,12 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   (`sections.reserve_dialog`, `sections.contact_dialog`), so the first screen stays the photographs. Any
   `<a href="#reserve">` or `<a href="#contact">` opens its panel (`static/site.js`), `/#reserve` from another page
   opens it on arrival, and Back closes it. The phone and email come from `data.BRAND`.
+- **Email wording**: the owner changes the subject, heading and message of any email in `/admin` → Emails
+  (preview on a sample trip, then save; no deploy), and can go back to the original at any time. The originals are
+  `data.EMAILS`; each save is a new row in `email_templates`, the newest in force. A new email: add an entry to
+  `EMAILS` in `services/email_templates.py` (its name, who it goes to, when it goes, the placeholders it adds and
+  those that must stay), its original wording to `data.EMAILS`, its facts to `notifications._booking_facts`, and
+  queue it with `notifications.enqueue`; the editor, the preview and the checks follow.
 - **Celeste Stars rules**: the owner changes levels, rates, caps, the friend's discount and expiry in
   `/admin/stars` → Change the Rules (preview, then save; no deploy). The built-in defaults are `data.STARS`. The
   value of a Star stays in `data.STARS` on purpose: changing it changes every balance already held. A new

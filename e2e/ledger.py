@@ -15,7 +15,6 @@ therefore fails the run until a story covers it.
 """
 from __future__ import annotations
 
-import inspect
 import json
 import re
 import threading
@@ -25,11 +24,12 @@ from pathlib import Path
 from starlette.routing import Match, Mount
 
 from app.domain import status as status_rules
-from app.services import notifications
+from app.services import email_templates, notifications
 
 TOKEN_RE = re.compile(r"/(trip|s)/[A-Za-z0-9_-]{20,}")
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 SESSION_RE = re.compile(r"cs_test_[A-Za-z0-9]+")
+EMAIL_RE = re.compile(r"^/admin/emails/[a-z_]+")          # the owner's editor for one email or another
 
 
 # A page a form shows again at the address it posted to, instead of sending the browser back to it (the Stars
@@ -42,13 +42,14 @@ def page_key(path: str) -> str:
     path = SAME_PAGE.get(path, path)
     path = TOKEN_RE.sub(lambda m: f"/{m.group(1)}/{{token}}", path)
     path = SESSION_RE.sub("{session}", path)                  # Stripe's page for one payment or another
+    path = EMAIL_RE.sub("/admin/emails/{email}", path)
     return UUID_RE.sub("{id}", path)
 
 
 def email_kinds() -> list[str]:
-    """Every kind of email the site composes, read from the code that writes them: the kinds the email module
-    composes, and any kind written straight into the outbox elsewhere (the custom-request email)."""
-    kinds = set(re.findall(r'kind == "([a-z_]+)"', inspect.getsource(notifications)))
+    """Every kind of email the site sends: the ones the owner words in /admin → Emails (services/email_templates),
+    and any kind written straight into the outbox elsewhere, should one ever be."""
+    kinds = set(email_templates.kinds())
     for path in Path(notifications.__file__).resolve().parents[1].rglob("*.py"):
         for m in re.finditer(r"INSERT INTO outbox \(([^)]*)\)\s*VALUES \(([^)]*)\)", path.read_text()):
             cols = [c.strip() for c in m.group(1).split(",")]
@@ -58,7 +59,7 @@ def email_kinds() -> list[str]:
     return sorted(kinds)
 
 
-OWNER_KINDS = {"owner_new_request", "owner_confirmed", "owner_cancelled", "owner_ride_changed", "inquiry"}
+OWNER_KINDS = notifications.OWNER_KINDS          # the emails that go to the owner, from the same list
 
 
 def flat_routes(app) -> list:
