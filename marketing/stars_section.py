@@ -102,8 +102,7 @@ def referrals(terms: StarsTerms) -> str:
       {terms.referrer_months} months.</dd></div>
   </dl>
   <details class="stars-ref-terms"><summary data-track="stars_home_referral_limits">Referral limits {PLUS}</summary>
-    <p>The offer is for friends who are new to {e(brand)}. It doesn't add to other offers and never takes a fare below
-      what the journey costs us, so on some journeys it is smaller, or nothing. You earn up to
+    <p>The offer is for friends who are new to {e(brand)}. {e(terms.referral_limits())} You earn up to
       {e(count(terms.referrer_cap_per_friend))} per friend and {e(count(terms.referrer_cap_per_year))} from referrals a
       year. Stars are ride credit, not cash.</p>
   </details>

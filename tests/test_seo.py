@@ -153,6 +153,19 @@ def test_every_advertised_journey_can_be_sold_online():
         assert pricing.route_class(cat, a, b) in ALLOWED, (a, b)
 
 
+def test_a_struck_through_price_always_says_why(pages):
+    """While the introductory offer runs, every page showing a regular price struck through says what the offer is,
+    and a page whose prices carry none doesn't mention it (the offer never takes a journey below its cost floor, so
+    many have none). The line once followed one journey, Manhattan to JFK, and vanished when that journey lost its
+    offer to the floor, leaving struck prices unexplained on the Pricing page; the airports page never had it."""
+    shown = 0
+    for path, (_, doc) in pages.items():
+        struck, noted = doc.html.count("data-regular"), doc.html.count("data-offer-note")
+        assert (struck > 0, noted) == (noted == 1, noted), (path, struck, noted)
+        shown += struck
+    assert shown, "the introductory offer runs (data.PRICING), so some page shows it"
+
+
 def test_copy_has_no_unfilled_tokens_or_banned_words(pages):
     for path, (_, d) in pages.items():
         text = d.visible.replace(data.BRAND["name"], "")              # the registered name is the one exception

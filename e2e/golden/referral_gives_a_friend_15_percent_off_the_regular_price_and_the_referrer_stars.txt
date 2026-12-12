@@ -10,22 +10,22 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
-Paid:      $270.00 (card via Stripe)
+Price:     $290.00 all-in
+Paid:      $290.00 (card via Stripe)
 
 Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
 
 Cancelling
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 If you cancel:
-  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($270.00)
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($290.00)
   after that: no refund
 
 To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
 {site}/trip/{trip-1}#cancel
 
 Celeste Stars
-This trip earns about 270 Stars ($13.50) once it is complete.
+This trip earns about 290 Stars ($14.50) once it is complete.
 See your Stars: {site}/stars/me?t={stars-link-1}
 
 — The Celeste Luxury Limo team
@@ -39,8 +39,8 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
-Paid:      $270.00
+Price:     $290.00 all-in
+Paid:      $290.00
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —
@@ -76,20 +76,20 @@ Trip page: {site}/trip/{trip-1}
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
 
 ==== 5. review_request → jordan@e2e.test
-Subject: Thank you — 770 Stars ($38.50) earned
+Subject: Thank you — 790 Stars ($39.50) earned
 
 Hi Jordan,
 
 Thank you for travelling with us — trip {ref-1}, Wed Nov 25, 2026 at 6:30 AM ET.
 
-This trip earned you 270 Stars ($13.50).
+This trip earned you 290 Stars ($14.50).
 Welcome to Celeste Stars: 500 Stars ($25) are on us after your first ride.
-Your balance: 770 Stars ($38.50). Status: Member (5% back).
-$1,230 more in rides over the next 12 months reaches Gold (6% back).
+Your balance: 790 Stars ($39.50). Status: Member (5% back).
+$1,210 more in rides over the next 12 months reaches Gold (6% back).
 You can use your Stars the next time you reserve.
 Your Stars: {site}/stars/me?t={stars-link-2}
 
-Know someone who would enjoy the ride? Share your link: a friend new to Celeste gets 15% off their first ride, up to $50, and you earn 1 Star for every $1 they pay in their first 12 months, up to 5,000 Stars ($250) per friend.
+Know someone who would enjoy the ride? Share your link: a friend new to Celeste gets up to 15% off their first ride, at most $50, and you earn 1 Star for every $1 they pay in their first 12 months, up to 5,000 Stars ($250) per friend.
 {site}/?ref={referral-1}
 
 If anything fell short, simply reply to this email. It comes straight to us.
@@ -106,27 +106,27 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-2}
 Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
-To:        JFK Terminal 4
+From:      30 Hudson St, Jersey City
+To:        200 Park Ave, New York
 Guests:    2 · 2 large bags
-Fare:      $270.00 all-in
-Referral:  −$40.50 (a friend's welcome on your first ride)
-You pay:   $229.50
-Paid:      $229.50 (card via Stripe)
+Fare:      $175.00 all-in
+Referral:  −$9.25 (a friend's welcome on your first ride)
+You pay:   $165.75
+Paid:      $165.75 (card via Stripe)
 
 Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-2}
 
 Cancelling
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 If you cancel:
-  by Tue Dec 1, 2026 at 6:30 AM ET: full refund ($229.50)
+  by Tue Dec 1, 2026 at 6:30 AM ET: full refund ($165.75)
   after that: no refund
 
 To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
 {site}/trip/{trip-2}#cancel
 
 Celeste Stars
-This trip earns about 229 Stars ($11.45) once it is complete.
+This trip earns about 165 Stars ($8.25) once it is complete.
 See your Stars: {site}/stars/me?t={stars-link-3}
 
 — The Celeste Luxury Limo team
@@ -137,13 +137,13 @@ Subject: Confirmed and paid: {ref-2} — Wed Dec 2, 2026 at 6:30 AM ET
 
 Reference: {ref-2}
 Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
-To:        JFK Terminal 4
+From:      30 Hudson St, Jersey City
+To:        200 Park Ave, New York
 Guests:    2 · 2 large bags
-Fare:      $270.00 all-in
-Referral:  −$40.50 (a friend's welcome on your first ride)
-You pay:   $229.50
-Paid:      $229.50
+Fare:      $175.00 all-in
+Referral:  −$9.25 (a friend's welcome on your first ride)
+You pay:   $165.75
+Paid:      $165.75
 
 Rider: Sam Rivera · +1 973 555 0182 · sam@e2e.test
 Flight: —
@@ -169,7 +169,7 @@ Subject: Your car is outside — {ref-2}
 
 Hi Sam,
 
-Ahmed has arrived at 12 Prospect Ave, Hackensack NJ.
+Ahmed has arrived at 30 Hudson St, Jersey City.
 Look for: 2021 Cadillac Escalade.
 Your price includes 15 minutes of waiting.
 
@@ -179,20 +179,20 @@ Trip page: {site}/trip/{trip-2}
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
 
 ==== 10. review_request → sam@e2e.test
-Subject: Thank you — 729 Stars ($36.45) earned
+Subject: Thank you — 665 Stars ($33.25) earned
 
 Hi Sam,
 
 Thank you for travelling with us — trip {ref-2}, Wed Dec 2, 2026 at 6:30 AM ET.
 
-This trip earned you 229 Stars ($11.45).
+This trip earned you 165 Stars ($8.25).
 Welcome to Celeste Stars: 500 Stars ($25) are on us after your first ride.
-Your balance: 729 Stars ($36.45). Status: Member (5% back).
-$1,270.50 more in rides over the next 12 months reaches Gold (6% back).
+Your balance: 665 Stars ($33.25). Status: Member (5% back).
+$1,334.25 more in rides over the next 12 months reaches Gold (6% back).
 You can use your Stars the next time you reserve.
 Your Stars: {site}/stars/me?t={stars-link-4}
 
-Know someone who would enjoy the ride? Share your link: a friend new to Celeste gets 15% off their first ride, up to $50, and you earn 1 Star for every $1 they pay in their first 12 months, up to 5,000 Stars ($250) per friend.
+Know someone who would enjoy the ride? Share your link: a friend new to Celeste gets up to 15% off their first ride, at most $50, and you earn 1 Star for every $1 they pay in their first 12 months, up to 5,000 Stars ($250) per friend.
 {site}/?ref={referral-2}
 
 If anything fell short, simply reply to this email. It comes straight to us.
@@ -201,12 +201,12 @@ If anything fell short, simply reply to this email. It comes straight to us.
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
 
 ==== 11. stars_referral → jordan@e2e.test
-Subject: A friend rode with us — 229 Stars ($11.45) for you
+Subject: A friend rode with us — 165 Stars ($8.25) for you
 
 Hi Jordan,
 
-A friend you referred has ridden with Celeste. Thank you: you earned 229 Stars ($11.45).
-Your balance: 999 Stars ($49.95).
+A friend you referred has ridden with Celeste. Thank you: you earned 165 Stars ($8.25).
+Your balance: 955 Stars ($47.75).
 
 Your Stars: {site}/stars/me?t={stars-link-5}
 

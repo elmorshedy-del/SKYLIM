@@ -52,7 +52,7 @@ def routes(page: dict) -> str:
     if not items:
         return ""
     aside = (f"<p>Tolls, congestion charges, airport parking and gratuity included. Tap a journey to see your "
-             f"price for a specific time.{e(sections.ESTIMATE_NOTE)}{sections.offer_note()}</p>")
+             f"price for a specific time.{e(sections.ESTIMATE_NOTE)}{sections.offer_note(page['routes'])}</p>")
     return f"""
 <section class="sec" id="prices" aria-labelledby="prices-h">
   {sections.head("Prices", "prices-h", page['routes_h2'], aside)}
@@ -75,9 +75,10 @@ def airports(page: dict) -> str:
             open_, more = f'<a class="port jr" href="#reserve" data-from="{a}" data-to="{b}">', "See your price"
         cards.append(f'<li>{open_}<h3>{e(places[code]["name"])}</h3><p>{e(note)}</p>'
                      f'{sample}<span class="more">{more}</span></a></li>')
+    offer = sections.offer_note([sample for *_, sample in page["airports"]]).strip()    # a struck price says why
     return f"""
 <section class="sec" id="airports" aria-labelledby="ports-h">
-  {sections.head("Airports", "ports-h", "Seven Airports, One Standard.")}
+  {sections.head("Airports", "ports-h", "Seven Airports, One Standard.", f"<p>{offer}</p>" if offer else "")}
   <ul class="ports">{''.join(cards)}</ul>
 </section>"""
 

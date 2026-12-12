@@ -6,8 +6,8 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
-Paid:      $270.00
+Price:     $290.00 all-in
+Paid:      $290.00
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —
@@ -28,15 +28,15 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
-Paid:      $270.00 (card via Stripe)
+Price:     $290.00 all-in
+Paid:      $290.00 (card via Stripe)
 
 Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
 
 Cancelling
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 If you cancel:
-  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($270.00)
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($290.00)
   after that: no refund
 
 To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:

@@ -10,7 +10,7 @@ Pickup:    Thu Nov 26, 2026 at 3:00 PM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        LaGuardia Terminal B
 Guests:    2 · 2 large bags
-Price:     $180.00 all-in
+Price:     $170.00 all-in
 
 Next: we check the calendar for your trip — including the drive to you and back — and reply with a secure payment link, usually within a few hours. The time is reserved for you once you are approved and is confirmed when payment clears.
 
@@ -29,7 +29,7 @@ Pickup:    Thu Nov 26, 2026 at 3:00 PM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        LaGuardia Terminal B
 Guests:    2 · 2 large bags
-Price:     $180.00 all-in
+Price:     $170.00 all-in
 
 Rider: Sam Rivera · +1 973 555 0182 · sam@e2e.test
 Flight: —

@@ -10,15 +10,15 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
-Paid:      $270.00 (card via Stripe)
+Price:     $290.00 all-in
+Paid:      $290.00 (card via Stripe)
 
 Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
 
 Cancelling
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 If you cancel:
-  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($270.00)
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($290.00)
   after that: no refund
 
 To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
@@ -35,8 +35,8 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
-Paid:      $270.00
+Price:     $290.00 all-in
+Paid:      $290.00
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —
@@ -57,9 +57,9 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
+Price:     $290.00 all-in
 
-Your refund of $270.00 (your full fare) is being arranged. We will email you as soon as it has been sent; it then usually appears within 5–10 business days.
+Your refund of $290.00 (your full fare) is being arranged. We will email you as soon as it has been sent; it then usually appears within 5–10 business days.
 
 — The Celeste Luxury Limo team
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com
@@ -72,12 +72,12 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
+Price:     $290.00 all-in
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Reason: —
 
-The automatic refund of $270.00 (100% of what they paid, per the terms booked) FAILED. Please send it from the Stripe dashboard: the trip is under 'Needs Your Attention' until you clear its flag.
+The automatic refund of $290.00 (100% of what they paid, per the terms booked) FAILED. Please send it from the Stripe dashboard: the trip is under 'Needs Your Attention' until you clear its flag.
 The time is free again on your calendar.
 
 ==== 5. refunded → jordan@e2e.test
@@ -85,14 +85,14 @@ Subject: Refund issued — {ref-1}
 
 Hi Jordan,
 
-A refund of $270.00 has been issued to your card. It usually appears within 5–10 business days.
+A refund of $290.00 has been issued to your card. It usually appears within 5–10 business days.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
+Price:     $290.00 all-in
 
 — The Celeste Luxury Limo team
 +1 (862) 425-8150 · reserve@celesteluxurylimousine.com

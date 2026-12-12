@@ -29,7 +29,7 @@
   {% if sw.referrals %}
   <section class="card">
     <p class="label">Share the Ride</p>
-    <p>{{ terms.referral_line() }}</p>
+    <p>{{ terms.referral_line() }} {{ terms.referral_limits() }}</p>
     <p class="small muted">Your link is on your My Stars page.</p>
   </section>
   {% endif %}

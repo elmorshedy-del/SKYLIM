@@ -379,9 +379,14 @@ def _offer_attr(offer: dict | None) -> str:
     return f' data-offer-ends="{e(offer["ends"])}"' if offer else ""
 
 
-def offer_note() -> str:
-    """One line explaining the introductory offer (HTML), or '' when none is running."""
-    _, _, offer = journey_price(*data.POPULAR_JOURNEYS[0])
+def offer_note(pairs=(), *, hourly: bool = False) -> str:
+    """One line explaining the introductory offer (HTML) beside the prices it applies to: the journeys `pairs`, and
+    the hourly rate if shown. '' when none of them carries it: the offer is never running for all of them, since it
+    never takes a journey below its cost floor (rates.introductory)."""
+    offers = [journey_price(a, b)[2] for a, b in pairs]
+    if hourly:
+        offers.append(rates.introductory(get_catalog(), P["hourly_cents"], datetime.now(timezone.utc))[1])
+    offer = next((o for o in offers if o), None)
     if not offer:
         return ""
     ends = datetime.fromisoformat(offer["ends"])
@@ -418,7 +423,8 @@ def journey_items(pairs) -> str:
 
 def fares_note() -> str:
     """What every price includes, and the introductory offer while one runs (HTML): the Pricing page's lede."""
-    return f"Every price includes tolls, congestion charges and gratuity.{e(ESTIMATE_NOTE)}{offer_note()}"
+    return (f"Every price includes tolls, congestion charges and gratuity.{e(ESTIMATE_NOTE)}"
+            f"{offer_note(data.POPULAR_JOURNEYS, hourly=True)}")
 
 
 def fares() -> str:

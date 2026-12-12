@@ -8,7 +8,7 @@
   "date": "2026-12-03"
  },
  "/airport-transfers": {
-  "hash": "c2970c71c4cecec3",
+  "hash": "b67f541c3effbc2d",
   "date": "2026-12-12"
  },
  "/airport-transfers/jfk": {
@@ -16,15 +16,15 @@
   "date": "2026-12-12"
  },
  "/airport-transfers/laguardia": {
-  "hash": "1eac220c9c3eaa4b",
+  "hash": "af747841135035c6",
   "date": "2026-12-12"
  },
  "/airport-transfers/newark": {
-  "hash": "d7320e431a30e991",
+  "hash": "6bd8a56a1247db59",
   "date": "2026-12-12"
  },
  "/airport-transfers/teterboro": {
-  "hash": "e0d7624f7bca0783",
+  "hash": "3c18ac0bc00e9ac2",
   "date": "2026-12-12"
  },
  "/faq": {
@@ -32,15 +32,15 @@
   "date": "2026-12-12"
  },
  "/nj-limo-service": {
-  "hash": "b8618bc90a4970ed",
+  "hash": "91a800af409234a2",
   "date": "2026-12-12"
  },
  "/nyc-chauffeur-service": {
-  "hash": "2fb29ca1a3758230",
+  "hash": "9365bbfe0efb9850",
   "date": "2026-12-12"
  },
  "/pricing": {
-  "hash": "10ea97dc13fcda20",
+  "hash": "c0dc31bcb5cb698b",
   "date": "2026-12-12"
  },
  "/privacy": {
@@ -48,7 +48,7 @@
   "date": "2026-12-08"
  },
  "/terms": {
-  "hash": "d1eace06b49d1159",
-  "date": "2026-12-06"
+  "hash": "d3001b1880c6a7a9",
+  "date": "2026-12-12"
  }
 }

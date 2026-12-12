@@ -10,7 +10,7 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
+Price:     $290.00 all-in
 
 Next: we check the calendar for your trip — including the drive to you and back — and reply with a secure payment link, usually within a few hours. The time is reserved for you once you are approved and is confirmed when payment clears.
 
@@ -29,7 +29,7 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $270.00 all-in
+Price:     $290.00 all-in
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —
@@ -45,7 +45,7 @@ Hi Jordan,
 
 Good news: the car is available and held for you until Fri Nov 20, 2026 at 4:00 PM ET.
 
-The price is now $300.00, changed from the $270.00 first quoted: Holiday traffic
+The price is now $300.00, changed from the $290.00 first quoted: Holiday traffic
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
