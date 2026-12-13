@@ -634,6 +634,7 @@ def test_pages_and_terms_follow_the_switches_and_the_settings(client, admin):
     everything_on()
     page = client.get("/stars")
     assert page.status_code == 200 and "How You Earn" in page.text and "Share the Ride" in page.text
+    assert 'class="stars-photo"' in page.text and "/static/images/stars.webp" in page.text   # the draft's photo
     terms_page = client.get("/terms").text
     assert 'id="stars"' in terms_page and "500 Stars ($25)" in terms_page and "30 days' notice" in terms_page
     limits = "never takes a fare below what the journey costs us"     # what StarsTerms.referral_discount does is
@@ -792,3 +793,13 @@ def test_owner_numbers_count_what_riders_hold_in_dollars(gw):
         n = rewards.totals(conn, NOW + timedelta(minutes=1))
     assert n["outstanding"] == balance() and n["outstanding_cents"] == balance() * 5
     assert n["issued"]["recent"] == balance() and n["cost_percent"] is not None
+
+
+def test_the_owner_turned_everything_on():
+    """Migration 014 is the owner's "turn everything on" (13 December 2026): the programme, using Stars when
+    reserving, and referrals, the same switches as /admin → Celeste Stars."""
+    from pathlib import Path
+    sql = (Path(__file__).resolve().parent.parent / "migrations" / "014_stars_on.sql").read_text()
+    with tx() as conn:
+        conn.execute(sql)
+        assert rewards.raw_switches(conn) == {rewards.STARS_ON: True, rewards.SPEND_ON: True, rewards.REFERRALS_ON: True}

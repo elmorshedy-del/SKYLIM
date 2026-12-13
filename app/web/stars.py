@@ -14,9 +14,11 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from markupsafe import Markup
 from pydantic import Field, field_validator
 
 import data
+from marketing import images
 from ..config import get_settings
 from ..db import tx
 from ..errors import Invalid, NotFound, Unavailable
@@ -91,7 +93,8 @@ def programme(request: Request):
     if not sw.on:
         return _not_found(request)
     return TEMPLATES.TemplateResponse(request, "stars.html", {
-        "terms": terms, "sw": sw, "faqs": faqs(terms, sw), "title": terms.name},
+        "terms": terms, "sw": sw, "faqs": faqs(terms, sw), "title": terms.name,
+        "photo": Markup(images.img("stars", priority=True))},       # the draft's invitation, as on the home page
         headers={"Cache-Control": "public, max-age=300"})
 
 

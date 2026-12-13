@@ -38,7 +38,7 @@ app/
   templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars); email/ holds the two
                         designs every email is drawn in (message.html, and confirmed.html for the receipt)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (339 tests, incl. SEO, logo, type, photograph and email guardrails)
+tests/                  pytest against real PostgreSQL (340 tests, incl. SEO, logo, type, photograph and email guardrails)
 tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
                         (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
@@ -154,8 +154,8 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   `/admin/stars` → Change the Rules (preview, then save; no deploy). The built-in defaults are `data.STARS`. The
   value of a Star stays in `data.STARS` on purpose: changing it changes every balance already held. A new
   setting: add it to `data.STARS`, validate it in `StarsTerms` (`domain/rewards.py`), and add one row to
-  `admin_stars.EDITOR`; the form, preview and saved versions follow. The switches are in `/admin/stars`, all off
-  by default; "Using Stars" and "Referrals" stay off until the programme terms are reviewed (LAUNCH-PLAN.md).
+  `admin_stars.EDITOR`; the form, preview and saved versions follow. The switches are in `/admin/stars`, off on a
+  new database; the owner turned all three on on 13 December 2026 (migration 014), and can turn any off there.
 - **Prices**: the levers are in `data.PRICING`: the road-mile tariff, and for the cost floor the cost of a
   committed hour (`floor_hourly_cents`), the margin every journey keeps (`floor_margin`), running cost per mile
   and where the car starts from (`price_reference`). After a change, `python3 tools/rate_model.py --write`

@@ -3,12 +3,14 @@
     python3 tools/live_check.py            # prints PASS/FAIL per check, then "N/N checks passed"; exit 0 when all pass
 
 Step D4 of docs/TEST-AGENT.md. LIVE_URL points it at another copy of the site. Some checks are the owner's current
-choices (Celeste Stars off, payments off, prices not yet approved): when the owner changes one, change its check.
+choices (Celeste Stars on with spending and referrals, payments off, prices not yet approved): when the owner
+changes one, change its check.
 """
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 BASE = os.environ.get("LIVE_URL", "https://meridian-chauffeur-skylim-3wd4.onrender.com").rstrip("/")
@@ -16,8 +18,11 @@ BASE = os.environ.get("LIVE_URL", "https://meridian-chauffeur-skylim-3wd4.onrend
 
 def get(path):
     req = urllib.request.Request(BASE + path, headers={"User-Agent": "deploy-check", "Cache-Control": "no-cache"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.status, r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as err:          # a 404 or 500 is a failed check, not a crash
+        return err.code, err.read().decode("utf-8", "replace")
 
 
 def text(html):
@@ -37,7 +42,10 @@ check("/healthz answers", status == 200, str(status))
 
 _, cfg = get("/api/config")
 cfg = json.loads(cfg)
-check("Stars still switched off", cfg.get("stars") == {"on": False}, str(cfg.get("stars")))
+stars = cfg.get("stars") or {}
+check("Celeste Stars, using Stars and referrals are on",
+      stars.get("on") is True and stars.get("spend") is True and stars.get("referrals") is True,
+      str({k: stars.get(k) for k in ("on", "spend", "referrals")}))
 check("payments still off, pricing still unapproved",
       cfg.get("payments_live") is False and cfg.get("pricing_approved") is False,
       f"payments_live={cfg.get('payments_live')} pricing_approved={cfg.get('pricing_approved')}")
@@ -57,8 +65,12 @@ check("Airports page explains its struck prices", airports.count("data-offer-not
       f"{airports.count('data-regular')} struck, {airports.count('data-offer-note')} notes")
 
 status, home = get("/")
-check("home page answers, no Stars section while Stars is off",
-      status == 200 and 'class="sec stars-home"' not in home and "<!--STARS-->" not in home)
+check("home page shows Celeste Stars with its photo, and the referral band",
+      status == 200 and 'class="sec stars-home"' in home and "/static/images/stars.webp" in home
+      and 'class="stars-ref"' in home and "<!--STARS-->" not in home)
+status, programme = get("/stars")
+check("/stars answers, with the invitation photo",
+      status == 200 and 'class="stars-photo"' in programme and "/static/images/stars.webp" in programme, str(status))
 
 status, terms = get("/terms")
 check("terms answer", status == 200)

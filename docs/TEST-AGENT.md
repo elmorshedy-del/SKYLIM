@@ -7,9 +7,11 @@ simulated), so a failure is a finding, not bad luck.
 
 ## Rules
 
-1. **Never change anything**: no edits, no commits, no pushes. The one exception is step 5 (deploy), and only
-   when the request says `Deploy: yes` and steps 2–4 all passed.
-2. **Never set** `E2E_UPDATE` (it approves new pictures and emails) or `E2E_RANDOM` (it makes the run random).
+1. **Never change anything**: no edits, no commits, no pushes. The two exceptions: step 1b commits the pictures
+   the request names under `Approve:`, and nothing else; step 5 deploys, only when the request says
+   `Deploy: yes` and steps 2–4 all passed.
+2. **Never set** `E2E_UPDATE` (it approves new pictures and emails) except in step 1b exactly as written, and
+   never set `E2E_RANDOM` (it makes the run random).
 3. **Don't diagnose or fix.** Report what failed, word for word, using the commands given.
 4. **Save tokens**: run each long command in the background with its output going to a log file, wait for the
    log's `exit` line, then read only the lines the step tells you to read.
@@ -21,12 +23,17 @@ The main session updates this block for each change. Test exactly what it says.
 
 ```
 Branch:   claude/celeste-design-integration      (test its newest commit; write that commit's id in the report)
-Changed:  Emails held up by an email outage are now withdrawn once the rider is in the car or the trip is
-          completed (a receipt arrived after a finished trip with a "Cancel" link that no longer worked).
-          The explorers now play the same histories on every run.
-Steps:    1, 2, 4, 5
-Expect:   step 2: 339 passed
+Changed:  1. Emails held up by an email outage are now withdrawn once the rider is in the car or the trip
+             is completed (a receipt arrived after a finished trip with a "Cancel" link that no longer worked).
+          2. The explorers play the same histories on every run.
+          3. The owner turned on Celeste Stars, using Stars when reserving, and referrals (migration 014; the
+             test stories still start with them off). The /stars page shows the draft's invitation photo.
+Approve:  e2e/test_stars.py → rider--stars--desktop.webp, rider--stars--phone.webp (the /stars page, now
+          with its photo)
+Steps:    1, 1b, 2, 4, 5
+Expect:   step 2: 340 passed
           step 4: 104 stories, 104 passed
+          step 5: the live check includes "Celeste Stars, using Stars and referrals are on"
 Deploy:   yes
 ```
 
@@ -45,6 +52,30 @@ python3 -c "from playwright.sync_api import sync_playwright as s; p = s().start(
 Write down the id `git rev-parse HEAD` printed: that is the **tested commit**. If the last command doesn't print
 `browser OK`, run `python3 -m playwright install chromium` once and try it again. If any command other than the
 `|| true` ones still fails, stop and report `SETUP FAILED` with the command and its last 20 lines of output.
+
+## 1b. Approve the pictures that changed on purpose (only when the request has an `Approve:` line)
+
+The request names the story file to run and the picture files it expects to change. Use the file in place of
+`<file>`:
+
+```bash
+(E2E_UPDATE=look,axe timeout 1800 python3 -m e2e <file> -q > /tmp/approve.log 2>&1; echo "exit $?" >> /tmp/approve.log) &
+until grep -q '^exit ' /tmp/approve.log 2>/dev/null; do sleep 30; done; tail -n 4 /tmp/approve.log
+git status --short e2e/golden
+```
+
+- The run must end `exit 0`, and `git status` must list only the pictures the request names (some may be
+  missing from the list if they came out the same). Anything else listed → don't commit; report
+  `UNEXPECTED PICTURE CHANGES:` with the list, and stop.
+- Otherwise commit them, and they become part of the tested commit:
+
+```bash
+git add e2e/golden && git commit -qm "Approve the pictures named in the test request" && \
+  git push origin HEAD:refs/heads/claude/celeste-design-integration && git rev-parse HEAD
+```
+
+The id printed last is now the **tested commit**. If the push is refused, report `APPROVAL NOT PUSHED` with
+git's message, and stop.
 
 ## 2. Unit tests (about 4 minutes)
 
@@ -135,8 +166,9 @@ Copy this, fill in every line, and send it back as your whole answer:
 
 ```
 TEST REPORT
-Tested commit:  <id from step 1>
+Tested commit:  <id from step 1, or from step 1b when it committed>
 Step 1 Setup:   PASS | SETUP FAILED (<command>)
+Step 1b Approve: COMMITTED (<files>) | NOTHING CHANGED | NOT ASKED | UNEXPECTED PICTURE CHANGES (<files>) | APPROVAL NOT PUSHED
 Step 2 Unit:    PASS (<N> passed) | FAIL (<n> failed of <N>)
 Step 3 Chosen:  PASS | FAIL | NOT ASKED
 Step 4 Suite:   PASS (<N> stories, <N> passed) | FAIL (<stories>) | FLAKY (<stories>)
@@ -157,5 +189,6 @@ After each change: commit, push to the branch, then rewrite block 0 and commit t
   of the area changed; add 5 when the change should go live once green.
 - **Expect**: the number of unit tests after the change (`python3 -m pytest tests --collect-only -q | tail -n 1`)
   and of stories (`python3 -m pytest e2e --collect-only -q | tail -n 1`); collecting runs nothing.
-- Pictures or approved emails that changed on purpose are approved by the main session (`E2E_UPDATE`) before
-  the request, never by the test agent.
+- Pictures that changed on purpose go on the `Approve:` line: the story file that pictures them, and the
+  picture files (`e2e/golden/look/<who>--<page>--<device>.webp`). The test agent approves only those. Emails
+  that changed on purpose: name them the same way (`e2e/golden/<story>.txt`) and use `E2E_UPDATE=emails`.
