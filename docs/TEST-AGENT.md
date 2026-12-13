@@ -30,11 +30,10 @@ Changed:  1. Emails held up by an email outage are now withdrawn once the rider 
              test stories still start with them off). The /stars page shows the draft's invitation photo.
 Approve:  e2e/test_stars.py → rider--stars--desktop.webp, rider--stars--phone.webp (the /stars page, now
           with its photo)
-Steps:    1, 1b, 2, 4, 5
+Steps:    1, 1b, 2, 4
 Expect:   step 2: 340 passed
           step 4: 104 stories, 104 passed
-          step 5: the live check includes "Celeste Stars, using Stars and referrals are on"
-Deploy:   yes
+Deploy:   no (already live: deployed by the main session on 13 December 2026, live check 15/15)
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
