@@ -1,4 +1,4 @@
-"""Explorers: instead of one planned story, thousands of random ones.
+"""Explorers: instead of one planned story, thousands of generated ones.
 
 The stories (test_*.py) each walk one path someone thought of. The explorers walk paths nobody planned:
 
@@ -11,8 +11,8 @@ The stories (test_*.py) each walk one path someone thought of. The explorers wal
     or flagged to the owner; the site's money agrees with Stripe's; the calendar held exactly by the trips
     that hold it; every rider told of every change, once; every page still opens; the car's location kept
     only while a trip is under way, and the rider shown the newest position taken; a shared link working
-    exactly while it should, telling nothing but the trip's progress and the car's position. When a rule breaks, Hypothesis shrinks the history to the shortest one that
-    still breaks it and the run prints it, step by step.
+    exactly while it should, telling nothing but the trip's progress and the car's position. When a rule breaks,
+    the run prints the history that broke it, step by step.
   * test_explore_api: Schemathesis sends every endpoint of the site's API the strangest requests its
     published schema allows (and some it doesn't). None may get a server error, and every answer must keep
     the promises the schema makes.
@@ -23,6 +23,11 @@ The stories (test_*.py) each walk one path someone thought of. The explorers wal
 
 How many histories: E2E_EXPLORE_EXAMPLES (default 60; half that on the trip day), each up to E2E_EXPLORE_STEPS
 steps (default 40).
+
+The same histories on every run: the explorers draw from a fixed seed, so whoever runs the suite (a person, a
+build server, a test agent following docs/TEST-AGENT.md) gets the same result from the same code. E2E_RANDOM=1
+explores new histories instead: failures are remembered in .e2e-cache and replayed first next time, and a failing
+history is shrunk to the shortest one that still fails (for up to five minutes).
 """
 from __future__ import annotations
 
@@ -63,6 +68,7 @@ from e2e.test_tracking import SHARED_FIELDS
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXAMPLES = int(os.environ.get("E2E_EXPLORE_EXAMPLES", "60"))
 STEPS = int(os.environ.get("E2E_EXPLORE_STEPS", "40"))
+RANDOM = os.environ.get("E2E_RANDOM") == "1"         # new histories each run, instead of the same ones (see above)
 
 # Trips riders ask for: airport runs the site takes online, a long one, hourly hire, and two it doesn't take
 # online (the explorer must get a clear "no", never a broken booking).
@@ -797,7 +803,7 @@ class TripDay(Lifecycle):
 
 
 def _explore(story, machine, examples: int) -> None:
-    """Play `machine` for `examples` random histories, checking its rules after every step; tell the run in facts
+    """Play `machine` for `examples` generated histories, checking its rules after every step; tell the run in facts
     and the known problems it met in notes."""
     story.golden = False
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -805,16 +811,20 @@ def _explore(story, machine, examples: int) -> None:
                gave_up=Counter(), refusals=Counter(), shares=0,
                positions=Counter())
     try:
+        # The same histories each run: no failures remembered from earlier runs, and no shrinking (it stops after
+        # five minutes, so how short the history got would depend on the machine's speed)
         run_state_machine_as_test(machine, settings=settings(
             max_examples=examples, stateful_step_count=STEPS, deadline=None, print_blob=True,
-            suppress_health_check=list(HealthCheck), phases=[Phase.explicit, Phase.reuse, Phase.generate, Phase.shrink],
-            database=DirectoryBasedExampleDatabase(os.path.join(ROOT, ".e2e-cache", "hypothesis"))))
+            suppress_health_check=list(HealthCheck), derandomize=not RANDOM,
+            phases=[Phase.explicit, Phase.reuse, Phase.generate, Phase.shrink] if RANDOM else
+            [Phase.explicit, Phase.generate],
+            database=DirectoryBasedExampleDatabase(os.path.join(ROOT, ".e2e-cache", "hypothesis")) if RANDOM else None))
     except BaseException as e:
-        # Hypothesis replays the shortest failing history last: tell it in words as well as in code
+        # Hypothesis replays the failing history last (shrunk, with E2E_RANDOM=1): tell it in words as well as in code
         words = "\n".join(f"  {i + 1}. {line}" for i, line in enumerate(CTX.get("last_history", [])))
         story.stage.reset(story.name)
-        raise AssertionError(f"{e}\n\nThe shortest history that breaks it, in words:\n{words}") from e
-    story.facts.append(f"{CTX['histories']} random histories, {CTX['steps']} steps in all.")
+        raise AssertionError(f"{e}\n\nThe history that breaks it, in words:\n{words}") from e
+    story.facts.append(f"{CTX['histories']} histories, {CTX['steps']} steps in all.")
     story.facts.append("Statuses reached: " + ", ".join(f"{k} ×{n}" for k, n in CTX["statuses"].most_common()))
     story.facts.append(f"Shared links made: {CTX['shares']}. Positions reported by the car and the phone: "
                        + (", ".join(f"{k} ×{n}" for k, n in CTX["positions"].most_common()) or "none"))
@@ -902,7 +912,7 @@ def test_explore_api(story):
     # The invisible zero character is tried in every box by test_explore_awkward_text (where it is a known problem);
     # here it would only hide whatever else a crash is about.
     schema.config.generation.update(allow_x00=False)
-    db = DirectoryBasedExampleDatabase(os.path.join(ROOT, ".e2e-cache", "hypothesis-api"))
+    db = DirectoryBasedExampleDatabase(os.path.join(ROOT, ".e2e-cache", "hypothesis-api")) if RANDOM else None
     failures: dict[str, str] = {}
     tried, nothing_to_vary, deliberate_503 = Counter(), [], Counter()
 
@@ -930,7 +940,8 @@ def test_explore_api(story):
                         api_checks if op.path.startswith("/api/") else form_checks)
 
                     @settings(max_examples=API_EXAMPLES if mode == GenerationMode.POSITIVE else API_EXAMPLES // 2,
-                              deadline=None, database=db, suppress_health_check=list(HealthCheck), print_blob=True)
+                              deadline=None, database=db, suppress_health_check=list(HealthCheck), print_blob=True,
+                              derandomize=not RANDOM)
                     @given(case=op.as_strategy(generation_mode=mode, path_parameters=fixed))
                     def probe(case):
                         deps.limiter.reset()

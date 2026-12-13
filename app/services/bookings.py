@@ -399,6 +399,10 @@ def advance(conn: psycopg.Connection, booking_id, target: Status, *, now: dateti
         notifications.enqueue(conn, str(target), row, dedupe=f"{target}:{row['id']}:{_times(conn, b['id'], target)}",
                               vehicle_line=f"Look for: {line}." if line else "",
                               driver_name=(d or {}).get("display_name"))
+    if target in (Status.IN_VEHICLE, Status.COMPLETED):
+        # the rider is in the car, or the trip is over: a receipt, "on the way" or "arrived" still held up by an
+        # email outage would arrive late, its links no longer working
+        notifications.withdraw(conn, b["id"], *notifications.STALE_ONCE_ENDED)
     if target == Status.COMPLETED:
         release_reservation(conn, b["id"], now, "completed")
         earned = rewards.on_completed(conn, row, now=now)      # Celeste Stars, if the programme is on

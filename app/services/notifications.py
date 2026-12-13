@@ -498,9 +498,11 @@ def deliver_now(conn_factory, dedupe_key: str, settings: Settings | None = None)
         return status
 
 
-# What a trip that has ended (cancelled, declined, or its hold lapsed) no longer needs to say, if it hasn't been
-# sent yet: an email held up by an email outage must not arrive afterwards with links that no longer work.
-STALE_ONCE_ENDED = ("request_received", "payment_link", "finish_payment", "confirmed", "en_route", "arrived")
+# What a trip that has ended (cancelled, declined, its hold lapsed, or completed) or whose rider is already in the
+# car no longer needs to say, if it hasn't been sent yet: an email held up by an email outage must not arrive
+# afterwards with links that no longer work (a receipt's "Cancel", a change to confirm).
+STALE_ONCE_ENDED = ("request_received", "payment_link", "finish_payment", "confirmed", "en_route", "arrived",
+                    "change_proposed")
 
 
 def withdraw(conn: psycopg.Connection, booking_id, *kinds: str) -> None:

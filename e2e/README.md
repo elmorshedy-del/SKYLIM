@@ -71,6 +71,11 @@ New York and moves only when a story says time passes.
 How long they walk: `E2E_EXPLORE_EXAMPLES` (histories, default 60), `E2E_EXPLORE_STEPS` (steps each,
 default 40), `E2E_FUZZ_EXAMPLES` (requests per API endpoint, default 30). Longer walks find rarer problems.
 
+They walk the same paths on every run (a fixed seed), so the same code always gets the same result, whoever
+runs it: the test agent's protocol, [docs/TEST-AGENT.md](../docs/TEST-AGENT.md), depends on that. `E2E_RANDOM=1`
+walks new paths instead, remembers any that fail in `.e2e-cache/` to try first next time, and shrinks a failing
+path to the shortest one that still fails.
+
 ### Every page
 
 On each page, opened as a rider on a desktop and on a phone and as the owner, the crawl follows every link

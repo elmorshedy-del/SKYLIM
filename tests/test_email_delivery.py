@@ -87,3 +87,32 @@ def test_undoing_en_route_before_its_email_went_sends_nothing(now, monkeypatch):
     advance(b["id"], Status.CONFIRMED, now)
     notifications.deliver_pending(tx, now=now)
     assert _on_the_way(b["id"]) == [("en_route", "withdrawn")]
+
+
+def _newest(booking_id) -> dict[str, str]:
+    """Each kind of email about the trip → the status of its newest one."""
+    with tx() as conn:
+        return {r["kind"]: r["status"] for r in conn.execute(
+            "SELECT kind, status FROM outbox WHERE booking_id = %s ORDER BY id", (booking_id,)).fetchall()}
+
+
+def test_a_receipt_held_up_by_an_outage_is_withdrawn_once_the_rider_is_in_the_car(now, monkeypatch):
+    """Found by the end-to-end explorer: the email service refused the receipt, the trip went ahead and finished,
+    and the receipt arrived afterwards with a "Cancel" link to a section the finished trip's page no longer has."""
+    from app.domain.status import Status
+    from tests.test_tracking import advance, confirmed_trip
+
+    monkeypatch.setattr(notifications, "_send", lambda row, s: ("pending", "postmark 500: Internal Server Error"))
+    b, _ = confirmed_trip(now)
+    notifications.deliver_pending(tx, now=now)                 # refused: tried again in a minute
+    advance(b["id"], Status.EN_ROUTE, now)
+    advance(b["id"], Status.ARRIVED, now)
+    assert _newest(b["id"])["confirmed"] == "pending"          # its page still says "Need to cancel? Please call"
+    advance(b["id"], Status.IN_VEHICLE, now)
+    held = _newest(b["id"])
+    assert held["confirmed"] == held["en_route"] == held["arrived"] == "withdrawn"
+    monkeypatch.setattr(notifications, "_send", lambda row, s: ("sent", None))      # the email service is back
+    advance(b["id"], Status.COMPLETED, now)
+    notifications.deliver_pending(tx, now=now + timedelta(minutes=5))
+    after = _newest(b["id"])
+    assert after["confirmed"] == "withdrawn" and after["review_request"] == "sent"

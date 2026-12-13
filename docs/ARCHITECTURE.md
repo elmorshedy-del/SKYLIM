@@ -38,11 +38,13 @@ app/
   templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars); email/ holds the two
                         designs every email is drawn in (message.html, and confirmed.html for the receipt)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (338 tests, incl. SEO, logo, type, photograph and email guardrails)
+tests/                  pytest against real PostgreSQL (339 tests, incl. SEO, logo, type, photograph and email guardrails)
 tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
                         (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
 tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico
+tools/live_check.py     after a deploy: read-only checks that the live site serves the new code
+docs/TEST-AGENT.md      how a test agent checks a change, the same way every time, and deploys it once green
 ```
 
 ## Invariants and where they are enforced
@@ -57,6 +59,7 @@ tools/make_images.py    renders the share image, logo and icons from the logo �
 | A rider never pays under terms they haven't seen, nor gets a refund other than the one shown | the quote carries the policy version (`policy_changed`); the trip page sends the refund it showed (`refund_changed`) |
 | Every sentence about cancelling, everywhere, comes from the same refund windows | `domain/cancellation.py`; built pages carry marked spans swapped at serve time (`marketing/policy_text.py`, `web/site.py`) |
 | A reminder to pay reaches only riders who haven't paid | `outbox.send_after`, withdrawn on payment, cancellation or expiry (`notifications.withdraw`) |
+| No email held up by an email outage arrives after its links stopped working | `notifications.STALE_ONCE_ENDED`, withdrawn when a trip ends (cancelled, declined, lapsed, completed) or its rider is in the car |
 | The browser never sets a price | Request models reject unknown fields; amount comes from the stored quote |
 | No price, launch offer or friend's welcome takes a journey below what it costs us | `rates.journey` (the larger of the road-mile formula and the journey's cost floor, each direction on its own); `rates.introductory` and `StarsTerms.referral_discount` stop at `Estimate.cost_cents`, carried on the quote (`tests/test_pricing_benchmark.py`) |
 | Offers don't add up | the friend's welcome counts what the launch offer already took off the regular price (`StarsTerms.referral_discount`); a valid code is kept even when it takes nothing off, so the referrer still earns |
