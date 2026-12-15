@@ -37,7 +37,9 @@ def instant_allowed(conn: psycopg.Connection, *, eligible: bool, pickup_at: date
 
 
 def create_quote(conn: psycopg.Connection, req: TripRequest, *, cat: Catalog, settings: Settings, now: datetime,
-                 session_id: Optional[str] = None, attribution: Optional[dict] = None) -> dict:
+                 session_id: Optional[str] = None, attribution: Optional[dict] = None, road_source: str = "") -> dict:
+    """Price, check and keep a quote. `cat` may carry Google's road miles for an exact address (maps.with_road_miles);
+    `road_source` says how they were measured ("google", or "model" when Google couldn't be reached)."""
     d: QuoteDecision = decide_quote(cat, req, now=now, min_notice_minutes=settings.min_notice_minutes,
                                     max_advance_days=settings.max_advance_days)
     avail = (availability.fit(conn, cat, availability.job_from_decision(cat, req, d), now, settings)
@@ -67,7 +69,8 @@ def create_quote(conn: psycopg.Connection, req: TripRequest, *, cat: Catalog, se
         (expires, req.service, req.origin, destination, req.hours, d.route_class, req.pickup_at,
          req.passengers, req.large_bags, req.carry_ons, cat.vehicle["code"], d.amount_cents, d.price_status, d.service_start,
          d.service_end, bookable, d.needs_review, reasons, cat.pricing_version, avail, session_id,
-         Jsonb(attribution) if attribution else None, Jsonb({**d.snapshot, "policy_version": terms.version}),
+         Jsonb(attribution) if attribution else None,
+         Jsonb({**d.snapshot, "policy_version": terms.version, **({"road_source": road_source} if road_source else {})}),
          now)).fetchone()
 
     messages = explain([r for r in d.reasons if not (short_notice and r == "too_soon")], cat,

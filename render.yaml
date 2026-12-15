@@ -63,5 +63,7 @@ services:
         sync: false
       - key: GA4_API_SECRET
         sync: false
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false                    # exact pickup and drop-off addresses (INTEGRATION-GUIDE.md); empty: area list
       - key: TRACKER_PHONE_ID
         sync: false

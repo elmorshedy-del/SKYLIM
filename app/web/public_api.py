@@ -12,12 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 import data
 from ..config import LOCAL_TZ, get_settings, payments_live
 from ..db import tx
+from ..domain import points
 from ..domain.catalog import get_catalog
 from ..domain.preferences import MODE_DEFAULTS, JourneyPreferences
 from ..domain.pricing import (BLOCKING, TIME_REASONS, QuoteInputError, TripRequest, decide_quote, explain,
                               parse_local_pickup)
 from ..errors import AppError, Invalid
-from ..services import availability, bookings, notifications, payments, policy, quotes, rewards
+from ..services import availability, bookings, maps, notifications, payments, policy, quotes, rewards
 from ..services.notifications import trip_url
 from .deps import clock, rate_limit
 
@@ -57,10 +58,15 @@ def _attribution(raw: Optional[dict]) -> Optional[dict]:
     return clean or None
 
 
+# A place is a catalog code (data.PLACES) or an exact address's signed point code (domain/points.py).
+PLACE_LEN = points.MAX_LEN
+SESSION = r"^[A-Za-z0-9_-]{8,36}$"         # Google's session token for one address search (a UUID from the browser)
+
+
 class QuoteIn(Strict):
     service: Literal["transfer", "hourly"] = "transfer"
-    origin: str = Field(max_length=40)
-    destination: Optional[str] = Field(default=None, max_length=40)
+    origin: str = Field(max_length=PLACE_LEN)
+    destination: Optional[str] = Field(default=None, max_length=PLACE_LEN)
     hours: Optional[float] = Field(default=None, ge=1, le=24)
     pickup_local: str = Field(max_length=20, description="New York wall-clock time, YYYY-MM-DDTHH:MM")
     passengers: int = Field(ge=1, le=20)
@@ -72,13 +78,23 @@ class QuoteIn(Strict):
 
 class SlotsIn(Strict):
     service: Literal["transfer", "hourly"] = "transfer"
-    origin: str = Field(max_length=40)
-    destination: Optional[str] = Field(default=None, max_length=40)
+    origin: str = Field(max_length=PLACE_LEN)
+    destination: Optional[str] = Field(default=None, max_length=PLACE_LEN)
     hours: Optional[float] = Field(default=None, ge=1, le=24)
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="New York calendar date, YYYY-MM-DD")
     passengers: int = Field(default=1, ge=1, le=20)
     large_bags: int = Field(default=0, ge=0, le=20)
     carry_ons: int = Field(default=0, ge=0, le=20)
+
+
+class PlaceSearchIn(Strict):
+    text: str = Field(min_length=1, max_length=120)
+    session: str = Field(pattern=SESSION)
+
+
+class PlaceResolveIn(Strict):
+    id: str = Field(min_length=8, max_length=300, pattern=r"^[A-Za-z0-9_-]+$")
+    session: str = Field(pattern=SESSION)
 
 
 class ContactIn(Strict):
@@ -180,21 +196,49 @@ def public_config() -> dict:
         "amenities": {k: v["label"] for k, v in cat.amenities.items() if v["available"]},
         "places": {k: {"name": pl.name, "short": pl.short, "group": pl.group, "airport": pl.is_airport}
                    for k, pl in cat.places.items()},
+        "address_search": maps.enabled(),
         "mode_defaults": {m.value: {k: v.value for k, v in d.items()} for m, d in MODE_DEFAULTS.items()},
     }
 
 
+def _signed(*codes: Optional[str]) -> None:
+    """An exact address's point code must be one this server signed (maps.resolve): a browser can't move a point or
+    change its county. Catalog codes are checked by the quote rules (unknown place)."""
+    for code in codes:
+        if points.is_point(code) and not points.verify(code, maps.signing_key()):
+            raise Invalid("Please choose the address again.", code="bad_address")
+
+
+@router.post("/places/suggest", dependencies=[rate_limit("places", 90)])
+def place_suggest(body: PlaceSearchIn) -> dict:
+    """Addresses for what the rider has typed (Google, through the server: the key never reaches the browser)."""
+    return {"suggestions": maps.suggest(body.text, body.session)}
+
+
+@router.post("/places/resolve", dependencies=[rate_limit("places_resolve", 30)])
+def place_resolve(body: PlaceResolveIn) -> dict:
+    """The chosen suggestion as a place to quote: a signed point code, or the catalog's airport, borough or county."""
+    try:
+        return maps.resolve(get_catalog(), body.id, body.session)
+    except maps.MapsError as e:
+        raise Invalid(str(e), code="bad_address")
+
+
 @router.post("/quotes", dependencies=[rate_limit("quotes", 30)])
 def create_quote(body: QuoteIn, now: datetime = Depends(clock)) -> dict:
+    _signed(body.origin, body.destination)
     try:
         req = TripRequest(service=body.service, origin=body.origin,
                           destination=body.destination if body.service == "transfer" else None,
                           hours=body.hours if body.service == "hourly" else None,
                           pickup_at=parse_local_pickup(body.pickup_local), passengers=body.passengers,
                           large_bags=body.large_bags, carry_ons=body.carry_ons)
+        # Google's road miles for an exact address, fetched before the database transaction opens
+        cat, road = maps.with_road_miles(get_catalog(), [req.origin, req.destination])
         with tx() as conn:
-            return quotes.create_quote(conn, req, cat=get_catalog(), settings=get_settings(), now=now,
-                                       session_id=body.session_id, attribution=_attribution(body.attribution))
+            return quotes.create_quote(conn, req, cat=cat, settings=get_settings(), now=now,
+                                       session_id=body.session_id, attribution=_attribution(body.attribution),
+                                       road_source=road)
     except QuoteInputError as e:
         raise Invalid(str(e))
 
@@ -207,6 +251,7 @@ def pickup_slots(body: SlotsIn, now: datetime = Depends(clock)) -> dict:
     instead of times, worded exactly as a quote would word it.
     """
     s, cat = get_settings(), get_catalog()
+    _signed(body.origin, body.destination)
     try:
         day = date.fromisoformat(body.date)
     except ValueError:

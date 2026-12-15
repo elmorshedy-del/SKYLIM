@@ -1,13 +1,17 @@
 """Pricing — one implementation shared by live quotes, the website and tools/rate_model.py.
 
-One formula prices every journey (data.PRICING["tariff"]): a base, plus a rate per passenger road mile for the
-first miles and a higher one beyond. A cost floor makes sure no journey is sold below what it costs plus the
-operating margin: everything the car is committed to (the drive out from the price reference, waiting, the
-journey, the empty drive back) at a rate per committed hour, plus running cost per mile, tolls, parking and a
-fixed share, grossed up for card fees and the margin. The price is the higher of the two, rounded up to $5,
-all-in. Each direction clears its own floor, so an airport pickup (a longer wait, parking) can cost more than the
-drop-off. A discount never takes a journey below its floor, rounded up to $5 (Estimate.cost_cents). Hourly
-service is a published all-inclusive rate with a minimum.
+One formula prices every journey (data.PRICING["tariff"], fitted to Uber Premier SUV): a base, plus an amount for a
+trip to or from an airport, plus a rate per passenger road mile — times a factor where either end is on the Jersey
+Shore — plus the journey's crossing tolls. A cost floor makes sure no journey is sold below what it costs plus the
+operating margin: everything the car is committed to (the drive out from the price reference, waiting, the journey,
+the empty drive back) at a rate per committed hour, plus running cost per mile, tolls, parking and a fixed share,
+grossed up for card fees and the margin. The price is the higher of the two, rounded up to $5, all-in. Each
+direction clears its own floor, so an airport pickup (a longer wait, parking) can cost more than the drop-off. A
+discount never takes a journey below its floor, rounded up to $5 (Estimate.cost_cents). Hourly service is a
+published all-inclusive rate with a minimum.
+
+Places are the catalog's or exact addresses (domain/points.py); road miles are Google's for an exact address where
+the quote service found them (app/services/maps.py puts them in params["road_miles"]), else the road model below.
 """
 from __future__ import annotations
 
@@ -20,6 +24,7 @@ from . import geo
 from .catalog import Catalog, Place
 
 NY_EAST = {"NY", "CT"}
+WEST = {"NJ", "PA"}            # west of the Hudson: the Port Authority crossings are paid going east, into New York
 
 
 @dataclass(frozen=True)
@@ -64,9 +69,9 @@ def route_tolls_cents(cat: Catalog, places, total_miles: float) -> int:
     p = cat.params
     loop = (price_reference(cat), *places)
     t = 0.0
-    if any(x.state == "NJ" for x in loop) and any(x.state in NY_EAST for x in loop):
+    if any(x.state in WEST for x in loop) and any(x.state in NY_EAST for x in loop):
         t += p["panynj_crossing_cents"]                   # one eastbound Hudson crossing per round trip
-    if any(x.code == "manhattan" for x in places):
+    if any(x.cbd for x in places):
         t += p["cbd_net_cents"]
     t += 2 * p["mta_bridge_cents"] * max(x.mta for x in places)
     if any(x.state == "PA" for x in places):
@@ -152,11 +157,13 @@ def road_miles(cat: Catalog, a: Place, b: Place) -> float:
     for key in ((a.code, b.code), (b.code, a.code)):
         if key in known:
             return float(known[key])
-    # places whose roads north all funnel through one corridor (the Jersey Shore around Raritan Bay)
+    # places whose roads north all funnel through one corridor (the Jersey Shore around Raritan Bay); an exact
+    # address there goes the same way as its county
     via = p.get("road_via", {})
     for here, there in ((a, b), (b, a)):
-        if here.code in via and there.lat > via[here.code][0]:
-            w = tuple(via[here.code])
+        key = here.code if here.code in via else here.county
+        if key in via and there.lat > via[key][0]:
+            w = tuple(via[key])
             return _road(p, here.point, w) + _road(p, w, there.point)
     return _road(p, a.point, b.point)
 
@@ -166,20 +173,49 @@ def _road(p, x: tuple[float, float], y: tuple[float, float]) -> float:
     return s * (p["road_factor"] + p["road_factor_near"] * math.exp(-s / p["road_factor_scale_mi"]))
 
 
-def market_cents(cat: Catalog, miles: float) -> float:
-    """The market target for a journey of `miles` passenger road miles (PRICING["tariff"]): the base, the first
-    miles at one rate and every mile after at another. Not rounded."""
+def shore(cat: Catalog, place: Place) -> bool:
+    """On the Jersey Shore (PRICING["tariff"]["shore_counties"]): the county, or an exact address in it."""
+    return place.county in cat.params["tariff"].get("shore_counties", ())
+
+
+def airport_cents(cat: Catalog, place: Place) -> int:
+    """What a trip to or from this place adds to the market target (PRICING["tariff"]["airport_cents"])."""
+    return cat.params["tariff"].get("airport_cents", {}).get(place.code, 0)
+
+
+def trip_tolls_cents(cat: Catalog, places) -> int:
+    """The crossing tolls of the journey itself, one way, through these places in turn (the market target; the floor
+    counts the car's whole round trip, route_tolls_cents): the Hudson between New Jersey or Pennsylvania and New York
+    or Connecticut (Port Authority), an MTA crossing (the place's "mta"), the Manhattan congestion charge when any
+    place is in the zone, and the Delaware between Pennsylvania and the other states. The same both ways."""
+    p = cat.params
+    states = {x.state for x in places}
+    t = p["mta_bridge_cents"] * max(x.mta for x in places)
+    if states & WEST and states & NY_EAST:
+        t += p["panynj_crossing_cents"]
+    if any(x.cbd for x in places):
+        t += p["cbd_net_cents"]
+    if "PA" in states and states - {"PA"}:
+        t += p["delaware_bridge_cents"]
+    return round(t)
+
+
+def market_cents(cat: Catalog, places, miles: float) -> float:
+    """The market target for a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger
+    road miles (PRICING["tariff"]): the shore factor where any place is on the Jersey Shore x (the base + the larger
+    airport amount of the two ends + the rate per mile), plus the journey's crossing tolls. Not rounded."""
     t = cat.params["tariff"]
-    first = min(miles, t["first_miles"])
-    return t["base_cents"] + t["first_per_mile_cents"] * first + t["then_per_mile_cents"] * (miles - first)
+    factor = t.get("shore_factor", 1.0) if any(shore(cat, x) for x in places) else 1.0
+    airport = max(airport_cents(cat, places[0]), airport_cents(cat, places[-1]))
+    return factor * (t["base_cents"] + airport + t["per_mile_cents"] * miles) + trip_tolls_cents(cat, places)
 
 
 def journey(cat: Catalog, a: Place, b: Place) -> Estimate:
     """The price of a journey from a to b: the market target or this direction's cost floor, whichever is higher,
-    rounded up to $5 (the owner's draft: one upfront fare that always clears the floor)."""
+    rounded up to $5 (one upfront fare that always clears the floor)."""
     est = transfer(cat, a, b)
     miles = road_miles(cat, a, b)
-    market = market_cents(cat, miles)
+    market = market_cents(cat, (a, b), miles)
     return replace(est, cents=up5(max(market, est.cents)), road_miles=round(miles, 1),
                    rule="formula" if round(market) >= est.cents else "cost_floor", cost_cents=up5(est.cents))
 

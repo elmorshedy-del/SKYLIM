@@ -26,7 +26,7 @@ from psycopg.types.json import Jsonb
 import data
 from ..config import Settings, get_settings, payments_live, payments_possible
 from ..db import tx
-from ..domain import meeting, rates
+from ..domain import meeting, points, rates
 from ..domain import ride_changes as rc
 from ..domain.catalog import Catalog, get_catalog
 from ..domain.pricing import route_class
@@ -94,10 +94,13 @@ def build(cat: Catalog, before: rc.Ride, ask: dict) -> rc.Ride:
     if len(stops_in) > RULES["max_stops"]:
         raise Invalid(f"Up to {RULES['max_stops']} stops can be added here. For more, please call us.")
     courtesy = {s.key() for s in before.stops if s.courtesy}
+    # an exact address (a point code) can only be one this ride already has: new places are areas from the list
+    own = set(before.route_places())
+    allowed = lambda code: code in cat.places and (not points.is_point(code) or code in own)  # noqa: E731
     stops = []
     for s in stops_in:
         place, address = s.get("place"), _clean(s.get("address"))
-        if place not in cat.places:
+        if not allowed(place):
             raise Invalid("Choose the area of each stop.", code="bad_stop")
         if not 3 <= len(address) <= 300:
             raise Invalid("Give the address of each stop.", code="bad_stop")
@@ -109,7 +112,7 @@ def build(cat: Catalog, before: rc.Ride, ask: dict) -> rc.Ride:
 
     d = ask.get("dropoff") or {}
     place = d["place"] if "place" in d else before.dropoff_place
-    if place is None and before.service == "transfer" or place is not None and place not in cat.places:
+    if place is None and before.service == "transfer" or place is not None and not allowed(place):
         raise Invalid("Choose the area of the drop-off.", code="bad_dropoff")
     if before.service == "transfer" and place == before.origin and cat.places[place].kind != "area":
         raise Invalid("The drop-off can't be the pickup place.", code="bad_dropoff")
@@ -184,6 +187,15 @@ def _fits(conn, cat: Catalog, b: dict, after: rc.Ride, end: datetime, now: datet
 # ------------------------------------------------------------------ words
 def _place(cat: Catalog, code: Optional[str]) -> str:
     return cat.places[code].short if code else ""
+
+
+def place_choices(cat: Catalog, ride: rc.Ride) -> list[dict]:
+    """The areas a stop or the drop-off can be in, grouped as on the website, after the ride's own exact addresses
+    (a ride booked on addresses keeps them selectable; new places are areas from the list)."""
+    mine = list(dict.fromkeys(c for c in ride.route_places() if points.is_point(c)))
+    groups = [{"group": "This ride", "places": [{"code": c, "name": cat.places[c].name} for c in mine]}] if mine else []
+    return groups + [{"group": g, "places": [{"code": p["code"], "name": p["name"]} for p in data.PLACES
+                                              if p["group"] == g]} for g in data.PLACE_GROUPS]
 
 
 def describe(cat: Catalog, before: rc.Ride, after: rc.Ride) -> str:

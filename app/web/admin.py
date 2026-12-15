@@ -172,7 +172,8 @@ def _change_form(conn, b: dict, now: datetime) -> Optional[dict]:
         while h <= top + 1e-9:
             hours.append(round(h, 1))
             h += ride_changes.RULES["extend_step_minutes"] / 60
-    return {"ride": ride, "stops": stops, "hours": hours, "terminals": meeting.terminals(ride.origin)}
+    return {"ride": ride, "stops": stops, "hours": hours, "terminals": meeting.terminals(ride.origin),
+            "places": ride_changes.place_choices(get_catalog(), ride)}
 
 
 # ------------------------------------------------------------------ actions

@@ -112,8 +112,7 @@ def _changes(conn, b: dict, status: Status, now: datetime) -> Optional[dict]:
     return {
         "open": why is None, "closed": ride_changes.refusal_message(why) if why == "too_late" else None,
         "pending": pending, "made": made, "ride": ride.as_json(),
-        "places": [{"group": g, "places": [{"code": p["code"], "name": p["name"]} for p in data.PLACES
-                                           if p["group"] == g]} for g in data.PLACE_GROUPS],
+        "places": ride_changes.place_choices(cat, ride),
         "terminals": meeting.terminals(ride.origin), "styles": meeting.STYLES,
         "max_stops": ride_changes.RULES["max_stops"], "hours": hours,
         "notice": ride_changes.notice_words(), "quote_minutes": ride_changes.RULES["quote_minutes"],

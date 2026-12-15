@@ -225,7 +225,7 @@ PLACES = [
     {"code": "phl", "name": "Philadelphia International (PHL)", "short": "Philadelphia (PHL)", "kind": "airport",
      "state": "PA", "group": "Airports & Private Aviation", "lat": 39.8744, "lon": -75.2424, "crossing_min": 15},
     {"code": "manhattan", "name": "Manhattan", "short": "Manhattan", "kind": "city", "state": "NY", "nyc": True,
-     "group": "New York City", "lat": 40.7549, "lon": -73.9840, "crossing_min": 20,
+     "group": "New York City", "lat": 40.7549, "lon": -73.9840, "crossing_min": 20, "cbd": True,
      "towns": ["Midtown", "Downtown", "Upper East Side", "Upper West Side", "Tribeca", "Financial District"]},
     {"code": "brooklyn", "name": "Brooklyn", "short": "Brooklyn", "kind": "city", "state": "NY", "nyc": True,
      "group": "New York City", "lat": 40.6782, "lon": -73.9442, "crossing_min": 20, "mta": 1},
@@ -329,19 +329,37 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # Inputs to the cost model in app/domain/rates.py. Every number is the owner's to confirm.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
-    "version": "2026-12-08-one-formula",
+    "version": "2026-12-15-premier-suv",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
     "hourly_max_hours": 12,
 
     # ---- point to point: one formula for every route, or the journey's cost floor where that is higher ----
-    # The owner's launch-pricing draft (docs/design-drafts/celeste-pricing, December 2026): a market target of
-    # $160 + $2.90 per passenger road mile for the first 25 miles + $4.80 per mile after (rates.market_cents).
-    # The price is the higher of the target and the cost floor below, rounded up to $5 (rates.journey). All-in
-    # (tolls, congestion charges, gratuity). No county tables, region multipliers or airport exceptions: a
-    # competitive market target, not a promise to match anyone.
-    "tariff": {"base_cents": 16000, "first_miles": 25, "first_per_mile_cents": 290, "then_per_mile_cents": 480},
+    # Fitted to Uber Premier SUV (December 2026): 63 prices the owner read off the Uber app on Sunday December 13,
+    # 8 AM, before promotions and tip, from 21 New Jersey towns to Newark (Terminal C), Philadelphia (Terminal A
+    # East), Penn Station and JFK (Terminal 4), measured on each route's road miles (benchmarks/uber_premier_suv.csv,
+    # tools/fit_premier.py). The market target (rates.market_cents):
+    #     shore_factor x (base + airport amount + per mile x passenger road miles) + crossing tolls
+    # 10% from Uber's price on average (9% where Premier SUV was available), within 15% on three in four.
+    #   * airport_cents: a trip to or from that airport (the larger one when both ends are airports);
+    #     Teterboro and Morristown (private aviation) and every other place: none.
+    #   * shore_factor: either end in a Jersey Shore county (Uber's Shore prices run about 45% higher).
+    #   * crossing tolls, one way (rates.trip_tolls_cents): the Hudson (Port Authority) between New Jersey or
+    #     Pennsylvania and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion
+    #     charge when either end is in the zone, the Delaware into Pennsylvania.
+    # One price both ways (Uber charges about 1.5 times as much for the same trip starting in New York City); the
+    # cost floor below still makes an airport pickup cost more where the floor sets the price. The price is the
+    # higher of the target and the floor, rounded up to $5 (rates.journey). All-in: tolls, congestion charges,
+    # gratuity. Priced on exact addresses where the pickup and drop-off are given (Google road miles,
+    # app/services/maps.py), else on the place's point.
+    "tariff": {
+        "base_cents": 3000,
+        "per_mile_cents": 420,
+        "airport_cents": {"jfk": 6400, "lga": 6400, "ewr": 2000, "phl": 2000, "hpn": 2000},
+        "shore_factor": 1.45,
+        "shore_counties": ["monmouth", "ocean", "atlantic", "cape-may"],
+    },
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
     # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.
     "uber_benchmark": {
@@ -355,10 +373,11 @@ PRICING = {
         "extra": [{"route": ("manhattan", "lga"), "black_suv": 162,
                    "source": "Uber average LGA to Midtown West (gothamride.com/blog/black-car-vs-uber-black-nyc)"}],
     },
-    # Road miles: a published route distance where one exists; otherwise straight line x
-    # (road_factor + road_factor_near x e^(-straight/road_factor_scale_mi)) — urban trips wind more than
-    # highway runs. Fitted on 24 routes with published distances (Detailed Drivers).
-    "road_factor": 1.12, "road_factor_near": 1.45, "road_factor_scale_mi": 10,
+    # Road miles where no exact addresses are given (or Google can't be reached): a published route distance
+    # where one exists; otherwise straight line x (road_factor + road_factor_near x e^(-straight/road_factor_scale_mi))
+    # — urban trips wind more than highway runs. Refitted December 2026 on 84 measured road routes (OpenStreetMap
+    # routing, from 21 New Jersey towns to EWR, PHL, Penn Station and JFK): 6% from the road distance on average.
+    "road_factor": 1.18, "road_factor_near": 0.6, "road_factor_scale_mi": 15,
     # Jersey Shore: every road north goes around Raritan and Lower New York Bay, through the Garden State
     # Parkway / Turnpike corridor at Woodbridge (Driscoll Bridge), so distances are measured through it.
     "road_via": {code: (40.52, -74.30) for code in ("monmouth", "ocean", "atlantic", "cape-may")},

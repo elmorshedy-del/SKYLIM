@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
-from typing import Mapping, Optional
+from typing import Iterator, Mapping, Optional
 
 KINDS = {"airport", "aviation", "city", "area"}
 STATES = {"NJ", "NY", "PA", "CT"}
@@ -34,6 +34,8 @@ class Place:
     towns: tuple[str, ...] = field(default_factory=tuple)
     region: str = ""
     nyc: bool = False      # inside New York City (the five boroughs, JFK, LaGuardia): TLC jurisdiction
+    county: str = ""       # the county (or borough) place code it is in: itself for an area or a city
+    cbd: bool = False      # in the Manhattan congestion zone (south of 60th Street)
 
     @property
     def point(self) -> tuple[float, float]:
@@ -42,6 +44,41 @@ class Place:
     @property
     def is_airport(self) -> bool:
         return self.kind in ("airport", "aviation")
+
+
+class Places(Mapping[str, Place]):
+    """The catalog's places by code, and any exact address by its point code (domain/points.py): `places[code]` takes
+    either, so pricing, routes and scheduling work the same for both. Listing (iteration, len, items) covers the
+    catalog's places only."""
+
+    def __init__(self, fixed: Mapping[str, Place]):
+        self._fixed = dict(fixed)
+        self._points: dict[str, Place] = {}
+
+    def __getitem__(self, code: str) -> Place:
+        try:
+            return self._fixed[code]
+        except (KeyError, TypeError):
+            pass
+        found = self._points.get(code)
+        if found is None:
+            from . import points
+            found = points.place(code, self._fixed) if points.is_point(code) else None
+            if found is None:
+                raise KeyError(code)
+            if len(self._points) > 4096:
+                self._points.clear()
+            self._points[code] = found
+        return found
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._fixed)
+
+    def __len__(self) -> int:
+        return len(self._fixed)
+
+    def __repr__(self) -> str:
+        return f"Places({len(self._fixed)} places)"
 
 
 @dataclass(frozen=True)
@@ -75,7 +112,9 @@ class Catalog:
                 code=p["code"], name=p["name"], short=p["short"], kind=p["kind"], state=p["state"],
                 group=p["group"], lat=float(p["lat"]), lon=float(p["lon"]),
                 crossing_min=float(p.get("crossing_min", 0)), mta=int(p.get("mta", 0)),
-                towns=tuple(p.get("towns", ())), region=p.get("region", ""), nyc=bool(p.get("nyc", False)))
+                towns=tuple(p.get("towns", ())), region=p.get("region", ""), nyc=bool(p.get("nyc", False)),
+                county=p.get("county", p["code"] if p["kind"] in ("area", "city") else ""),
+                cbd=bool(p.get("cbd", False)))
         home = mod.OPERATIONS["home_base"]
         if home not in places:
             raise ValueError(f"OPERATIONS['home_base'] {home!r} is not a place code")
@@ -93,7 +132,11 @@ class Catalog:
         for a, b in pricing.get("road_miles", {}):
             if a not in places or b not in places:
                 raise ValueError(f"PRICING['road_miles'] has unknown place in {(a, b)!r}")
-        cat = cls(places=places, params=pricing, authority=dict(mod.OPERATIONS["authority"]),
+        tariff = pricing["tariff"]
+        unknown = (set(tariff.get("airport_cents", {})) | set(tariff.get("shore_counties", ()))) - set(places)
+        if unknown:
+            raise ValueError(f"PRICING['tariff'] names unknown places: {sorted(unknown)}")
+        cat = cls(places=Places(places), params=pricing, authority=dict(mod.OPERATIONS["authority"]),
                   vehicle=dict(mod.VEHICLE), driver=dict(mod.DRIVER), policy=dict(mod.POLICY),
                   amenities=dict(mod.AMENITIES), home_base=home,
                   pricing_approved=bool(pricing["approved"]), pricing_version=str(pricing["version"]),

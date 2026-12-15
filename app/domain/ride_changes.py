@@ -1,7 +1,8 @@
 """What a ride change costs (docs/RIDE-CHANGES.md): one revised total, and only the difference moves.
 
 Both versions of the ride are priced side by side with the same rules — the market target on the passenger road
-miles (rates.market_cents) and the cost floor of everything the car is committed to (rates.route) — and only the
+miles through every place (rates.market_cents: airport amount, shore factor and crossing tolls included) and the cost
+floor of everything the car is committed to (rates.route) — and only the
 difference is applied to the fare the rider agreed, P:
 
     revised = max(P + (M(new) - M(old)),  min(F(new), P + max(0, F(new) - F(old))),  0)
@@ -93,9 +94,15 @@ def drive(cat: Catalog, codes: list[str]) -> tuple[float, float]:
     return rates.route_road_miles(cat, places), minutes
 
 
+def _market_cents(cat: Catalog, codes: list[str]) -> float:
+    """The market target on the passenger road miles through every place (rates.market_cents), not rounded."""
+    places = _places(cat, codes)
+    return rates.market_cents(cat, places, rates.route_road_miles(cat, places))
+
+
 def market(cat: Catalog, codes: list[str]) -> int:
     """M: the market target for the ride, rounded up to $5 like every fare."""
-    return rates.up5(rates.market_cents(cat, drive(cat, codes)[0]))
+    return rates.up5(_market_cents(cat, codes))
 
 
 def floor(cat: Catalog, codes: list[str]) -> int:
@@ -107,7 +114,7 @@ def fresh(cat: Catalog, codes: list[str], now: datetime) -> int:
     """What the ride would cost reserved new today: the higher of the market target and the floor, rounded up to $5,
     with today's introductory offer if one runs (never below the floor) — rates.journey and rates.introductory."""
     est = rates.route(cat, _places(cat, codes))
-    list_cents = rates.up5(max(rates.market_cents(cat, drive(cat, codes)[0]), est.cents))
+    list_cents = rates.up5(max(_market_cents(cat, codes), est.cents))
     return rates.introductory(cat, list_cents, now, rates.up5(est.cents))[0]
 
 
