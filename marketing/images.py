@@ -60,17 +60,9 @@ class Photo:
 LIVE = ("stars",)
 
 SLOTS: dict[str, Photo] = {
-    # Home page hero: the slides take turns in this order (static/site.js)
+    # Home page hero: hold the Rockefeller Escalade photograph in place.
     "hero.1": Photo(
         "hero-1.webp",
-        "A chauffeur holds the rear door of a black Cadillac Escalade for a guest on Fifth Avenue, "
-        "the Rockefeller Center Christmas tree beyond",
-        focus="50% 56%", caption="Fifth Avenue · Rockefeller Center",
-        source=f"{DRAFT}. Layout referenced, as visual references only, “Rockefeller Center Christmas Tree "
-               "2021” by Anthony Quintano (CC BY 2.0) and a 2024 photograph of 30 Rockefeller Plaza from Fifth "
-               "Avenue (Wikimedia Commons)."),
-    "hero.2": Photo(
-        "hero-2.webp",
         "A black Cadillac Escalade on Fifth Avenue at dusk, the Channel Gardens and the Rockefeller Center "
         "Christmas tree beyond",
         focus="64% 62%", caption="Fifth Avenue · Rockefeller Center",
