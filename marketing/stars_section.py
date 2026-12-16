@@ -65,10 +65,14 @@ def program(terms: StarsTerms, sw: Switches) -> str:
     body = "".join(f"<p><b>{e(k)}:</b> {e(v)}</p>" for k, v in how)
     return f"""
 <section class="sec stars-home" id="stars" aria-labelledby="stars-h">
-  <div class="stars-tx">
-    <div class="stars-intro">
+  <div class="sec-head section-heading--center">
+    <div>
       <p class="kicker stars-kicker">{STAR}New Rewards Program</p>
       <h2 id="stars-h" class="h2"><span>Introducing</span> <em>{e(terms.name)}.</em></h2>
+    </div>
+  </div>
+  <div class="stars-tx">
+    <div class="stars-intro">
       <p class="lede">Your first ride is only the beginning. Earn Stars on completed rides{use}. No separate
         sign-up: just book with your email.</p>
     </div>

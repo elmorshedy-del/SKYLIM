@@ -285,6 +285,10 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 /* ============================================================== sections */
 .sec{padding-block:clamp(86px,8.45vw,127px);border-bottom:1px solid var(--line)}
 .sec-head{display:flex;justify-content:space-between;align-items:end;gap:36px;margin-bottom:38px}
+.sec-head.section-heading--center{justify-content:center;text-align:center}
+#stars>.section-heading--center,#realtime>.section-heading--center{grid-column:1/-1;margin-bottom:0}
+.section-heading--center .stars-kicker{justify-content:center}
+
 .sec-aside{max-width:31ch}
 .sec-aside p{margin:0 0 2px}
 
