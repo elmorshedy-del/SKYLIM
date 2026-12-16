@@ -18,8 +18,8 @@ app/
   errors.py             domain errors → HTTP status codes
   domain/               PURE business rules — no I/O, fully unit-testable
     catalog.py          typed, validated view of data.py
-    geo.py, rates.py    drive-time model and the price: one road-mile formula, never below what the journey
-                        costs in each direction (its cost floor; shared with tools/rate_model.py)
+    geo.py, rates.py    drive-time model and the price: the road-mile formula at its area's level (Uber's typical
+                        price nearby) plus the journey's tolls; no cost floor (shared with tools/rate_model.py)
     pricing.py          quote decisions: price, eligibility, authority class, capacity, service window
     cancellation.py     refund windows → the refund for a cancellation, and every sentence about it
     rewards.py          Celeste Stars rules: Stars per $1 by level, how many may be used, the friend's
@@ -61,7 +61,7 @@ docs/TEST-AGENT.md      how a test agent checks a change, the same way every tim
 | A reminder to pay reaches only riders who haven't paid | `outbox.send_after`, withdrawn on payment, cancellation or expiry (`notifications.withdraw`) |
 | No email held up by an email outage arrives after its links stopped working | `notifications.STALE_ONCE_ENDED`, withdrawn when a trip ends (cancelled, declined, lapsed, completed) or its rider is in the car |
 | The browser never sets a price | Request models reject unknown fields; amount comes from the stored quote |
-| No price, launch offer or friend's welcome takes a journey below what it costs us | `rates.journey` (the larger of the road-mile formula and the journey's cost floor, each direction on its own); `rates.introductory` and `StarsTerms.referral_discount` stop at `Estimate.cost_cents`, carried on the quote (`tests/test_pricing_benchmark.py`) |
+| A journey costs the same at any day or time | `rates.journey` takes no time (no traffic, no surge); only the launch offer depends on the date (`rates.introductory`) |
 | Offers don't add up | the friend's welcome counts what the launch offer already took off the regular price (`StarsTerms.referral_discount`); a valid code is kept even when it takes nothing off, so the referrer still earns |
 | Payment confirmed only by a verified, matching, first-seen Stripe event | `services/payments.py`, `stripe_events` primary key |
 | Test events never confirm production bookings (and vice versa) | livemode check in `handle_event` |
@@ -76,7 +76,7 @@ docs/TEST-AGENT.md      how a test agent checks a change, the same way every tim
 | A Stars balance never goes below zero, and no ledger row is ever changed or deleted | `customers.stars_balance` CHECK ≥ 0, kept by a trigger on each ledger insert; append-only trigger on `stars_ledger` (`migrations/007_celeste_stars.sql`) |
 | One ledger row per business event: a replayed webhook or a double tap posts nothing | unique `stars_ledger.event_key`, `INSERT … ON CONFLICT DO NOTHING` (`rewards.post`) |
 | The browser never sets a discount | it sends only `use_stars`, `referral_code` and the total it showed (`expected_amount_cents` → `amount_changed`); Stars and the friend's discount are decided by `rewards.offer` |
-| Every card charge stays above zero, and a booking's amounts always add up | `StarsTerms.usable` (up to the share of the fare allowed, leaving at least the floor); `bookings` CHECK `amount = fare − Stars − friend's discount` |
+| Every card charge stays above zero, and a booking's amounts always add up | `StarsTerms.usable` (up to the share of the fare allowed, leaving at least Stripe's minimum charge, and the minimum fare while the owner keeps Stars above it); `bookings` CHECK `amount = fare − Stars − friend's discount` |
 | Stars are used only by someone who proved the email, and no balance is shown before that | device pass `cs_stars`, set by an emailed link or 6-digit code (`web/stars.py`, `rewards.check_code`); `stars_unverified` |
 | Two reservations can't spend the same Stars | the customer row is locked while spending (`rewards.offer(lock=True)`, `apply_by_owner`) |
 | Stars follow the money | `rewards.settle`: an unpaid end returns every Star spent; a refund returns them in proportion; a refund after the ride takes back what it earned, in proportion |

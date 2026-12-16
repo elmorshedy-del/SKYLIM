@@ -18,38 +18,36 @@ apply), `app/domain/meeting.py` (meeting point), `app/services/money.py` (paymen
 | Market part of a change | At the regular tariff; the introductory offer applies only through the cap. | Simple, and the cap passes on today's offer when it matters. |
 | Courtesy stop | One nearby stop per ride is on us: exactly one stop added, at most 1 extra mile and 5 extra minutes (its 2-minute curbside dwell included). | A small kindness that costs almost nothing; anything more is priced. |
 | Rollout | `RIDE_CHANGES_ENABLED` (on by default). | Harmless on the live site while payments are off: no booking there can be confirmed, so nothing can be changed. |
-| Stars and the cost floor | Stars a rider spends are **not** held to the floor (decided earlier: earlier rides paid for them). A change's refund never touches the Stars a rider used. | Recorded here because the draft listed it as open. |
+| Stars | A change's refund never touches the Stars a rider used. (Prices have no cost floor now; Stars were never held to one.) | Recorded here because the draft listed it as open. |
 
 ## What a change costs
 
 Both versions of the ride are priced side by side with the same rules, and only the difference moves:
 
 ```
-revised = max( P + (M_new − M_old),  min(F_new, P + max(0, F_new − F_old)),  0 )
+revised = max( P + (M_new − M_old),  0 )
 new total = min( revised,  fresh(new) + max(0, P − fresh(old)) )
 ```
 
 - `P` the fare agreed (`bookings.fare_cents`, before Stars or a friend's welcome).
 - `M` the market target on the passenger road miles through every stop, rounded up to $5 (`rates.market_cents`).
-- `F` the cost floor of everything the car is committed to, with 5 minutes of dwell per stop
-  (`rates.route`), rounded up to $5.
 - `fresh(ride)` what that ride would cost reserved new today, with today's introductory offer.
 
-So a change pays for what it adds, a shorter ride gives back what it saves, a ride whose route didn't change never
-moves (a terminal or meeting-point change is free), and a shortfall the original fare already had below the floor
-is never added to the rider's bill.
+So a change pays for what it adds, a shorter ride gives back what it saves, and a ride whose route didn't change
+never moves (a terminal or meeting-point change is free).
 
 By the hour, stops and the drop-off are inside the booked time (free); extra time is sold at the rate the ride was
 booked at, its fare over its hours.
 
-Worked examples at the test clock (`tests/test_ride_changes.py`):
+Worked examples on the e2e stage's clock (introductory offer on), at the 2026-12-16 prices (`e2e/fares.py` works
+them out with the site's own rule; `e2e/test_changes.py` rides them):
 
 | Booked | Change | New total |
 |---|---|---|
-| Manhattan → JFK, $230 | add a stop in Queens | $275 |
-| Manhattan → JFK, $230 | drop-off LaGuardia instead | $170 (capped: what it costs new) |
-| Manhattan → JFK, $230 | drop-off Newark instead | $205 |
-| Bergen → JFK | a stop in Fort Lee (same zone) | no charge: the courtesy stop |
+| Bergen → JFK, $245 | add a stop in Flushing (Queens) | $260 |
+| Bergen → JFK, $245 | drop-off LaGuardia instead | $200 |
+| Bergen → JFK, $245 | drop-off Newark instead | $145 |
+| Bergen → JFK, $245 | a stop in Fort Lee (same zone) | no charge: the courtesy stop |
 | By the hour, 3 hours, $405 | half an hour more | $472.50 |
 
 ## The flow
@@ -100,7 +98,7 @@ Confirm"); the facts of the change are filled in when each one goes.
 ```python
 RIDE_CHANGES = {"notice_minutes": 120, "max_stops": 3, "quote_minutes": 5, "extend_step_minutes": 30,
                 "courtesy": {"max_miles": 1.0, "max_minutes": 5.0, "dwell_min": 2}}
-PRICING["stop_dwell_min"] = 5          # each stop's place in the cost floor and the calendar
+PRICING["stop_dwell_min"] = 5          # each stop's place in the calendar
 AIRPORT_PICKUP = {...}                 # terminals and the lot the chauffeur uses to meet inside
 ```
 

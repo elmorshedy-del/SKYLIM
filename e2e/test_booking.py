@@ -6,6 +6,7 @@ import re
 from playwright.sync_api import expect
 
 from app.services.notifications import money
+from e2e.fares import FARE, listed, quoted, shown
 from e2e.stage import JORDAN, OWNER_EMAIL, SAM, cents
 
 
@@ -31,8 +32,8 @@ def test_reserve_and_pay(story):
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL))
     receipt = story.mail.one("confirmed")
     receipt.says(b["ref"], money(b["amount_cents"]), "Wed Nov 25, 2026 at 6:30 AM ET")
-    receipt.says_text("by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($290.00)")
-    receipt.shows("Cancel by Tue Nov 24, 2026 at 6:30 AM ET", "Full refund · $290.00")
+    receipt.says_text(f"by Tue Nov 24, 2026 at 6:30 AM ET: full refund ({money(b['amount_cents'])})")
+    receipt.shows("Cancel by Tue Nov 24, 2026 at 6:30 AM ET", f"Full refund · {money(b['amount_cents'])}")
     assert receipt.html, "the receipt is the designed email"
     story.stage.wait(minutes=30)                      # the withdrawn reminder never goes out
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL))
@@ -65,11 +66,10 @@ def test_reserving_from_a_landing_page(story):
     story.mail.one("confirmed").says(b["ref"], "Newark Terminal C", "Wed Nov 25, 2026 at 2:00 PM ET")
 
 
-def test_the_introductory_offer_never_goes_below_what_a_journey_costs(story):
-    """The card shows the launch offer only where a journey's price has room above what it costs us. Hudson County
-    to Manhattan, regularly $195, is $175 with the full 10% off; Manhattan to Newark Airport, regularly $210, has
-    room for $5 of it, and the card says so; Bergen County to JFK is priced at its cost floor, so the card shows its
-    $290 and no offer at all."""
+def test_the_introductory_offer_on_every_journey(story):
+    """The card shows the launch offer on every journey booked online: 10% off the regular price (rounded down to
+    $5, so never less than 10%), with the regular price beside it — Hudson County to Manhattan, Manhattan to Newark
+    Airport and Bergen County to JFK alike. There is no cost floor for it to stop at."""
     jordan = story.rider()
     p = jordan.page
 
@@ -78,13 +78,15 @@ def test_the_introductory_offer_never_goes_below_what_a_journey_costs(story):
         offer = p.inner_text("#r-offer") if p.is_visible("#r-offer") else ""
         return price, p.inner_text("#r-was"), offer
 
-    assert card("hudson", "manhattan", "2026-11-25T14:00") == (
-        "$175", "$195", "Introductory rate — 10% off our regular price of $195 until January 31")
-    assert card("manhattan", "ewr", "2026-11-25T14:00") == (
-        "$205", "$210", "Introductory rate — $5 off our regular price of $210 until January 31 (the most this "
-                        "journey allows)")
-    jordan.win.snap("offer-limited")
-    assert card("bergen", "jfk", "2026-11-25T06:30") == ("$290", "", "")
+    for origin, destination, local in (("hudson", "manhattan", "2026-11-25T14:00"),
+                                       ("manhattan", "ewr", "2026-11-25T14:00"), ("bergen", "jfk", "2026-11-25T06:30")):
+        regular = listed(origin, destination)
+        assert quoted(origin, destination) <= regular * 0.9, "the offer takes at least 10% off"
+        assert card(origin, destination, local) == (
+            shown(quoted(origin, destination)), shown(regular),
+            f"Introductory rate — 10% off our regular price of {shown(regular)} until January 31")
+        if destination == "ewr":
+            jordan.win.snap("offer-on-every-journey")
 
 
 def test_reserve_on_phone_with_flight_and_cabin(story):
@@ -170,7 +172,7 @@ def test_every_cabin_choice_and_going_back(story):
     jordan.back("Your Cabin")
     p.click("#book-next")
     jordan._moved_on_to("Review")
-    assert jordan.review() == "Reserve & Pay $290"
+    assert jordan.review() == f"Reserve & Pay {shown(FARE)}"
     jordan.send()
     jordan.on_stripe()
     jordan.pay()

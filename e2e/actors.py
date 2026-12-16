@@ -156,7 +156,7 @@ class Rider:
         self.win.look()
 
     def review(self) -> str:
-        """Step 3, Review: accept the terms. Returns the button's words (e.g. 'Reserve & Pay $270.00')."""
+        """Step 3, Review: accept the terms. Returns the button's words (e.g. 'Reserve & Pay $245')."""
         p = self.page
         p.check("#book-form [name=accept]")
         expect(p.locator("#book-next")).not_to_have_text(re.compile("Checking"))
@@ -182,7 +182,7 @@ class Rider:
         return err.inner_text()
 
     def total(self) -> str:
-        """The Review step's total line (e.g. '$270 all-inclusive')."""
+        """The Review step's total line (e.g. '$245 all-inclusive')."""
         return self.page.locator("#book-price dd").last.inner_text()
 
     # ------------------------------------------------------------------ Celeste Stars on the Review step

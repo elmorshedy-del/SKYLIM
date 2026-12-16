@@ -155,9 +155,9 @@ def test_every_advertised_journey_can_be_sold_online():
 
 def test_a_struck_through_price_always_says_why(pages):
     """While the introductory offer runs, every page showing a regular price struck through says what the offer is,
-    and a page whose prices carry none doesn't mention it (the offer never takes a journey below its cost floor, so
-    many have none). The line once followed one journey, Manhattan to JFK, and vanished when that journey lost its
-    offer to the floor, leaving struck prices unexplained on the Pricing page; the airports page never had it."""
+    and a page whose prices carry none doesn't mention it. The line once followed one journey, Manhattan to JFK, and
+    vanished when that journey lost its offer (prices then had a cost floor), leaving struck prices unexplained on the
+    Pricing page; the airports page never had it."""
     shown = 0
     for path, (_, doc) in pages.items():
         struck, noted = doc.html.count("data-regular"), doc.html.count("data-offer-note")

@@ -4,7 +4,10 @@ from __future__ import annotations
 import re
 
 from app.services.notifications import money
+from e2e.fares import FARE
 from e2e.stage import JORDAN, OWNER_EMAIL, cents
+
+NEW = FARE + 3000                     # the owner's new price: $30 more, for holiday traffic
 
 
 def _request(story, rider=None, **journey):
@@ -60,25 +63,27 @@ def test_request_approved_at_a_new_price(story):
     """The owner approves at a different price and says why. The payment link, the trip page and Stripe all ask
     for the new price; the payment-link email and the trip page give the reason."""
     owner, jordan, b = _request(story)
-    assert owner.approve(b, amount="300", reason="Holiday traffic") == f"{b['ref']} approved — payment link emailed."
+    assert b["amount_cents"] == FARE
+    assert owner.approve(b, amount=f"{NEW // 100}", reason="Holiday traffic") == \
+        f"{b['ref']} approved — payment link emailed."
     story.tick()
-    story.mail.one("payment_link").says("$300.00",
-                                        "The price is now $300.00, changed from the $290.00 first quoted: Holiday traffic")
+    story.mail.one("payment_link").says(money(NEW), f"The price is now {money(NEW)}, changed from the {money(FARE)} "
+                                                    "first quoted: Holiday traffic")
     jordan.open(story.stage.trip_url(b))
-    assert jordan.row("All-in price") == "$300.00"
+    assert jordan.row("All-in price") == money(NEW)
     jordan.sees("Price note: Holiday traffic")
     jordan.pay_from_trip_page()
-    assert jordan.on_stripe()["amount"] == "$300.00"
+    assert jordan.on_stripe()["amount"] == money(NEW)
     jordan.pay()
     story.tick()
-    story.mail.one("confirmed").says("$300.00")
+    story.mail.one("confirmed").says(money(NEW))
 
 
 def test_request_needs_a_reason_for_a_new_price(story):
     """Changing the price without a reason is refused, and nothing is sent."""
     owner, jordan, b = _request(story)
-    assert owner.approve(b, amount="300") == ("Give a reason when changing the quoted price — the rider will see "
-                                              "the new total.")
+    assert owner.approve(b, amount=f"{NEW // 100}") == ("Give a reason when changing the quoted price — the rider "
+                                                        "will see the new total.")
     assert story.booking()["status"] == "requested"
     story.tick()
     assert [k for k, _ in story.mail.kinds()] == ["request_received", "owner_new_request"]

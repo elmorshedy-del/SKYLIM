@@ -146,13 +146,19 @@ def test_rider_cancels_for_a_full_refund(story):
     jordan, b = _paid_trip(story)                           # Jordan reserves and pays, in the browser
     story.stage.at("2026-11-23T09:00")                      # the clock moves to Monday morning
     jordan.open(story.stage.trip_url(b) + "#cancel")        # where the receipt's "Cancel this trip" link goes
-    jordan.sees("Cancel now and $290.00, your full fare, goes straight back to your original payment method.")
+    jordan.sees(f"Cancel now and {money(FARE)}, your full fare, goes straight back to your original payment method.")
     question, answer = jordan.cancel()
-    assert answer == "Cancelled. $290.00 is on its way back to you, and a confirmation is in your inbox."
-    assert [r["amount"] for r in story.stripe.refunds] == [29000]
+    assert answer == f"Cancelled. {money(FARE)} is on its way back to you, and a confirmation is in your inbox."
+    assert [r["amount"] for r in story.stripe.refunds] == [FARE]
     story.tick()                                            # Stripe's refund message arrives
-    story.mail.one("refunded").says("A refund of $290.00 has been issued", b["ref"])
+    story.mail.one("refunded").says(f"A refund of {money(FARE)} has been issued", b["ref"])
 ```
+
+Amounts come from `fares.py`, from the code that prices the site: `FARE` is Jordan's usual trip as booked,
+`money(FARE)` the way Stripe, the trip page and emails write it ("$245.00"), `shown(FARE)` the way the reservation
+card does ("$245"), and `quoted`, `listed`, `changed` and `STARS` price any other journey, change or Stars balance.
+So a change of prices needs no story edited, only the approved emails (`E2E_UPDATE=emails`). A story that needs a
+fare of a certain kind checks it at its start and says so.
 
 `story.rider(SAM, device="phone")` is another rider on a phone, `story.owner()` the owner, signed in;
 `story.note("…")` records something worth a look. `stage.py` has the

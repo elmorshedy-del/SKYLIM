@@ -380,8 +380,9 @@ class StarsTerms:
 
     def referral_limits(self) -> str:
         """What a friend's welcome never does, in the words riders read wherever the offer is explained."""
-        return ("It doesn't add to other offers and never takes a fare below what the journey costs us, so on some "
-                "journeys it is smaller, or nothing; the reservation card shows it before you pay.")
+        return ("It doesn't add to other offers: on a fare that already has one, it takes off only what it adds "
+                "beyond it, so on some journeys it is smaller, or nothing; the reservation card shows it before you "
+                "pay.")
 
     def expiry_line(self) -> str:
         return (f"Stars expire after {self.expiry_months} months without a completed ride; we email you "

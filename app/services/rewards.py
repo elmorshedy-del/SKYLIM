@@ -377,9 +377,10 @@ def referral_check(conn: psycopg.Connection, code: Optional[str], *, email: str,
 
 
 # ===================================================================== reserving
-NO_ROOM_FOR_REFERRAL = ("Code {code} is valid, but this fare is already as low as we can offer for this journey, "
-                        "so the welcome takes nothing more off (it's for a first ride, so it won't carry over). "
-                        "The friend who referred you still earns Stars when you ride.")
+NO_ROOM_FOR_REFERRAL = ("Code {code} is valid, but the offer on this fare already takes off at least as much as a "
+                        "friend's welcome, and offers don't add up, so the welcome takes nothing more off (it's for a "
+                        "first ride, so it won't carry over). The friend who referred you still earns Stars when you "
+                        "ride.")
 
 
 @dataclass(frozen=True)

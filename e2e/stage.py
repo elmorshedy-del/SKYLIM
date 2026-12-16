@@ -59,7 +59,7 @@ def put_clock_in_database(conn) -> None:
 
 
 def cents(shown: str) -> int:
-    """An amount as the site shows it ("$270", "$1,229.50", "−$40.50") in cents."""
+    """An amount as the site shows it ("$245", "$1,229.50", "−$40.50") in cents."""
     m = re.search(r"([−-])?\$([\d,]+)(?:\.(\d\d))?", shown)
     assert m, f"no amount in {shown!r}"
     value = int(m.group(2).replace(",", "")) * 100 + int(m.group(3) or 0)

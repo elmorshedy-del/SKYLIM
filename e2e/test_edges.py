@@ -2,8 +2,8 @@
 not confirm a trip (forged, from the wrong account, for the wrong amount, sent twice), broken and altered links,
 mistakes on the card, bots, and the owner pressing a button on a page that is out of date.
 
-Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, $290, and the
-stories start on Fri Nov 20 at 10:00 AM ET.
+Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE,
+and the stories start on Fri Nov 20 at 10:00 AM ET.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import re
 import stripe
 from playwright.sync_api import expect
 
+from e2e.fares import FARE, money, shown
 from e2e.stage import JORDAN, OWNER_EMAIL, SAM
 
 
@@ -67,12 +68,12 @@ def test_price_left_open_too_long(story):
     with jordan.win.expecting(409):
         jordan.send()
         expect(jordan.page.locator("#book-err")).to_have_text(
-            "That price had expired, so we checked again: it’s still $290. Please reserve again.")
+            f"That price had expired, so we checked again: it’s still {shown(FARE)}. Please reserve again.")
     assert story.stage.one("SELECT count(*) AS n FROM quotes")["n"] == first + 1, "a fresh price was asked for"
     expect(jordan.page.locator("#book-h")).to_have_text("Review")
     jordan.win.snap("price-expired-checked-again")
     jordan.send()
-    assert jordan.on_stripe()["amount"] == "$290.00"
+    assert jordan.on_stripe()["amount"] == money(FARE)
 
 
 # ---------------------------------------------------------------------------------------------- Stripe down
@@ -97,7 +98,7 @@ def test_stripe_is_down_when_reserving(story):
     assert jordan.notice() == "We couldn't open the payment page. Please try again or contact us."
     jordan.win.snap("pay-error-stripe-down", full=True)
     jordan.pay_from_trip_page()
-    assert jordan.on_stripe()["amount"] == "$290.00"
+    assert jordan.on_stripe()["amount"] == money(FARE)
     jordan.pay()
     assert story.booking()["status"] == "confirmed"
     story.tick()
@@ -186,7 +187,7 @@ def test_the_card_asks_for_what_is_missing(story):
     expect(p.locator("#q-slot-grid .slot").first).to_be_focused()
     price = jordan.pick("2026-11-25T06:30")
     expect(says).to_be_hidden()
-    assert price == "$290", price
+    assert price == shown(FARE), price
 
     p.click("#r-edit")
     expect(p.locator("#quote-result")).to_be_hidden()

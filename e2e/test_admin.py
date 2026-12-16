@@ -2,8 +2,8 @@
 refund terms while a rider is booking, the $1 test trip, vehicle details, the wording of the site's emails, email
 the site could not send, a journey the site arranges personally, and the Google Ads conversions download.
 
-Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, $290, and the
-stories start on Fri Nov 20 at 10:00 AM ET.
+Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE,
+and the stories start on Fri Nov 20 at 10:00 AM ET.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import io
 from playwright.sync_api import expect
 
 from e2e.actors import Rider
+from e2e.fares import FARE, money, part
 from e2e.stage import JORDAN, OWNER_EMAIL, SAM, Person
 
 USUAL_TERMS = "Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded."
@@ -114,8 +115,8 @@ def test_terms_change_while_a_rider_is_booking(story):
     assert "Free cancellation up to 48 hours before pickup" in jordan.on_stripe()["terms"]
     jordan.pay()
     story.tick()
-    story.mail.one("confirmed").says_text("by Mon Nov 23, 2026 at 6:30 AM ET: full refund ($290.00)",
-                                          "by Tue Nov 24, 2026 at 6:30 AM ET: 50% refund ($145.00)")
+    story.mail.one("confirmed").says_text(f"by Mon Nov 23, 2026 at 6:30 AM ET: full refund ({money(FARE)})",
+                                          f"by Tue Nov 24, 2026 at 6:30 AM ET: 50% refund ({money(part(FARE, 50))})")
     jordan.open(story.stage.trip_url(story.booking()) + "#cancel")
     jordan.sees(TWO_STEP_TERMS)
 
@@ -381,8 +382,9 @@ def test_a_journey_we_arrange_personally(story):
 def test_google_ads_conversions_download(story):
     """Jordan arrives from a Google Ads click and pays; Sam comes straight to the site and pays. The owner's
     'Download Google Ads conversions (CSV)' lists Jordan's payment only, in the format Google's upload expects:
-    the click ID, 'Paid reservation', the New York time paid, $290.00, USD."""
-    _paid_trip(story, path="/?gclid=EAIaIQobChMI-e2e-click&utm_source=google")
+    the click ID, 'Paid reservation', the New York time paid, the amount paid, USD."""
+    _, b = _paid_trip(story, path="/?gclid=EAIaIQobChMI-e2e-click&utm_source=google")
+    assert b["amount_cents"] == FARE
     sam = story.rider(SAM)
     _paid_trip(story, sam, local="2026-11-25T14:00")
     story.tick()
@@ -396,4 +398,5 @@ def test_google_ads_conversions_download(story):
     assert lines[0] == "Parameters:TimeZone=America/New_York"
     rows = list(csv.reader(io.StringIO("\n".join(lines[1:]))))
     assert rows == [["Google Click ID", "Conversion Name", "Conversion Time", "Conversion Value", "Conversion Currency"],
-                    ["EAIaIQobChMI-e2e-click", "Paid reservation", "2026-11-20 10:00:00", "290.00", "USD"]], text
+                    ["EAIaIQobChMI-e2e-click", "Paid reservation", "2026-11-20 10:00:00", f"{FARE / 100:.2f}",
+                     "USD"]], text

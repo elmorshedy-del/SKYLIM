@@ -1,16 +1,18 @@
 """Cancelling: by the rider from the trip page and by the owner from /admin. Every refund the terms allow, a
 deadline passing while the page is open, a refund Stripe refuses, and a payment made after the hold was cancelled.
 
-Jordan's trip in every story: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, $290, booked Fri Nov 20 under
-the usual terms (a full refund until 24 hours before pickup, nothing after) unless the story sets others first.
+Jordan's trip in every story: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE, booked Fri Nov 20
+under the usual terms (a full refund until 24 hours before pickup, nothing after) unless the story sets others first.
 """
 from __future__ import annotations
 
 import stripe
 
+from e2e.fares import FARE, money, part
 from e2e.stage import JORDAN, OWNER_EMAIL, SAM, cents
 
 USUAL_TERMS = "Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded."
+HALF = part(FARE, 50)                    # what the two-step terms give back between 48 and 24 hours before pickup
 
 
 def _paid_trip(story, rider=None):
@@ -44,24 +46,24 @@ def test_rider_cancels_for_a_full_refund(story):
     jordan, b = _paid_trip(story)
     story.stage.at("2026-11-23T09:00")
     jordan.open(story.stage.trip_url(b) + "#cancel")       # where the receipt's "Cancel this trip" link goes
-    jordan.sees("Cancel now and $290.00, your full fare, goes straight back to your original payment method.",
-                "By Tue, Nov 24, 6:30 AM ET Full refund · $290.00", "After that No refund", USUAL_TERMS)
+    jordan.sees(f"Cancel now and {money(FARE)}, your full fare, goes straight back to your original payment method.",
+                f"By Tue, Nov 24, 6:30 AM ET Full refund · {money(FARE)}", "After that No refund", USUAL_TERMS)
     jordan.win.snap("cancel-box-full-refund", full=True)
     question, answer = jordan.cancel()
-    assert question == ("Cancel this trip? $290.00 will be refunded to your original payment method. "
+    assert question == (f"Cancel this trip? {money(FARE)} will be refunded to your original payment method. "
                         "This cannot be undone.")
-    assert answer == "Cancelled. $290.00 is on its way back to you, and a confirmation is in your inbox."
+    assert answer == f"Cancelled. {money(FARE)} is on its way back to you, and a confirmation is in your inbox."
     jordan.wait_for_status("Cancelled")
-    assert [r["amount"] for r in story.stripe.refunds] == [29000]
+    assert [r["amount"] for r in story.stripe.refunds] == [FARE]
     story.tick()                                            # Stripe's refund message arrives
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL), ("cancelled", JORDAN.email),
                       ("owner_cancelled", OWNER_EMAIL), ("refunded", JORDAN.email))
-    story.mail.one("cancelled").says("A refund of $290.00 (your full fare) is on its way to your original payment "
-                                     "method.")
-    story.mail.one("owner_cancelled").says("Refund sent automatically: $290.00 (100% of what they paid, per the terms "
-                                           "booked).", "The time is free again on your calendar.")
-    story.mail.one("refunded").says("A refund of $290.00 has been issued", b["ref"])
-    assert _payment(story, b) == ("refunded", 29000)
+    story.mail.one("cancelled").says(f"A refund of {money(FARE)} (your full fare) is on its way to your original "
+                                     "payment method.")
+    story.mail.one("owner_cancelled").says(f"Refund sent automatically: {money(FARE)} (100% of what they paid, per "
+                                           "the terms booked).", "The time is free again on your calendar.")
+    story.mail.one("refunded").says(f"A refund of {money(FARE)} has been issued", b["ref"])
+    assert _payment(story, b) == ("refunded", FARE)
     assert b["ref"] not in story.owner().section("Upcoming Trips")
     assert cents(story.rider(SAM).choose()) == b["amount_cents"], "the time is offered again"
 
@@ -93,13 +95,13 @@ def test_refund_deadline_passes_while_the_page_is_open(story):
     jordan, b = _paid_trip(story)
     story.stage.at("2026-11-24T06:20")
     jordan.open(story.stage.trip_url(b) + "#cancel")
-    jordan.sees("Cancel now and $290.00, your full fare")
+    jordan.sees(f"Cancel now and {money(FARE)}, your full fare")
     story.stage.at("2026-11-24T06:31")                      # the page is not reloaded
     with jordan.win.expecting(409):
         question, answer = jordan.cancel()
         with jordan.page.expect_navigation(timeout=10_000):
             pass                                            # the page refreshes itself to show the new refund
-    assert question == ("Cancel this trip? $290.00 will be refunded to your original payment method. "
+    assert question == (f"Cancel this trip? {money(FARE)} will be refunded to your original payment method. "
                         "This cannot be undone.")
     assert answer == ("The refund for cancelling has changed because a deadline has just passed. "
                       "Please check the new amount.")
@@ -115,7 +117,7 @@ def test_refund_deadline_passes_while_the_page_is_open(story):
 
 def test_rider_cancels_for_part_of_the_fare(story):
     """The owner's terms give half back between 48 and 24 hours before pickup. Stripe's page, the receipt and the
-    trip page all state those terms; Jordan cancels in the half-refund window and gets exactly $145 back."""
+    trip page all state those terms; Jordan cancels in the half-refund window and gets exactly half back."""
     _two_step_terms(story)
     jordan = story.rider()
     jordan.reserve()
@@ -123,41 +125,43 @@ def test_rider_cancels_for_part_of_the_fare(story):
     jordan.pay()
     story.tick()
     b = story.booking()
-    story.mail.one("confirmed").says_text("by Mon Nov 23, 2026 at 6:30 AM ET: full refund ($290.00)",
-                                          "by Tue Nov 24, 2026 at 6:30 AM ET: 50% refund ($145.00)",
+    story.mail.one("confirmed").says_text(f"by Mon Nov 23, 2026 at 6:30 AM ET: full refund ({money(FARE)})",
+                                          f"by Tue Nov 24, 2026 at 6:30 AM ET: 50% refund ({money(HALF)})",
                                           "after that: no refund")
     story.stage.at("2026-11-23T09:00")
     jordan.open(story.stage.trip_url(b) + "#cancel")
-    jordan.sees("Cancel now and $145.00 (50% of your fare) goes straight back to your original payment method.",
-                "By Tue, Nov 24, 6:30 AM ET 50% refund · $145.00")
+    jordan.sees(f"Cancel now and {money(HALF)} (50% of your fare) goes straight back to your original payment method.",
+                f"By Tue, Nov 24, 6:30 AM ET 50% refund · {money(HALF)}")
     jordan.win.snap("cancel-box-half-refund", full=True)
     question, answer = jordan.cancel()
-    assert question.startswith("Cancel this trip? $145.00 will be refunded")
-    assert answer == "Cancelled. $145.00 is on its way back to you, and a confirmation is in your inbox."
+    assert question.startswith(f"Cancel this trip? {money(HALF)} will be refunded")
+    assert answer == f"Cancelled. {money(HALF)} is on its way back to you, and a confirmation is in your inbox."
     story.tick()
-    assert [r["amount"] for r in story.stripe.refunds] == [14500]
-    story.mail.one("cancelled").says("A refund of $145.00 (50% of your fare) is on its way")
-    story.mail.one("owner_cancelled").says("Refund sent automatically: $145.00 (50% of what they paid, per the terms booked).")
-    story.mail.one("refunded").says("A refund of $145.00 has been issued")
-    assert _payment(story, b) == ("partially_refunded", 14500)
+    assert [r["amount"] for r in story.stripe.refunds] == [HALF]
+    story.mail.one("cancelled").says(f"A refund of {money(HALF)} (50% of your fare) is on its way")
+    story.mail.one("owner_cancelled").says(f"Refund sent automatically: {money(HALF)} (50% of what they paid, per "
+                                           "the terms booked).")
+    story.mail.one("refunded").says(f"A refund of {money(HALF)} has been issued")
+    assert _payment(story, b) == ("partially_refunded", HALF)
 
 
 def test_owner_cancels_with_a_full_refund(story):
     """The owner cancels a paid trip from /admin, typing the reason in the box marked 'shown to rider', and refunds
-    in full (the form's first choice). Stripe refunds $290; Jordan gets the cancellation, giving the owner's reason,
+    in full (the form's first choice). Stripe refunds the fare; Jordan gets the cancellation, giving the owner's reason,
     then the refund email, and the trip page gives the reason too."""
     jordan, b = _paid_trip(story)
     owner = story.owner()
-    assert owner.cancel_choices(b) == ["Refund in full ($290.00)", "By their terms (100% · $290.00)", "No refund"]
+    assert owner.cancel_choices(b) == [f"Refund in full ({money(FARE)})", f"By their terms (100% · {money(FARE)})",
+                                       "No refund"]
     assert owner.cancel(b, refund="full", reason="The car is in for repairs") == \
-        f"{b['ref']} cancelled. $290.00 refund sent to Stripe."
+        f"{b['ref']} cancelled. {money(FARE)} refund sent to Stripe."
     story.tick()
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL), ("cancelled", JORDAN.email),
                       ("refunded", JORDAN.email))
     told = story.mail.one("cancelled")
     told.says("We're sorry — we've had to cancel your trip: The car is in for repairs",
-              "A refund of $290.00 (your full fare) is on its way")
-    assert _payment(story, b) == ("refunded", 29000)
+              f"A refund of {money(FARE)} (your full fare) is on its way")
+    assert _payment(story, b) == ("refunded", FARE)
     jordan.open(story.stage.trip_url(b))
     assert jordan.status() == "Cancelled"
     jordan.sees("We're sorry — we've had to cancel this trip: The car is in for repairs")
@@ -170,12 +174,12 @@ def test_owner_cancels_by_the_riders_terms(story):
     owner = _two_step_terms(story)
     jordan, b = _paid_trip(story)
     story.stage.at("2026-11-23T09:00")
-    assert "By their terms (50% · $145.00)" in owner.cancel_choices(b)
+    assert f"By their terms (50% · {money(HALF)})" in owner.cancel_choices(b)
     assert owner.signed_in_again == 1, "three days on, the owner signs in again"
-    assert owner.cancel(b, refund="policy") == f"{b['ref']} cancelled. $145.00 refund sent to Stripe."
+    assert owner.cancel(b, refund="policy") == f"{b['ref']} cancelled. {money(HALF)} refund sent to Stripe."
     story.tick()
-    assert [r["amount"] for r in story.stripe.refunds] == [14500]
-    story.mail.one("cancelled").says("A refund of $145.00 (50% of your fare) is on its way")
+    assert [r["amount"] for r in story.stripe.refunds] == [HALF]
+    story.mail.one("cancelled").says(f"A refund of {money(HALF)} (50% of your fare) is on its way")
     assert not story.mail.of("owner_cancelled"), "the owner did it, so the owner isn't emailed about it"
 
 
@@ -209,18 +213,18 @@ def test_refund_fails_at_stripe(story):
     owner.win.snap("refund-failed-flag", full=True)
     story.tick()
     told = story.mail.one("cancelled")                      # the email says what the trip page said
-    told.says("Your refund of $290.00 (your full fare) is being arranged. We will email you as soon as it has been "
-              "sent")
+    told.says(f"Your refund of {money(FARE)} (your full fare) is being arranged. We will email you as soon as it has "
+              "been sent")
     assert "on its way" not in told.text
     owner_told = story.mail.one("owner_cancelled")
-    owner_told.says("The automatic refund of $290.00 (100% of what they paid, per the terms booked) FAILED. Please "
-                    "send it from the Stripe dashboard")
+    owner_told.says(f"The automatic refund of {money(FARE)} (100% of what they paid, per the terms booked) FAILED. "
+                    "Please send it from the Stripe dashboard")
     assert "sent automatically" not in owner_told.text
     session = story.stripe.session_for(b)                   # the owner refunds it in Stripe's dashboard
-    story.stripe.refund(session.payment_intent, 29000, "refunded-by-hand-in-the-dashboard")
+    story.stripe.refund(session.payment_intent, FARE, "refunded-by-hand-in-the-dashboard")
     story.tick()
-    story.mail.one("refunded").says("A refund of $290.00 has been issued")
-    assert _payment(story, b) == ("refunded", 29000)
+    story.mail.one("refunded").says(f"A refund of {money(FARE)} has been issued")
+    assert _payment(story, b) == ("refunded", FARE)
     assert owner.clear_flag(b) == "Flag cleared."
     assert b["ref"] not in owner.section("Needs Your Attention")
 
