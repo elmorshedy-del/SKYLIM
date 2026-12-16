@@ -33,62 +33,71 @@ def xy(lon: float, lat: float) -> tuple[float, float]:
 
 
 # ------------------------------------------------------------------ the towns
-# (name, lat, lon, the catalog area it is priced and booked from, label side r/l/t/b, minor)
-# minor: left off the map on phones (the list has it) and placed last on wider screens.
+# (name, lat, lon, the catalog area it is priced and booked from, the side its label prefers r/l/t/b, its weight)
+# weight: "key" — labelled first and the last to give way where towns crowd (the towns most asked about);
+#         "main" — labelled where it fits;
+#         "desk" — a main town on a computer's map; on a phone's (a third the size) it would sit on a neighbour that
+#                  stands for it, so it is left to the list there;
+#         "minor" — an open dot, its fare on hover, left off the map on phones.
+# Every town is in the list beside the map. The positions are the towns' real centres, and each label sits beside its
+# own dot (static/fare-map.js), so the map reads true.
 TOWNS = {
     "NJ": [
-        ("Newton", 41.0582, -74.7527, "sussex", "l", 1),
-        ("Ridgewood", 40.9793, -74.1165, "bergen", "r", 0),
-        ("Montclair", 40.8259, -74.2090, "essex", "l", 0),
-        ("Morristown", 40.7968, -74.4815, "morris", "l", 0),
-        ("Short Hills", 40.7479, -74.3254, "essex", "b", 1),
-        ("Bridgewater", 40.5940, -74.6049, "somerset", "l", 1),
-        ("Flemington", 40.5123, -74.8593, "hunterdon", "l", 0),
-        ("New Brunswick", 40.4862, -74.4518, "middlesex", "r", 0),
-        ("Princeton", 40.3573, -74.6672, "mercer", "r", 0),
-        ("Trenton", 40.2206, -74.7597, "mercer", "l", 1),
-        ("Red Bank", 40.3471, -74.0643, "monmouth", "r", 0),
-        ("Toms River", 39.9537, -74.1979, "ocean", "r", 0),
-        ("Cherry Hill", 39.9348, -75.0307, "camden", "l", 0),
-        ("Atlantic City", 39.3643, -74.4229, "atlantic", "r", 0),
-        ("Cape May", 38.9351, -74.9060, "cape-may", "r", 0),
+        ("Newton", 41.0582, -74.7527, "sussex", "l", "minor"),
+        ("Ridgewood", 40.9793, -74.1165, "bergen", "l", "main"),
+        ("Montclair", 40.8259, -74.2090, "essex", "t", "desk"),
+        ("Morristown", 40.7968, -74.4815, "morris", "l", "main"),
+        ("Summit", 40.7168, -74.3576, "union", "b", "key"),           # the Summit, Short Hills, Livingston corridor
+        ("Bridgewater", 40.5940, -74.6049, "somerset", "l", "minor"),
+        ("Flemington", 40.5123, -74.8593, "hunterdon", "l", "main"),
+        ("New Brunswick", 40.4862, -74.4518, "middlesex", "r", "main"),
+        ("Princeton", 40.3573, -74.6672, "mercer", "r", "key"),
+        ("Trenton", 40.2206, -74.7597, "mercer", "l", "minor"),
+        ("Red Bank", 40.3471, -74.0643, "monmouth", "l", "main"),
+        ("Toms River", 39.9537, -74.1979, "ocean", "l", "main"),
+        ("Cherry Hill", 39.9348, -75.0307, "camden", "r", "main"),
+        ("Atlantic City", 39.3643, -74.4229, "atlantic", "r", "main"),
+        ("Cape May", 38.9351, -74.9060, "cape-may", "r", "main"),
     ],
     "NY": [
-        ("Kingston", 41.9270, -73.9974, "ulster", "l", 0),
-        ("Poughkeepsie", 41.7004, -73.9210, "dutchess", "r", 0),
-        ("Newburgh", 41.5034, -74.0104, "orange-ny", "l", 0),
-        ("Middletown", 41.4459, -74.4229, "orange-ny", "l", 1),
-        ("Brewster", 41.3973, -73.6171, "putnam", "r", 1),
-        ("Mount Kisco", 41.2043, -73.7271, "westchester", "r", 0),
-        ("New City", 41.1476, -73.9896, "rockland", "l", 1),
-        ("White Plains", 41.0340, -73.7629, "westchester", "l", 0),
-        ("Great Neck", 40.8007, -73.7285, "nassau", "t", 1),
-        ("Garden City", 40.7268, -73.6343, "nassau", "b", 0),
-        ("Huntington", 40.8682, -73.4257, "suffolk", "t", 0),
-        ("Stony Brook", 40.9257, -73.1409, "suffolk", "t", 1),
-        ("Southampton", 40.8843, -72.3895, "hamptons", "b", 0),
-        ("East Hampton", 40.9634, -72.1848, "hamptons", "t", 0),
-        ("Montauk", 41.0359, -71.9545, "hamptons", "b", 1),
+        ("Kingston", 41.9270, -73.9974, "ulster", "r", "main"),
+        ("Poughkeepsie", 41.7004, -73.9210, "dutchess", "r", "main"),
+        ("Newburgh", 41.5034, -74.0104, "orange-ny", "l", "main"),
+        ("Middletown", 41.4459, -74.4229, "orange-ny", "r", "minor"),
+        ("Brewster", 41.3973, -73.6171, "putnam", "r", "minor"),
+        ("Mount Kisco", 41.2043, -73.7271, "westchester", "r", "desk"),
+        ("New City", 41.1476, -73.9896, "rockland", "l", "minor"),
+        ("White Plains", 41.0340, -73.7629, "westchester", "l", "key"),   # stands for Westchester's commuter towns
+        ("Great Neck", 40.8007, -73.7285, "nassau", "l", "key"),          # the North Shore: labels either side of the bay
+        ("Port Washington", 40.8257, -73.6982, "nassau", "r", "desk"),
+        ("Garden City", 40.7268, -73.6343, "nassau", "b", "main"),
+        ("Huntington", 40.8682, -73.4257, "suffolk", "b", "main"),
+        ("Stony Brook", 40.9257, -73.1409, "suffolk", "t", "minor"),
+        ("Southampton", 40.8843, -72.3895, "hamptons", "b", "main"),
+        ("East Hampton", 40.9634, -72.1848, "hamptons", "t", "main"),
+        ("Montauk", 41.0359, -71.9545, "hamptons", "b", "minor"),
     ],
-    "CT": [   # Hartford, Storrs, Old Saybrook and Mystic sit outside the catalog's three CT areas: the nearest one
-        ("Greenwich", 41.0262, -73.6282, "fairfield", "b", 0),
-        ("Stamford", 41.0534, -73.5387, "fairfield", "t", 1),
-        ("Westport", 41.1415, -73.3579, "fairfield", "b", 0),
-        ("Danbury", 41.3948, -73.4540, "fairfield", "l", 0),
-        ("Bridgeport", 41.1865, -73.1952, "fairfield", "b", 1),
-        ("New Haven", 41.3083, -72.9279, "new-haven", "b", 0),
-        ("Waterbury", 41.5582, -73.0515, "new-haven", "l", 1),
-        ("Litchfield", 41.7473, -73.1887, "litchfield", "l", 0),
-        ("Hartford", 41.7658, -72.6734, "litchfield", "r", 0),
-        ("Old Saybrook", 41.2918, -72.3762, "new-haven", "b", 0),
-        ("Storrs", 41.8084, -72.2495, "litchfield", "r", 1),
-        ("Mystic", 41.3543, -71.9665, "new-haven", "t", 0),
+    "CT": [   # western Connecticut, close enough for the Gold Coast's towns to be read; Hartford books from the nearest
+              # catalog area (Litchfield County)
+        ("Greenwich", 41.0262, -73.6282, "fairfield", "t", "key"),        # the Gold Coast, along the shore
+        ("Stamford", 41.0534, -73.5387, "fairfield", "b", "key"),
+        ("Darien", 41.0787, -73.4693, "fairfield", "t", "key"),
+        ("Norwalk", 41.1177, -73.4082, "fairfield", "b", "key"),
+        ("Westport", 41.1415, -73.3579, "fairfield", "t", "desk"),
+        ("Danbury", 41.3948, -73.4540, "fairfield", "r", "main"),
+        ("Bridgeport", 41.1865, -73.1952, "fairfield", "b", "minor"),
+        ("New Haven", 41.3083, -72.9279, "new-haven", "r", "main"),
+        ("Waterbury", 41.5582, -73.0515, "new-haven", "l", "minor"),
+        ("Litchfield", 41.7473, -73.1887, "litchfield", "l", "main"),
+        ("Hartford", 41.7658, -72.6734, "litchfield", "l", "main"),
     ],
 }
 NAMES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut"}
-# the part of the map each state's view must show (lon0, lon1, lat0, lat1); the rest of the box shows the neighbours
-FRAMES = {"NJ": (-75.66, -73.60, 38.86, 41.42), "NY": (-74.80, -71.78, 40.50, 42.05),
-          "CT": (-74.12, -71.72, 40.48, 42.16)}
+# the part of the map each state's view must show (lon0, lon1, lat0, lat1); the rest of the box shows the neighbours.
+# On phones New York shows a closer frame: its smaller towns (left off there) set the wider one's edges.
+FRAMES = {"NJ": (-75.62, -73.62, 38.84, 41.39), "NY": (-74.55, -71.88, 40.52, 42.03),
+          "CT": (-74.06, -72.58, 40.60, 41.83)}
+PHONE_FRAMES = {"NY": (-74.40, -72.05, 40.52, 42.03)}
 # destination: (catalog place, label, small label, lat, lon, icon)
 DEST = {"ewr": ("ewr", "Newark", "EWR", 40.6895, -74.1745, "plane"),
         "jfk": ("jfk", "JFK", "JFK", 40.6413, -73.7781, "plane"),
@@ -97,7 +106,7 @@ DEST = {"ewr": ("ewr", "Newark", "EWR", 40.6895, -74.1745, "plane"),
 PREFER = {"NJ": ("ewr", "jfk", "manhattan"), "NY": ("jfk", "manhattan", "ewr"), "CT": ("jfk", "manhattan", "ewr")}
 # where each destination's name goes beside its mark, in each state's view
 DPOS = {"NJ": {"ewr": "b", "manhattan": "r", "jfk": "b"}, "NY": {"jfk": "b", "manhattan": "l", "ewr": "l"},
-        "CT": {"jfk": "r", "manhattan": "r", "ewr": "r"}}
+        "CT": {"jfk": "r", "manhattan": "l", "ewr": "r"}}
 # quiet place names, shown in the matching state's view where they fit: (text, lat, lon, kind)
 LABELS = {
     "NJ": [("Atlantic Ocean", 39.78, -73.78, "water"), ("Delaware Bay", 39.10, -75.25, "water"),
@@ -106,9 +115,8 @@ LABELS = {
     "NY": [("Long Island Sound", 41.06, -73.05, "water"), ("Atlantic Ocean", 40.58, -72.85, "water"),
            ("Connecticut", 41.62, -73.30, "land"), ("New Jersey", 40.98, -74.45, "land"),
            ("New York", 41.78, -74.52, "state")],
-    "CT": [("Long Island Sound", 41.10, -72.62, "water"), ("Massachusetts", 42.125, -72.75, "land"),
-           ("New York", 41.70, -73.80, "land"), ("Long Island", 40.84, -72.98, "land"),
-           ("Connecticut", 41.55, -72.62, "state")],
+    "CT": [("Long Island Sound", 41.03, -73.02, "water"), ("New York", 41.62, -73.66, "land"),
+           ("Long Island", 40.80, -73.20, "land"), ("Connecticut", 41.56, -72.86, "state")],
 }
 
 
@@ -135,6 +143,13 @@ def fare(cat, town, area: str, dest: str, now: datetime) -> list[int] | None:
     return [est.cents // 100, today // 100]
 
 
+def _frame(f: tuple[float, float, float, float]) -> list[float]:
+    """A frame (lon0, lon1, lat0, lat1) as the view box it asks for: [x, y, width, height] in map units."""
+    lon0, lon1, lat0, lat1 = f
+    (x0, y1), (x1, y0) = xy(lon0, lat0), xy(lon1, lat1)
+    return [round(x0, 1), round(y0, 1), round(x1 - x0, 1), round(y1 - y0, 1)]
+
+
 def map_data(now: datetime | None = None) -> dict:
     """Everything the script draws: the towns with their fares, the destinations, each state's view and names."""
     from app.domain import rates
@@ -147,21 +162,21 @@ def map_data(now: datetime | None = None) -> dict:
         x, y = xy(lon, lat)
         doc["dest"][code] = {"label": label, "sub": sub, "x": round(x, 1), "y": round(y, 1), "glyph": glyph}
     for st, towns in TOWNS.items():
-        lon0, lon1, lat0, lat1 = FRAMES[st]
-        (x0, y1), (x1, y0) = xy(lon0, lat0), xy(lon1, lat1)
         pins = []
-        for name, lat, lon, area, pos, minor in towns:
+        for name, lat, lon, area, pos, weight in towns:
             town = _town(cat, name, lat, lon, st, area)
             x, y = xy(lon, lat)
-            pins.append({"name": name, "from": area, "x": round(x, 1), "y": round(y, 1), "pos": pos, "minor": minor,
+            pins.append({"name": name, "from": area, "x": round(x, 1), "y": round(y, 1), "pos": pos,
+                         "minor": int(weight == "minor"), "key": int(weight == "key"), "desk": int(weight == "desk"),
                          "fares": {to: fare(cat, town, area, DEST[to][0], now) for to in DEST}})
         doc["defaultTo"][st] = next((to for to in PREFER[st] if any(p["fares"][to] for p in pins)), PREFER[st][0])
         labels = []
         for text, lat, lon, kind in LABELS[st]:
             x, y = xy(lon, lat)
             labels.append({"text": text, "x": round(x, 1), "y": round(y, 1), "kind": kind})
-        doc["states"][st] = {"frame": [round(x0, 1), round(y0, 1), round(x1 - x0, 1), round(y1 - y0, 1)],
-                             "pins": pins, "labels": labels, "dpos": DPOS[st]}
+        doc["states"][st] = {"frame": _frame(FRAMES[st]), "pins": pins, "labels": labels, "dpos": DPOS[st]}
+        if st in PHONE_FRAMES:
+            doc["states"][st]["pframe"] = _frame(PHONE_FRAMES[st])
     return doc
 
 
@@ -216,6 +231,7 @@ def section(version: str = "") -> str:
   <div class="pm-bar">
     <div class="pm-states" role="tablist" aria-label="State">{states}</div>
     <div class="pm-to" role="radiogroup" aria-label="Destination"><span class="pm-to-l">To</span>{dests}</div>
+    <p class="pm-asknote" id="pm-asknote" aria-live="polite" hidden></p>
   </div>
   <div class="pm-body">
     <div class="pm-map" id="pm-map">

@@ -1,8 +1,14 @@
 /* The Pricing page's fare map (marketing/fare_map.py builds the section and its data; static/fare-map.css styles it).
-   Choose a state (the map zooms to it) and where to (Newark, JFK or Midtown): every town's pin shows its all-in fare,
-   with a hairline route to the destination; a tap opens a card that pre-fills the reservation (site.js) or, where the
-   journey is arranged on request, opens Contact us. Labels are placed so none overlaps another, a pin or a pointer
-   line; one that can't fit shows on hover and is always in the list beside the map. */
+   Choose a state (the map zooms to it) and where to (Newark, JFK or Midtown): every main town shows its all-in fare
+   right beside its dot; pointing at a town (or its row in the list) draws its route, and a tap opens a card that
+   pre-fills the reservation (site.js) or, where the journey is arranged on request, opens Contact us. The smaller towns
+   are open dots whose fare shows on hover; every town is in the list beside the map.
+   The labels: each sits right beside its own dot, never over another label or dot, and never across a border or a
+   coastline (a pixel map of the land, drawn from the same outlines, says what lies under every spot). Where towns
+   crowd, a label may sit a little way off over open water or land, joined to its dot by a fine straight line that
+   crosses no other label, line or dot; a label with nowhere to go gives way (its town an open dot, its fare on hover or
+   a tap). The places are worked out for the state and the map's size, never the destination, so the labels hold still
+   as the destination changes. */
 (function () {
   var data = document.getElementById('pm-data'), map = document.getElementById('pm-map');
   if (!data || !map || !window.ResizeObserver) return;
@@ -14,27 +20,30 @@
   var svg = document.getElementById('pm-svg');
   var arcsG = document.getElementById('pm-arcs'), geoL = document.getElementById('pm-geo');
   var destL = document.getElementById('pm-dests'), pinL = document.getElementById('pm-pins');
-  var leads = document.getElementById('pm-leads');
   var list = document.getElementById('pm-list'), cap = document.getElementById('pm-cap'), pop = document.getElementById('pm-pop');
-  var shadow = document.getElementById('pm-sh');
+  var note = document.getElementById('pm-asknote'), shadow = document.getElementById('pm-sh'), leads = document.getElementById('pm-leads');
   var TO_NAME = {ewr: 'Newark (EWR)', jfk: 'JFK', manhattan: 'Midtown Manhattan'};
   var S = {st: 'NJ', to: {NJ: D.defaultTo.NJ, NY: D.defaultTo.NY, CT: D.defaultTo.CT}, vb: null, anim: 0};
-  var NS = 'http://www.w3.org/2000/svg';
+  var NS = 'http://www.w3.org/2000/svg', PHONE = window.matchMedia('(max-width:760px)');
 
-  /* ---- the view: the state's frame, widened or deepened to the map's shape */
+  /* ---- the view: the state's frame (a closer one on phones, where given), widened or deepened to the map's shape */
+  function frameOf(st) { var s = D.states[st]; return PHONE.matches && s.pframe ? s.pframe : s.frame; }
   function viewFor(st) {
-    var f = D.states[st].frame, w = map.clientWidth, h = map.clientHeight, ar = w / h, far = f[2] / f[3];
+    var f = frameOf(st), w = map.clientWidth, h = map.clientHeight, ar = w / h, far = f[2] / f[3];
     if (ar > far) { var vw = f[3] * ar; return [f[0] - (vw - f[2]) / 2, f[1], vw, f[3]]; }
     var vh = f[2] / ar; return [f[0], f[1] - (vh - f[3]) / 2, f[2], vh];
   }
-  var PHONE = window.matchMedia('(max-width:760px)');
+  /* the map takes the state's shape (tall for New Jersey), within what the screen leaves room for */
   function sizeFor(st) {
-    if (!PHONE.matches) { map.style.height = ''; map.style.aspectRatio = ''; return; }
-    map.style.aspectRatio = 'auto';              /* the height is set here: with a ratio too, the width would follow it */
-    var f = D.states[st].frame, w = map.clientWidth;
-    /* never taller than the screen leaves room for, under the choices above it and the Reserve bar below */
-    var room = Math.max(.85 * w, window.innerHeight - 210);
-    map.style.height = Math.round(Math.min(1.25 * w, room, Math.max(.85 * w, w * f[3] / f[2]))) + 'px';
+    var f = frameOf(st), w = map.clientWidth, fit = w * f[3] / f[2], ih = window.innerHeight;
+    if (PHONE.matches) {
+      map.style.aspectRatio = 'auto';              /* the height is set here: with a ratio too, the width would follow it */
+      var room = Math.max(.85 * w, Math.min(1.5 * w, ih - 210));   /* under the choices above it and the Reserve bar */
+      map.style.height = Math.round(Math.min(room, Math.max(.85 * w, fit))) + 'px';
+    } else {
+      var top = Math.max(600, Math.min(820, ih - 90));
+      map.style.height = Math.round(Math.min(top, Math.max(600, fit))) + 'px';
+    }
   }
   function reshape(vb, ar) {                     /* the same view, cut to another shape about its centre */
     var cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2, w = vb[2], h = vb[3];
@@ -51,6 +60,7 @@
     arcsG.querySelectorAll('.arc').forEach(function (a) { a.setAttribute('stroke-width', (1.1 / unit).toFixed(3)); });
     place();
   }
+  var ARROW = {'-1,0': '←', '1,0': '→', '0,-1': '↑', '0,1': '↓', '-1,1': '↙', '1,1': '↘', '-1,-1': '↖', '1,-1': '↗'};
   function place() {
     var vb = S.vb, W = map.clientWidth, H = map.clientHeight, on = S.to[S.st];
     [geoL, pinL].forEach(function (layer) {
@@ -58,39 +68,103 @@
         var p = px(vb, +el.dataset.x, +el.dataset.y); el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px';
       });
     });
+    /* a destination beyond the view waits at its edge, an arrow pointing the way, while it is the one chosen */
     destL.querySelectorAll('.dest').forEach(function (el) {
-      var p = px(vb, +el.dataset.x, +el.dataset.y), m = 24, inside = p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H;
-      var chosen = el.dataset.to === on;
+      var p = px(vb, +el.dataset.x, +el.dataset.y), m = PHONE.matches ? 20 : 24, inside = p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H;
+      var x = Math.min(Math.max(p[0], m), W - m), y = Math.min(Math.max(p[1], m), H - m), chosen = el.dataset.to === on;
       el.hidden = !inside && !chosen;
       el.classList.toggle('edge', !inside && chosen);
-      el.style.left = Math.min(Math.max(p[0], m), W - m) + 'px';
-      el.style.top = Math.min(Math.max(p[1], m), H - m) + 'px';
+      el.dataset.off = inside ? '' : '1';
+      el.querySelector('.dl').dataset.arrow = ARROW[Math.sign(Math.round(p[0] - x)) + ',' + Math.sign(Math.round(p[1] - y))] || '';
+      el.style.left = x + 'px'; el.style.top = y + 'px';
     });
   }
 
-  /* ---- labels: each tries the free places around its pin, nearest first, then further out on a thin line */
+  /* ---- what lies under each pixel of the map: 2 the chosen state, 1 another state, 0 water. Kept as running sums,
+     so what lies under any box is known at once */
+  var M = {key: ''};
+  function mask() {
+    var W = map.clientWidth, H = map.clientHeight, vb = S.vb, key = [S.st, W, H].concat(vb).join(' ');
+    if (M.key === key) return M;
+    M = {key: key, W: W, H: H, ok: false};
+    var cv = document.createElement('canvas'), ctx = cv.getContext && cv.getContext('2d', {willReadFrequently: true});
+    if (!ctx || !window.Path2D || !W || !H) return M;
+    cv.width = W; cv.height = H;
+    ctx.setTransform(W / vb[2], 0, 0, H / vb[3], -vb[0] * W / vb[2], -vb[1] * H / vb[3]);
+    var lands = Array.prototype.slice.call(svg.querySelectorAll('.land'));
+    lands.sort(function (a, b) { return (a.dataset.st === S.st) - (b.dataset.st === S.st); });   /* the chosen state on top */
+    lands.forEach(function (p) { ctx.fillStyle = p.dataset.st === S.st ? '#f00' : '#0f0'; ctx.fill(new Path2D(p.getAttribute('d'))); });
+    var pix = ctx.getImageData(0, 0, W, H).data, W1 = W + 1, s1 = new Int32Array(W1 * (H + 1)), s2 = new Int32Array(W1 * (H + 1));
+    for (var y = 0; y < H; y++) {
+      var r1 = 0, r2 = 0, up = y * W1, row = up + W1;
+      for (var x = 0; x < W; x++) {
+        var o = (y * W + x) * 4;
+        if (pix[o + 3] > 127) { if (pix[o] > pix[o + 1]) r2++; else r1++; }
+        s1[row + x + 1] = s1[up + x + 1] + r1; s2[row + x + 1] = s2[up + x + 1] + r2;
+      }
+    }
+    M.s1 = s1; M.s2 = s2; M.ok = true;
+    return M;
+  }
+  /* what a box lies on, with a margin around it: 2, 1 or 0 as above, 3 across a border or a coastline, -1 unknown */
+  function under(r, pad) {
+    var m = mask(); if (!m.ok) return -1;
+    var W1 = m.W + 1, x0 = Math.max(0, Math.floor(r[0] - pad)), y0 = Math.max(0, Math.floor(r[1] - pad)),
+        x1 = Math.min(m.W, Math.ceil(r[2] + pad)), y1 = Math.min(m.H, Math.ceil(r[3] + pad));
+    if (x1 <= x0 || y1 <= y0) return -1;
+    function n(s) { return s[y1 * W1 + x1] - s[y0 * W1 + x1] - s[y1 * W1 + x0] + s[y0 * W1 + x0]; }
+    var c2 = n(m.s2), c1 = n(m.s1), c0 = (x1 - x0) * (y1 - y0) - c1 - c2;
+    return (c0 > 2) + (c1 > 2) + (c2 > 2) > 1 ? 3 : c2 > 2 ? 2 : c1 > 2 ? 1 : 0;
+  }
+
+  /* ---- where a label may go: beside its dot on a side or a corner, at a near or a farther gap, slid a little along
+     its side; the dot always stays within the label's span, so the label reads as that dot's */
   function rel(el) {                              /* an element's box in map pixels */
     var a = el.getBoundingClientRect(), m = map.getBoundingClientRect();
     return [a.left - m.left, a.top - m.top, a.right - m.left, a.bottom - m.top];
   }
+  function touch(a, b, pad) { return a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad; }
   function hits(r, boxes, pad) {
-    for (var i = 0; i < boxes.length; i++) {
-      var b = boxes[i];
-      if (r[0] < b[2] + pad && r[2] > b[0] - pad && r[1] < b[3] + pad && r[3] > b[1] - pad) return true;
-    }
+    for (var i = 0; i < boxes.length; i++) if (touch(r, boxes[i], pad)) return true;
     return false;
   }
-  function overlap(r, boxes, pad) {               /* how much of r other things cover, in square pixels */
-    var sum = 0;
-    boxes.forEach(function (b) {
-      var w = Math.min(r[2], b[2] + pad) - Math.max(r[0], b[0] - pad), h = Math.min(r[3], b[3] + pad) - Math.max(r[1], b[1] - pad);
-      if (w > 0 && h > 0) sum += w * h;
-    });
-    return sum;
+  var SIDES = {r: 1, l: 1.2, t: 1.7, b: 1.7, tr: 2.4, br: 2.4, tl: 2.6, bl: 2.6};   /* beside the dot reads best */
+  var ALIGN = {r: 'flex-start', tr: 'flex-start', br: 'flex-start', l: 'flex-end', tl: 'flex-end', bl: 'flex-end'};
+  var STACK = {t: 'flex-end', tl: 'flex-end', tr: 'flex-end', b: 'flex-start', bl: 'flex-start', br: 'flex-start'};
+  function boxAt(sd, x, y, w, h, g, k) {
+    var c = g * .75;
+    switch (sd) {
+      case 'r': return [x + g, y - h / 2 + k, x + g + w, y + h / 2 + k];
+      case 'l': return [x - g - w, y - h / 2 + k, x - g, y + h / 2 + k];
+      case 't': return [x - w / 2 + k, y - g - h, x + w / 2 + k, y - g];
+      case 'b': return [x - w / 2 + k, y + g, x + w / 2 + k, y + g + h];
+      case 'tr': return [x + c, y - c - h, x + c + w, y - c];
+      case 'br': return [x + c, y + c, x + c + w, y + c + h];
+      case 'tl': return [x - c - w, y - c - h, x - c, y - c];
+      default: return [x - c - w, y + c, x - c, y + c + h];
+    }
   }
-  function cut(x1, y1, x2, y2, b, pad) {          /* does the segment cross the box? (Liang-Barsky) */
-    var dx = x2 - x1, dy = y2 - y1, t0 = 0, t1 = 1,
-        P = [-dx, dx, -dy, dy], Q = [x1 - b[0] + pad, b[2] + pad - x1, y1 - b[1] + pad, b[3] + pad - y1];
+  function spots(x, y, w, h, pref, gaps) {
+    var out = [];
+    Object.keys(SIDES).forEach(function (sd) {
+      var side = sd === 'r' || sd === 'l', ks = side ? [0, -5, 5, -9, 9].filter(function (k) { return Math.abs(k) <= h / 2 - 4; }) :
+        sd === 't' || sd === 'b' ? [0, -.28 * w, .28 * w] : [0];
+      gaps.forEach(function (g, gi) {
+        ks.forEach(function (k) {
+          out.push({b: boxAt(sd, x, y, w, h, g, k), sd: sd,
+            cost: (sd === pref ? 0 : SIDES[sd]) + [0, 1.1, 2.6][gi] + Math.abs(k) / (side ? 11 : w)});
+        });
+      });
+    });
+    return out;
+  }
+  function seeded(s) { return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }
+  /* every label's place at once: each takes its best free spot, the most hemmed-in first, and a label may move a
+     neighbour to make room; a few orders are tried and the map that reads best is kept (the same one every time) */
+  function gapTo(x, y, r) { return Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3])); }
+  function cut(s, b, pad) {                       /* does the segment pass through the box? (Liang-Barsky) */
+    var dx = s[2] - s[0], dy = s[3] - s[1], t0 = 0, t1 = 1,
+        P = [-dx, dx, -dy, dy], Q = [s[0] - b[0] + pad, b[2] + pad - s[0], s[1] - b[1] + pad, b[3] + pad - s[1]];
     for (var k = 0; k < 4; k++) {
       if (P[k] === 0) { if (Q[k] < 0) return false; continue; }
       var t = Q[k] / P[k];
@@ -98,124 +172,208 @@
     }
     return true;
   }
-  function cross(a, b) {                           /* do two segments cross? */
+  function cross(a, b) {                          /* do two segments cross? */
     function o(p, q, r) { return Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); }
-    var a1 = [a[0], a[1]], a2 = [a[2], a[3]], b1 = [b[0], b[1]], b2 = [b[2], b[3]];
-    return o(a1, a2, b1) !== o(a1, a2, b2) && o(b1, b2, a1) !== o(b1, b2, a2);
+    return o([a[0], a[1]], [a[2], a[3]], [b[0], b[1]]) !== o([a[0], a[1]], [a[2], a[3]], [b[2], b[3]]) &&
+           o([b[0], b[1]], [b[2], b[3]], [a[0], a[1]]) !== o([b[0], b[1]], [b[2], b[3]], [a[2], a[3]]);
   }
-  /* [offset x, offset y, share of the label's width, share of its height] from the pin to the label's corner */
-  var NEAR = {r: [10, 0, 0, -.5], l: [-10, 0, -1, -.5], t: [0, -10, -.5, -1], b: [0, 10, -.5, 0],
-              tr: [6, -6, 0, -1], tl: [-6, -6, -1, -1], br: [6, 6, 0, 0], bl: [-6, 6, -1, 0]};
-  function candidates(pref) {
-    var out = [pref].concat(['r', 'l', 't', 'b', 'tr', 'tl', 'br', 'bl'].filter(function (c) { return c !== pref; }));
-    [34, 52, 72, 94, 120, 150].forEach(function (d) {
-      [0, 180, 315, 45, 135, 225, 270, 90, 340, 200, 20, 160].forEach(function (a) { out.push({d: d, a: a}); });
+  /* where towns crowd: a spot a little way off, the label's near edge facing the dot along a fine straight line */
+  function callouts(x, y, w, h, lens) {
+    var out = [];
+    lens.forEach(function (L, li) {
+      for (var a = 0; a < 360; a += 30) {
+        var ux = Math.cos(a * Math.PI / 180), uy = -Math.sin(a * Math.PI / 180), ex = x + ux * L, ey = y + uy * L, bx, by, sd;
+        if (Math.abs(ux) > .8) { bx = ux > 0 ? ex : ex - w; by = ey - h / 2; sd = ux > 0 ? 'r' : 'l'; }
+        else { bx = ex - w / 2; by = uy > 0 ? ey : ey - h; sd = uy > 0 ? 'b' : 't'; }
+        var b = [bx, by, bx + w, by + h], e = [Math.min(Math.max(x, b[0]), b[2]), Math.min(Math.max(y, b[1]), b[3])];
+        out.push({b: b, sd: sd, ln: [x, y, e[0], e[1]], d: 9, cost: 8 + li * .8 + (a % 90 ? .3 : 0)});
+      }
     });
     return out;
   }
-  function boxFor(c, x, y, w, h, s) {
-    if (typeof c === 'string') {
-      var n = NEAR[c], left = x + n[0] + n[2] * w, top = y + n[1] + n[3] * h;
-      return [left, top, left + w, top + h];
-    }
-    var cx = x + Math.cos(c.a * Math.PI / 180) * (c.d * s + w / 2), cy = y - Math.sin(c.a * Math.PI / 180) * (c.d * s * .8 + h / 2);
-    return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
-  }
-  function edgePoint(x, y, r) {                   /* where a pointer line from the pin meets the label */
-    return [Math.min(Math.max(x, r[0]), r[2]), Math.min(Math.max(y, r[1]), r[3])];
-  }
-  function layout() {
-    var W = map.clientWidth, H = map.clientHeight, s = Math.max(.7, Math.min(1, W / 900)), boxes = [], segs = [], m = 4;
-    leads.setAttribute('width', W); leads.setAttribute('height', H); leads.innerHTML = '';
-    var towns = townsOf(S.st), pins = Array.prototype.slice.call(pinL.querySelectorAll('.pin'));
-    pins.forEach(function (el) {
-      if (!el.offsetParent) return;
-      var x = parseFloat(el.style.left), y = parseFloat(el.style.top); boxes.push([x - 6, y - 6, x + 6, y + 6]);
-    });
-    function half(el) { return el.classList.contains('on') ? (PHONE.matches ? 12 : 15) : 5; }   /* the square grows: not measured */
-    /* destinations first: every marker, then the chosen label (always shown), then the others where they fit */
-    var dests = Array.prototype.slice.call(destL.querySelectorAll('.dest:not([hidden])'));
-    dests.sort(function (a, b) { return b.classList.contains('on') - a.classList.contains('on'); });
-    dests.forEach(function (el) {
-      var x = parseFloat(el.style.left), y = parseFloat(el.style.top), g = half(el);
-      boxes.push([x - g - 4, y - g - 4, x + g + 4, y + g + 4]);
-    });
-    dests.forEach(function (el) {
-      var x = parseFloat(el.style.left), y = parseFloat(el.style.top), dl = el.querySelector('.dl'), on = el.classList.contains('on');
-      dl.classList.remove('off');
-      var g = half(el), w = dl.offsetWidth, h = dl.offsetHeight;
-      var pref = (D.states[S.st].dpos || {})[el.dataset.to] || 'r', spot = null, best = null, least = Infinity;
-      var opts = [pref].concat(['r', 'b', 'l', 't', 'tr', 'br', 'tl', 'bl'].filter(function (c) { return c !== pref; }));
-      for (var i = 0; i < opts.length && !spot; i++) {
-        var c = opts[i], a = g + 8, d = g + 5;
-        var r = c === 'r' ? [x + a, y - h / 2] : c === 'l' ? [x - a - w, y - h / 2] : c === 't' ? [x - w / 2, y - a - h] :
-                c === 'b' ? [x - w / 2, y + a] : c === 'tr' ? [x + d, y - d - h] : c === 'br' ? [x + d, y + d] :
-                c === 'tl' ? [x - d - w, y - d - h] : [x - d - w, y + d];
-        if (c === 'r' || c === 'l') r[1] = Math.min(Math.max(r[1], m + 1), H - m - 1 - h);   /* slide along the side it is on */
-        else r[0] = Math.min(Math.max(r[0], m + 1), W - m - 1 - w);
-        var box = [r[0], r[1], r[0] + w, r[1] + h];
-        if (box[0] < m || box[2] > W - m || box[1] < m || box[3] > H - m) continue;
-        if (c === 'r' || c === 'l' ? box[1] > y + g || box[3] < y - g : box[0] > x + g || box[2] < x - g) continue;
-        var cost = overlap(box, boxes, 2);
-        if (!cost) spot = box; else if (cost < least) { least = cost; best = box; }
+  function solve(items, pad) {
+    var n = items.length, at = [], all = [];
+    items.forEach(function (it, k) { at[k] = all.length; it.cands.forEach(function (c) { all.push({c: c, it: it}); }); });
+    var N = all.length, clashes = new Uint8Array(N * N);
+    /* two labels clash where they touch, where one sits nearer the other's dot than that dot's own label does, or where
+       a line crosses the other label or its line */
+    for (var a = 0; a < N; a++) for (var b = a + 1; b < N; b++) {
+      var A = all[a], B = all[b];
+      if (A.it === B.it) continue;
+      if (touch(A.c.b, B.c.b, pad) || gapTo(A.it.x, A.it.y, B.c.b) < A.c.d + 3 || gapTo(B.it.x, B.it.y, A.c.b) < B.c.d + 3 ||
+          (A.c.ln && cut(A.c.ln, B.c.b, 2)) || (B.c.ln && cut(B.c.ln, A.c.b, 2)) || (A.c.ln && B.c.ln && cross(A.c.ln, B.c.ln))) {
+        clashes[a * N + b] = clashes[b * N + a] = 1;
       }
-      if (!spot && on) spot = best;
-      if (!spot) { dl.classList.add('off'); return; }
-      dl.style.transform = 'translate(' + (spot[0] - x) + 'px,' + (spot[1] - y) + 'px)';
-      boxes.push(spot);
-    });
-    /* towns, the main ones first; each measured at its widest fare so the labels hold still as the fares change */
-    var order = pins.map(function (el, i) { return i; }).sort(function (a, b) { return towns[a].minor - towns[b].minor || a - b; });
-    order.forEach(function (i) {
-      var el = pins[i], t = towns[i], tag = el.querySelector('.tag'), pr = el.querySelector('.pr'), keep = pr.textContent;
-      if (!el.offsetParent) return;
-      /* the widest price; "On request" is wider than any price, so only a tag that says it grows to fit */
-      var widest = Object.keys(t.fares).filter(function (k) { return t.fares[k]; }).map(function (k) { return priceText(t.fares[k]); })
-        .sort(function (a, b) { return b.length - a.length; })[0] || keep;
-      if (!t.fares[S.to[S.st]]) widest = keep;
-      pr.textContent = widest; tag.style.minWidth = '';
-      var w = tag.offsetWidth, h = tag.offsetHeight; pr.textContent = keep;
-      var x = parseFloat(el.style.left), y = parseFloat(el.style.top), spot = null, how = null;
-      var cs = candidates(t.pos);
-      for (var k = 0; k < cs.length && !spot; k++) {
-        var b = boxFor(cs[k], x, y, w, h, s);
-        if (b[0] <= m || b[2] >= W - m || b[1] <= m || b[3] >= H - m || hits(b, boxes, 3)) continue;
-        if (segs.some(function (g) { return cut(g[0], g[1], g[2], g[3], b, 2); })) continue;   /* never over a pointer line */
-        if (typeof cs[k] !== 'string') {           /* a pointer line crosses no other pin, label or line */
-          var e = edgePoint(x, y, b), seg = [x, y, e[0], e[1]];
-          if (boxes.some(function (o) { return !(x >= o[0] && x <= o[2] && y >= o[1] && y <= o[3]) && cut(x, y, e[0], e[1], o, 1); })) continue;
-          if (segs.some(function (g) { return cross(g, seg); })) continue;
+    }
+    function cost(k, c) { return c < 0 ? items[k].need : items[k].cands[c].cost; }
+    function clash(k, c, pick) {                  /* the labels already placed that this spot would touch */
+      var out = [], g = (at[k] + c) * N;
+      for (var j = 0; j < n; j++) if (j !== k && pick[j] >= 0 && clashes[g + at[j] + pick[j]]) out.push(j);
+      return out;
+    }
+    var rand = seeded(20261216), best = null;
+    for (var run = 0; run < 12; run++) {
+      var key = items.map(function (it) { return it.cands.length - it.need / 10 + (run ? rand() * 8 : 0); });
+      var order = items.map(function (it, k) { return k; }).sort(function (x, y) { return key[x] - key[y]; });
+      var pick = items.map(function () { return -1; });
+      order.forEach(function (k) {
+        for (var c = 0; c < items[k].cands.length; c++) if (!clash(k, c, pick).length) { pick[k] = c; return; }
+      });
+      for (var pass = 0, moved = true; pass < 6 && moved; pass++) {
+        moved = false;
+        for (var k = 0; k < n; k++) {
+          var now = cost(k, pick[k]);
+          for (var c = 0; c < items[k].cands.length && items[k].cands[c].cost < now - 1e-9; c++) {
+            var cl = clash(k, c, pick);
+            if (!cl.length) { pick[k] = c; moved = true; break; }
+            if (cl.length > 1) continue;
+            var j = cl[0], was = pick[j], mine = pick[k], room = now + cost(j, was) - items[k].cands[c].cost, to = -1;
+            pick[k] = c; pick[j] = -1;
+            for (var d = 0; d < items[j].cands.length && items[j].cands[d].cost < room - 1e-9; d++) {
+              if (d !== was && !clash(j, d, pick).length) { to = d; break; }
+            }
+            if (to >= 0 || items[j].need < room - 1e-9) { pick[j] = to; moved = true; break; }
+            pick[k] = mine; pick[j] = was;
+          }
         }
-        spot = b; how = cs[k];
       }
-      tag.classList.toggle('off', !spot);
-      if (!spot) { spot = boxFor(t.pos, x, y, w, h, s); how = t.pos; } else boxes.push(spot);
-      tag.style.minWidth = w + 'px';
-      tag.style.transform = 'translate(' + (spot[0] - x) + 'px,' + (spot[1] - y) + 'px)';
-      var align = typeof how === 'string' ? ({r: 'flex-start', tr: 'flex-start', br: 'flex-start', l: 'flex-end', tl: 'flex-end',
-        bl: 'flex-end'}[how] || 'center') : 'center';
-      tag.style.alignItems = align;
-      if (typeof how !== 'string' && !tag.classList.contains('off')) {
-        var e = edgePoint(x, y, spot), ln = document.createElementNS(NS, 'line');
-        ln.setAttribute('x1', x); ln.setAttribute('y1', y); ln.setAttribute('x2', e[0]); ln.setAttribute('y2', e[1]);
-        ln.dataset.i = i; leads.appendChild(ln); segs.push([x, y, e[0], e[1]]);
-      }
-    });
-    /* place names last, where nothing else is; a neighbour's or a sea's name never sits on the chosen state */
-    var shape = svg.querySelector('.land.st.on'), pt = svg.createSVGPoint && svg.createSVGPoint(), vb = S.vb;
-    function onState(r) {
-      if (!shape || !pt || !shape.isPointInFill) return false;
-      for (var i = 0; i <= 4; i++) for (var j = 0; j <= 2; j++) {
-        pt.x = vb[0] + (r[0] + (r[2] - r[0]) * i / 4) / W * vb[2]; pt.y = vb[1] + (r[1] + (r[3] - r[1]) * j / 2) / H * vb[3];
-        try { if (shape.isPointInFill(pt)) return true; } catch (e) { return false; }
-      }
-      return false;
+      var sc = 0; for (var q = 0; q < n; q++) sc += cost(q, pick[q]);
+      if (!best || sc < best.sc - 1e-9) best = {sc: sc, pick: pick};
     }
-    geoL.querySelectorAll('.geo').forEach(function (g) {
-      g.classList.remove('off'); var r = rel(g);
-      g.classList.toggle('off', hits(r, boxes, 4) || r[0] < 2 || r[1] < 2 || r[2] > W - 2 || r[3] > H - 2 ||
-        (!g.classList.contains('g-state') && onState(r)));
+    return best ? best.pick : [];
+  }
+
+  /* a destination's name as it shows when chosen, and a town's label at its widest: every fare it can show, "On
+     request" included, but not a destination every town of the state is arranged on request to (no fare shows then) */
+  function onSize(el) {
+    var c = el.cloneNode(true), dl = c.querySelector('.dl');
+    c.hidden = false; c.className = 'dest on' + (el.dataset.off ? ' edge' : ''); c.style.visibility = 'hidden';
+    dl.className = 'dl'; dl.style.transform = '';
+    destL.appendChild(c); var s = [dl.offsetWidth, dl.offsetHeight]; destL.removeChild(c);
+    return s;
+  }
+  function sizeOf(el, t, skip) {
+    var tag = el.querySelector('.tag'), pr = el.querySelector('.pr'), keep = pr.textContent, ask = el.classList.contains('ask'), w = 0, h = 0;
+    tag.style.minWidth = ''; tag.style.height = '';
+    Object.keys(t.fares).forEach(function (to) {
+      if (skip[to]) return;
+      pr.textContent = priceText(t.fares[to]); el.classList.toggle('ask', !t.fares[to]);
+      w = Math.max(w, tag.offsetWidth); h = Math.max(h, tag.offsetHeight);
     });
+    pr.textContent = keep; el.classList.toggle('ask', ask);
+    return w ? [w, h] : [tag.offsetWidth, tag.offsetHeight];
+  }
+
+  function layout() {
+    var W = map.clientWidth, H = map.clientHeight, m = 4, ph = PHONE.matches, st = S.st;
+    var towns = townsOf(st), pins = Array.prototype.slice.call(pinL.querySelectorAll('.pin'));
+    var asking = map.classList.contains('all-ask'); map.classList.remove('all-ask');   /* measured with the fares shown */
+    var dots = [], marks = [], taken = [];
+    pins.forEach(function (el, i) {
+      if (!el.offsetParent) return;
+      var x = parseFloat(el.style.left), y = parseFloat(el.style.top); dots[i] = [x - 6, y - 6, x + 6, y + 6];
+    });
+    var allDots = dots.filter(Boolean);
+    /* the destinations: every mark at its chosen size, every name where it sits when chosen, so the towns' labels hold
+       still whichever is chosen; the state's first destination takes its best place first */
+    var q = ph ? 15 : 17, first = D.defaultTo[st], dpos = D.states[st].dpos || {};
+    var dests = Array.prototype.slice.call(destL.querySelectorAll('.dest'));
+    dests.sort(function (a, b) { return (b.dataset.to === first) - (a.dataset.to === first); });
+    dests.forEach(function (el) { var x = parseFloat(el.style.left), y = parseFloat(el.style.top); marks.push([x - q, y - q, x + q, y + q]); });
+    var named = dests.map(function (el, n) {
+      var x = parseFloat(el.style.left), y = parseFloat(el.style.top), sz = onSize(el), best = null;
+      var near = marks.filter(function (mk, j) { return j !== n; }), names = el.dataset.off ? [] : taken.slice();
+      spots(x, y, sz[0], sz[1], dpos[el.dataset.to] || 'r', [q + 7, q + 12]).forEach(function (c) {
+        var b = c.b; if (b[0] < m || b[1] < m || b[2] > W - m || b[3] > H - m) return;
+        /* best over water or a neighbour, leaving the state's own land to its towns */
+        var u = under(b, 2), cost = c.cost + (u === 3 ? 30 : u === 2 ? 1 : u === 1 ? .3 : 0) + (hits(b, allDots, 2) ? 60 : 0) +
+          (hits(b, near, 3) ? 60 : 0) + (hits(b, names, 4) ? 60 : 0);
+        if (!best || cost < best.cost) best = {b: b, sd: c.sd, cost: cost};
+      });
+      if (best && !el.dataset.off) taken.push(best.b);
+      return {el: el, x: x, y: y, spot: best};
+    });
+    named.forEach(function (d) { if (d.spot && d.el.dataset.off) taken.push(d.spot.b); });
+    /* the towns: each spot beside its dot that lies clear of the other dots, the destinations and every border */
+    var skip = {}, gaps = ph ? [7, 11, 16] : [8, 13, 19], items = [];
+    Object.keys(D.dest).forEach(function (to) { skip[to] = towns.every(function (t) { return !t.fares[to]; }); });
+    pins.forEach(function (el, i) {
+      if (!el.offsetParent) return;
+      var t = towns[i], sz = sizeOf(el, t, skip), x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+      var others = allDots.filter(function (d) { return d !== dots[i]; }), cands = [], clear = null;
+      spots(x, y, sz[0], sz[1], t.pos, gaps).forEach(function (c) {
+        var b = c.b; if (b[0] < m || b[1] < m || b[2] > W - m || b[3] > H - m) return;
+        var u = under(b, 3); if (u === 3) return;
+        if (!clear || c.cost < clear.cost) clear = c;
+        if (hits(b, others, 1) || hits(b, marks, 3) || hits(b, taken, 4)) return;
+        /* a label reads as its own town's: no other dot lies as near it */
+        var d = gapTo(x, y, b);
+        if (others.some(function (o) { return gapTo((o[0] + o[2]) / 2, (o[1] + o[3]) / 2, b) < d + 3; })) return;
+        cands.push({b: b, sd: c.sd, d: d, cost: c.cost + (u === 0 ? .3 : u === 1 ? 1.4 : 0)});
+      });
+      if (!t.minor) callouts(x, y, sz[0], sz[1], ph ? [18, 26] : [24, 34, 46]).forEach(function (c) {
+        var b = c.b, ln = c.ln; if (b[0] < m || b[1] < m || b[2] > W - m || b[3] > H - m) return;
+        var u = under(b, 3); if (u === 3) return;
+        if (hits(b, marks, 3) || hits(b, taken, 4)) return;
+        /* no other dot near the label: the farther off it sits, the clearer of other dots it must be, so it never reads
+           as a neighbour's */
+        var far = Math.max(16, .75 * Math.hypot(ln[2] - ln[0], ln[3] - ln[1]));
+        if (others.some(function (o) { return gapTo((o[0] + o[2]) / 2, (o[1] + o[3]) / 2, b) < far; })) return;
+        if (others.some(function (o) { return cut(ln, o, 2); }) || marks.some(function (o) { return cut(ln, o, 2); }) ||
+            taken.some(function (o) { return cut(ln, o, 2); })) return;
+        c.cost += u === 0 ? .3 : u === 1 ? 1.4 : 0;
+        cands.push(c);
+      });
+      cands.sort(function (a, b) { return a.cost - b.cost; });
+      items.push({i: i, x: x, y: y, w: sz[0], h: sz[1], minor: !!t.minor, need: t.key ? 100 : 40, cands: cands,
+        shown: null, spare: cands[0] || clear || {b: boxAt('r', x, y, sz[0], sz[1], gaps[0], 0), sd: 'r'}});
+    });
+    var main = items.filter(function (it) { return !it.minor; }), pick = solve(main, 4);
+    main.forEach(function (it, k) { if (pick[k] >= 0) { it.shown = it.cands[pick[k]]; taken.push(it.shown.b); } });
+    leads.setAttribute('width', W); leads.setAttribute('height', H); leads.innerHTML = '';
+    main.forEach(function (it) {                    /* a label set off from its dot: the line from the dot's edge */
+      var ln = it.shown && it.shown.ln; if (!ln) return;
+      var dx = ln[2] - ln[0], dy = ln[3] - ln[1], L = Math.hypot(dx, dy), e = document.createElementNS(NS, 'line');
+      e.setAttribute('x1', (ln[0] + dx / L * 5.5).toFixed(1)); e.setAttribute('y1', (ln[1] + dy / L * 5.5).toFixed(1));
+      e.setAttribute('x2', (ln[2] - dx / L * 2).toFixed(1)); e.setAttribute('y2', (ln[3] - dy / L * 2).toFixed(1));
+      e.dataset.i = it.i; leads.appendChild(e);
+    });
+    items.forEach(function (it) {                  /* a smaller town's label, and one that gave way, show on hover */
+      var tag = pins[it.i].querySelector('.tag'), sp = it.shown || it.spare;
+      tag.classList.toggle('off', !it.shown && !it.minor);
+      pins[it.i].classList.toggle('quiet', !it.shown && !it.minor);
+      tag.style.minWidth = it.w + 'px'; tag.style.height = it.h + 'px';
+      tag.style.transform = 'translate(' + (sp.b[0] - it.x) + 'px,' + (sp.b[1] - it.y) + 'px)';
+      tag.style.alignItems = ALIGN[sp.sd] || 'center'; tag.style.justifyContent = STACK[sp.sd] || 'center';
+    });
+    /* the destinations' names in their places: the chosen one full size, the others quieter, closer to their marks; a
+       quiet name that would cross a coastline or a border, or touch a label, waits for a hover */
+    var labelled = main.filter(function (it) { return it.shown; }).map(function (it) { return it.shown.b; });
+    named.forEach(function (d) {
+      var dl = d.el.querySelector('.dl');
+      dl.classList.toggle('off', !d.spot);
+      if (d.el.hidden || !d.spot) return;
+      var w = dl.offsetWidth, h = dl.offsetHeight, b = d.spot.b, sd = d.spot.sd, k = d.el.classList.contains('on') ? 0 : q - 7;
+      var left = /r/.test(sd) ? b[0] : /l/.test(sd) ? b[2] - w : (b[0] + b[2] - w) / 2;
+      var top = /t/.test(sd) ? b[3] - h : /b/.test(sd) ? b[1] : (b[1] + b[3] - h) / 2;
+      var dx = /r/.test(sd) ? -1 : /l/.test(sd) ? 1 : 0, dy = /t/.test(sd) ? 1 : /b/.test(sd) ? -1 : 0, f = dx && dy ? .75 : 1;
+      dl.style.transform = 'translate(' + (left + dx * k * f - d.x) + 'px,' + (top + dy * k * f - d.y) + 'px)';
+      dl.style.textAlign = /r/.test(sd) ? 'left' : /l/.test(sd) ? 'right' : 'center';
+      if (!d.el.classList.contains('on')) {
+        var r = rel(dl);
+        dl.classList.toggle('off', under(r, 1) === 3 || hits(r, labelled, 3) || hits(r, allDots, 1));
+      }
+    });
+    /* place names last, where nothing else is: a sea's on water, a neighbour's on the neighbour, the state's on it */
+    var busy = marks.concat(taken);
+    geoL.querySelectorAll('.geo').forEach(function (g) {
+      g.classList.remove('off');
+      var r = rel(g), u = under(r, 3), want = g.classList.contains('g-water') ? 0 : g.classList.contains('g-state') ? 2 : 1;
+      /* well clear of every dot, so a place name never reads as a town's label */
+      g.classList.toggle('off', hits(r, busy, 6) || hits(r, allDots, ph ? 16 : 22) || r[0] < m || r[1] < m || r[2] > W - m ||
+        r[3] > H - m || (u >= 0 && u !== want));
+    });
+    map.classList.toggle('all-ask', asking);
   }
 
   /* ---- builders */
@@ -251,7 +409,7 @@
     pinL.innerHTML = '';
     townsOf(st).forEach(function (t, i) {
       var b = document.createElement('button');
-      b.className = 'pin out' + (t.minor ? ' minor' : ''); b.dataset.i = i; b.dataset.x = t.x; b.dataset.y = t.y;
+      b.className = 'pin out' + (t.minor ? ' minor' : '') + (t.desk ? ' desk' : ''); b.dataset.i = i; b.dataset.x = t.x; b.dataset.y = t.y;
       b.innerHTML = '<i class="dot"></i><span class="tag"><span class="nm">' + t.name + '</span><b class="pr"></b></span>';
       b.addEventListener('mouseenter', function () { hi(i, true); });
       b.addEventListener('mouseleave', function () { hi(i, false); });
@@ -262,6 +420,15 @@
 
   function fares(animate) {
     var st = S.st, to = S.to[st], towns = townsOf(st);
+    /* where every town of the state is arranged on request (Newark, while the licences leave it off), the map shows the
+       towns by name and says so once, above it */
+    var none = towns.every(function (t) { return !t.fares[to]; });
+    map.classList.toggle('all-ask', none);
+    if (note) {
+      note.hidden = !none;
+      note.textContent = none ? 'We arrange journeys from ' + D.names[st] + ' to ' + D.dest[to].label +
+        ' personally: tap a town and we will confirm its price.' : '';
+    }
     document.querySelectorAll('.pm-to button').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.to === to); });
     destL.querySelectorAll('.dest').forEach(function (el) { el.classList.toggle('on', el.dataset.to === to); });
     pinL.querySelectorAll('.pin').forEach(function (el) {
@@ -286,11 +453,11 @@
     });
     place();
     layout();
-    drawArcs(animate);
+    drawArcs();
   }
 
-  /* hairline routes from every town to where they are going, drawn in as the destination changes */
-  function drawArcs(animate) {
+  /* each town's route to where it is going, a fine arc: hidden until the town is pointed at or opened */
+  function drawArcs() {
     var d = D.dest[S.to[S.st]], unit = map.clientWidth / S.vb[2];
     arcsG.innerHTML = '';
     townsOf(S.st).forEach(function (t, i) {
@@ -302,20 +469,24 @@
       p.setAttribute('d', 'M' + t.x + ',' + t.y + 'Q' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' ' + d.x + ',' + d.y);
       p.setAttribute('stroke-width', (1.1 / unit).toFixed(3));
       arcsG.appendChild(p);
-      if (!animate) return;
-      var L = p.getTotalLength();
-      p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
-      p.getBoundingClientRect();
-      p.style.transition = 'stroke-dashoffset .9s cubic-bezier(.3,.7,.2,1) ' + (i * 22) + 'ms, stroke-opacity .25s';
-      p.style.strokeDashoffset = 0;
     });
+  }
+  function drawIn(arc) {                          /* the route draws from the town to the destination */
+    var L = arc.getTotalLength();
+    arc.style.transition = 'none'; arc.style.strokeDasharray = L; arc.style.strokeDashoffset = L;
+    arc.getBoundingClientRect();
+    arc.style.transition = 'stroke-dashoffset .7s cubic-bezier(.3,.7,.2,1), stroke-opacity .3s'; arc.style.strokeDashoffset = 0;
   }
 
   function hi(i, on) {
     var pin = pinL.querySelector('.pin[data-i="' + i + '"]'), arc = arcsG.querySelector('.arc[data-i="' + i + '"]');
     var row = list.querySelector('button[data-i="' + i + '"]');
     [pin, row].forEach(function (el) { if (el) el.classList.toggle('hi', on); });
-    if (arc) { arc.classList.toggle('hi', on); if (on) arcsG.appendChild(arc); }
+    if (arc) {
+      var shown = arc.classList.contains('hi') || arc.classList.contains('keep');
+      arc.classList.toggle('hi', on);
+      if (on) { arcsG.appendChild(arc); if (!shown) drawIn(arc); }
+    }
   }
 
   function openPop(i) {
@@ -329,7 +500,9 @@
         '<a class="go" href="#reserve" data-journey data-from="' + t.from + '" data-to="' + to + '">Reserve this ride</a>' :
         '<p class="fare"><b>On request</b></p><p class="inc">We arrange this journey personally. Tell us when you travel ' +
         'and we will confirm a price.</p><a class="go" href="#contact">Ask us about it</a>');
-    pop.hidden = false; pinL.querySelectorAll('.pin.open').forEach(function (p) { p.classList.remove('open'); }); pin.classList.add('open');
+    closePop(); pop.hidden = false; pin.classList.add('open');
+    var arc = arcsG.querySelector('.arc[data-i="' + i + '"]');
+    if (arc) { if (!arc.classList.contains('hi')) drawIn(arc); arc.classList.add('keep'); arcsG.appendChild(arc); }
     var w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.min(Math.max(x - w / 2, 12), W - w - 12), top = y - h - 18;
     if (top < 12) top = y + 18;
@@ -337,15 +510,19 @@
     pop.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); closePop(); });
     pop.addEventListener('click', function (e) { if (!e.target.closest('a')) e.stopPropagation(); });
   }
-  function closePop() { pop.hidden = true; pinL.querySelectorAll('.pin.open').forEach(function (p) { p.classList.remove('open'); }); }
+  function closePop() {
+    pop.hidden = true;
+    pinL.querySelectorAll('.pin.open').forEach(function (p) { p.classList.remove('open'); });
+    arcsG.querySelectorAll('.arc.keep').forEach(function (a) { a.classList.remove('keep'); });
+  }
   document.addEventListener('click', closePop);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) closePop(); });
 
   /* ---- choosing */
-  function chooseTo(to) { pop.hidden = true; S.to[S.st] = to; fares(true); }
+  function chooseTo(to) { closePop(); S.to[S.st] = to; fares(true); }
   function chooseState(st) {
     if (st === S.st) return;
-    pop.hidden = true;
+    closePop();
     document.querySelectorAll('.pm-states button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.st === st); });
     map.style.transition = 'none'; sizeFor(st); void map.offsetHeight; map.style.transition = '';
     var from = reshape(S.vb, map.clientWidth / map.clientHeight), target = viewFor(st), t0 = performance.now(), dur = 750,
@@ -384,7 +561,7 @@
   var lastW = 0;
   new ResizeObserver(function () {
     if (map.classList.contains('zooming') || map.clientWidth === lastW) return;
-    lastW = map.clientWidth; sizeFor(S.st); setView(viewFor(S.st)); layout(); drawArcs(false);
+    lastW = map.clientWidth; sizeFor(S.st); setView(viewFor(S.st)); layout(); drawArcs();
   }).observe(map);
   window.pm = {chooseState: chooseState, chooseTo: chooseTo, openPop: openPop};
 })();
