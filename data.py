@@ -375,7 +375,13 @@ PRICING = {
     #     bridges and tunnels), else the crossings: the Hudson (Port Authority) between New Jersey or Pennsylvania
     #     and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion charge when any
     #     place is in the zone, the Delaware into Pennsylvania.
-    #   * minimum_cents: the least any journey costs.
+    #   * suburb_premium: New York outside the city (Long Island and the Hamptons, Westchester, Rockland, the Hudson
+    #     Valley) and Connecticut pay `factor` x the fare (tolls aside) on every journey of the "ny_ct" tariff that
+    #     has a place there (rates.suburb_premium). Why: Uber charges about $7.40 a mile from New Jersey to JFK but
+    #     only $4-6 from these areas, so at Uber's level they sat below Uber's own rush price while New Jersey sat
+    #     well above it, and every limousine company prices them far higher (docs/PRICE-CHANGES.md). Set factor to
+    #     1.0 to undo it. New Jersey, Pennsylvania and trips within New York City are not touched.
+    #   * minimum_cents: the least any journey costs (the regular price; the launch offer still takes its share).
     # Rounded up to $5, all-in (tolls, congestion charges, gratuity). One price both ways (Uber charges about 1.5
     # times as much for the same trip starting in New York City). No cost floor: a discount takes off what it says.
     # Priced on exact addresses where the pickup and drop-off are given (Google road miles and tolls,
@@ -389,7 +395,8 @@ PRICING = {
         "shore_factor": 1.30,
         "shore_counties": ["monmouth", "ocean", "atlantic", "cape-may"],
         "manhattan_factor": 1.10,
-        "minimum_cents": 0,
+        "suburb_premium": {"factor": 1.25, "states": ["NY", "CT"]},   # December 16, 2026 — owner's decision
+        "minimum_cents": 15000,                                          # December 16, 2026 — owner's decision
     },
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
     # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.

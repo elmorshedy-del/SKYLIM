@@ -4,8 +4,9 @@ Point to point, one price at any hour, any day: Uber Premier SUV's typical price
 where no Sunday price was read) plus the region's average rush-hour uplift, halfway between calm and rush
 (data.PRICING):
 
-    price = the formula without the shore factor (tariff_cents) x the area's level (area_level) + the journey's tolls,
-            never below the tariff's minimum, rounded up to $5, all-in
+    price = the formula without the shore factor (tariff_cents) x the area's level (area_level)
+            x the suburb premium (suburb_premium: Long Island, Westchester, the Hudson Valley, Connecticut)
+            + the journey's tolls, never below the tariff's minimum, rounded up to $5, all-in
 
     formula = (base + airport amount + per mile x passenger road miles) x Manhattan
 
@@ -393,12 +394,25 @@ def area_level(cat: Catalog, places) -> float:
     return math.exp(num / den)
 
 
+def suburb_premium(cat: Catalog, places) -> float:
+    """PRICING["tariff"]["suburb_premium"]["factor"] on a journey of the "ny_ct" tariff with a place (not an airport)
+    in New York outside the city or in Connecticut — Long Island, Westchester, the Hudson Valley, Connecticut; else 1.
+    Uber prices these areas far lower per mile than New Jersey, so the Uber-based fare sat too low there."""
+    cfg = cat.params["tariff"].get("suburb_premium") or {}
+    factor = cfg.get("factor", 1.0)
+    if factor == 1.0 or region(places) != "ny_ct":
+        return 1.0
+    states = set(cfg.get("states", ()))
+    return factor if any(x.kind != "airport" and not x.nyc and x.state in states for x in places) else 1.0
+
+
 def market_cents(cat: Catalog, places, miles: float) -> float:
     """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
     the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the shore factor
-    itself where no trip was read near it) + the journey's tolls; never below the tariff's minimum. Not rounded."""
+    itself where no trip was read near it) x the suburb premium (suburb_premium) + the journey's tolls; never below
+    the tariff's minimum. Not rounded."""
     places = tuple(places)
-    fare = tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places)
+    fare = tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places) * suburb_premium(cat, places)
     return max(fare + trip_tolls_cents(cat, places), cat.params["tariff"].get("minimum_cents", 0))
 
 

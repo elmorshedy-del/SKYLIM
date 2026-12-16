@@ -150,7 +150,8 @@ def site_cents(cat, trip: dict) -> int:
     the area's level there (rates.area_level), rounded up to $5."""
     from app.domain import rates
     here = places(cat, trip)
-    fare = rates.tariff_cents(cat, here, trip["road_miles"], with_shore=False) * rates.area_level(cat, here)
+    fare = (rates.tariff_cents(cat, here, trip["road_miles"], with_shore=False) * rates.area_level(cat, here)
+            * rates.suburb_premium(cat, here))
     return rates.up5(max(fare + trip["tolls_cents"], cat.params["tariff"].get("minimum_cents", 0)))
 
 
