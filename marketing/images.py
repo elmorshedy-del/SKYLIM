@@ -91,8 +91,8 @@ SLOTS: dict[str, Photo] = {
     # Services: one photo card per service that has a slot, in the order of data.SERVICES
     "services.airport": Photo(
         "services-airport.webp",
-        "A chauffeur stands at the door of a black Escalade on the tarmac beside a private jet at sunset",
-        focus="50% 40%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "A chauffeur stands beside the open door of a black SUV on the tarmac next to a private jet",
+        focus="50% 40%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
     "services.hourly": Photo(
         "services-hourly.jpg",
@@ -100,14 +100,13 @@ SLOTS: dict[str, Photo] = {
         focus="50% 60%", source=DRAFT),
     "services.transfer": Photo(
         "services-transfer.webp",
-        "A black Cadillac Escalade on a winding two-lane road through pine woods in the low evening sun",
-        focus="50% 62%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "A black Cadillac Escalade on a snowy waterfront road with a suspension bridge in the distance",
+        focus="50% 62%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
     "services.events": Photo(
         "services-events.webp",
-        "Guests step into a black Escalade at the curb on Broadway at night, beneath the Hamilton marquee at the "
-        "Richard Rodgers Theatre",
-        focus="50% 30%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "A black SUV outside the illuminated entrance to Casa Cipriani at night",
+        focus="50% 30%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
     # The Cadillac Escalade (home page and every landing page): the cabin carousel's slides, in this order
     "cabin.1": Photo(
