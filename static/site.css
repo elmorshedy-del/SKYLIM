@@ -350,6 +350,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .cabin>.pillars{margin-top:clamp(48px,5vw,72px)}
 /* Homepage Escalade artwork: preserve its full framing and the original CTA position. */
 .escalade-reference{width:min(100%,724px);margin:clamp(42px,7vw,96px) auto 0;position:relative}
+.escalade-reference .cabin-head{padding-inline:clamp(16px,3vw,32px);margin-bottom:clamp(24px,4vw,46px)}
 .escalade-reference-figure{position:relative;margin:0}
 .escalade-reference-figure img{display:block;width:100%;height:auto}
 .escalade-reference-reserve{position:absolute;left:2.5%;top:39.2%;width:19%;height:1.7%;min-width:44px;min-height:44px;transform:translateY(-25%)}
