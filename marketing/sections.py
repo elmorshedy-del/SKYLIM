@@ -270,13 +270,13 @@ def escalade_showcase() -> str:
     <div class="escalade-copy-grid">
       <div>
         <h3>A private lounge, <em>curb to curb.</em></h3>
-        <p>Every Celeste journey takes place in a Cadillac Escalade ESV with individual leather captain’s chairs, high-speed Wi-Fi, and a dual-pane panoramic roof.</p>
+        <p>Every Celeste journey takes place in a Cadillac Escalade ESV—outfitted with individual leather captain’s chairs, high-speed Wi-Fi, and a dual-pane panoramic roof. Quiet, spacious, and configured so you never travel in a cramped backseat.</p>
         <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta">Check rates &amp; reserve <span aria-hidden="true">→</span></a>
       </div>
       <dl>
         <div><dt>First-class amenities</dt><dd>Complimentary snacks and VOSS water at your seat.</dd></div>
-        <div><dt>Wi-Fi &amp; fast charging</dt><dd>Stay connected and charge at your seat.</dd></div>
-        <div><dt>Cabin preferences</dt><dd>Tell us your preferred temperature and music when you reserve.</dd></div>
+        <div><dt>Wi-Fi &amp; fast charging</dt><dd>High-speed onboard connectivity and at-seat power to work or unwind.</dd></div>
+        <div><dt>Tailored environment</dt><dd>Climate and audio prepared to your preference.</dd></div>
       </dl>
     </div>
     <div class="escalade-fit">
@@ -287,7 +287,7 @@ def escalade_showcase() -> str:
       <div class="escalade-copy-grid escalade-luggage">
         <div>
           <h3>Room for <em>up to six.</em></h3>
-          <p>Travel with all three rows in use, or fold the third row for extra luggage space. Bringing a stroller, skis or golf clubs? Add them to your reservation notes.</p>
+          <p>Built on Cadillac’s extended ESV wheelbase, with full third-row comfort and expansive cargo. The third row folds flat for extra luggage when traveling with fewer guests. Bringing a stroller, skis or golf clubs? Add them to your reservation notes.</p>
         </div>
         <table aria-label="Seating and luggage capacity">
           <thead><tr><th scope="col">Guests</th><th scope="col">Large suitcases</th><th scope="col">Carry-ons</th></tr></thead>
