@@ -5,6 +5,10 @@
 Step D4 of docs/TEST-AGENT.md. LIVE_URL points it at another copy of the site. Some checks are the owner's current
 choices (Celeste Stars on with spending and referrals, payments off, prices not yet approved): when the owner
 changes one, change its check.
+
+The price checks need no change when a price or the offer changes: they expect what this checkout computes from
+data.PRICING (through marketing/prices.py, as build.py writes the pages at every deploy). Run it from the commit that
+is deployed.
 """
 import json
 import os
@@ -12,6 +16,11 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import landing_pages                                  # noqa: E402  (the pages build.py writes)
+from marketing import fare_map, page, prices, seo     # noqa: E402
 
 BASE = os.environ.get("LIVE_URL", "https://meridian-chauffeur-skylim-3wd4.onrender.com").rstrip("/")
 
@@ -50,19 +59,49 @@ check("payments still off, pricing still unapproved",
       cfg.get("payments_live") is False and cfg.get("pricing_approved") is False,
       f"payments_live={cfg.get('payments_live')} pricing_approved={cfg.get('pricing_approved')}")
 
+# Prices: the ones this checkout computes (see the docstring), so these follow data.PRICING on their own
+offer = prices.offer()
 _, pricing = get("/pricing")
-t = text(pricing)
-check("Pricing explains its struck prices once", pricing.count("data-offer-note") == 1,
-      f"{pricing.count('data-regular')} struck, {pricing.count('data-offer-note')} notes")
-check("Pricing says 'up to 10% off'", "Introductory rate: up to 10% off" in t)
-check("Manhattan → JFK is $230 (old $270)", re.search(r"Manhattan\s*→?\s*JFK\s*from \$230", t) is not None
-      or "$230" in t, "")
-check("Hudson → Manhattan $175, regular $195 struck", "$175" in t and "$195" in t)
-check("old $270 list price gone", "$270" not in t)
-
 _, airports = get("/airport-transfers")
-check("Airports page explains its struck prices", airports.count("data-offer-note") == 1,
-      f"{airports.count('data-regular')} struck, {airports.count('data-offer-note')} notes")
+if offer:
+    for name, html in (("Pricing", pricing), ("Airports page", airports)):
+        check(f"{name} explains its struck prices once", html.count("data-offer-note") == 1,
+              f"{html.count('data-regular')} struck, {html.count('data-offer-note')} notes")
+    check("Pricing words the offer as data.PRICING sets it", prices.offer_sentence(offer) in text(pricing),
+          prices.offer_sentence(offer))
+else:
+    check("no offer runs, and no price is struck through", "data-regular" not in pricing + airports)
+
+
+def amounts(html):
+    """Every price a page shows, in order ($1,234)."""
+    return re.findall(r"\$[\d,]+", html)
+
+
+built = [(p, page.render_landing(p)) for p in landing_pages.PAGES] + \
+        [(p, page.render_menu(p)) for p in landing_pages.MENU_PAGES]
+wrong = [p["path"] for p, html in built
+         if amounts(pricing if p["path"] == "/pricing" else get(p["path"])[1]) != amounts(html)]
+if amounts(get("/pricing.md")[1]) != amounts(seo.pricing_md()):
+    wrong.append("/pricing.md")
+jfk = prices.journey("manhattan", "jfk")
+example = (f"Manhattan → JFK {prices.money(jfk.cents)}" + (f", regular {prices.money(jfk.list_cents)}" if jfk.offer
+                                                            else "")) if jfk else "Manhattan → JFK on request"
+check("every price on every page is this commit's", not wrong,
+      f"differ: {', '.join(wrong)}" if wrong else f"{len(built) + 1} pages, e.g. {example}")
+
+
+def map_fares(doc):
+    """{(state, town, destination): [regular, today] or None} from the fares map's data."""
+    return {(st, pin["name"], to): f for st, s in doc.get("states", {}).items() for pin in s["pins"]
+            for to, f in pin["fares"].items()}
+
+
+shown = re.search(r'<script id="pm-data" type="application/json">(.*?)</script>', pricing, re.S)
+want, got = map_fares(fare_map.map_data()), map_fares(json.loads(shown.group(1)) if shown else {})
+off = sorted({" ".join(k) for k in set(want) | set(got) if want.get(k) != got.get(k)})
+check("the fares map's prices are this commit's", bool(want) and not off,
+      f"{len(off)} differ, e.g. {', '.join(off[:3])}" if off else f"{len(want)} town fares")
 
 status, home = get("/")
 check("home page shows Celeste Stars with its photo, and the referral band",

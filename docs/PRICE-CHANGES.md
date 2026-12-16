@@ -46,6 +46,49 @@ the test request's `Approve:` line.
 
 ---
 
+## December 16, 2026, evening: live
+
+The two changes below went live together at 4:36 pm New York time (21:36 UTC): Render deploy
+`dep-dchg7fhksfps73a34n5g`, commit `ec57cf4` on the live branch `claude/focused-ride-wdxju1`. The live branch's own
+work from that day (#7–#27: the home page, the payment marks, the centred headings) was merged in first, so none of
+it was lost. Before this, the site ran commit `7b5340d`: pricing version `2026-12-08-one-formula`, with the cost floor.
+Prices are still marked as estimates and payments are still off (`PRICING["approved"]` is False): no client pays
+these prices until the owner approves them.
+
+### What clients see on the Pricing page
+
+Today's price, then the regular price shown struck through while the introductory 10% runs. Where the old page shows
+one figure, the old cost floor left no room for the offer.
+
+| Journey | Before (`7b5340d`) | Now (`ec57cf4`) |
+|---|---|---|
+| Manhattan → JFK | $230 | $135, regular $150 |
+| Manhattan → Newark | $205, regular $210 | $135, regular $150 |
+| Teterboro → Manhattan | $220 | $135, regular $150 |
+| Manhattan → LaGuardia | $170, regular $190 | $135, regular $150 |
+| Bergen → JFK | $290 | $220, regular $245 |
+| Newark → Manhattan | $245 | $135, regular $150 |
+| Hudson → Manhattan | $175, regular $195 | $135, regular $150 |
+| Brooklyn → Newark | $235 | $135, regular $150 |
+| Essex → LaGuardia | $260 | $245, regular $275 |
+| Manhattan → Philadelphia | $560, regular $565 | $480, regular $535 |
+| By the hour | $135, regular $150 | unchanged |
+
+Seven of the ten sit at the $150 minimum: the formula, close to Uber's Premier SUV, prices them below it.
+
+### How to undo it
+
+| To undo | Do this |
+|---|---|
+| Everything, at once | In Render (service `meridian-chauffeur-skylim-3wd4`, Events), roll back to deploy `dep-dchenbmq1p3s73ahvik0` (commit `7b5340d`). The live branch still holds the new code, so do the next row as well, or the next deploy brings it back. |
+| Everything, for good | On the live branch: `git restore --source=7b5340d --staged --worktree . && git commit -m "Put the site back as it was at 7b5340d"`, then push and deploy. Every file goes back to `7b5340d`, so anything merged after it goes too: read `git log 7b5340d..HEAD` first. |
+| One part | The tables in the two entries below (the +25%, the $150 minimum, the map, the one price function). |
+
+`python3 tools/live_check.py` checks the live site afterwards: its price checks expect what the checkout it runs from
+computes, so run it from the commit that is deployed.
+
+---
+
 ## December 16, 2026, later that day: one price function for every page, one minimum fare
 
 Branch `claude/fare-map-polish`, on top of `claude/suburb-premium-fare-map`. **No price changed**: every page was
@@ -99,7 +142,8 @@ Branch `claude/suburb-premium-fare-map`, three commits on top of `c6fadf2`:
 | `2729ca2` | The fares-by-town map on the Pricing page, and every page rebuilt with the new prices |
 | this one | These notes and the test request |
 
-Nothing here is live. The live site changes only when this branch is merged and deployed.
+Nothing here is live. The live site changes only when this branch is merged and deployed. (It went live that
+evening: see "December 16, 2026, evening: live" above.)
 
 ### Why
 
