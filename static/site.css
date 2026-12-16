@@ -348,45 +348,33 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .gallery-thumbs button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
 .gallery-thumbs img{width:100%;height:auto;aspect-ratio:1.75;margin-bottom:5px;object-fit:cover;background:var(--soft)}
 .cabin>.pillars{margin-top:clamp(48px,5vw,72px)}
-/* Keep the approved composition, but render headings and the luggage table as browser text. */
+/* Retain the approved 724 × 1536 artwork. The two text areas overlay the original coordinates.
+   Type sizes equal the reference sizes at native width, multiplied by 1.10. */
 .escalade-reference{width:min(100%,724px);margin:clamp(42px,7vw,96px) auto 0;position:relative}
 .escalade-reference .cabin-head{padding-inline:clamp(16px,3vw,32px);margin-bottom:clamp(24px,4vw,46px)}
-.escalade-editorial{--ce-night:#101319;--ce-text:#f7f6f4;--ce-muted:#deddd9;--ce-rule:#676568;background:var(--ce-night);color:var(--ce-text)}
-.escalade-photo{position:relative;overflow:hidden;margin:0;background:var(--ce-night)}
-.escalade-photo img,.escalade-photo [role=img]{position:absolute;display:block;width:100%;filter:url(#ce-detail)}
-.escalade-photo-cabin{aspect-ratio:724/415}
-.escalade-photo-cabin img{top:-7.71%;left:0;height:auto}
-.escalade-photo [role=img]{height:100%;background-image:var(--ce-art);background-repeat:no-repeat;background-size:100% auto}
-.escalade-photo-exterior{aspect-ratio:724/264}
-.escalade-photo-exterior [role=img]{background-position:center 57.3%}
-.escalade-photo-cargo{aspect-ratio:724/365}
-.escalade-photo-cargo [role=img]{background-position:center bottom}
-.escalade-photo figcaption{position:absolute;z-index:1;inset:0 0 auto;padding:15px 20px 20px;color:#fff;background:linear-gradient(#090b0dcc,transparent);font-size:12.1px;font-weight:650;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
-.escalade-photo figcaption::before{content:"";width:18px;height:1px;background:#d4d3ce}
-.escalade-copy-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:28px 24px 32px;align-items:start}
-.escalade-copy-grid h3{font:400 clamp(29.7px,3.63vw,36.3px)/1.04 var(--serif);letter-spacing:-.03em;margin:0 0 12px}
-.escalade-copy-grid p,.escalade-copy-grid dl{margin:0;color:var(--ce-muted);font-size:16.5px;line-height:1.52}
-.escalade-copy-grid dl>div{padding:9px 0;border-top:1px solid var(--ce-rule)}
-.escalade-copy-grid dl>div:last-child{border-bottom:1px solid var(--ce-rule)}
-.escalade-copy-grid dt{color:var(--ce-text);font-weight:700}
-.escalade-copy-grid dd{margin:0}
-.escalade-reference-reserve{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:7px;text-decoration:underline;text-underline-offset:4px;color:#fff;font-size:16.5px;font-weight:600}
-.escalade-reference-reserve:focus-visible{outline:2px solid white;outline-offset:2px}
-.escalade-fit{background:#121212}
-.escalade-photo-exterior::after{content:"";position:absolute;inset:auto 0 0;height:48%;background:linear-gradient(transparent,#121212);pointer-events:none}
-.escalade-luggage{position:relative;margin-top:-16px;padding-top:0}
-.escalade-luggage table{width:100%;border-collapse:collapse;font-size:15.4px;line-height:1.4;font-variant-numeric:tabular-nums}
-.escalade-luggage th,.escalade-luggage td{padding:8px 2px;text-align:right;border-bottom:1px solid var(--ce-rule)}
-.escalade-luggage th:first-child,.escalade-luggage td:first-child{text-align:left}
-.escalade-luggage tbody th{font-weight:500}
-.escalade-reference-sr{position:absolute;width:0;height:0;overflow:hidden}
-@media(max-width:600px){
-  .escalade-copy-grid{grid-template-columns:1fr;padding:23px 20px 26px;gap:17px}
-  .escalade-copy-grid p,.escalade-copy-grid dl{font-size:17.6px}
-  .escalade-copy-grid dl>div{padding:8px 0}
-  .escalade-luggage{margin-top:0;padding-top:18px}
-  .escalade-photo-exterior::after{height:21%}
-}
+.escalade-editorial-original{container-type:inline-size;position:relative;background:#101319;color:#f5f5f4;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:none;text-size-adjust:none}
+.escalade-editorial-original>img{display:block;width:100%;height:auto}
+.escalade-editorial-original .escalade-copy-grid{position:absolute;left:0;right:0;display:grid;grid-template-columns:1fr 1fr;column-gap:1.65%;padding-inline:2.76%;align-items:start}
+.escalade-cabin-type{top:29.04%;height:15.49%;padding-top:5.38cqw;background:#101319}
+.escalade-editorial-original h3{font:400 3.3425cqw/1.06 Georgia,serif;letter-spacing:-.025em;margin:0 0 1.24cqw;color:#fff}
+.escalade-editorial-original p,.escalade-editorial-original dl{margin:0;font-size:1.5193cqw;line-height:1.40;color:#f1f0ef}
+.escalade-editorial-original p{max-width:41cqw}
+.escalade-editorial-original dl>div{display:grid;grid-template-columns:37.5% 1fr;gap:2.25%;min-height:7.25cqw;align-items:start;padding:1.50cqw 0;border-top:1px solid #67666a}
+.escalade-editorial-original dl>div:last-child{border-bottom:1px solid #67666a}
+.escalade-editorial-original dt{font-weight:500}
+.escalade-editorial-original dd{margin:0}
+.escalade-reference-reserve{display:inline-flex;gap:.48cqw;align-items:center;position:relative;margin-top:1.5cqw;font-size:1.5193cqw;line-height:1.4;color:#fff;text-decoration:underline;text-underline-offset:.45cqw}
+.escalade-reference-reserve::after{content:"";position:absolute;inset:-12px -10px}
+.escalade-reference-reserve:focus-visible{outline:2px solid white;outline-offset:4px}
+.escalade-fit-type{top:64.55%;height:9.01%;padding-top:.65cqw;background:linear-gradient(180deg,rgba(18,18,18,.30),rgba(18,18,18,.70) 12%,rgba(18,18,18,.91) 93%);-webkit-backdrop-filter:blur(.66cqw);backdrop-filter:blur(.66cqw)}
+.escalade-fit-type>div{padding-top:2.45cqw}
+.escalade-editorial-original .escalade-fit-type h3{margin-bottom:1.2cqw}
+.escalade-editorial-original .escalade-fit-note{margin-top:.7cqw;font-size:1.3674cqw;color:#dedddb}
+.escalade-fit-type table{width:100%;border-collapse:collapse;font-size:1.5193cqw;line-height:1.21;font-variant-numeric:tabular-nums;color:#f3f2f0}
+.escalade-fit-type th,.escalade-fit-type td{text-align:right;padding:1.03cqw 0;border-bottom:1px solid #696766}
+.escalade-fit-type thead th{font-size:1.3674cqw;font-weight:500}
+.escalade-fit-type tbody th{font-weight:500}
+.escalade-fit-type th:first-child,.escalade-fit-type td:first-child{text-align:left}
 
 /* A single cabin still and the cargo example under What Fits. */
 .cabin-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:var(--pos,50% 50%)}
