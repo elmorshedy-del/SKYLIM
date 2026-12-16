@@ -11,7 +11,7 @@ from html import escape as e
 
 import data
 import landing_pages
-from . import booking, sections, seo
+from . import booking, fare_map, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
@@ -143,7 +143,7 @@ def _pricing(page: dict) -> str:
     <p class="lede">{sections.fares_note()}</p>
   </div>
   {sections.fares()}
-</section>{sections.secure()}"""
+</section>{fare_map.section(seo.TODAY.replace("-", ""))}{sections.secure()}"""
 
 
 def site_faqs() -> list[tuple[str, str]]:

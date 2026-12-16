@@ -394,16 +394,19 @@
       if (svc === 'transfer' || svc === 'hourly') { setService(svc); result.hidden = true; form.hidden = false; showArrange(false); }
     });
   });
-  $$('.jr').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      e.preventDefault(); setService('transfer');
-      $('#q-from').value = a.dataset.from; $('#q-to').value = a.dataset.to;
-      showPlace($('#q-from')); showPlace($('#q-to'));
-      result.hidden = true; form.hidden = false; showArrange(false);
-      openPanel('reserve');
-      track('popular_journey_selected', { journey: a.dataset.from + '-' + a.dataset.to });
-      loadSlots();
-    });
+  /* Popular journeys, and the Pricing page's fare map cards (static/fare-map.js, drawn later): pre-fill the pickup
+     and drop-off and open the reservation card. Delegated, so links added after load work too. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.jr, a[data-journey]');
+    if (!a) return;
+    e.preventDefault(); setService('transfer');
+    $('#q-from').value = a.dataset.from; $('#q-to').value = a.dataset.to;
+    showPlace($('#q-from')); showPlace($('#q-to'));
+    result.hidden = true; form.hidden = false; showArrange(false);
+    openPanel('reserve');
+    track(a.hasAttribute('data-journey') ? 'fare_map_journey_selected' : 'popular_journey_selected',
+          { journey: a.dataset.from + '-' + a.dataset.to });
+    loadSlots();
   });
 
   /* ============================================ pickup times, appointment-style */
