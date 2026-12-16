@@ -5,7 +5,6 @@ No database needed.
 from __future__ import annotations
 
 import re
-from html import escape
 
 import pytest
 
@@ -80,33 +79,22 @@ def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
         if path != "/":
-            assert slots_on(html) == ([] if path in menu else images.slides("cabin")), path
+            assert slots_on(html) == ([] if path in menu else ["cabin.1", "cargo"]), path
 
 
-def test_the_cabin_carousel_shows_its_slides_in_order(rendered):
-    """The Escalade's cabin photographs (sections.cabin): numbered from one, each with a label, a title and a
-    thumbnail. The first is shown and the others wait, hidden, until chosen (static/site.js); each thumbnail
-    carries its slide's label and title, and the caption opens on the first's."""
-    slides = images.slides("cabin")
-    assert slides == [f"cabin.{i}" for i in range(1, len(slides) + 1)] and len(slides) >= 2
-    for slot in slides:
-        photo = images.SLOTS[slot]
-        assert photo.label and photo.caption and photo.thumb, slot
+def test_static_cabin_and_cargo_photos(rendered):
+    assert images.slides("cabin") == ["cabin.1"]
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
         if path in menu:
             continue
-        gallery = re.search(r'<figure class="gallery".*?</figure>', html, re.S).group()
-        assert slots_on(gallery) == slides and thumbs_on(gallery) == slides, path
-        shown = [s for s in slides if re.search(rf'<img (?![^>]* hidden)[^>]*data-slot="{s}"', gallery)]
-        assert shown == slides[:1], path
-        for i, slot in enumerate(slides):
-            photo = images.SLOTS[slot]
-            button = re.search(rf'<button [^>]*data-slide="{i}"[^>]*>', gallery).group()
-            assert f'data-label="{escape(photo.label)}"' in button and f'data-title="{escape(photo.caption)}"' in button
-            assert f'aria-pressed="{"true" if i == 0 else "false"}"' in button, (path, slot)
-        first = images.SLOTS[slides[0]]
-        assert f"<span data-label>{escape(first.label)}</span>" in gallery and f">{escape(first.caption)}</p>" in gallery
+        cabin = re.search(r'<figure class="gallery cabin-photo">.*?</figure>', html, re.S).group()
+        assert slots_on(cabin) == ["cabin.1"]
+        assert 'data-gallery' not in html and not thumbs_on(html)
+        fits = html.split('id="fits"', 1)[1].split('See every onboard amenity', 1)[0]
+        cargo = re.search(r'<figure class="fit-cargo">.*?</figure>', fits, re.S).group()
+        assert slots_on(cargo) == ["cargo"]
+        assert 'Shown with the third row folded.' in cargo
 
 
 def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):

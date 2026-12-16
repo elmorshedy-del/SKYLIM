@@ -248,31 +248,9 @@ def services() -> str:
 </section>"""
 
 
-def _gallery() -> str:
-    """The cabin's photographs (images.slides("cabin")), one at a time: the arrows, the thumbnails, ←/→ while the
-    carousel has focus and a sideways swipe turn them (static/site.js). Each slide's label and title travel on its
-    thumbnail."""
-    slots = images.slides("cabin")
-    first = images.SLOTS[slots[0]]
-    photos = "".join(images.img(s, hidden=i > 0) for i, s in enumerate(slots))
-    thumbs = "".join(
-        f'<button type="button" data-slide="{i}" data-label="{e(p.label)}" data-title="{e(p.caption)}" '
-        f'aria-label="Show {e(p.label)} photo" aria-pressed="{"true" if i == 0 else "false"}">'
-        f'{images.thumb(s)}<span>{e(p.label)}</span></button>'
-        for i, (s, p) in enumerate((s, images.SLOTS[s]) for s in slots))
-    return f"""<figure class="gallery" role="region" aria-roledescription="carousel" aria-label="The Escalade’s cabin"
-    tabindex="0" data-gallery>
-    <div class="gallery-image">{photos}</div>
-    <figcaption class="gallery-caption">
-      <div><p class="gallery-label"><span data-label>{e(first.label)}</span></p>
-        <p class="gallery-title" data-title aria-live="polite">{e(first.caption)}</p></div>
-      <div class="gallery-controls">
-        <button type="button" data-step="-1" aria-label="Previous photo">{icon("chevron-left", 16)}</button>
-        <button type="button" data-step="1" aria-label="Next photo">{icon("chevron-right", 16)}</button>
-      </div>
-    </figcaption>
-    <div class="gallery-thumbs" role="group" aria-label="Choose a photo">{thumbs}</div>
-  </figure>"""
+def _cabin_photo() -> str:
+    """Show one static cabin photo, without gallery navigation."""
+    return f'<figure class="gallery cabin-photo">{images.img("cabin.1")}</figure>'
 
 
 def _fit_cards() -> str:
@@ -310,7 +288,7 @@ def cabin() -> str:
     <div class="cabin-go"><a class="btn btn-dark" href="#reserve" data-track="cabin_cta">Reserve your Escalade</a>
       <a class="more" href="#fits">See what fits</a></div>
   </div>
-  {_gallery()}
+  {_cabin_photo()}
   <ul class="pillars row">{feats}</ul>
   <div class="fits" id="fits">
     <div class="sec-head"><div><p class="kicker">Seating &amp; Luggage</p><h3 class="h2">What Fits.</h3></div>
@@ -318,6 +296,11 @@ def cabin() -> str:
     <ul class="fit-cards">{_fit_cards()}</ul>
     <p class="fit-note">Large cases are checked bags up to about 28 in. Carry-ons are cabin-size roll-aboards or holdalls.
       Bringing golf clubs, skis or a stroller? Add them in your reservation notes so we can confirm the fit.</p>
+    <figure class="fit-cargo">
+      {images.img("cargo")}
+      <figcaption><span class="kicker">Cargo Space</span>
+        <span class="fit-cargo-note">Shown with the third row folded. Illustrative photo.</span></figcaption>
+    </figure>
   </div>
   {_amenities()}
 </section>"""
