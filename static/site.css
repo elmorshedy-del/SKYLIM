@@ -348,14 +348,45 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .gallery-thumbs button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
 .gallery-thumbs img{width:100%;height:auto;aspect-ratio:1.75;margin-bottom:5px;object-fit:cover;background:var(--soft)}
 .cabin>.pillars{margin-top:clamp(48px,5vw,72px)}
-/* Homepage Escalade artwork: preserve its full framing and the original CTA position. */
+/* Keep the approved composition, but render headings and the luggage table as browser text. */
 .escalade-reference{width:min(100%,724px);margin:clamp(42px,7vw,96px) auto 0;position:relative}
 .escalade-reference .cabin-head{padding-inline:clamp(16px,3vw,32px);margin-bottom:clamp(24px,4vw,46px)}
-.escalade-reference-figure{position:relative;margin:0}
-.escalade-reference-figure img{display:block;width:100%;height:auto}
-.escalade-reference-reserve{position:absolute;left:2.5%;top:39.2%;width:19%;height:1.7%;min-width:44px;min-height:44px;transform:translateY(-25%)}
+.escalade-editorial{--ce-night:#101319;--ce-text:#f7f6f4;--ce-muted:#deddd9;--ce-rule:#676568;background:var(--ce-night);color:var(--ce-text)}
+.escalade-photo{position:relative;overflow:hidden;margin:0;background:var(--ce-night)}
+.escalade-photo img,.escalade-photo [role=img]{position:absolute;display:block;width:100%;filter:url(#ce-detail)}
+.escalade-photo-cabin{aspect-ratio:724/415}
+.escalade-photo-cabin img{top:-7.71%;left:0;height:auto}
+.escalade-photo [role=img]{height:100%;background-image:var(--ce-art);background-repeat:no-repeat;background-size:100% auto}
+.escalade-photo-exterior{aspect-ratio:724/264}
+.escalade-photo-exterior [role=img]{background-position:center 57.3%}
+.escalade-photo-cargo{aspect-ratio:724/365}
+.escalade-photo-cargo [role=img]{background-position:center bottom}
+.escalade-photo figcaption{position:absolute;z-index:1;inset:0 0 auto;padding:15px 20px 20px;color:#fff;background:linear-gradient(#090b0dcc,transparent);font-size:11px;font-weight:650;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.escalade-photo figcaption::before{content:"";width:18px;height:1px;background:#d4d3ce}
+.escalade-copy-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:28px 24px 32px;align-items:start}
+.escalade-copy-grid h3{font:400 clamp(27px,3.3vw,33px)/1.04 var(--serif);letter-spacing:-.03em;margin:0 0 12px}
+.escalade-copy-grid p,.escalade-copy-grid dl{margin:0;color:var(--ce-muted);font-size:15px;line-height:1.52}
+.escalade-copy-grid dl>div{padding:9px 0;border-top:1px solid var(--ce-rule)}
+.escalade-copy-grid dl>div:last-child{border-bottom:1px solid var(--ce-rule)}
+.escalade-copy-grid dt{color:var(--ce-text);font-weight:700}
+.escalade-copy-grid dd{margin:0}
+.escalade-reference-reserve{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:7px;text-decoration:underline;text-underline-offset:4px;color:#fff;font-size:15px;font-weight:600}
 .escalade-reference-reserve:focus-visible{outline:2px solid white;outline-offset:2px}
-.escalade-reference-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.escalade-fit{background:#121212}
+.escalade-photo-exterior::after{content:"";position:absolute;inset:auto 0 0;height:48%;background:linear-gradient(transparent,#121212);pointer-events:none}
+.escalade-luggage{position:relative;margin-top:-16px;padding-top:0}
+.escalade-luggage table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+.escalade-luggage th,.escalade-luggage td{padding:8px 2px;text-align:right;border-bottom:1px solid var(--ce-rule)}
+.escalade-luggage th:first-child,.escalade-luggage td:first-child{text-align:left}
+.escalade-luggage tbody th{font-weight:500}
+.escalade-reference-sr{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:600px){
+  .escalade-copy-grid{grid-template-columns:1fr;padding:23px 20px 26px;gap:17px}
+  .escalade-copy-grid p,.escalade-copy-grid dl{font-size:16px}
+  .escalade-copy-grid dl>div{padding:8px 0}
+  .escalade-luggage{margin-top:0;padding-top:18px}
+  .escalade-photo-exterior::after{height:21%}
+}
 
 /* A single cabin still and the cargo example under What Fits. */
 .cabin-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:var(--pos,50% 50%)}

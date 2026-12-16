@@ -249,7 +249,7 @@ def services() -> str:
 
 
 def escalade_showcase() -> str:
-    """Homepage-only showcase, using the owner's approved, uncropped composition."""
+    """Homepage-only showcase, preserving the approved imagery beneath live, readable text."""
     return f"""
 <section class="escalade-reference" id="cabin" aria-labelledby="cabin-h">
   <div class="cabin-head">
@@ -257,25 +257,52 @@ def escalade_showcase() -> str:
     <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
     <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
   </div>
-  <figure class="escalade-reference-figure">
-    {images.img("escalade.showcase")}
-    <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta"
-      aria-label="Check rates and reserve"></a>
-  </figure>
-  <div class="escalade-reference-sr">
-    <p>Every Celeste ride is in a Cadillac Escalade with individual leather captain’s chairs,
-    a panoramic roof, onboard Wi-Fi, fast charging, and complimentary snacks and VOSS water.</p>
-    <h3>Room for up to six</h3>
-    <table>
-      <caption>Seating and luggage capacity</caption>
-      <thead><tr><th scope="col">Guests</th><th scope="col">Large suitcases</th><th scope="col">Carry-ons</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">1–3</th><td>6</td><td>4</td></tr>
-        <tr><th scope="row">4</th><td>4</td><td>4</td></tr>
-        <tr><th scope="row">5–6</th><td>2</td><td>3</td></tr>
-      </tbody>
-    </table>
-    <p>The cargo view shows the third row folded.</p>
+  <div class="escalade-editorial" style="--ce-art:url('{e(images.SLOTS["escalade.showcase"].src)}')">
+    <svg class="escalade-reference-sr" aria-hidden="true" focusable="false"><defs>
+      <filter id="ce-detail" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" kernelMatrix="0 -.08 0 -.08 1.32 -.08 0 -.08 0" edgeMode="duplicate" preserveAlpha="true"/>
+      </filter>
+    </defs></svg>
+    <figure class="escalade-photo escalade-photo-cabin">
+      {images.img("escalade.showcase")}
+      <figcaption>The Celeste Escalade</figcaption>
+    </figure>
+    <div class="escalade-copy-grid">
+      <div>
+        <h3>A private lounge, <em>curb to curb.</em></h3>
+        <p>Every Celeste journey takes place in a Cadillac Escalade ESV—outfitted with individual leather captain’s chairs, high-speed Wi-Fi, and a dual-pane panoramic roof. Quiet, spacious, and configured so you never travel in a cramped backseat.</p>
+        <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta">Check rates &amp; reserve <span aria-hidden="true">→</span></a>
+      </div>
+      <dl>
+        <div><dt>First-class amenities</dt><dd>Complimentary snacks and VOSS water at your seat.</dd></div>
+        <div><dt>Wi-Fi &amp; fast charging</dt><dd>High-speed onboard connectivity and at-seat power to work or unwind.</dd></div>
+        <div><dt>Tailored environment</dt><dd>Climate and audio prepared to your preference.</dd></div>
+      </dl>
+    </div>
+    <div class="escalade-fit">
+      <figure class="escalade-photo escalade-photo-exterior">
+        <div role="img" aria-label="Black Cadillac Escalade outside a warmly lit city building"></div>
+        <figcaption>Seating &amp; luggage</figcaption>
+      </figure>
+      <div class="escalade-copy-grid escalade-luggage">
+        <div>
+          <h3>Room for <em>up to six.</em></h3>
+          <p>Built on Cadillac’s extended ESV wheelbase, with full third-row comfort and expansive cargo. The third row folds flat for extra luggage when traveling with fewer guests. Bringing a stroller, skis or golf clubs? Add them to your reservation notes.</p>
+        </div>
+        <table aria-label="Seating and luggage capacity">
+          <thead><tr><th scope="col">Guests</th><th scope="col">Large suitcases</th><th scope="col">Carry-ons</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1–3</th><td>6</td><td>4</td></tr>
+            <tr><th scope="row">4</th><td>4</td><td>4</td></tr>
+            <tr><th scope="row">5–6</th><td>2</td><td>3</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <figure class="escalade-photo escalade-photo-cargo">
+      <div role="img" aria-label="Open Escalade liftgate with the third row folded flat"></div>
+      <figcaption>Cargo · Third row folded</figcaption>
+    </figure>
   </div>
 </section>"""
 
