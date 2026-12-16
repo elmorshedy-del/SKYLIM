@@ -7,8 +7,7 @@ To replace a photograph, overwrite its file (or add one in another format and ch
 alt text and focal point here. Width and height are read from the file, and its URL changes with its content,
 so browsers never show the old one. To add a photograph, add a slot here and show it from the section it
 belongs to with img(slot). A service shows a photo card when it has a services.<code> slot; the others are
-listed in text. The hero takes its slides in order: hero.1, hero.2, …; the Escalade's cabin carousel likewise
-takes cabin.1, cabin.2, …, each with a small copy for its thumbnail (cabin-1-thumb.webp), a label and a title.
+listed in text. The hero takes its slides in order: hero.1, hero.2, ….
 
 tests/test_images.py checks every slot: its file exists and is named after it, the alt text describes it, it
 appears on the pages that show its section, and no file in static/images goes unused.
@@ -24,8 +23,6 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent.parent / "static" / "images"
 CENTRE = "50% 50%"
 DRAFT = "AI-generated concept image from the Celeste Christmas design draft (December 2026)"
-CABIN_DRAFT = ("AI-generated concept image from the Celeste Escalade cabin design draft, Cabin First "
-               "(December 2026)")
 
 
 @dataclass(frozen=True)
@@ -60,28 +57,15 @@ class Photo:
 LIVE = ("stars",)
 
 SLOTS: dict[str, Photo] = {
-    # Home page hero: the slides take turns in this order (static/site.js)
+    # Home page hero: hold the Rockefeller Escalade photograph in place.
     "hero.1": Photo(
         "hero-1.webp",
-        "A chauffeur holds the rear door of a black Cadillac Escalade for a guest on Fifth Avenue, "
-        "the Rockefeller Center Christmas tree beyond",
-        focus="50% 56%", caption="Fifth Avenue · Rockefeller Center",
-        source=f"{DRAFT}. Layout referenced, as visual references only, “Rockefeller Center Christmas Tree "
-               "2021” by Anthony Quintano (CC BY 2.0) and a 2024 photograph of 30 Rockefeller Plaza from Fifth "
-               "Avenue (Wikimedia Commons)."),
-    "hero.2": Photo(
-        "hero-2.webp",
         "A black Cadillac Escalade on Fifth Avenue at dusk, the Channel Gardens and the Rockefeller Center "
         "Christmas tree beyond",
         focus="64% 62%", caption="Fifth Avenue · Rockefeller Center",
         source=f"{DRAFT}. Composition referenced, as visual references only, a 2024 photograph of 30 "
                "Rockefeller Plaza viewed from Fifth Avenue (Wikimedia Commons) and “Rockefeller Center Christmas "
                "Tree 2021” by Anthony Quintano (CC BY 2.0)."),
-    # The Celeste Standard
-    "standard": Photo(
-        "standard.jpg",
-        "A chauffeur in an overcoat and gloves holds the car door open for a guest beneath a lit marquee",
-        focus="50% 56%", source=DRAFT),
     # Celeste Stars on the home page, while the program is on. Campaign imagery: Celeste issues no physical card
     # and needs no invitation (docs/design-drafts/celeste-stars-and-referrals)
     "stars": Photo(
@@ -91,8 +75,8 @@ SLOTS: dict[str, Photo] = {
     # Services: one photo card per service that has a slot, in the order of data.SERVICES
     "services.airport": Photo(
         "services-airport.webp",
-        "A chauffeur stands at the door of a black Escalade on the tarmac beside a private jet at sunset",
-        focus="50% 40%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "A chauffeur stands beside the open door of a black SUV on the tarmac next to a private jet",
+        focus="50% 40%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
     "services.hourly": Photo(
         "services-hourly.jpg",
@@ -100,35 +84,35 @@ SLOTS: dict[str, Photo] = {
         focus="50% 60%", source=DRAFT),
     "services.transfer": Photo(
         "services-transfer.webp",
-        "A black Cadillac Escalade on a winding two-lane road through pine woods in the low evening sun",
-        focus="50% 62%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "A black Cadillac Escalade on a snowy waterfront road with a suspension bridge in the distance",
+        focus="50% 62%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
     "services.events": Photo(
         "services-events.webp",
-        "Guests step into a black Escalade at the curb on Broadway at night, beneath the Hamilton marquee at the "
-        "Richard Rodgers Theatre",
-        focus="50% 30%", source="Photograph supplied by the owner (December 2026), cropped to the card's frame; "
+        "A black SUV outside the illuminated entrance to Casa Cipriani at night",
+        focus="50% 30%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
-    # The Cadillac Escalade (home page and every landing page): the cabin carousel's slides, in this order
+    "escalade.cabin": Photo(
+        "escalade-cabin.webp",
+        "Black leather captain’s chairs beneath an Escalade’s panoramic roof overlooking Manhattan",
+        source="High-resolution cabin image from the Celeste design references (December 2026)"),
+    "escalade.exterior": Photo(
+        "escalade-exterior.webp",
+        "Black Cadillac Escalade outside a warmly lit limestone building at dusk",
+        source="High-resolution exterior image from the Celeste design references (December 2026)"),
+    "escalade.cargo": Photo(
+        "escalade-cargo.webp",
+        "Open Escalade liftgate showing black cargo space with the third row folded flat",
+        source="High-resolution cargo image from the Celeste design references (December 2026)"),
+    # The Celeste Escalade (landing pages)
     "cabin.1": Photo(
-        "cabin-1.webp",
-        "Sunlight through the Escalade’s panoramic roof falling on two black leather captain’s chairs",
-        label="The Cabin", caption="Settle In.", thumb="cabin-1-thumb.webp", source=CABIN_DRAFT),
-    "cabin.2": Photo(
-        "cabin-2.webp",
-        "A traveler using a laptop on their lap in an Escalade captain’s chair, viewed through the open rear door",
-        label="Work", caption="Use the Time Between Meetings.", thumb="cabin-2-thumb.webp", source=CABIN_DRAFT),
-    "cabin.3": Photo(
-        "cabin-3.webp",
-        "A passenger watching the waterfront at sunset from a rear captain’s chair",
-        label="Unwind", caption="Take a Moment for Yourself.", thumb="cabin-3-thumb.webp", source=CABIN_DRAFT),
-    "cabin.4": Photo(
-        "cabin-4.webp",
-        "A chilled bottle of VOSS water, a folded towel, and a pack of Sahale cashews, with an airport softly "
-        "out of focus",
-        label="Refresh", caption="Something Chilled After the Flight.", thumb="cabin-4-thumb.webp",
-        source="Image supplied by the owner (December 2026), replacing the cabin draft's Refresh image; "
-               "licence to be recorded"),
+        "cabin-1.jpg",
+        "Two black leather captain’s chairs below a panoramic roof framing city buildings",
+        focus="50% 28%", source="Image supplied by the owner (December 2026)"),
+    "cargo": Photo(
+        "cargo.jpg",
+        "An open Escalade liftgate showing the cargo floor with the third row folded flat",
+        source="Illustrative cargo photo supplied by the owner (December 2026)"),
 }
 
 

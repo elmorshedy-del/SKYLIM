@@ -5,7 +5,6 @@ No database needed.
 from __future__ import annotations
 
 import re
-from html import escape
 
 import pytest
 
@@ -66,7 +65,7 @@ def test_hero_slides_are_numbered_from_one_and_shown_in_order(rendered):
 
 
 def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
-    """The home page shows every slot once, those of the section the server adds on each request included
+    """The home page shows its slots once, those of the section the server adds on each request included
     (images.LIVE: Celeste Stars, in place of page.STARS_SLOT while the program is on); each landing page shows the
     Escalade's cabin photographs, and no other; Pricing and the FAQ show none."""
     from app.services import rewards
@@ -75,38 +74,40 @@ def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
     assert served.STARS_SLOT == site.STARS_SLOT and rendered["/"].count(site.STARS_SLOT) == 1
     live = stars_section.render(rewards.default(), rewards.Switches(True, True, True))
     assert slots_on(live) == list(images.LIVE)
-    assert sorted(slots_on(rendered["/"].replace(site.STARS_SLOT, live))) == sorted(images.SLOTS)
+    assert sorted(slots_on(rendered["/"].replace(site.STARS_SLOT, live))) == sorted(set(images.SLOTS) - {"cabin.1", "cargo"})
     assert not set(slots_on(rendered["/"])) & set(images.LIVE)
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
         if path != "/":
-            assert slots_on(html) == ([] if path in menu else images.slides("cabin")), path
+            assert slots_on(html) == ([] if path in menu else ["cabin.1", "cargo"]), path
 
 
-def test_the_cabin_carousel_shows_its_slides_in_order(rendered):
-    """The Escalade's cabin photographs (sections.cabin): numbered from one, each with a label, a title and a
-    thumbnail. The first is shown and the others wait, hidden, until chosen (static/site.js); each thumbnail
-    carries its slide's label and title, and the caption opens on the first's."""
-    slides = images.slides("cabin")
-    assert slides == [f"cabin.{i}" for i in range(1, len(slides) + 1)] and len(slides) >= 2
-    for slot in slides:
-        photo = images.SLOTS[slot]
-        assert photo.label and photo.caption and photo.thumb, slot
+def test_static_cabin_and_cargo_photos(rendered):
+    assert images.slides("cabin") == ["cabin.1"]
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
-        if path in menu:
+        if path in menu or path == "/":
             continue
-        gallery = re.search(r'<figure class="gallery".*?</figure>', html, re.S).group()
-        assert slots_on(gallery) == slides and thumbs_on(gallery) == slides, path
-        shown = [s for s in slides if re.search(rf'<img (?![^>]* hidden)[^>]*data-slot="{s}"', gallery)]
-        assert shown == slides[:1], path
-        for i, slot in enumerate(slides):
-            photo = images.SLOTS[slot]
-            button = re.search(rf'<button [^>]*data-slide="{i}"[^>]*>', gallery).group()
-            assert f'data-label="{escape(photo.label)}"' in button and f'data-title="{escape(photo.caption)}"' in button
-            assert f'aria-pressed="{"true" if i == 0 else "false"}"' in button, (path, slot)
-        first = images.SLOTS[slides[0]]
-        assert f"<span data-label>{escape(first.label)}</span>" in gallery and f">{escape(first.caption)}</p>" in gallery
+        cabin = re.search(r'<figure class="gallery cabin-photo">.*?</figure>', html, re.S).group()
+        assert slots_on(cabin) == ["cabin.1"]
+        assert 'data-gallery' not in html and not thumbs_on(html)
+        fits = html.split('id="fits"', 1)[1].split('See every onboard amenity', 1)[0]
+        cargo = re.search(r'<figure class="fit-cargo">.*?</figure>', fits, re.S).group()
+        assert slots_on(cargo) == ["cargo"]
+        assert 'Shown with the third row folded.' in cargo
+
+
+def test_home_escalade_uses_the_approved_layout_and_reserve_link(rendered):
+    home = rendered["/"]
+    assert home.index('id="services"') < home.index('id="cabin"')
+    section = re.search(r'<section class="escalade-reference".*?</section>', home, re.S).group()
+    assert slots_on(section) == ["escalade.cabin", "escalade.exterior", "escalade.cargo"]
+    assert 'href="#reserve"' in section and 'Check rates &amp; reserve' in section
+    assert all(images.SLOTS[slot].size[0] >= 1500 for slot in slots_on(section))
+    assert '<table aria-label="Seating and luggage capacity">' in section
+    assert '<h3>A private lounge, <em>curb to curb.</em></h3>' in section
+    assert '<dt>First-class amenities</dt>' in section
+    assert 'A Private Lounge That Happens to Move.' in section
 
 
 def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):

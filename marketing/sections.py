@@ -213,14 +213,12 @@ def hero() -> str:
     # the reader sees the eyebrow over the headline.
     slides = "".join(_slide(s, i == 0) for i, s in enumerate(images.hero_slides()))
     return f"""
-<section class="hero frame" aria-labelledby="hero-h">
+<section class="hero frame paused" aria-labelledby="hero-h">
   <div class="hero-copy">
     <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br><em>Door&nbsp;to&nbsp;Door.</em></h1>
-    <p class="lede">Your own cabin on the road. A privately appointed Cadillac Escalade, a seasoned chauffeur
-      waiting at your door and room to work or unwind — all at refreshingly transparent fares.</p>
+    <p class="lede">At Celeste, every pickup is a Cadillac Escalade outfitted with captain’s chairs, fast Wi-Fi, first-class cabin amenities, and live ride tracking. Dialed-in for executives, roomy enough for the whole family, and priced so you don’t need an expense account to book one.</p>
   </div>
   <div class="hero-visual">{slides}</div>
-  <button type="button" class="motion" aria-pressed="false" aria-label="Pause hero motion">{icon('pause', 16, 'ic i-pause', 1.4)}{icon('play', 16, 'ic i-play', 1.4)}</button>
 </section>"""
 
 
@@ -245,31 +243,62 @@ def services() -> str:
 </section>"""
 
 
-def _gallery() -> str:
-    """The cabin's photographs (images.slides("cabin")), one at a time: the arrows, the thumbnails, ←/→ while the
-    carousel has focus and a sideways swipe turn them (static/site.js). Each slide's label and title travel on its
-    thumbnail."""
-    slots = images.slides("cabin")
-    first = images.SLOTS[slots[0]]
-    photos = "".join(images.img(s, hidden=i > 0) for i, s in enumerate(slots))
-    thumbs = "".join(
-        f'<button type="button" data-slide="{i}" data-label="{e(p.label)}" data-title="{e(p.caption)}" '
-        f'aria-label="Show {e(p.label)} photo" aria-pressed="{"true" if i == 0 else "false"}">'
-        f'{images.thumb(s)}<span>{e(p.label)}</span></button>'
-        for i, (s, p) in enumerate((s, images.SLOTS[s]) for s in slots))
-    return f"""<figure class="gallery" role="region" aria-roledescription="carousel" aria-label="The Escalade’s cabin"
-    tabindex="0" data-gallery>
-    <div class="gallery-image">{photos}</div>
-    <figcaption class="gallery-caption">
-      <div><p class="gallery-label"><span data-label>{e(first.label)}</span></p>
-        <p class="gallery-title" data-title aria-live="polite">{e(first.caption)}</p></div>
-      <div class="gallery-controls">
-        <button type="button" data-step="-1" aria-label="Previous photo">{icon("chevron-left", 16)}</button>
-        <button type="button" data-step="1" aria-label="Next photo">{icon("chevron-right", 16)}</button>
+def escalade_showcase() -> str:
+    """Homepage-only showcase, preserving the approved imagery beneath live, readable text."""
+    return f"""
+<section class="escalade-reference" id="cabin" aria-labelledby="cabin-h">
+  <div class="cabin-head">
+    <p class="kicker">The Celeste Escalade</p>
+    <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
+    <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
+  </div>
+  <div class="escalade-editorial escalade-editorial-original">
+    <figure class="escalade-hires escalade-hires-cabin">
+      {images.img("escalade.cabin")}
+      <figcaption>The Celeste Escalade</figcaption>
+    </figure>
+    <figure class="escalade-hires escalade-hires-exterior">
+      {images.img("escalade.exterior")}
+      <figcaption>Seating &amp; luggage</figcaption>
+    </figure>
+    <figure class="escalade-hires escalade-hires-cargo">
+      {images.img("escalade.cargo")}
+      <figcaption>Cargo · Third row folded</figcaption>
+    </figure>
+    <div class="escalade-copy-grid escalade-cabin-type">
+      <div>
+        <h3>A private lounge, <em>curb to curb.</em></h3>
+        <p>Every Celeste journey takes place in a Cadillac Escalade ESV—outfitted with individual leather captain’s chairs, high-speed Wi-Fi, and a dual-pane panoramic roof. Quiet, spacious, and configured so you never travel in a cramped backseat.</p>
+        <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta">Check rates &amp; reserve <span aria-hidden="true">→</span></a>
       </div>
-    </figcaption>
-    <div class="gallery-thumbs" role="group" aria-label="Choose a photo">{thumbs}</div>
-  </figure>"""
+      <dl>
+        <div><dt>First-class amenities</dt><dd>Complimentary snacks and VOSS water at your seat.</dd></div>
+        <div><dt>Wi-Fi &amp; fast charging</dt><dd>High-speed onboard connectivity and at-seat power to work or unwind.</dd></div>
+        <div><dt>Tailored environment</dt><dd>Climate and audio prepared to your preference.</dd></div>
+      </dl>
+    </div>
+    <div class="escalade-copy-grid escalade-fit-type">
+      <div>
+        <h3>Room for <em>up to six.</em></h3>
+        <p>Built on Cadillac’s extended ESV wheelbase, with full third-row comfort and expansive cargo. The third row folds flat for extra luggage when traveling with fewer guests.</p>
+        <p class="escalade-fit-note">Bringing strollers, golf clubs, or winter gear? Add them to your reservation notes.</p>
+      </div>
+      <table aria-label="Seating and luggage capacity">
+        <thead><tr><th scope="col">Guests</th><th scope="col">Large suitcases</th><th scope="col">Carry-ons</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1–3</th><td>6</td><td>4</td></tr>
+          <tr><th scope="row">4</th><td>4</td><td>4</td></tr>
+          <tr><th scope="row">5–6</th><td>2</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>"""
+
+
+def _cabin_photo() -> str:
+    """Show one static cabin photo, without gallery navigation."""
+    return f'<figure class="gallery cabin-photo">{images.img("cabin.1")}</figure>'
 
 
 def _fit_cards() -> str:
@@ -301,15 +330,13 @@ def cabin() -> str:
     return f"""
 <section class="sec cabin" id="cabin" aria-labelledby="cabin-h">
   <div class="cabin-head">
-    <p class="kicker">The Cadillac Escalade</p>
+    <p class="kicker">The Celeste Escalade</p>
     <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
-    <p class="lede">Take a call before your next meeting, catch up on work with onboard Wi-Fi and fast charging, or settle
-      in with chilled water after a long flight. Your chauffeur handles the luggage and sets the cabin to your preferred
-      temperature, with your choice of music or quiet.</p>
+    <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
     <div class="cabin-go"><a class="btn btn-dark" href="#reserve" data-track="cabin_cta">Reserve your Escalade</a>
       <a class="more" href="#fits">See what fits</a></div>
   </div>
-  {_gallery()}
+  {_cabin_photo()}
   <ul class="pillars row">{feats}</ul>
   <div class="fits" id="fits">
     <div class="sec-head"><div><p class="kicker">Seating &amp; Luggage</p><h3 class="h2">What Fits.</h3></div>
@@ -317,21 +344,13 @@ def cabin() -> str:
     <ul class="fit-cards">{_fit_cards()}</ul>
     <p class="fit-note">Large cases are checked bags up to about 28 in. Carry-ons are cabin-size roll-aboards or holdalls.
       Bringing golf clubs, skis or a stroller? Add them in your reservation notes so we can confirm the fit.</p>
+    <figure class="fit-cargo">
+      {images.img("cargo")}
+      <figcaption><span class="kicker">Cargo Space</span>
+        <span class="fit-cargo-note">Shown with the third row folded. Illustrative photo.</span></figcaption>
+    </figure>
   </div>
   {_amenities()}
-</section>"""
-
-
-def standard() -> str:
-    items = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for t, d in V["standard"])
-    return f"""
-<section class="sec split" id="standard" aria-labelledby="std-h">
-  <div class="split-tx">
-    <p class="kicker">The {e(data.BRAND['short'])} Standard</p>
-    <h2 id="std-h" class="h2">{e(V['promise'])}</h2>
-  </div>
-  <figure class="split-art">{images.img("standard")}</figure>
-  <ul class="pillars row">{items}</ul>
 </section>"""
 
 
@@ -339,21 +358,6 @@ def step_items(steps: list[tuple[str, str]]) -> str:
     """Numbered steps from (title, text) pairs, both already HTML-safe."""
     return "".join(f'<li><span class="n num">{i:02d}</span><h3>{t}</h3><p>{d}</p></li>'
                    for i, (t, d) in enumerate(steps, 1))
-
-
-def how() -> str:
-    steps = [
-        ("Choose Your Journey", "Enter your route or choose how many hours you need."),
-        ("See Your Price", "Your price includes tolls, congestion charges and gratuity."),
-        ("Reserve and Pay", "Choose an open time and pay with Stripe. Your confirmation arrives by email at once, "
-                            "with a link to cancel if plans change."),
-        ("Meet Your Chauffeur", "Your trip page shows your chauffeur, the vehicle, its plate — and its live position."),
-    ]
-    return f"""
-<section class="sec" id="how" aria-labelledby="how-h">
-  {head("How it works", "how-h", "From Reservation to Pickup.")}
-  <ol class="steps">{step_items([(e(t), e(d)) for t, d in steps])}</ol>
-</section>"""
 
 
 ESTIMATE_NOTE = ("" if P["approved"] else

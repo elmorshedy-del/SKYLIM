@@ -67,7 +67,7 @@ def render() -> str:
     body = "".join([
         sections.header(),
         '<main id="main">',
-        sections.hero(), sections.services(), sections.cabin(), sections.standard(), STARS_SLOT, sections.how(),
+        sections.hero(), sections.services(), sections.escalade_showcase(), STARS_SLOT,
         sections.secure(), sections.realtime(), sections.closing(),
         "</main>",
         sections.footer(),

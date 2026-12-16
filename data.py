@@ -91,12 +91,11 @@ AMENITY_GROUPS = ["Work", "Comfort", "Refreshment", "Care"]
 AMENITIES = {
     "wifi":     {"group": "Work", "label": "Onboard Wi-Fi", "available": True},   # test with two devices
     "charging": {"group": "Work", "label": "Fast charging — USB-C and Lightning", "available": True},
-    "quiet":    {"group": "Work", "label": "A quiet cabin for calls, on request", "available": True},
     "newspapers": {"group": "Work", "label": "Today's newspapers", "available": True},
     "captains": {"group": "Comfort", "label": "Second-row captain's chairs", "available": True},
     "sunroof":  {"group": "Comfort", "label": "Panoramic sunroof", "available": True},
     "climate":  {"group": "Comfort", "label": "Cabin set to your temperature before pickup", "available": True},
-    "water":    {"group": "Refreshment", "label": "Chilled still water", "available": True},
+    "water":    {"group": "Refreshment", "label": "VOSS water", "available": True},
     "snacks":   {"group": "Refreshment", "label": "Complimentary snacks", "available": True},
     "towels":   {"group": "Refreshment", "label": "Unscented refresh towels", "available": True},
     "umbrella": {"group": "Care", "label": "Umbrella at the door", "available": True},
