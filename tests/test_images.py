@@ -101,9 +101,9 @@ def test_home_escalade_uses_the_approved_layout_and_reserve_link(rendered):
     home = rendered["/"]
     assert home.index('id="services"') < home.index('id="cabin"')
     section = re.search(r'<section class="escalade-reference".*?</section>', home, re.S).group()
-    assert slots_on(section) == ["escalade.showcase"]
+    assert slots_on(section) == ["escalade.cabin", "escalade.exterior", "escalade.cargo"]
     assert 'href="#reserve"' in section and 'Check rates &amp; reserve' in section
-    assert 'width="724" height="1536"' in section
+    assert all(images.SLOTS[slot].size[0] >= 1500 for slot in slots_on(section))
     assert '<table aria-label="Seating and luggage capacity">' in section
     assert '<h3>A private lounge, <em>curb to curb.</em></h3>' in section
     assert '<dt>First-class amenities</dt>' in section
