@@ -248,6 +248,34 @@ def services() -> str:
 </section>"""
 
 
+def escalade_showcase() -> str:
+    """Homepage-only showcase, using the owner's approved, uncropped composition."""
+    return f"""
+<section class="escalade-reference" id="cabin" aria-labelledby="cabin-h">
+  <h2 class="escalade-reference-sr" id="cabin-h">The Celeste Escalade</h2>
+  <figure class="escalade-reference-figure">
+    {images.img("escalade.showcase")}
+    <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta"
+      aria-label="Check rates and reserve"></a>
+  </figure>
+  <div class="escalade-reference-sr">
+    <p>Every Celeste ride is in a Cadillac Escalade with individual leather captain’s chairs,
+    a panoramic roof, onboard Wi-Fi, fast charging, and complimentary snacks and VOSS water.</p>
+    <h3>Room for up to six</h3>
+    <table>
+      <caption>Seating and luggage capacity</caption>
+      <thead><tr><th scope="col">Guests</th><th scope="col">Large suitcases</th><th scope="col">Carry-ons</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1–3</th><td>6</td><td>4</td></tr>
+        <tr><th scope="row">4</th><td>4</td><td>4</td></tr>
+        <tr><th scope="row">5–6</th><td>2</td><td>3</td></tr>
+      </tbody>
+    </table>
+    <p>The cargo view shows the third row folded.</p>
+  </div>
+</section>"""
+
+
 def _cabin_photo() -> str:
     """Show one static cabin photo, without gallery navigation."""
     return f'<figure class="gallery cabin-photo">{images.img("cabin.1")}</figure>'

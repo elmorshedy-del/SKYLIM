@@ -65,7 +65,7 @@ def test_hero_slides_are_numbered_from_one_and_shown_in_order(rendered):
 
 
 def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
-    """The home page shows every slot once, those of the section the server adds on each request included
+    """The home page shows its slots once, those of the section the server adds on each request included
     (images.LIVE: Celeste Stars, in place of page.STARS_SLOT while the program is on); each landing page shows the
     Escalade's cabin photographs, and no other; Pricing and the FAQ show none."""
     from app.services import rewards
@@ -74,7 +74,7 @@ def test_slots_appear_on_the_pages_that_show_their_sections(rendered):
     assert served.STARS_SLOT == site.STARS_SLOT and rendered["/"].count(site.STARS_SLOT) == 1
     live = stars_section.render(rewards.default(), rewards.Switches(True, True, True))
     assert slots_on(live) == list(images.LIVE)
-    assert sorted(slots_on(rendered["/"].replace(site.STARS_SLOT, live))) == sorted(images.SLOTS)
+    assert sorted(slots_on(rendered["/"].replace(site.STARS_SLOT, live))) == sorted(set(images.SLOTS) - {"cabin.1", "cargo"})
     assert not set(slots_on(rendered["/"])) & set(images.LIVE)
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
@@ -86,7 +86,7 @@ def test_static_cabin_and_cargo_photos(rendered):
     assert images.slides("cabin") == ["cabin.1"]
     menu = {p["path"] for p in landing_pages.MENU_PAGES}
     for path, html in rendered.items():
-        if path in menu:
+        if path in menu or path == "/":
             continue
         cabin = re.search(r'<figure class="gallery cabin-photo">.*?</figure>', html, re.S).group()
         assert slots_on(cabin) == ["cabin.1"]
@@ -95,6 +95,16 @@ def test_static_cabin_and_cargo_photos(rendered):
         cargo = re.search(r'<figure class="fit-cargo">.*?</figure>', fits, re.S).group()
         assert slots_on(cargo) == ["cargo"]
         assert 'Shown with the third row folded.' in cargo
+
+
+def test_home_escalade_uses_the_approved_layout_and_reserve_link(rendered):
+    home = rendered["/"]
+    assert home.index('id="services"') < home.index('id="cabin"')
+    section = re.search(r'<section class="escalade-reference".*?</section>', home, re.S).group()
+    assert slots_on(section) == ["escalade.showcase"]
+    assert 'href="#reserve"' in section and 'aria-label="Check rates and reserve"' in section
+    assert 'width="724" height="1536"' in section
+    assert '<caption>Seating and luggage capacity</caption>' in section
 
 
 def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):
