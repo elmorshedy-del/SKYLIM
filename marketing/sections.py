@@ -304,11 +304,9 @@ def cabin() -> str:
     return f"""
 <section class="sec cabin" id="cabin" aria-labelledby="cabin-h">
   <div class="cabin-head">
-    <p class="kicker">The Cadillac Escalade</p>
+    <p class="kicker">The Celeste Escalade</p>
     <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
-    <p class="lede">Take a call before your next meeting, catch up on work with onboard Wi-Fi and fast charging, or settle
-      in with chilled water after a long flight. Your chauffeur handles the luggage and sets the cabin to your preferred
-      temperature, with your choice of music or quiet.</p>
+    <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
     <div class="cabin-go"><a class="btn btn-dark" href="#reserve" data-track="cabin_cta">Reserve your Escalade</a>
       <a class="more" href="#fits">See what fits</a></div>
   </div>
