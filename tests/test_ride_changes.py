@@ -78,21 +78,23 @@ NEARBY_STOP = [{"place": "bergen", "address": "1 Bridge Plaza, Fort Lee"}]
 # ------------------------------------------------------------------ what a change costs
 def test_revised_total_moves_by_the_formulas_difference_but_never_beats_booking_new(now):
     cat = get_catalog()
-    ride = transfer("manhattan", "jfk")
+    # Hudson County to JFK, above the $150 minimum fare (Manhattan to JFK sits at it, a stop in Queens or not, so a
+    # change there moves nothing: data.PRICING["tariff"]["minimum_cents"])
+    ride = transfer("hudson", "jfk")
     m = lambda *codes: rc.market(cat, list(codes))            # noqa: E731
-    price = lambda after: rc.price(cat, RULES, ride, after, fare_cents=23000, courtesy_available=False, now=now)
-    # booked at $230: to LaGuardia or Newark instead, the fare moves by exactly what the formula's price moves
+    price = lambda after: rc.price(cat, RULES, ride, after, fare_cents=35000, courtesy_available=False, now=now)
+    # booked at $350: to LaGuardia or Newark instead, the fare moves by exactly what the formula's price moves
     for dest in ("lga", "ewr"):
-        p = price(transfer("manhattan", dest))
-        assert p.rule == "formula" and p.new_cents == 23000 + m("manhattan", dest) - m("manhattan", "jfk"), dest
-        assert p.detail["market_new"] == m("manhattan", dest) and "floor_new" not in p.detail
+        p = price(transfer("hudson", dest))
+        assert p.rule == "formula" and p.new_cents == 35000 + m("hudson", dest) - m("hudson", "jfk"), dest
+        assert p.detail["market_new"] == m("hudson", dest) and "floor_new" not in p.detail
     # a stop in Queens adds what the formula adds for it, but never more than reserving the changed ride new today
     # (today's introductory offer included), keeping the premium the fare had over today's price: a change is no
     # reason to cancel and reserve again
-    with_stop = price(transfer("manhattan", "jfk", [("queens", "41-17 Main St")]))
-    cap = rc.fresh(cat, ["manhattan", "queens", "jfk"], now) + 23000 - rc.fresh(cat, ["manhattan", "jfk"], now)
+    with_stop = price(transfer("hudson", "jfk", [("queens", "41-17 Main St")]))
+    cap = rc.fresh(cat, ["hudson", "queens", "jfk"], now) + 35000 - rc.fresh(cat, ["hudson", "jfk"], now)
     assert with_stop.detail["capped"] and with_stop.rule == "formula"
-    assert 23000 < with_stop.new_cents == cap < 23000 + m("manhattan", "queens", "jfk") - m("manhattan", "jfk")
+    assert 35000 < with_stop.new_cents == cap < 35000 + m("hudson", "queens", "jfk") - m("hudson", "jfk")
 
 
 def test_a_route_that_did_not_change_never_moves(now):

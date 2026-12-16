@@ -56,7 +56,7 @@ def address(lat: float, lon: float, state: str = "NJ", county: str = "morris", l
     return points.encode(lat=lat, lon=lon, state=state, county=county, label=label, key=KEY)
 
 
-def tested_trip(pickup: str, to: str) -> dict:
+def read_trip(pickup: str, to: str) -> dict:
     """The tested trip from a pickup whose name starts with `pickup` to an airport code."""
     return next(t for t in TESTED["trips"] if t["pickup"].startswith(pickup) and t["to"] == to)
 
@@ -193,7 +193,7 @@ def test_odd_and_rush_hour_readings_count_less():
     by_point = {(r.point, r.kind): r for r in m.readings}
 
     def to_jfk(pickup: str):
-        t = tested_trip(pickup, "jfk")
+        t = read_trip(pickup, "jfk")
         return by_point[((t["lat"], t["lon"]), "jfk")]
 
     odd = to_jfk("Princeton Forrestal Village")             # $274 before dawn; Princeton Junction $375
@@ -208,7 +208,7 @@ def test_who_gets_an_area_level():
     """An exact address and a county alike (a county priced at its point); JFK and LaGuardia as one kind of trip;
     Manhattan anywhere in it; a ride with stops by its pickup and drop-off. New York City and Pennsylvania: the
     formula (no trip was read from them)."""
-    hyatt = tested_trip("Hyatt Regency Morristown", "jfk")
+    hyatt = read_trip("Hyatt Regency Morristown", "jfk")
     at = P[address(hyatt["lat"], hyatt["lon"])]
     m = rates.area_map(CAT)
     assert level(at, P["jfk"]) != rates.shore_factor(CAT, (at, P["jfk"]))
@@ -285,9 +285,13 @@ def test_the_site_sits_close_to_uber_where_it_was_read_and_where_it_wasnt():
     """Our price beside each tested trip's typical price, and on towns it never saw (each tested town priced with
     its own readings left out; its trips read calm, on a Sunday or before dawn — the towns read only before dawn are
     the hardest, Uber charging some of them far less than their neighbours): closer to Uber than the formula alone,
-    both ways."""
+    both ways. Measured before the owner's two markups on Uber's level, the suburb premium and the minimum fare
+    (December 16, 2026; each has its own test below), which put prices above Uber on purpose."""
     tt = tool("tested_trips")
-    ours, alone, unseen = tt.accuracy(CAT, price=tt.site_cents), tt.accuracy(CAT), tt.unseen(CAT)
+    t = CAT.params["tariff"]
+    at_uber = replace(CAT, params={**CAT.params, "tariff": {**t, "minimum_cents": 0,
+                                                            "suburb_premium": {**t["suburb_premium"], "factor": 1.0}}})
+    ours, alone, unseen = tt.accuracy(at_uber, price=tt.site_cents), tt.accuracy(at_uber), tt.unseen(at_uber)
     assert ours["count"] >= 287 and ours["mean"] < 10 and ours["within15"] >= 80, ours
     assert unseen["count"] >= 260 and unseen["mean"] < 12 and unseen["within15"] >= 72, unseen
     assert ours["mean"] < alone["mean"] and unseen["mean"] < alone["mean"], (ours, unseen, alone)
@@ -393,8 +397,7 @@ def test_the_car_s_commitment_still_counts_the_wait_and_the_empty_return():
 def test_prices_do_not_depend_on_the_uber_benchmark():
     """Uber's published Black SUV averages are shown beside our prices in the owner's plan, never used to set them."""
     assert CAT.uber and CAT.uber.anchors
-    pricing = {k: v for k, v in data.PRICING.items() if k != "uber_benchmark"}
-    plain = replace(CAT, uber=None, params={**CAT.params, **pricing})
+    plain = replace(CAT, uber=None, params={k: v for k, v in CAT.params.items() if k != "uber_benchmark"})
     for a, b in [("bergen", "jfk"), ("manhattan", "ewr"), ("suffolk", "lga"), ("mercer", "jfk")]:
         assert rates.journey(plain, P[a], P[b]) == rates.journey(CAT, P[a], P[b])
 
