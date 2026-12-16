@@ -56,7 +56,7 @@ def address(lat: float, lon: float, state: str = "NJ", county: str = "morris", l
     return points.encode(lat=lat, lon=lon, state=state, county=county, label=label, key=KEY)
 
 
-def tested(pickup: str, to: str) -> dict:
+def tested_trip(pickup: str, to: str) -> dict:
     """The tested trip from a pickup whose name starts with `pickup` to an airport code."""
     return next(t for t in TESTED["trips"] if t["pickup"].startswith(pickup) and t["to"] == to)
 
@@ -193,7 +193,7 @@ def test_odd_and_rush_hour_readings_count_less():
     by_point = {(r.point, r.kind): r for r in m.readings}
 
     def to_jfk(pickup: str):
-        t = tested(pickup, "jfk")
+        t = tested_trip(pickup, "jfk")
         return by_point[((t["lat"], t["lon"]), "jfk")]
 
     odd = to_jfk("Princeton Forrestal Village")             # $274 before dawn; Princeton Junction $375
@@ -208,7 +208,7 @@ def test_who_gets_an_area_level():
     """An exact address and a county alike (a county priced at its point); JFK and LaGuardia as one kind of trip;
     Manhattan anywhere in it; a ride with stops by its pickup and drop-off. New York City and Pennsylvania: the
     formula (no trip was read from them)."""
-    hyatt = tested("Hyatt Regency Morristown", "jfk")
+    hyatt = tested_trip("Hyatt Regency Morristown", "jfk")
     at = P[address(hyatt["lat"], hyatt["lon"])]
     m = rates.area_map(CAT)
     assert level(at, P["jfk"]) != rates.shore_factor(CAT, (at, P["jfk"]))
