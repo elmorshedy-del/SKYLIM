@@ -69,7 +69,7 @@
 .pm .pin .nm{font-size:9px;font-weight:680;letter-spacing:.15em;text-transform:uppercase;color:var(--kicker);line-height:1.15}
 .pm .pin .pr{font:500 18px/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums}
 .pm .pin:hover,.pm .pin.hi,.pm .pin:focus-visible{z-index:6}
-.pm .pin:hover .tag,.pm .pin.hi .tag{background:var(--ink);color:#fff;visibility:visible}
+.pm .pin:hover .tag,.pm .pin.hi .tag,.pm .pin.open .tag{background:var(--ink);color:#fff;visibility:visible}
 .pm .pin:hover .nm,.pm .pin.hi .nm{color:#C4C6CB}
 .pm .pin:hover .dot,.pm .pin.hi .dot{transform:scale(1.4)}
 .pm .pin.out{opacity:0;pointer-events:none}
@@ -111,13 +111,27 @@
 .pm .pm-states{overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-inline:calc(-1 * var(--gutter));
     padding-inline:var(--gutter)}
 .pm .pm-states{gap:16px}
-.pm .pm-states button{flex:none;font-size:clamp(19px,5.4vw,24px);padding-bottom:12px}
+.pm .pm-states button{flex:none;font-size:clamp(17px,5.4vw,24px);padding-bottom:12px}
 .pm .pm-states button[aria-selected=true]::after{bottom:-1px}
 .pm .pm-to{margin-top:18px}
 .pm .pm-to-l{display:none}
 .pm .pm-to button{flex:1;padding:0 6px}
 .pm .pm-body{margin-top:16px}
-.pm .pm-map{height:auto;aspect-ratio:4/5;margin-inline:calc(-1 * var(--gutter));transition:height .5s cubic-bezier(.2,.7,.2,1)}
+.pm .pm-map{height:auto;aspect-ratio:4/5;margin-inline:calc(50% - 50vw);transition:height .5s cubic-bezier(.2,.7,.2,1)}   /* edge to edge */
+/* the fare card rises from the bottom of the screen, within reach of the thumb, over a soft veil */
+.pm .pm-pop{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;z-index:60;width:auto;
+    padding:26px var(--gutter) calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 0 100vmax rgba(16,18,25,.32);
+    animation:pm-rise .32s cubic-bezier(.2,.7,.2,1) both}
+.pm .pm-pop::before{content:"";position:absolute;top:9px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
+.pm .pm-pop .route{font-size:11px;margin-bottom:10px}
+.pm .pm-pop .fare b{font-size:44px}
+.pm .pm-pop .fare s{font-size:15px}
+.pm .pm-pop .inc{font-size:13px;margin-bottom:18px}
+.pm .pm-pop .go{min-height:52px;font-size:15px}
+.pm .pm-pop .x{top:14px;right:calc(var(--gutter) - 8px);width:40px;height:40px}
+.pm .pm-list button{min-height:44px;padding:6px 0}
+.pm .pm-list .p b{font-size:19px}
+
 .pm .pin.minor{display:none}
 .pm .pin .tag{padding:3px 5px 4px;gap:1px}
 .pm .pin .nm{font-size:7.5px;letter-spacing:.12em}
@@ -130,12 +144,13 @@
 .pm .pm-list{display:block}
 
 }
+@keyframes pm-rise{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){
 .pm *{transition:none!important;animation:none!important}
 }
 
 /* journeys arranged on request (not booked online): no price, said plainly */
 .pm .pin.ask .pr{font:italic 500 13px/1.2 var(--serif);color:var(--muted)}
-.pm .pin.ask:hover .pr,.pm .pin.ask.hi .pr{color:#fff}
+.pm .pin.ask:hover .pr,.pm .pin.ask.hi .pr,.pm .pin.ask.open .pr{color:#fff}
 .pm .pm-list button.ask .p b{font:italic 500 15px var(--serif);color:var(--muted)}
 .pm .pm-pop a.go{text-decoration:none}

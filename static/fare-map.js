@@ -32,7 +32,9 @@
     if (!PHONE.matches) { map.style.height = ''; map.style.aspectRatio = ''; return; }
     map.style.aspectRatio = 'auto';              /* the height is set here: with a ratio too, the width would follow it */
     var f = D.states[st].frame, w = map.clientWidth;
-    map.style.height = Math.round(Math.min(1.25 * w, Math.max(.85 * w, w * f[3] / f[2]))) + 'px';
+    /* never taller than the screen leaves room for, under the choices above it and the Reserve bar below */
+    var room = Math.max(.85 * w, window.innerHeight - 210);
+    map.style.height = Math.round(Math.min(1.25 * w, room, Math.max(.85 * w, w * f[3] / f[2]))) + 'px';
   }
   function reshape(vb, ar) {                     /* the same view, cut to another shape about its centre */
     var cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2, w = vb[2], h = vb[3];
@@ -327,15 +329,17 @@
         '<a class="go" href="#reserve" data-journey data-from="' + t.from + '" data-to="' + to + '">Reserve this ride</a>' :
         '<p class="fare"><b>On request</b></p><p class="inc">We arrange this journey personally. Tell us when you travel ' +
         'and we will confirm a price.</p><a class="go" href="#contact">Ask us about it</a>');
-    pop.hidden = false;
+    pop.hidden = false; pinL.querySelectorAll('.pin.open').forEach(function (p) { p.classList.remove('open'); }); pin.classList.add('open');
     var w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.min(Math.max(x - w / 2, 12), W - w - 12), top = y - h - 18;
     if (top < 12) top = y + 18;
     pop.style.left = left + 'px'; pop.style.top = Math.min(top, H - h - 12) + 'px';
-    pop.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); pop.hidden = true; });
+    pop.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); closePop(); });
     pop.addEventListener('click', function (e) { if (!e.target.closest('a')) e.stopPropagation(); });
   }
-  document.addEventListener('click', function () { pop.hidden = true; });
+  function closePop() { pop.hidden = true; pinL.querySelectorAll('.pin.open').forEach(function (p) { p.classList.remove('open'); }); }
+  document.addEventListener('click', closePop);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) closePop(); });
 
   /* ---- choosing */
   function chooseTo(to) { pop.hidden = true; S.to[S.st] = to; fares(true); }

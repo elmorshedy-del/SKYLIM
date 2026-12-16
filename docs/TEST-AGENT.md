@@ -23,33 +23,28 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/affectionate-goodall-fn7rg5      (test its newest commit; write that commit's id in the report)
-Changed:  1. New prices (not live yet). A journey costs the same at any day or time: close to Uber Premier
-             SUV's typical price there (its Sunday price, or its pre-dawn one where no Sunday price was read,
-             plus the region's average rush uplift, +13% in New Jersey and +15% in New York and Connecticut),
-             smoothed across each area, plus the journey's own tolls. There is no cost floor any more. The pages
-             were rebuilt with the new prices.
-          2. The reservation card takes an exact address and prices from it (the address box).
-          3. The test stories take every amount from e2e/fares.py (the site's own prices and Stars rules) instead
-             of writing prices down. Two stories were renamed and their approved emails moved with them: "the
-             introductory offer on every journey", and "a referral where the offer already takes more adds
-             nothing but still earns" (now Ocean County to JFK). The Stars rules story rides Essex County to JFK
-             and Manhattan to Newark.
-          4. What riders read about a friend's welcome now says how it combines with other offers.
-          5. Newest: 153 Uber prices read before dawn on Wednesday December 16 were added (benchmarks/
-             tested_trips.json, tools/tested_trips.py, tests/test_pricing_benchmark.py). Prices moved in North
-             Jersey (Bergen County to JFK $275 to $245, Passaic County $330 to $285) and a little elsewhere, so
-             the stories' fares, emails and pictures change with them.
-Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, fares, Stars balances, the
-             address box, the referral wording), each --desktop and --phone: rider--home, rider--pricing,
-             rider--faq, rider--terms, rider--stars, rider--my-stars, rider--nj-limo-service,
-             rider--nyc-chauffeur-service, rider--airport-transfers and its four airports, every
-             rider--trip-page-* and rider--shared-trip-page-*, owner--dashboard, owner--celeste-stars,
-             owner--a-rider-s-stars.
+Branch:   claude/suburb-premium-fare-map      (test its newest commit; write that commit's id in the report)
+Changed:  1. Prices (not live yet): +25% on journeys priced on the New York/Connecticut tariff when either end
+             is in New York outside the five boroughs or in Connecticut (not airports): Long Island,
+             Westchester, the Hudson Valley, Connecticut. New Jersey and within-the-city trips are unchanged.
+             New $150 minimum on every journey, so short trips rose too (Manhattan to JFK $120 to $150,
+             Manhattan to LaGuardia $100 to $150, Hoboken to Newark $120 to $150). Pages rebuilt. Full notes:
+             docs/PRICE-CHANGES.md.
+          2. The Pricing page has a new fares-by-town map (marketing/fare_map.py, static/fare-map.js and .css):
+             pick a state and Newark/JFK/Midtown, every town shows its fare, tapping one opens a card whose
+             "Reserve this ride" opens the reservation form with the town and destination filled in. On a
+             phone the card rises from the bottom of the screen. Newark shows "On request" under the current
+             licence settings and links to Contact.
+          3. static/site.js: the journey links ("Popular journeys") now open the reservation form through one
+             shared click handler instead of one handler per link. They should behave exactly as before.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, and the new map on the
+             Pricing page), each --desktop and --phone: rider--pricing, rider--home, rider--faq,
+             rider--nj-limo-service, rider--nyc-chauffeur-service, rider--airport-transfers and its four
+             airports, every rider--trip-page-* and rider--shared-trip-page-*, owner--dashboard.
           emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt
-             (almost every email names a price).
+             whose journey starts or ends in New York outside the city or in Connecticut, or costs under $150.
 Steps:    1, 1b, 2, 4
-Expect:   step 2: 360 passed
+Expect:   step 2: 362 passed
           step 4: 105 stories, 105 passed
 Deploy:   no (the owner decides once the results are in)
 ```
