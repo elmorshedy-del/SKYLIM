@@ -7,8 +7,7 @@ To replace a photograph, overwrite its file (or add one in another format and ch
 alt text and focal point here. Width and height are read from the file, and its URL changes with its content,
 so browsers never show the old one. To add a photograph, add a slot here and show it from the section it
 belongs to with img(slot). A service shows a photo card when it has a services.<code> slot; the others are
-listed in text. The hero takes its slides in order: hero.1, hero.2, …; the Escalade's cabin carousel likewise
-takes cabin.1, cabin.2, …, each with a small copy for its thumbnail (cabin-1-thumb.webp), a label and a title.
+listed in text. The hero takes its slides in order: hero.1, hero.2, ….
 
 tests/test_images.py checks every slot: its file exists and is named after it, the alt text describes it, it
 appears on the pages that show its section, and no file in static/images goes unused.
@@ -24,8 +23,6 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent.parent / "static" / "images"
 CENTRE = "50% 50%"
 DRAFT = "AI-generated concept image from the Celeste Christmas design draft (December 2026)"
-CABIN_DRAFT = ("AI-generated concept image from the Celeste Escalade cabin design draft, Cabin First "
-               "(December 2026)")
 
 
 @dataclass(frozen=True)
@@ -100,26 +97,15 @@ SLOTS: dict[str, Photo] = {
         "A black SUV outside the illuminated entrance to Casa Cipriani at night",
         focus="50% 30%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
-    # The Cadillac Escalade (home page and every landing page): the cabin carousel's slides, in this order
+    # The Celeste Escalade (home page and landing pages)
     "cabin.1": Photo(
-        "cabin-1.webp",
-        "Sunlight through the Escalade’s panoramic roof falling on two black leather captain’s chairs",
-        label="The Cabin", caption="Settle In.", thumb="cabin-1-thumb.webp", source=CABIN_DRAFT),
-    "cabin.2": Photo(
-        "cabin-2.webp",
-        "A traveler using a laptop on their lap in an Escalade captain’s chair, viewed through the open rear door",
-        label="Work", caption="Use the Time Between Meetings.", thumb="cabin-2-thumb.webp", source=CABIN_DRAFT),
-    "cabin.3": Photo(
-        "cabin-3.webp",
-        "A passenger watching the waterfront at sunset from a rear captain’s chair",
-        label="Unwind", caption="Take a Moment for Yourself.", thumb="cabin-3-thumb.webp", source=CABIN_DRAFT),
-    "cabin.4": Photo(
-        "cabin-4.webp",
-        "A chilled bottle of VOSS water, a folded towel, and a pack of Sahale cashews, with an airport softly "
-        "out of focus",
-        label="Refresh", caption="Something Chilled After the Flight.", thumb="cabin-4-thumb.webp",
-        source="Image supplied by the owner (December 2026), replacing the cabin draft's Refresh image; "
-               "licence to be recorded"),
+        "cabin-1.jpg",
+        "Two black leather captain’s chairs below a panoramic roof framing city buildings",
+        focus="50% 28%", source="Image supplied by the owner (December 2026)"),
+    "cargo": Photo(
+        "cargo.jpg",
+        "An open Escalade liftgate showing the cargo floor with the third row folded flat",
+        source="Illustrative cargo photo supplied by the owner (December 2026)"),
 }
 
 
