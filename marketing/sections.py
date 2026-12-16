@@ -448,12 +448,30 @@ def fares() -> str:
 def secure() -> str:
     """Book with confidence: how payment is protected, in the words clients know from checkout pages."""
     p = data.PAYMENT
-    later = f" {p['pay_later']} appears at checkout when available." if p.get("pay_later") else ""
+    logo_files = {
+        "Stripe": "stripe.svg", "Klarna": "klarna.svg", "Apple Pay": "apple-pay.svg",
+        "Google Pay": "google-pay.svg", "Visa": "visa.svg", "Mastercard": "mastercard.svg",
+        "American Express": "amex.svg", "Discover": "discover.jpg",
+    }
+
+    def mark(name: str, *, inline: bool = False) -> str:
+        asset = logo_files.get(name)
+        if not asset:
+            return "" if inline else e(name)
+        alt = "" if inline else e(name)
+        cls = "pay-logo-inline" if inline else "pay-logo"
+        width, height = (44, 19) if inline else (56, 36)
+        return (f'<img class="{cls}" src="/static/payments/{asset}" alt="{alt}" '
+                f'width="{width}" height="{height}" loading="lazy" decoding="async">')
+
+    pay_later = p.get("pay_later")
+    later = (f" {e(pay_later)}{mark(pay_later, inline=True)} appears at checkout when available."
+             if pay_later else "")
     items = [   # (title, text) as HTML; the cancellation card is worded from the policy in force
-        (e(f"Secure Checkout With {p['processor']}"),
+        (e(f"Secure Checkout With {p['processor']}") + mark(p["processor"], inline=True),
          e(f"{p['processor']} processes your payment. Celeste never receives your card number.")),
         ("Payment Methods",
-         e(f"Checkout shows the cards and wallets available for your trip.{later}")),
+         "Checkout shows the cards and wallets available for your trip." + later),
         (policy_text.span("title"),
          policy_text.span("summary") + " Cancel online from your trip page; refunds go straight back to your "
          "original payment method."),
@@ -462,7 +480,7 @@ def secure() -> str:
          "email the moment you pay."),
     ]
     cards = "".join(f'<li><h3>{t}</h3><p>{d}</p></li>' for t, d in items)
-    marks = "".join(f"<li>{e(m)}</li>" for m in p["wallets"] + p["cards"])
+    marks = "".join(f"<li>{mark(m)}</li>" for m in p["wallets"] + p["cards"])
     return f"""
 <section class="sec" id="secure" aria-labelledby="secure-h">
   {head("Book with confidence", "secure-h", "Payment and Cancellation.")}

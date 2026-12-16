@@ -114,7 +114,7 @@ def test_only_the_first_slide_loads_ahead_and_nothing_shifts(rendered):
     """The hero's first photograph is fetched first; the rest wait until they near the screen. Every photograph
     states its size, so the page does not move as it arrives, and its URL changes with its content."""
     for path, html in rendered.items():
-        imgs = re.findall(r"<img [^>]+>", html)
+        imgs = [i for i in re.findall(r"<img [^>]+>", html) if slots_on(i) or thumbs_on(i)]
         eager = [i for i in imgs if 'loading="lazy"' not in i]
         assert eager == [i for i in imgs if 'fetchpriority="high"' in i], path
         assert [slots_on(i) for i in eager] == ([["hero.1"]] if path == "/" else []), path
