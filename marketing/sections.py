@@ -221,8 +221,7 @@ def hero() -> str:
 <section class="hero frame paused" aria-labelledby="hero-h">
   <div class="hero-copy">
     <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br><em>Door&nbsp;to&nbsp;Door.</em></h1>
-    <p class="lede">Your own cabin on the road. A privately appointed Cadillac Escalade, a seasoned chauffeur
-      waiting at your door and room to work or unwind — all at refreshingly transparent fares.</p>
+    <p class="lede">At Celeste, every pickup is a Cadillac Escalade outfitted with captain’s chairs, fast Wi-Fi, first-class cabin amenities, and live ride tracking. Dialed-in for executives, roomy enough for the whole family, and priced so you don’t need an expense account to book one.</p>
   </div>
   <div class="hero-visual">{slides}</div>
 </section>"""
