@@ -671,6 +671,12 @@ body.sheet-open{overflow:hidden}
   .svc p{max-width:none;margin:8px 0 15px}
   .svc-more{margin-top:27px}
   .svc-more .svc{padding-bottom:21px;border-bottom:1px solid var(--line)}
+  .svc-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 13px}
+  .svc-cards .svc{min-width:0}
+  .svc-cards .svc img{aspect-ratio:1.3}
+  .svc-cards .svc h3{font-size:20px;line-height:1.05;margin-top:10px;overflow-wrap:anywhere}
+  .svc-cards .svc p{font-size:13px;line-height:1.5}
+  .svc-links{font-size:12px;line-height:1.55}
   .steps,.pillars.row,.cabin>.pillars.row,.two{grid-template-columns:minmax(0,1fr)}
   .cabin-go{margin-top:22px}
   .gallery{margin-top:34px}
