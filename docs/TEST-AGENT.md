@@ -8,38 +8,51 @@ simulated), so a failure is a finding, not bad luck.
 ## Rules
 
 1. **Never change anything**: no edits, no commits, no pushes. The two exceptions: step 1b commits the pictures
-   the request names under `Approve:`, and nothing else; step 5 deploys, only when the request says
+   and emails the request allows under `Approve:`, and nothing else; step 5 deploys, only when the request says
    `Deploy: yes` and steps 2–4 all passed.
 2. **Never set** `E2E_UPDATE` (it approves new pictures and emails) except in step 1b exactly as written, and
    never set `E2E_RANDOM` (it makes the run random).
-3. **Don't diagnose or fix.** Report what failed, word for word, using the commands given.
-4. **Save tokens**: run each long command in the background with its output going to a log file, wait for the
+3. `<branch>` below always means the branch on the request's `Branch:` line.
+4. **Don't diagnose or fix.** Report what failed, word for word, using the commands given.
+5. **Save tokens**: run each long command in the background with its output going to a log file, wait for the
    log's `exit` line, then read only the lines the step tells you to read.
-5. **Retry only as step 4 allows** (one rerun of a failed story, alone).
+6. **Retry only as step 4 allows** (one rerun of a failed story, alone).
 
 ## 0. The request
 
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/celeste-design-integration      (test its newest commit; write that commit's id in the report)
-Changed:  1. Emails held up by an email outage are now withdrawn once the rider is in the car or the trip
-             is completed (a receipt arrived after a finished trip with a "Cancel" link that no longer worked).
-          2. The explorers play the same histories on every run.
-          3. The owner turned on Celeste Stars, using Stars when reserving, and referrals (migration 014; the
-             test stories still start with them off). The /stars page shows the draft's invitation photo.
-Approve:  e2e/test_stars.py → rider--stars--desktop.webp, rider--stars--phone.webp (the /stars page, now
-          with its photo)
+Branch:   claude/affectionate-goodall-fn7rg5      (test its newest commit; write that commit's id in the report)
+Changed:  1. New prices (not live yet). A journey costs the same at any day or time: close to Uber Premier
+             SUV's typical price there (its Sunday price plus the region's average rush uplift, +10% in New
+             Jersey and +15% in New York and Connecticut), smoothed across each area, plus the journey's own
+             tolls. There is no cost floor any more. The pages were rebuilt with the new prices.
+          2. The reservation card takes an exact address and prices from it (the address box).
+          3. The test stories take every amount from e2e/fares.py (the site's own prices and Stars rules) instead
+             of writing prices down. Two stories were renamed and their approved emails moved with them: "the
+             introductory offer on every journey", and "a referral where the offer already takes more adds
+             nothing but still earns" (now Ocean County to JFK). The Stars rules story rides Essex County to JFK
+             and Manhattan to Newark.
+          4. What riders read about a friend's welcome now says how it combines with other offers.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, fares, Stars balances, the
+             address box, the referral wording), each --desktop and --phone: rider--home, rider--pricing,
+             rider--faq, rider--terms, rider--stars, rider--my-stars, rider--nj-limo-service,
+             rider--nyc-chauffeur-service, rider--airport-transfers and its four airports, every
+             rider--trip-page-* and rider--shared-trip-page-*, owner--dashboard, owner--celeste-stars,
+             owner--a-rider-s-stars.
+          emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt
+             (almost every email names a price).
 Steps:    1, 1b, 2, 4
-Expect:   step 2: 340 passed
-          step 4: 104 stories, 104 passed
-Deploy:   no (already live: deployed by the main session on 13 December 2026, live check 15/15)
+Expect:   step 2: 360 passed
+          step 4: 105 stories, 105 passed
+Deploy:   no (the owner decides once the results are in)
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
 
 ```bash
-git fetch origin claude/celeste-design-integration && git checkout --detach FETCH_HEAD && git rev-parse HEAD
+git fetch origin <branch> && git checkout --detach FETCH_HEAD && git rev-parse HEAD
 service postgresql start
 su postgres -c "psql -qc \"CREATE ROLE meridian LOGIN PASSWORD 'meridian' CREATEDB\"" 2>/dev/null || true
 su postgres -c "createdb -O meridian meridian_test" 2>/dev/null || true
@@ -52,25 +65,29 @@ Write down the id `git rev-parse HEAD` printed: that is the **tested commit**. I
 `browser OK`, run `python3 -m playwright install chromium` once and try it again. If any command other than the
 `|| true` ones still fails, stop and report `SETUP FAILED` with the command and its last 20 lines of output.
 
-## 1b. Approve the pictures that changed on purpose (only when the request has an `Approve:` line)
+## 1b. Approve what changed on purpose (only when the request has an `Approve:` line)
 
-The request names the story file to run and the picture files it expects to change. Use the file in place of
-`<file>`:
+The `Approve:` line has a part for pictures, for emails, or both. Each part gives the `E2E_UPDATE` value, the
+target (a story file, or none: the whole suite) and the files that may change. Do the pictures part first, then
+the emails part, each with its value and target in place of `<value>` and `<target>` (leave `<target>` out for
+the whole suite):
 
 ```bash
-(E2E_UPDATE=look,axe timeout 1800 python3 -m e2e <file> -q > /tmp/approve.log 2>&1; echo "exit $?" >> /tmp/approve.log) &
+(E2E_UPDATE=<value> timeout 3600 python3 -m e2e <target> -q > /tmp/approve.log 2>&1; echo "exit $?" >> /tmp/approve.log) &
 until grep -q '^exit ' /tmp/approve.log 2>/dev/null; do sleep 30; done; tail -n 4 /tmp/approve.log
 git status --short e2e/golden
 ```
 
-- The run must end `exit 0`, and `git status` must list only the pictures the request names (some may be
-  missing from the list if they came out the same). Anything else listed → don't commit; report
-  `UNEXPECTED PICTURE CHANGES:` with the list, and stop.
-- Otherwise commit them, and they become part of the tested commit:
+- Each run must end `exit 0`. If one doesn't: commit nothing, report `APPROVAL RUN FAILED` with the output of
+  `grep -E '^E ' /tmp/approve.log | head -n 150`, then do step 2 and skip steps 3–5.
+- After each run, `git status` must list only files the request says may change (some may be missing if they
+  came out the same). Anything else listed: commit nothing, report `UNEXPECTED CHANGES:` with the list, then do
+  step 2 and skip steps 3–5.
+- Otherwise, after the last part, commit them, and they become part of the tested commit:
 
 ```bash
-git add e2e/golden && git commit -qm "Approve the pictures named in the test request" && \
-  git push origin HEAD:refs/heads/claude/celeste-design-integration && git rev-parse HEAD
+git add e2e/golden && git commit -qm "Approve the pictures and emails named in the test request" && \
+  git push origin HEAD:refs/heads/<branch> && git rev-parse HEAD
 ```
 
 The id printed last is now the **tested commit**. If the push is refused, report `APPROVAL NOT PUSHED` with
@@ -167,7 +184,7 @@ Copy this, fill in every line, and send it back as your whole answer:
 TEST REPORT
 Tested commit:  <id from step 1, or from step 1b when it committed>
 Step 1 Setup:   PASS | SETUP FAILED (<command>)
-Step 1b Approve: COMMITTED (<files>) | NOTHING CHANGED | NOT ASKED | UNEXPECTED PICTURE CHANGES (<files>) | APPROVAL NOT PUSHED
+Step 1b Approve: COMMITTED (<number> pictures, <number> emails) | NOTHING CHANGED | NOT ASKED | APPROVAL RUN FAILED | UNEXPECTED CHANGES (<files>) | APPROVAL NOT PUSHED
 Step 2 Unit:    PASS (<N> passed) | FAIL (<n> failed of <N>)
 Step 3 Chosen:  PASS | FAIL | NOT ASKED
 Step 4 Suite:   PASS (<N> stories, <N> passed) | FAIL (<stories>) | FLAKY (<stories>)
@@ -188,6 +205,8 @@ After each change: commit, push to the branch, then rewrite block 0 and commit t
   of the area changed; add 5 when the change should go live once green.
 - **Expect**: the number of unit tests after the change (`python3 -m pytest tests --collect-only -q | tail -n 1`)
   and of stories (`python3 -m pytest e2e --collect-only -q | tail -n 1`); collecting runs nothing.
-- Pictures that changed on purpose go on the `Approve:` line: the story file that pictures them, and the
-  picture files (`e2e/golden/look/<who>--<page>--<device>.webp`). The test agent approves only those. Emails
-  that changed on purpose: name them the same way (`e2e/golden/<story>.txt`) and use `E2E_UPDATE=emails`.
+- Pictures that changed on purpose go on the `Approve:` line: `E2E_UPDATE=look`, the story file that pictures
+  them, and the picture files (`e2e/golden/look/<who>--<page>--<device>.webp`). Emails that changed on purpose:
+  `E2E_UPDATE=emails`, the story files that send them (or none: the whole suite), and the email files
+  (`e2e/golden/<story>.txt`). The test agent approves only those. Read the approved files in the agent's commit
+  before anything goes live.
