@@ -258,7 +258,18 @@ def escalade_showcase() -> str:
     <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
   </div>
   <div class="escalade-editorial escalade-editorial-original">
-    {images.img("escalade.showcase")}
+    <figure class="escalade-hires escalade-hires-cabin">
+      {images.img("escalade.cabin")}
+      <figcaption>The Celeste Escalade</figcaption>
+    </figure>
+    <figure class="escalade-hires escalade-hires-exterior">
+      {images.img("escalade.exterior")}
+      <figcaption>Seating &amp; luggage</figcaption>
+    </figure>
+    <figure class="escalade-hires escalade-hires-cargo">
+      {images.img("escalade.cargo")}
+      <figcaption>Cargo · Third row folded</figcaption>
+    </figure>
     <div class="escalade-copy-grid escalade-cabin-type">
       <div>
         <h3>A private lounge, <em>curb to curb.</em></h3>

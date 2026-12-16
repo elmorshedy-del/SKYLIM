@@ -92,10 +92,18 @@ SLOTS: dict[str, Photo] = {
         "A black SUV outside the illuminated entrance to Casa Cipriani at night",
         focus="50% 30%", source="Photograph supplied by the owner (December 2026); "
                                 "photographer and licence to be recorded"),
-    "escalade.showcase": Photo(
-        "escalade-showcase.jpg",
-        "Black Cadillac Escalade: panoramic cabin, curbside exterior, and cargo space with the third row folded",
-        source="Exact Escalade showcase supplied and approved by the owner (December 2026)"),
+    "escalade.cabin": Photo(
+        "escalade-cabin.webp",
+        "Black leather captain’s chairs beneath an Escalade’s panoramic roof overlooking Manhattan",
+        source="High-resolution cabin image from the Celeste design references (December 2026)"),
+    "escalade.exterior": Photo(
+        "escalade-exterior.webp",
+        "Black Cadillac Escalade outside a warmly lit limestone building at dusk",
+        source="High-resolution exterior image from the Celeste design references (December 2026)"),
+    "escalade.cargo": Photo(
+        "escalade-cargo.webp",
+        "Open Escalade liftgate showing black cargo space with the third row folded flat",
+        source="High-resolution cargo image from the Celeste design references (December 2026)"),
     # The Celeste Escalade (landing pages)
     "cabin.1": Photo(
         "cabin-1.jpg",
