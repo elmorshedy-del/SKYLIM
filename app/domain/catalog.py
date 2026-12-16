@@ -6,6 +6,8 @@ a client as a wrong price.
 """
 from __future__ import annotations
 
+import json
+
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -133,9 +135,22 @@ class Catalog:
             if a not in places or b not in places:
                 raise ValueError(f"PRICING['road_miles'] has unknown place in {(a, b)!r}")
         tariff = pricing["tariff"]
-        unknown = (set(tariff.get("airport_cents", {})) | set(tariff.get("shore_counties", ()))) - set(places)
+        named = set(tariff.get("shore_counties", ()))
+        for region in ("nj", "ny_ct"):
+            named |= set(tariff[region].get("airport_cents", {}))
+        unknown = named - set(places)
         if unknown:
             raise ValueError(f"PRICING['tariff'] names unknown places: {sorted(unknown)}")
+        tested = pricing.get("tested_trips")
+        if tested and tested.get("file"):         # the trips Uber was read on, at their halfway price
+            doc = json.loads((Path(mod.__file__).resolve().parent / tested["file"]).read_text(encoding="utf-8"))
+            trips = tuple(doc["trips"])
+            unknown = {t["to"] if isinstance(t["to"], str) else t["to"]["county"] for t in trips} - set(places)
+            if unknown:
+                raise ValueError(f"{tested['file']} names unknown places: {sorted(unknown)}")
+            if any("price_cents" not in t for t in trips):
+                raise ValueError(f"{tested['file']} has trips without a price: run tools/tested_trips.py")
+            pricing["tested_trips"] = {**tested, "trips": trips}
         cat = cls(places=Places(places), params=pricing, authority=dict(mod.OPERATIONS["authority"]),
                   vehicle=dict(mod.VEHICLE), driver=dict(mod.DRIVER), policy=dict(mod.POLICY),
                   amenities=dict(mod.AMENITIES), home_base=home,

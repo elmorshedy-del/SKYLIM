@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Pricing plan for owner review: every price before and after the formula fitted to Uber Premier SUV, from the
-same code that prices live quotes and the website.
+"""Pricing plan for owner review: every price before and after the halfway pricing (the trips Uber Premier SUV was
+read on at their halfway price, a formula for every other journey), from the same code that prices live quotes and
+the website.
 
     python3 tools/rate_model.py            # print the plan
     python3 tools/rate_model.py --write    # write pricing-proposal.md
@@ -8,7 +9,7 @@ same code that prices live quotes and the website.
 The rules are in data.PRICING (the formula and the introductory offer); this plan, the website and live quotes
 change together. "Before" is benchmarks/prices_before_premier_suv.json: every route, each direction, priced by the
 previous formula and its cost floor (2026-12-08, the owner's one-formula draft), kept so the change can be read route
-by route. How close the formula sits to Uber Premier SUV, and the numbers that fit it: tools/fit_premier.py.
+by route. The tested trips and how close the formula sits to their prices: tools/tested_trips.py.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from app.domain import pricing, rates  # noqa: E402
 from app.domain.catalog import Catalog  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fit_premier  # noqa: E402
+import tested_trips  # noqa: E402
 
 BEFORE = ROOT / "benchmarks" / "prices_before_premier_suv.json"
 CITY = ["manhattan", "jfk", "lga"]
@@ -87,11 +88,26 @@ class Model:
                     yield a, b
 
 
+def dollars(c: int | float) -> str:
+    return f"${c / 100:,.2f}".replace(".00", "")
+
+
+def tariff_line(cat: Catalog, r: dict) -> str:
+    """One region's tariff in words."""
+    first = r.get("first_miles")
+    miles = (f"{dollars(r['per_mile_cents'])} a road mile for the first {first} miles and "
+             f"{dollars(r['per_mile_after_cents'])} after" if first else f"{dollars(r['per_mile_cents'])} a road mile")
+    airports = ", ".join(f"{dollars(c)} {cat.places[code].short}" for code, c in r.get("airport_cents", {}).items())
+    return f"{dollars(r['base_cents'])} + {miles}" + (f", + {airports} for a trip to or from that airport" if airports
+                                                     else ", nothing added for an airport")
+
+
 def plan() -> str:
     m = Model()
     p, t, cat = m.p, m.p["tariff"], m.cat
-    fit = fit_premier.accuracy(cat)
-    airports = ", ".join(f"{money(c)} {m.places[code].short}" for code, c in t["airport_cents"].items())
+    trips = tested_trips.trips()
+    fit = tested_trips.accuracy(cat, trips)
+    tested = p["tested_trips"]
     shore = ", ".join(m.places[code].short for code in t["shore_counties"])
     offer_cfg = p["introductory"]
     ends = dt.datetime.strptime(offer_cfg["ends_local"], "%Y-%m-%dT%H:%M")
@@ -110,50 +126,63 @@ def plan() -> str:
     up = sum(c > 0.0005 for c in changes)
     down = sum(c < -0.0005 for c in changes)
     pay_now = [now["today"] / then["today"] - 1 for _, _, now, then in rows]
+    pickups = len({(x["lat"], x["lon"]) for x in trips})
+    readings = sum(len(x["calm"]) + len(x["rush"]) for x in trips)
 
     out = [
         "# Pricing plan — Celeste Luxury Limo", "",
         f"Version `{p['version']}`. {status}", "",
         "## 1. How every price is set", "",
-        "In the server's quote code (`app/domain/rates.py`), for every route and every exact address. One formula, "
-        "fitted to Uber Premier SUV (`tools/fit_premier.py`: 63 prices from the Uber app, Sunday December 13, 2026, "
-        "8 AM, before promotions and tip, from 21 New Jersey towns to Newark, Philadelphia airport, Penn Station and "
-        f"JFK, each route's tolls taken out): {fit['mean']:.0f}% from Uber's price on average, within 15% on "
-        f"{fit['within15']:.0f}% of them.", "",
-        f"1. **The formula:** ${t['base_cents'] / 100:.0f} + ${t['per_mile_cents'] / 100:.2f} per road mile "
-        f"(passenger road miles, the journey itself; Google's for an exact address) + {airports} for a trip to "
-        f"or from that airport (the larger one when both ends are airports), x {t['shore_factor']:g} where any "
-        f"place of the journey is on the Jersey Shore ({shore}), + the journey's tolls, rounded up to the next $5. "
+        "In the server's quote code (`app/domain/rates.py`), for every route and every exact address. One price at any "
+        "hour, any day: halfway between Uber Premier SUV's calm price and its rush-hour price (Uber's rush price runs "
+        f"20-46% above its calm one into New York). From {readings} prices the owner read off the Uber app (Sunday "
+        "December 13, 2026 in the morning, calm; Tuesday December 15 at 5:30-6 pm, rush; before promotions and tip): "
+        f"{len(trips)} trips from {pickups} pickups in New Jersey, on Long Island, in Westchester and in Connecticut "
+        "to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, and across New Jersey.", "",
+        f"1. **The tested towns** (`benchmarks/tested_trips.json`, `tools/tested_trips.py`): from an exact address "
+        f"within {tested['full_mi']:g} miles of where a trip was read, to the same drop-off, the price is that "
+        "trip's halfway price, whatever the address's own miles (the nearest tested pickup decides). From "
+        f"{tested['full_mi']:g} to {tested['fade_mi']:g} miles out the formula is moved part of the way toward it. "
         "The same both ways.",
-        "2. **Tolls:** Google's toll estimate for the route at E-ZPass rates where the pickup and drop-off are exact "
+        "2. **Every other journey, the formula:** in New Jersey and Pennsylvania (and between two airports) "
+        f"{tariff_line(cat, t['nj'])}; in New York, the city included, and Connecticut "
+        f"{tariff_line(cat, t['ny_ct'])}. Passenger road miles, the journey itself (Google's for an exact "
+        f"address). x {t['shore_factor']:g} where any place of the journey is on the Jersey Shore ({shore}); "
+        f"x {t['manhattan_factor']:g} where any place is in Manhattan and neither end is a commercial airport. "
+        "+ the journey's tolls, rounded up to the next $5. The same both ways. The formula alone is "
+        f"{fit['mean']:.0f}% from the tested trips' prices on average, within 10% on {fit['within10']:.0f}% of them "
+        f"and within 15% on {fit['within15']:.0f}%.",
+        "3. **Tolls:** Google's toll estimate for the route at E-ZPass rates where the pickup and drop-off are exact "
         "addresses (the Turnpike, the Parkway, the Atlantic City Expressway, every bridge and tunnel); otherwise the "
         "crossings the journey makes (the Hudson, an MTA crossing, the Manhattan congestion charge, the Delaware). "
         "All-in: tolls, congestion charges, airport parking and gratuity."
         + (f" Never below {money(t['minimum_cents'])}." if t.get("minimum_cents") else ""),
-        "3. **No cost floor:** the price is the market's, and a discount takes off what it says.",
-        f"4. **{offer_cfg['label']}:** {offer_cfg['percent_off']}% off (rounded down to $5) until "
+        "4. **No cost floor:** the price is the market's, and a discount takes off what it says.",
+        f"5. **{offer_cfg['label']}:** {offer_cfg['percent_off']}% off (rounded down to $5) until "
         f"{ends:%B %-d, %Y}. " + ("Active." if offer_cfg["active"] else "Not active."),
-        "5. **A friend's first-ride discount** (Celeste Stars referrals) doesn't stack on the introductory offer "
+        "6. **A friend's first-ride discount** (Celeste Stars referrals) doesn't stack on the introductory offer "
         "(the friend gets only what their discount adds beyond it).",
-        f"6. **By the hour:** {money(p['hourly_cents'])}/hour all-in, {p['hourly_min_hours']}-hour minimum "
+        f"7. **By the hour:** {money(p['hourly_cents'])}/hour all-in, {p['hourly_min_hours']}-hour minimum "
         "(unchanged).",
-        f"7. Journeys that commit the car for more than {m.limit / 60:.0f} hours are quoted personally, as before.", "",
+        f"8. Journeys that commit the car for more than {m.limit / 60:.0f} hours are quoted personally, as before.", "",
     ]
 
-    a, b = m.places["mercer"], m.places["jfk"]
-    there, back = m.now("mercer", "jfk"), m.now("jfk", "mercer")
-    out += [
-        "## 2. Example: Princeton ↔ JFK", "",
-        f"- {there['est'].road_miles:.1f} road miles, tolls {money(there['tolls'])} → "
-        f"**{money(there['list'])}** ({offer_cfg['label'].lower()} {money(there['today'])}); the other way "
-        f"**{money(back['list'])}**. Uber Premier SUV from Princeton: {fit['princeton_jfk']}.",
-        "- Before: " + ", ".join(
-            f"{label} {money(m.then(x, y)['list'])}"
-            + (" (set by the cost floor)" if m.then(x, y)["rule"] == "cost_floor" else "")
-            for x, y, label in (("mercer", "jfk", "Princeton → JFK"), ("jfk", "mercer", "JFK → Princeton"))) + ".",
-        "",
-    ]
+    def reading(x: dict | None) -> str:
+        if not x:
+            return "not read"
+        calm = " / ".join(f"${v:,.0f}" for v in x["calm"]) or "not read"
+        rush = " / ".join(f"${v:,.0f}" for v in x["rush"]) or "not read"
+        return f"Uber calm {calm}, rush {rush} → **{money(x['price_cents'])}** both ways"
 
+    out += ["## 2. Examples", ""]
+    for town, county, label in (("Hyatt Regency Morristown", "morris", "Morristown"),
+                                ("Nassau Inn", "mercer", "Princeton")):
+        for to in ("jfk", "ewr"):
+            x = tested_trips.find(trips, town, to)
+            whole = m.now(county, to)
+            out.append(f"- {label} → {m.name(to)}: {reading(x)}. {m.places[county].name} as a whole, no exact "
+                       f"address (the formula): {money(whole['list'])}.")
+    out.append("")
     out += [
         "## 3. Before and after, on every route booked online", "",
         f"{len(rows)} journeys (every route into or out of New York City, each direction on its own). "
@@ -164,8 +193,9 @@ def plan() -> str:
         f"- **What riders pay during the {offer_cfg['label'].lower()}:** median change "
         f"{statistics.median(pay_now) * 100:+.0f}% (from {min(pay_now) * 100:+.0f}% to {max(pay_now) * 100:+.0f}%).",
         "",
-        "Levers, all in `data.PRICING`: the formula (`tariff`: base, per mile, airport amounts, the shore factor, "
-        "the minimum) and the introductory offer (`introductory`).", "",
+        "Levers, all in `data.PRICING`: the formula (`tariff`: each region's base, rates per mile and airport "
+        "amounts, the shore and Manhattan factors, the minimum), the tested trips (`tested_trips`: how far a tested "
+        "town reaches) and the introductory offer (`introductory`).", "",
     ]
     ranked = sorted(rows, key=lambda r: r[2]["list"] / r[3]["list"])
     for title, pick in (("Largest decreases", ranked[:10]), ("Largest increases", ranked[::-1][:10])):
@@ -247,8 +277,9 @@ def plan() -> str:
     out += ["", "## 8. Keeping it current", "",
             "- Change a lever in `data.PRICING` and run `python3 tools/rate_model.py --write`: this plan, the "
             "website and live quotes follow together; the tests check the formula and the offers.",
-            "- Add Uber Premier SUV prices to `benchmarks/uber_premier_suv.csv` (another day or hour, other towns) "
-            "and run `python3 tools/fit_premier.py --fit` for the numbers that fit them best.",
+            "- Add Uber Premier SUV readings to `benchmarks/tested_trips.json` (in a trip's calm or rush list, or a "
+            "new trip with its road miles and tolls) and run `python3 tools/tested_trips.py`: the tested trips' "
+            "prices follow; `--check` shows how close the formula sits to them.",
             "- Re-check Uber's route pages (`benchmarks/uber_routes.json`) and the chauffeur competitors in "
             "`data.BENCHMARKS` each quarter, to see where we sit.",
             "- Raise prices once a year in January, by a small step tied to real costs, with 30 days' notice. "

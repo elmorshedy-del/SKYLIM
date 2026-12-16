@@ -156,10 +156,13 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   setting: add it to `data.STARS`, validate it in `StarsTerms` (`domain/rewards.py`), and add one row to
   `admin_stars.EDITOR`; the form, preview and saved versions follow. The switches are in `/admin/stars`, off on a
   new database; the owner turned all three on on 13 December 2026 (migration 014), and can turn any off there.
-- **Prices**: the levers are in `data.PRICING`: the road-mile tariff, and for the cost floor the cost of a
-  committed hour (`floor_hourly_cents`), the margin every journey keeps (`floor_margin`), running cost per mile
-  and where the car starts from (`price_reference`). After a change, `python3 tools/rate_model.py --write`
-  shows every route before and after; `tests/test_pricing_benchmark.py` keeps the rules. Uber's prices are kept
-  for comparison only and never set a price.
+- **Prices**: one price at any hour, halfway between Uber Premier SUV's calm and rush-hour price
+  (`app/domain/rates.py`). The trips Uber was read on (`benchmarks/tested_trips.json`, priced by
+  `tools/tested_trips.py`) cost their own price from anywhere in their town; every other journey is the formula in
+  `data.PRICING["tariff"]` (a New Jersey and Pennsylvania tariff, a New York and Connecticut one, the Jersey Shore
+  and Manhattan factors) plus the journey's tolls. There is no cost floor. After a change,
+  `python3 tools/rate_model.py --write` shows every route before and after; `tests/test_pricing_benchmark.py`
+  keeps the rules.
 - **Corporate accounts** (later): `inquiries.kind = 'corporate'` exists; add an `accounts` table and invoicing.
-- **Address autocomplete / exact routing**: add a provider behind `domain/geo.py`'s interface.
+- **Exact addresses**: `app/services/maps.py` (Google Places and Routes, through the server) and the
+  reservation card's address box (`static/site.js`); another provider would go behind the same functions.

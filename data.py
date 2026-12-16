@@ -329,40 +329,55 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # Inputs to the pricing in app/domain/rates.py. Every number is the owner's to confirm.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
-    "version": "2026-12-15-premier-suv",
+    "version": "2026-12-16-halfway",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
     "hourly_max_hours": 12,
 
-    # ---- point to point: one formula for every journey, fitted to Uber Premier SUV ----
-    # 63 prices the owner read off the Uber app on Sunday December 13, 2026, 8 AM, before promotions and tip, from 21
-    # New Jersey towns to Newark (Terminal C), Philadelphia (Terminal A East), Penn Station and JFK (Terminal 4), each
-    # route's road miles measured and its tolls taken out (benchmarks/uber_premier_suv.csv, tools/fit_premier.py).
-    # The price (rates.market_cents), rounded up to $5, all-in (tolls, congestion charges, gratuity):
-    #     shore_factor x (base + airport amount + per mile x passenger road miles) + the journey's tolls
-    # 10% from Uber's price on average (9% where Premier SUV was available), within 15% on three in four.
-    # PROVISIONAL: refitted once the weekday rush-hour and late-night quotes of December 15 are in.
-    #   * airport_cents: a trip to or from that airport (the larger one when both ends are airports); LaGuardia as
-    #     JFK and White Plains as Newark until quotes measure them; Teterboro and Morristown (private aviation) and
-    #     every other place: none.
-    #   * shore_factor: any place of the journey in a Jersey Shore county (Uber's Shore prices run about 40% higher).
+    # ---- point to point: the trips Uber was read on at its halfway price, a formula for every other journey ----
+    # 320 prices the owner read off the Uber app (Premier SUV, before promotions and tip): Sunday December 13, 2026 in
+    # the morning (calm) from 21 New Jersey towns and 33 on Long Island, in Westchester and in Connecticut, and Tuesday
+    # December 15 at 5:30-6 pm (rush) from New Jersey train stations, malls and hotels and 12 of those New York and
+    # Connecticut towns, to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, with a ladder of trips across
+    # New Jersey. Each route's road miles measured, its tolls taken out. One price at any hour, any day: halfway
+    # between Uber's calm and rush-hour price (Uber's rush price runs 20-46% above its calm one into New York).
+    #   * tested_trips: those trips (benchmarks/tested_trips.json, priced by tools/tested_trips.py), the towns most
+    #     rides will come from: priced as read, not by the formula. A journey from an exact address within full_mi
+    #     of a tested pickup to its tested drop-off costs that trip's halfway price (the nearest tested pickup
+    #     decides); between full_mi and fade_mi the formula is moved part of the way toward it, and from fade_mi
+    #     on it is the formula alone. Same state only, one price both ways (rates.tested_cents).
+    #   * tariff: every other journey (rates.tariff_cents), fitted to the halfway price of every reading; the formula
+    #     alone sits within 10% of the tested trips' prices on about half of them and within 15% on two in three
+    #     (tools/tested_trips.py --check):
+    #         (base + the larger airport amount of the two ends + the rate per mile) x shore x Manhattan + tolls
+    #     "nj" where any place that isn't a commercial airport is in New Jersey or Pennsylvania, and between two
+    #     airports; "ny_ct" otherwise (New York, the city included, and Connecticut). Per mile: per_mile_cents for the
+    #     first first_miles, per_mile_after_cents after (short trips). airport_cents: a trip to or from that airport
+    #     (the larger one when both ends are airports). From New Jersey, LaGuardia is priced as JFK and White Plains
+    #     as Newark (no New Jersey trip to either was read); from New York and Connecticut, JFK and LaGuardia add
+    #     nothing, White Plains as Newark. Teterboro and Morristown (private aviation) and every other place: none.
+    #   * shore_factor: any place of the journey in a Jersey Shore county. manhattan_factor: any place in Manhattan
+    #     and neither end a commercial airport (Uber's rush jump is biggest into Manhattan).
     #   * the journey's tolls, one way and the same both ways (rates.trip_tolls_cents): Google's estimate for the
     #     route at E-ZPass rates where the quote service has one (Turnpike, Parkway, Atlantic City Expressway,
     #     bridges and tunnels), else the crossings: the Hudson (Port Authority) between New Jersey or Pennsylvania
     #     and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion charge when any
     #     place is in the zone, the Delaware into Pennsylvania.
-    #   * minimum_cents: the least any journey costs; set from the short-trip quotes.
-    # One price both ways (Uber charges about 1.5 times as much for the same trip starting in New York City). No
-    # cost floor: a discount takes off what it says. Priced on exact addresses where the pickup and drop-off are
-    # given (Google road miles and tolls, app/services/maps.py), else on the place's point.
+    #   * minimum_cents: the least any journey costs.
+    # Rounded up to $5, all-in (tolls, congestion charges, gratuity). One price both ways (Uber charges about 1.5
+    # times as much for the same trip starting in New York City). No cost floor: a discount takes off what it says.
+    # Priced on exact addresses where the pickup and drop-off are given (Google road miles and tolls,
+    # app/services/maps.py), else on the place's point.
+    "tested_trips": {"file": "benchmarks/tested_trips.json", "full_mi": 2, "fade_mi": 4},
     "tariff": {
-        "base_cents": 3500,
-        "per_mile_cents": 400,
-        "airport_cents": {"jfk": 7100, "lga": 7100, "ewr": 2300, "phl": 2300, "hpn": 2300},
-        "shore_factor": 1.39,
-        "minimum_cents": 0,
+        "nj": {"base_cents": 2800, "per_mile_cents": 680, "first_miles": 15, "per_mile_after_cents": 390,
+               "airport_cents": {"jfk": 8900, "lga": 8900, "ewr": 800, "hpn": 800, "phl": 700}},
+        "ny_ct": {"base_cents": 5600, "per_mile_cents": 265, "airport_cents": {"ewr": 2200, "hpn": 2200}},
+        "shore_factor": 1.30,
         "shore_counties": ["monmouth", "ocean", "atlantic", "cape-may"],
+        "manhattan_factor": 1.10,
+        "minimum_cents": 0,
     },
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
     # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.

@@ -78,8 +78,21 @@ def test_an_exact_address_gets_googles_miles_and_tolls_and_one_price_both_ways(g
     assert len(google["calls"]) == 1                                        # the same route, remembered
     out, ret = rates.journey(there, P[home], P["jfk"]), rates.journey(back, P["jfk"], P[home])
     assert out.cents == ret.cents and out.tolls_cents == ret.tolls_cents == 2149 and out.road_miles == 60.0
-    t = CAT.params["tariff"]
-    assert out.cents == rates.up5(t["base_cents"] + t["airport_cents"]["jfk"] + t["per_mile_cents"] * 60 + 2149)
+    # Princeton is a tested town (the Nassau Inn, half a mile away): its price, whatever Google's miles
+    nassau = next(t for t in CAT.params["tested_trips"]["trips"] if t["pickup"].startswith("Nassau Inn")
+                  and t["to"] == "jfk")
+    assert out.cents == nassau["price_cents"]
+
+
+def test_an_untested_address_is_the_formula_on_googles_miles_and_tolls(google):
+    town = points.encode(lat=40.8540, lon=-74.8290, state="NJ", county="warren", label="Hackettstown, NJ",
+                         key=maps.signing_key())                     # no tested pickup within ten miles
+    there, _ = maps.with_routes(CAT, [town, "jfk"])
+    assert there.params["road_miles"][(town, "jfk")] == 60.0
+    out = rates.journey(there, P[town], P["jfk"])
+    nj = CAT.params["tariff"]["nj"]
+    assert out.cents == rates.up5(nj["base_cents"] + nj["airport_cents"]["jfk"] + nj["per_mile_cents"] * 15
+                                  + nj["per_mile_after_cents"] * 45 + 2149)
 
 
 def test_tolls_google_cannot_price_are_the_crossings(google):

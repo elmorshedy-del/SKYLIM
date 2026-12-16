@@ -1,15 +1,22 @@
 """Pricing — one implementation shared by live quotes, the website and tools/rate_model.py.
 
-One formula prices every journey, fitted to Uber Premier SUV (data.PRICING["tariff"], tools/fit_premier.py):
+Point to point, one price at any hour, halfway between Uber Premier SUV's calm and rush-hour price (data.PRICING):
 
-    price = shore factor x (base + airport amount + per mile x passenger road miles) + the journey's tolls,
+  * a trip Uber was read on (benchmarks/tested_trips.json, tools/tested_trips.py) costs its own halfway price from
+    anywhere in its town (an exact address within PRICING["tested_trips"]["full_mi"] of where it was read), and a
+    journey a little further out is moved part of the way toward it (tested_cents);
+  * every other journey is the formula (tariff_cents), fitted to the halfway price of every reading:
+
+    price = (base + airport amount + per mile x passenger road miles) x shore x Manhattan + the journey's tolls,
             never below the tariff's minimum, rounded up to $5, all-in
 
-The shore factor applies where any place of the journey is on the Jersey Shore, and the airport amount is the larger
-of the two ends'. The tolls are the journey's own, one way, and the same both ways (trip_tolls_cents): Google's toll
-estimate for the route where the quote service has one (app/services/maps.py puts it in params["route_tolls"]), else
-the crossings the journey makes. There is no cost floor: the price is the market's, and a discount takes off what it
-says. Hourly service is a published all-inclusive rate with a minimum.
+New Jersey and Pennsylvania journeys pay one tariff, New York's and Connecticut's another (region). The shore factor
+applies where any place of the journey is on the Jersey Shore, the Manhattan factor where any place is in Manhattan
+and neither end is a commercial airport, and the airport amount is the larger of the two ends'. The tolls are the
+journey's own, one way, and the same both ways (trip_tolls_cents): Google's toll estimate for the route where the
+quote service has one (app/services/maps.py puts it in params["route_tolls"]), else the crossings the journey makes.
+There is no cost floor: the price is the market's, and a discount takes off what it says. Hourly service is a
+published all-inclusive rate with a minimum.
 
 Places are the catalog's or exact addresses (domain/points.py); road miles are Google's for an exact address where
 the quote service found them (params["road_miles"]), else the road model below. The car's commitment (the drive out,
@@ -25,6 +32,7 @@ from datetime import datetime
 from ..config import LOCAL_TZ
 from . import geo
 from .catalog import Catalog, Place
+from .points import KIND as ADDRESS
 
 NY_EAST = {"NY", "CT"}
 WEST = {"NJ", "PA"}            # west of the Hudson: the Port Authority crossings are paid going east, into New York
@@ -148,9 +156,17 @@ def shore(cat: Catalog, place: Place) -> bool:
     return place.county in cat.params["tariff"].get("shore_counties", ())
 
 
-def airport_cents(cat: Catalog, place: Place) -> int:
-    """What a trip to or from this place adds (PRICING["tariff"]["airport_cents"])."""
-    return cat.params["tariff"].get("airport_cents", {}).get(place.code, 0)
+def region(places) -> str:
+    """The tariff a journey pays (PRICING["tariff"]): "nj" when any place of it that isn't a commercial airport is in
+    New Jersey or Pennsylvania, and between two airports; "ny_ct" otherwise (New York, the city included, and
+    Connecticut)."""
+    ground = [x for x in places if x.kind != "airport"]
+    return "ny_ct" if ground and all(x.state in NY_EAST for x in ground) else "nj"
+
+
+def airport_cents(cat: Catalog, place: Place, tariff: str = "nj") -> int:
+    """What a trip to or from this place adds under that tariff (PRICING["tariff"][tariff]["airport_cents"])."""
+    return cat.params["tariff"][tariff].get("airport_cents", {}).get(place.code, 0)
 
 
 def crossing_tolls_cents(cat: Catalog, places) -> int:
@@ -193,16 +209,94 @@ def trip_tolls_cents(cat: Catalog, places) -> int:
     return total
 
 
-def market_cents(cat: Catalog, places, miles: float) -> float:
-    """The formula for a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road
-    miles (PRICING["tariff"]): the shore factor where any place is on the Jersey Shore x (the base + the larger
-    airport amount of the two ends + the rate per mile), plus the journey's tolls, never below the tariff's minimum.
-    Not rounded."""
+def tariff_cents(cat: Catalog, places, miles: float) -> float:
+    """The formula without the tolls (PRICING["tariff"]): the journey's tariff (region) — its base + the larger airport
+    amount of the two ends + the rate per mile (per_mile_cents for the first first_miles, then per_mile_after_cents)
+    — x the shore factor where any place is on the Jersey Shore x the Manhattan factor where any place is in
+    Manhattan and neither end is a commercial airport."""
+    places = tuple(places)
     t = cat.params["tariff"]
+    reg = region(places)
+    r = t[reg]
+    first = r.get("first_miles", 0)
+    if first:
+        mileage = r["per_mile_cents"] * min(miles, first) + r["per_mile_after_cents"] * max(miles - first, 0.0)
+    else:
+        mileage = r["per_mile_cents"] * miles
+    airport = max(airport_cents(cat, places[0], reg), airport_cents(cat, places[-1], reg))
     factor = t.get("shore_factor", 1.0) if any(shore(cat, x) for x in places) else 1.0
-    airport = max(airport_cents(cat, places[0]), airport_cents(cat, places[-1]))
-    price = factor * (t["base_cents"] + airport + t["per_mile_cents"] * miles) + trip_tolls_cents(cat, places)
-    return max(price, t.get("minimum_cents", 0))
+    if any(x.county == "manhattan" for x in places) and "airport" not in (places[0].kind, places[-1].kind):
+        factor *= t.get("manhattan_factor", 1.0)
+    return factor * (r["base_cents"] + airport + mileage)
+
+
+def tested_cents(cat: Catalog, places, fare: float, tolls: int) -> float | None:
+    """A journey on or near a trip Uber was read on (PRICING["tested_trips"], benchmarks/tested_trips.json), else None.
+
+    The tested towns are priced as read: from an exact address within full_mi of a tested pickup to its tested
+    drop-off, the journey costs that trip's own price, halfway between Uber's calm and rush price, whatever the
+    address's own miles. The nearest tested trip with the same drop-off decides, as a town's own price does. Between
+    full_mi and fade_mi the formula (`fare`, without the tolls) is moved part of the way toward it — x the trip's
+    price over the formula on the trip's own road miles, to the power of how near — then the journey's `tolls`;
+    from fade_mi on, the formula alone. The drop-off must be the trip's airport, or near its point by the same
+    distances: in Manhattan for a Manhattan drop-off (the borough as a whole included), else an exact address in the
+    drop-off's state. The tested pickup's state only; one price both ways; a ride with stops is the formula's."""
+    cfg = cat.params.get("tested_trips") or {}
+    trips = cfg.get("trips") or ()
+    places = tuple(places)
+    if len(places) != 2 or not trips or fare <= 0:
+        return None
+    full, fade = cfg["full_mi"], cfg["fade_mi"]
+
+    def near(d: float) -> float:
+        return 1.0 if d <= full else max(0.0, (fade - d) / (fade - full))
+
+    found = []                                     # (weight, pickup miles away, drop-off miles away, trip)
+    for town, other in (places, places[::-1]):
+        if town.kind != ADDRESS:
+            continue
+        for trip in trips:
+            if trip["state"] != town.state:
+                continue
+            d = geo.haversine_mi(town.point, (trip["lat"], trip["lon"]))
+            if d >= fade:
+                continue
+            to = trip["to"]
+            if isinstance(to, str):                # an airport
+                if other.code != to:
+                    continue
+                d_to, w_to = 0.0, 1.0
+            else:                                  # Manhattan (anywhere in it), or an exact address in the same state
+                if to["county"] == "manhattan":
+                    if other.county != "manhattan":
+                        continue
+                elif other.kind != ADDRESS or other.state != cat.places[to["county"]].state:
+                    continue
+                d_to = geo.haversine_mi(other.point, (to["lat"], to["lon"]))
+                w_to = near(d_to)
+            if near(d) * w_to > 0:
+                found.append((near(d) * w_to, d, d_to, trip))
+    if not found:
+        return None
+    w, d, d_to, trip = max(found, key=lambda f: (f[0], -(f[1] + f[2])))
+    if w >= 1.0:                                   # in the tested town: its price, as read
+        return float(trip["price_cents"])
+    own = tariff_cents(cat, places, trip["road_miles"])
+    rest = trip["price_cents"] - trip["tolls_cents"]
+    if own <= 0 or rest <= 0:
+        return None
+    return fare * (rest / own) ** w + tolls
+
+
+def market_cents(cat: Catalog, places, miles: float) -> float:
+    """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
+    a tested trip's halfway price on or near one (tested_cents), else the formula (tariff_cents) plus the journey's
+    tolls; never below the tariff's minimum. Not rounded."""
+    places = tuple(places)
+    fare, tolls = tariff_cents(cat, places, miles), trip_tolls_cents(cat, places)
+    tested = tested_cents(cat, places, fare, tolls)
+    price = tested if tested is not None else fare + tolls
+    return max(price, cat.params["tariff"].get("minimum_cents", 0))
 
 
 def hourly(cat: Catalog, hours: float) -> int:

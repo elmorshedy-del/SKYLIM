@@ -85,6 +85,7 @@
   }
   api('GET', '/api/config').then(function (c) {
     S.cfg = c;
+    if (c.address_search) addresses(c);
     /* the page has no address for the Stars link (/stars answers only while the programme is on): give it one */
     if (c.stars && c.stars.on) $$('[data-stars-link]').forEach(function (a) { a.href = '/stars'; a.hidden = false; });
   }).catch(function () {});
@@ -174,6 +175,148 @@
   }
   $$('.mt').forEach(function (t) { t.addEventListener('click', function () { setService(t.dataset.service); }); });
 
+  /* ====================================================== exact addresses */
+  /* With address search on (/api/config: address_search), Pickup and Destination take an address. What the rider
+     types is matched against the airports and boroughs, then by POST /api/places/suggest (Google, through the server:
+     the key never reaches the browser). The one chosen becomes a place to quote by POST /api/places/resolve: a signed
+     point for a street address, priced on its own road miles and tolls (in a tested town, at that town's price), or
+     the catalog's airport, borough or county. The area list stays in the page, hidden, holding the chosen place: the
+     times, the quote and the presets read it as before; it shows again if Google can't answer. */
+  var ADDR = { boxes: {}, picked: {} }, LOCAL = [];
+  function sessionToken() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) {
+      var r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16);
+    });
+  }
+  function setPlace(sel, code, text, address) {
+    var opt = null;
+    showError('');
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === code) { opt = sel.options[i]; break; }
+    if (!opt) { opt = document.createElement('option'); opt.value = code; opt.textContent = text; sel.appendChild(opt); }
+    sel.value = code;
+    ADDR.picked[sel.id] = { code: code, text: text, address: address || '' };
+    var box = ADDR.boxes[sel.id]; if (box) box.input.value = text;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function showPlace(sel) {                 /* the box shows what the list holds: a preset, a popular journey */
+    var box = sel && ADDR.boxes[sel.id]; if (!box) return;
+    var p = ADDR.picked[sel.id], o = sel.options[sel.selectedIndex];
+    box.input.value = p && p.code === sel.value ? p.text : (o && o.value ? o.textContent : '');
+  }
+  function pickedAddress(sel) { var p = sel && ADDR.picked[sel.id]; return p && p.code === sel.value ? p.address : ''; }
+  function focusPlace(sel) { var box = ADDR.boxes[sel.id]; (box && sel.hidden ? box.input : sel).focus(); }
+  function placeMissing(sel, plain) {
+    var box = ADDR.boxes[sel.id];
+    return box && sel.hidden && box.input.value.trim() ? 'Choose the address from the list as you type.' : plain;
+  }
+  function localMatches(text) {
+    var words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return LOCAL.filter(function (p) {
+      var hay = (p.main + ' ' + p.short + ' ' + p.code).toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).slice(0, 3);
+  }
+  function addressBox(sel, placeholder) {
+    var wrap = document.createElement('span'), input = document.createElement('input'), list = document.createElement('ul');
+    var id = sel.id + '-addr', box = { input: input, items: [], active: -1, seq: 0, timer: 0, session: sessionToken() };
+    wrap.className = 'addr';
+    input.type = 'text'; input.id = id; input.className = 'addr-in'; input.placeholder = placeholder;
+    input.setAttribute('autocomplete', 'off'); input.spellcheck = false; input.maxLength = 120;
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-controls', id + '-list');
+    list.id = id + '-list'; list.className = 'addr-list'; list.setAttribute('role', 'listbox'); list.hidden = true;
+    wrap.appendChild(input); wrap.appendChild(list);
+    sel.parentNode.insertBefore(wrap, sel);
+    sel.hidden = true;
+    var label = sel.closest('label'); if (label) label.htmlFor = id;
+    ADDR.boxes[sel.id] = box;
+    showPlace(sel);
+
+    function close() {
+      list.hidden = true; box.active = -1;
+      input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+    }
+    function mark(i) {
+      box.active = i;
+      $$('li[role="option"]', list).forEach(function (li, j) { li.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      if (i >= 0) input.setAttribute('aria-activedescendant', id + '-o' + i);
+    }
+    function render(items, note) {
+      box.items = items; box.active = -1; list.innerHTML = '';
+      items.forEach(function (it, i) {
+        var li = document.createElement('li'), b = document.createElement('b');
+        li.id = id + '-o' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+        b.textContent = it.main; li.appendChild(b);
+        if (it.secondary) { var sm = document.createElement('small'); sm.textContent = it.secondary; li.appendChild(sm); }
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
+        list.appendChild(li);
+      });
+      if (note) { var n = document.createElement('li'); n.className = 'addr-note'; n.textContent = note; list.appendChild(n); }
+      if (items.some(function (it) { return it.id; })) {
+        var by = document.createElement('li'); by.className = 'addr-by'; by.textContent = 'Powered by Google'; list.appendChild(by);
+      }
+      list.hidden = !items.length && !note;
+      input.setAttribute('aria-expanded', list.hidden ? 'false' : 'true');
+    }
+    function fallBack(note) {               /* the area list, under the box, when Google can't answer */
+      close(); sel.hidden = false; showError(note);
+    }
+    function choose(i) {
+      var it = box.items[i]; if (!it) return;
+      close();
+      if (it.code) { setPlace(sel, it.code, it.main, ''); return; }
+      var seq = ++box.seq;
+      input.value = it.main + (it.secondary ? ', ' + it.secondary : '');
+      api('POST', '/api/places/resolve', { id: it.id, session: box.session }).then(function (r) {
+        if (seq !== box.seq) return;
+        box.session = sessionToken();                 /* one Google session per address chosen */
+        setPlace(sel, r.code, r.address || r.label, r.address);
+        track('address_chosen', { precise: !!r.precise });
+      }).catch(function (e) { if (seq === box.seq) fallBack(e.message); });
+    }
+    function search() {
+      var text = input.value.trim(), seq = ++box.seq, local = localMatches(text);
+      render(local);
+      if (text.length < 3) return;
+      api('POST', '/api/places/suggest', { text: text, session: box.session }).then(function (r) {
+        if (seq !== box.seq) return;
+        var found = local.concat(r.suggestions.map(function (x) { return { id: x.id, main: x.main, secondary: x.secondary }; }));
+        if (found.length) render(found);
+        else if (text.length >= 5) fallBack('No address found. Try the street and town, or choose an area from the list.');
+      }).catch(function () {});
+    }
+    input.addEventListener('input', function () {
+      if (sel.value) { sel.value = ''; delete ADDR.picked[sel.id]; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      clearTimeout(box.timer); box.timer = setTimeout(search, 180);
+    });
+    input.addEventListener('keydown', function (e) {
+      var n = box.items.length;
+      if (e.key === 'ArrowDown' && n) {
+        e.preventDefault();
+        if (list.hidden) { list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+        mark((box.active + 1) % n);
+      } else if (e.key === 'ArrowUp' && n) { e.preventDefault(); mark((box.active - 1 + n) % n); }
+      else if (e.key === 'Enter' && !list.hidden && n) { e.preventDefault(); choose(box.active >= 0 ? box.active : 0); }
+      else if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+    sel.addEventListener('change', function () {           /* chosen from the area list */
+      if (!sel.hidden) { showPlace(sel); if (sel.value) showError(''); }
+    });
+  }
+  function addresses(cfg) {
+    var from = $('#q-from'), to = $('#q-to');
+    if (!from || ADDR.boxes[from.id]) return;
+    LOCAL = Object.keys(cfg.places || {}).filter(function (k) {
+      var p = cfg.places[k];
+      return p.airport || (PAGE.airports || []).indexOf(k) >= 0 || p.group === 'New York City' || k === 'philadelphia';
+    }).map(function (k) { return { code: k, main: cfg.places[k].name, short: cfg.places[k].short, secondary: '' }; });
+    addressBox(from, 'Address, hotel or airport');
+    if (to) addressBox(to, 'Address, hotel or airport');
+  }
+
   /* ================================================================ quote */
   var form = $('#quote-form'), result = $('#quote-result');
   function showError(msg) { var e = $('#q-err'); e.textContent = msg; e.hidden = !msg; }
@@ -182,8 +325,10 @@
 
   function requestQuote() {
     var from = $('#q-from').value, to = $('#q-to').value;
-    if (!from) { showError('Choose where we collect you.'); $('#q-from').focus(); return; }
-    if (S.service === 'transfer' && !to) { showError('Choose your destination.'); $('#q-to').focus(); return; }
+    if (!from) { showError(placeMissing($('#q-from'), 'Choose where we collect you.')); focusPlace($('#q-from')); return; }
+    if (S.service === 'transfer' && !to) {
+      showError(placeMissing($('#q-to'), 'Choose your destination.')); focusPlace($('#q-to')); return;
+    }
     if (S.arranged) { showError(''); showArrange(true); return; }     /* no times online: send the details */
     if (!when.value) { showError('Choose a pickup time.'); ($('.slot', $('#q-slot-grid')) || dateIn).focus(); return; }
     showError('');
@@ -230,7 +375,7 @@
 
   if (form) {
     form.addEventListener('submit', function (e) { e.preventDefault(); requestQuote(); });
-    $('#r-edit').addEventListener('click', function () { result.hidden = true; form.hidden = false; $('#q-from').focus(); });
+    $('#r-edit').addEventListener('click', function () { result.hidden = true; form.hidden = false; focusPlace($('#q-from')); });
     $('#r-book').addEventListener('click', function () {
       if (this.dataset.mode === 'bespoke') { showArrange(true); return; }
       openSheet();
@@ -253,6 +398,7 @@
     a.addEventListener('click', function (e) {
       e.preventDefault(); setService('transfer');
       $('#q-from').value = a.dataset.from; $('#q-to').value = a.dataset.to;
+      showPlace($('#q-from')); showPlace($('#q-to'));
       result.hidden = true; form.hidden = false; showArrange(false);
       openPanel('reserve');
       track('popular_journey_selected', { journey: a.dataset.from + '-' + a.dataset.to });
@@ -321,6 +467,10 @@
   var MODE_DEFAULTS = { quiet: ['normal', 'off', 'minimal'], work: ['cool', 'off', 'minimal'],
     relax: ['cool', 'soft', 'minimal'], family: ['normal', 'soft', 'normal'] };
   function field(n) { return bform.elements[n]; }
+  function prefill(n, value) {           /* what the rider hasn't changed follows the journey priced */
+    var f = field(n); if (!f) return;
+    if (!f.value || f.value === f.dataset.auto) { f.value = value || ''; f.dataset.auto = f.value; }
+  }
 
   function openSheet() {
     var q = S.quote; if (!q || !sheet) return;
@@ -343,7 +493,8 @@
       pick.value = (halls || []).indexOf(kept) >= 0 ? kept : '';
       $('[data-terminal]', bform).hidden = !halls || halls.length < 2;
     }
-    if (isTransfer && !field('dropoff_address').value) field('dropoff_address').value = PAGE.places[S.trip.destination] || '';
+    prefill('pickup_address', pickedAddress($('#q-from')));
+    if (isTransfer) prefill('dropoff_address', pickedAddress($('#q-to')) || PAGE.places[S.trip.destination] || '');
     go(1);
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
     document.body.classList.add('sheet-open');
