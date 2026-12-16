@@ -329,27 +329,34 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # Inputs to the pricing in app/domain/rates.py. Every number is the owner's to confirm.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
-    "version": "2026-12-16-halfway",
+    "version": "2026-12-16-area",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
     "hourly_max_hours": 12,
 
-    # ---- point to point: the trips Uber was read on at its halfway price, a formula for every other journey ----
+    # ---- point to point: Uber Premier SUV's typical price, from the trips Uber was read on and a formula ----
     # 320 prices the owner read off the Uber app (Premier SUV, before promotions and tip): Sunday December 13, 2026 in
     # the morning (calm) from 21 New Jersey towns and 33 on Long Island, in Westchester and in Connecticut, and Tuesday
     # December 15 at 5:30-6 pm (rush) from New Jersey train stations, malls and hotels and 12 of those New York and
     # Connecticut towns, to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, with a ladder of trips across
-    # New Jersey. Each route's road miles measured, its tolls taken out. One price at any hour, any day: halfway
-    # between Uber's calm and rush-hour price (Uber's rush price runs 20-46% above its calm one into New York).
-    #   * tested_trips: those trips (benchmarks/tested_trips.json, priced by tools/tested_trips.py), the towns most
-    #     rides will come from: priced as read, not by the formula. A journey from an exact address within full_mi
-    #     of a tested pickup to its tested drop-off costs that trip's halfway price (the nearest tested pickup
-    #     decides); between full_mi and fade_mi the formula is moved part of the way toward it, and from fade_mi
-    #     on it is the formula alone. Same state only, one price both ways (rates.tested_cents).
-    #   * tariff: every other journey (rates.tariff_cents), fitted to the halfway price of every reading; the formula
-    #     alone sits within 10% of the tested trips' prices on about half of them and within 15% on two in three
-    #     (tools/tested_trips.py --check):
+    # New Jersey. Each route's road miles measured, its tolls taken out. One price at any hour, any day: Uber's typical
+    # price, halfway between its calm and its rush-hour price — a trip's Sunday price plus its region's average rush
+    # uplift (Uber's rush price runs about 20% above its calm one from New Jersey, 29% from New York and Connecticut:
+    # +10% and +15%). The Sunday readings are the steady ones: the same trip from two towns a few miles apart differs
+    # by about 10% on a Sunday morning, by 13-20% at rush hour, when Uber prices each pickup by how busy it is that
+    # minute (three Princeton-area pickups read within the same minute: $448, $460 and $317 to JFK).
+    #   * tested_trips (benchmarks/tested_trips.json, each trip's typical price worked out by tools/tested_trips.py):
+    #     the area map (rates.area_map, rates.area_level). A journey between a suburban place (an exact address or a
+    #     county, outside New York City and Pennsylvania) and an airport or Manhattan pays the formula x its area's
+    #     level: the levels (typical price over the formula, tolls aside) of the trips of its kind read around it,
+    #     each counting e^(-d^2 / 2 spread_mi^2) at d miles (out to 3 x spread_mi), a trip read only at rush hour
+    #     counting rush_only_weight, one off its neighbours by more than off_tolerance counting in proportion less,
+    #     and the formula — corrected by the kind of trip's average level — counting formula_weight. JFK and
+    #     LaGuardia are one kind (alike). So the price moves smoothly from one town to the next, two neighbours apart
+    #     only by their miles, and a place far from every reading pays the corrected formula (tools/tested_trips.py
+    #     --check: how close it sits to each trip, and to towns it never saw).
+    #   * tariff: the formula (rates.tariff_cents), fitted to the halfway price of every reading:
     #         (base + the larger airport amount of the two ends + the rate per mile) x shore x Manhattan + tolls
     #     "nj" where any place that isn't a commercial airport is in New Jersey or Pennsylvania, and between two
     #     airports; "ny_ct" otherwise (New York, the city included, and Connecticut). Per mile: per_mile_cents for the
@@ -369,7 +376,8 @@ PRICING = {
     # times as much for the same trip starting in New York City). No cost floor: a discount takes off what it says.
     # Priced on exact addresses where the pickup and drop-off are given (Google road miles and tolls,
     # app/services/maps.py), else on the place's point.
-    "tested_trips": {"file": "benchmarks/tested_trips.json", "full_mi": 2, "fade_mi": 4},
+    "tested_trips": {"file": "benchmarks/tested_trips.json", "spread_mi": 6, "formula_weight": 0.6,
+                     "rush_only_weight": 0.3, "off_tolerance": 0.15, "alike": {"lga": "jfk"}},
     "tariff": {
         "nj": {"base_cents": 2800, "per_mile_cents": 680, "first_miles": 15, "per_mile_after_cents": 390,
                "airport_cents": {"jfk": 8900, "lga": 8900, "ewr": 800, "hpn": 800, "phl": 700}},

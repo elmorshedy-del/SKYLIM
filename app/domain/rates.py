@@ -1,14 +1,18 @@
 """Pricing — one implementation shared by live quotes, the website and tools/rate_model.py.
 
-Point to point, one price at any hour, halfway between Uber Premier SUV's calm and rush-hour price (data.PRICING):
+Point to point, one price at any hour, any day: Uber Premier SUV's typical price — its Sunday price plus the region's
+average rush-hour uplift, halfway between calm and rush (data.PRICING):
 
-  * a trip Uber was read on (benchmarks/tested_trips.json, tools/tested_trips.py) costs its own halfway price from
-    anywhere in its town (an exact address within PRICING["tested_trips"]["full_mi"] of where it was read), and a
-    journey a little further out is moved part of the way toward it (tested_cents);
-  * every other journey is the formula (tariff_cents), fitted to the halfway price of every reading:
-
-    price = (base + airport amount + per mile x passenger road miles) x shore x Manhattan + the journey's tolls,
+    price = the formula without the shore factor (tariff_cents) x the area's level (area_level) + the journey's tolls,
             never below the tariff's minimum, rounded up to $5, all-in
+
+    formula = (base + airport amount + per mile x passenger road miles) x Manhattan
+
+The area's level comes from the trips Uber was read on (benchmarks/tested_trips.json, tools/tested_trips.py): between
+a suburban place and an airport or Manhattan, the levels of the trips read around it, nearer ones counting more, a
+Sunday reading more than a rush-hour one, an odd reading less, so the price moves smoothly from one town to the next
+and only with distance (area_map, area_level). Far from every reading, and on every other journey, it is the formula
+(with the shore factor), corrected by how far the formula sits from Uber on that kind of trip on average.
 
 New Jersey and Pennsylvania journeys pay one tariff, New York's and Connecticut's another (region). The shore factor
 applies where any place of the journey is on the Jersey Shore, the Manhattan factor where any place is in Manhattan
@@ -25,6 +29,7 @@ quoted personally (Estimate.committed_minutes), but it no longer sets a price.
 """
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
 from datetime import datetime
@@ -209,11 +214,16 @@ def trip_tolls_cents(cat: Catalog, places) -> int:
     return total
 
 
-def tariff_cents(cat: Catalog, places, miles: float) -> float:
+def shore_factor(cat: Catalog, places) -> float:
+    """PRICING["tariff"]["shore_factor"] where any place of the journey is on the Jersey Shore, else 1."""
+    return cat.params["tariff"].get("shore_factor", 1.0) if any(shore(cat, x) for x in places) else 1.0
+
+
+def tariff_cents(cat: Catalog, places, miles: float, *, with_shore: bool = True) -> float:
     """The formula without the tolls (PRICING["tariff"]): the journey's tariff (region) — its base + the larger airport
     amount of the two ends + the rate per mile (per_mile_cents for the first first_miles, then per_mile_after_cents)
-    — x the shore factor where any place is on the Jersey Shore x the Manhattan factor where any place is in
-    Manhattan and neither end is a commercial airport."""
+    — x the shore factor where any place is on the Jersey Shore (unless not with_shore) x the Manhattan factor where
+    any place is in Manhattan and neither end is a commercial airport."""
     places = tuple(places)
     t = cat.params["tariff"]
     reg = region(places)
@@ -224,79 +234,168 @@ def tariff_cents(cat: Catalog, places, miles: float) -> float:
     else:
         mileage = r["per_mile_cents"] * miles
     airport = max(airport_cents(cat, places[0], reg), airport_cents(cat, places[-1], reg))
-    factor = t.get("shore_factor", 1.0) if any(shore(cat, x) for x in places) else 1.0
+    factor = shore_factor(cat, places) if with_shore else 1.0
     if any(x.county == "manhattan" for x in places) and "airport" not in (places[0].kind, places[-1].kind):
         factor *= t.get("manhattan_factor", 1.0)
     return factor * (r["base_cents"] + airport + mileage)
 
 
-def tested_cents(cat: Catalog, places, fare: float, tolls: int) -> float | None:
-    """A journey on or near a trip Uber was read on (PRICING["tested_trips"], benchmarks/tested_trips.json), else None.
+# ---- area pricing: the trips Uber was read on (PRICING["tested_trips"], benchmarks/tested_trips.json) ----
 
-    The tested towns are priced as read: from an exact address within full_mi of a tested pickup to its tested
-    drop-off, the journey costs that trip's own price, halfway between Uber's calm and rush price, whatever the
-    address's own miles. The nearest tested trip with the same drop-off decides, as a town's own price does. Between
-    full_mi and fade_mi the formula (`fare`, without the tolls) is moved part of the way toward it — x the trip's
-    price over the formula on the trip's own road miles, to the power of how near — then the journey's `tolls`;
-    from fade_mi on, the formula alone. The drop-off must be the trip's airport, or near its point by the same
-    distances: in Manhattan for a Manhattan drop-off (the borough as a whole included), else an exact address in the
-    drop-off's state. The tested pickup's state only; one price both ways; a ride with stops is the formula's."""
+def drop_off_kind(cat: Catalog, place: Place) -> str | None:
+    """What the tested trips are grouped by at the far end: a commercial airport's code (JFK and LaGuardia as one,
+    PRICING["tested_trips"]["alike"]: the same crossings into New York, read alike), "manhattan" anywhere in
+    Manhattan, else None (no area level)."""
+    if place.kind == "airport":
+        return (cat.params.get("tested_trips") or {}).get("alike", {}).get(place.code, place.code)
+    if place.county == "manhattan":
+        return "manhattan"
+    return None
+
+
+def suburban(place: Place) -> bool:
+    """Where an area's level applies: an exact address or a county in New Jersey, Connecticut, or New York outside the
+    city. New York City, Philadelphia and the airports are the formula's (no trip was read from them)."""
+    return (place.kind in (ADDRESS, "area") and place.state in ("NJ", "NY", "CT") and not place.nyc
+            and place.county != "manhattan")
+
+
+@dataclass(frozen=True)
+class Reading:
+    """A tested trip as the area map uses it."""
+    kind: str                      # drop_off_kind of its drop-off
+    region: str                    # its tariff region
+    point: tuple[float, float]     # where it was read
+    level: float                   # ln(Uber's typical price, tolls aside / the formula on its miles without the shore factor)
+    shore: float                   # ln(its own shore factor)
+    trust: float                   # 1 read on a Sunday, PRICING["tested_trips"]["rush_only_weight"] read at rush hour only
+    weight: float                  # how much it counts beside its neighbours: less the further off them it is
+
+
+@dataclass(frozen=True)
+class AreaMap:
+    readings: tuple                # Reading
+    prior: dict                    # (kind, region) -> ln(the kind's average level over the full formula)
+
+
+_MAPS: dict = {}
+
+
+def _spot(lat: float, lon: float, state: str, county: str, label: str) -> Place:
+    return Place(code=f"read:{lat},{lon}", name=label, short=label, kind=ADDRESS, state=state, group="", lat=lat,
+                 lon=lon, county=county)
+
+
+def area_map(cat: Catalog) -> AreaMap | None:
+    """The tested trips to an airport or Manhattan, each with how much it counts (worked out once per catalog and
+    tariff). A trip's level is its typical price (benchmarks/tested_trips.json: the Sunday reading plus the region's
+    average rush uplift, tools/tested_trips.py), tolls aside, over the formula on its own road miles. A reading is
+    then set beside its neighbours (the same kind of trip, from other towns within reach): one off them by more than
+    off_tolerance (a share of the price) counts in proportion less, so one odd reading can't swing an area."""
     cfg = cat.params.get("tested_trips") or {}
     trips = cfg.get("trips") or ()
-    places = tuple(places)
-    if len(places) != 2 or not trips or fare <= 0:
+    if not trips:
         return None
-    full, fade = cfg["full_mi"], cfg["fade_mi"]
-
-    def near(d: float) -> float:
-        return 1.0 if d <= full else max(0.0, (fade - d) / (fade - full))
-
-    found = []                                     # (weight, pickup miles away, drop-off miles away, trip)
-    for town, other in (places, places[::-1]):
-        if town.kind != ADDRESS:
+    tag = (id(trips), json.dumps(cat.params["tariff"], sort_keys=True, default=str),
+           json.dumps({k: v for k, v in cfg.items() if k != "trips"}, sort_keys=True, default=str))
+    held = _MAPS.get(tag)
+    if held is not None and held[0] is trips:
+        return held[1]
+    rows = []
+    for t in trips:
+        to = t["to"]
+        if isinstance(to, str):
+            dest = cat.places[to]
+        elif to["county"] == "manhattan":
+            dest = _spot(to["lat"], to["lon"], "NY", "manhattan", to["name"])
+        else:
+            continue                                   # between two addresses: the formula's
+        pickup = _spot(t["lat"], t["lon"], t["state"], t["county"], t["pickup"])
+        kind = drop_off_kind(cat, dest)
+        base = tariff_cents(cat, (pickup, dest), t["road_miles"], with_shore=False)
+        rest = t["price_cents"] - t["tolls_cents"]
+        if kind is None or base <= 0 or rest <= 0:
             continue
-        for trip in trips:
-            if trip["state"] != town.state:
-                continue
-            d = geo.haversine_mi(town.point, (trip["lat"], trip["lon"]))
-            if d >= fade:
-                continue
-            to = trip["to"]
-            if isinstance(to, str):                # an airport
-                if other.code != to:
-                    continue
-                d_to, w_to = 0.0, 1.0
-            else:                                  # Manhattan (anywhere in it), or an exact address in the same state
-                if to["county"] == "manhattan":
-                    if other.county != "manhattan":
-                        continue
-                elif other.kind != ADDRESS or other.state != cat.places[to["county"]].state:
-                    continue
-                d_to = geo.haversine_mi(other.point, (to["lat"], to["lon"]))
-                w_to = near(d_to)
-            if near(d) * w_to > 0:
-                found.append((near(d) * w_to, d, d_to, trip))
-    if not found:
-        return None
-    w, d, d_to, trip = max(found, key=lambda f: (f[0], -(f[1] + f[2])))
-    if w >= 1.0:                                   # in the tested town: its price, as read
-        return float(trip["price_cents"])
-    own = tariff_cents(cat, places, trip["road_miles"])
-    rest = trip["price_cents"] - trip["tolls_cents"]
-    if own <= 0 or rest <= 0:
-        return None
-    return fare * (rest / own) ** w + tolls
+        rows.append(dict(kind=kind, region=region((pickup, dest)), point=(t["lat"], t["lon"]),
+                         level=math.log(rest / base), shore=math.log(shore_factor(cat, (pickup, dest))),
+                         trust=1.0 if t["calm"] else cfg["rush_only_weight"], weight=1.0))
+    spread, w0, tol = cfg["spread_mi"], cfg["formula_weight"], cfg["off_tolerance"]
+    near = [[(j, math.exp(-d * d / (2 * spread * spread))) for j, u in enumerate(rows)
+             if u["kind"] == r["kind"] and u["region"] == r["region"]
+             and 0.05 <= (d := geo.haversine_mi(r["point"], u["point"])) < 3 * spread] for r in rows]
+
+    def priors() -> dict:
+        sums: dict = {}
+        for r in rows:
+            w = r["trust"] * r["weight"]
+            n, d = sums.get((r["kind"], r["region"]), (0.0, 0.0))
+            sums[(r["kind"], r["region"])] = (n + w * (r["level"] - r["shore"]), d + w)
+        return {k: n / d for k, (n, d) in sums.items() if d > 0}
+
+    for _ in range(3):                                 # each reading beside its neighbours (its own town aside)
+        prior = priors()
+        weights = []
+        for r, around in zip(rows, near):
+            num = w0 * (prior[(r["kind"], r["region"])] + r["shore"])
+            den = w0
+            for j, g in around:
+                w = g * rows[j]["trust"] * rows[j]["weight"]
+                num += w * rows[j]["level"]
+                den += w
+            off = abs(r["level"] - num / den)
+            weights.append(min(1.0, tol / off) if off > 0 else 1.0)
+        for r, w in zip(rows, weights):
+            r["weight"] = w
+    built = AreaMap(readings=tuple(Reading(**r) for r in rows), prior=priors())
+    _MAPS[tag] = (trips, built)
+    return built
+
+
+def area_level(cat: Catalog, places) -> float:
+    """What the formula without its shore factor is multiplied by for a journey (market_cents).
+
+    A journey between a suburban place (an exact address, or a county) and an airport or Manhattan takes its area's
+    level for that kind of trip: the levels of the trips read around it (area_map), each counting
+    e^(-d^2 / 2 spread_mi^2) at d miles away (out to three times spread_mi) x its trust x its weight, with the
+    formula counting as formula_weight of a reading right there — the formula corrected by the kind of trip's average
+    level, and its shore factor where the place is on the shore. So the level moves smoothly from one town to the
+    next: two places near each other pay nearly the same per mile, and a place far from every reading pays the
+    corrected formula. Every other journey (between two addresses, within the city, nothing read of its kind in its
+    region): its shore factor, the formula as it stands. Its pickup and drop-off decide, a ride with stops too."""
+    places = tuple(places)
+    own = shore_factor(cat, places)
+    m = area_map(cat) if len(places) >= 2 else None
+    if m is None:
+        return own
+    for town, other in ((places[0], places[-1]), (places[-1], places[0])):
+        kind = drop_off_kind(cat, other)
+        if kind and suburban(town):
+            break
+    else:
+        return own
+    reg = region(places)
+    if (kind, reg) not in m.prior:
+        return own
+    cfg = cat.params["tested_trips"]
+    spread, w0 = cfg["spread_mi"], cfg["formula_weight"]
+    num, den = w0 * (m.prior[(kind, reg)] + math.log(own)), w0
+    for r in m.readings:
+        if r.kind == kind and r.region == reg:
+            d = geo.haversine_mi(town.point, r.point)
+            if d < 3 * spread:
+                w = math.exp(-d * d / (2 * spread * spread)) * r.trust * r.weight
+                num += w * r.level
+                den += w
+    return math.exp(num / den)
 
 
 def market_cents(cat: Catalog, places, miles: float) -> float:
     """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
-    a tested trip's halfway price on or near one (tested_cents), else the formula (tariff_cents) plus the journey's
-    tolls; never below the tariff's minimum. Not rounded."""
+    the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the shore factor
+    itself where no trip was read near it) + the journey's tolls; never below the tariff's minimum. Not rounded."""
     places = tuple(places)
-    fare, tolls = tariff_cents(cat, places, miles), trip_tolls_cents(cat, places)
-    tested = tested_cents(cat, places, fare, tolls)
-    price = tested if tested is not None else fare + tolls
-    return max(price, cat.params["tariff"].get("minimum_cents", 0))
+    fare = tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places)
+    return max(fare + trip_tolls_cents(cat, places), cat.params["tariff"].get("minimum_cents", 0))
 
 
 def hourly(cat: Catalog, hours: float) -> int:

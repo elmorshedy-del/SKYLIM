@@ -106,8 +106,8 @@ tags are injected at serve time with validated IDs and Consent Mode v2 defaults.
 
 With a key, the reservation card's Pickup and Destination take an address as the rider types (suggestions
 "powered by Google"), and every quote is priced on the rider's own addresses: Google's road miles and its toll
-estimate for the route, and a tested town's own price there (`data.PRICING["tested_trips"]`). Without a key the
-card shows the area list and prices on each area's point, as before.
+estimate for the route, at the level of Uber's prices read around the address (`data.PRICING["tested_trips"]`).
+Without a key the card shows the area list and prices on each area's point, as before.
 
 1. In Google Cloud (console.cloud.google.com), in a project with billing on, enable **Places API (New)** and
    **Routes API**.
@@ -172,7 +172,7 @@ in `/admin`. Tune buffers from real trips: if you are often early, shorten them;
 | Landing pages (airports, NYC, NJ): words, journeys, FAQs | `landing_pages.py` | `python3 build.py`, `pytest tests/test_seo.py`, redeploy |
 | Brand name or logo letter | `data.BRAND` | `python3 tools/make_images.py`, `python3 build.py` |
 | Pricing inputs, hourly rate, launch offer | `data.PRICING` | `python3 tools/rate_model.py --write`, review, `python3 build.py` |
-| Uber readings for the tested towns (a trip's calm or rush price, or a new trip) | `benchmarks/tested_trips.json` | `python3 tools/tested_trips.py` (prices each trip; `--check` shows the formula beside them), `python3 tools/rate_model.py --write` |
+| Uber Premier SUV readings (a trip's Sunday or rush-hour price, or a new trip) | `benchmarks/tested_trips.json` | `python3 tools/tested_trips.py` (each trip's typical price; `--check` shows the site's price beside them, and on towns never read), `python3 tools/rate_model.py --write`, `python3 build.py` |
 | Competitor prices (quarterly re-check), known road distances | `data.BENCHMARKS`, `data.PRICING["road_miles"]` | `python3 tools/rate_model.py --write`, `pytest tests/test_pricing_benchmark.py` |
 | Approve prices (removes "estimate" labels; required to take payment) | `data.PRICING["approved"] = True` | `python3 build.py`, redeploy |
 | Cancellation terms (refund windows) | `/admin` → Cancellation & Refunds | nothing: live within a minute; existing reservations keep theirs |

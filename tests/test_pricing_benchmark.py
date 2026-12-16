@@ -1,8 +1,10 @@
-"""Point to point: the trips Uber Premier SUV was read on at their halfway price, a formula for every other journey,
-plus the journey's tolls; no cost floor (data.PRICING, app/domain/rates.py, tools/tested_trips.py)."""
+"""Point to point: the formula x the area's level, from the trips Uber Premier SUV was read on (each at its typical
+price: Sunday plus the region's rush uplift), plus the journey's tolls; no cost floor (data.PRICING,
+app/domain/rates.py, tools/tested_trips.py)."""
 from __future__ import annotations
 
 import importlib.util
+import math
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -78,13 +80,31 @@ def formula(places, miles: float) -> float:
     return factor * (r["base_cents"] + airport + mileage)
 
 
-def test_the_formula_is_the_tariff_plus_the_tolls():
-    """Between the catalog's places (no exact address, so no tested town) every price is the formula."""
+def leveled(places, miles: float) -> float:
+    """The price before rounding as data.PRICING describes it: the formula without the shore factor x the journey's
+    area level + its tolls."""
+    places = tuple(places)
+    shore = T["shore_factor"] if any(x.county in T["shore_counties"] for x in places) else 1.0
+    return formula(places, miles) / shore * rates.area_level(CAT, places) + rates.trip_tolls_cents(CAT, places)
+
+
+def test_every_price_is_the_formula_times_its_area_level_plus_the_tolls():
+    """Every journey: the formula without its shore factor x its area level + its tolls. Where no level applies (no
+    suburban end, no airport or Manhattan at the other end, nothing of its kind read in its region) the level is the
+    shore factor: the formula as it stands."""
     for a, b in every_journey():
         pa, pb = P[a], P[b]
         miles = rates.road_miles(CAT, pa, pb)
-        expect = formula((pa, pb), miles) + rates.trip_tolls_cents(CAT, (pa, pb))
-        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(max(expect, T.get("minimum_cents", 0))), (a, b)
+        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(max(leveled((pa, pb), miles),
+                                                                             T.get("minimum_cents", 0))), (a, b)
+    for a, b in [("bergen", "essex"), ("manhattan", "jfk"), ("jfk", "ewr"), ("philadelphia", "phl"),
+                 ("brooklyn", "lga"), ("bergen", "teb"), ("westchester", "hpn"), ("monmouth", "ocean"),
+                 ("staten", "ewr"), ("queens", "manhattan")]:
+        pa, pb = P[a], P[b]
+        miles = rates.road_miles(CAT, pa, pb)
+        assert rates.area_level(CAT, (pa, pb)) == rates.shore_factor(CAT, (pa, pb)), (a, b)
+        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(
+            max(formula((pa, pb), miles) + rates.trip_tolls_cents(CAT, (pa, pb)), T.get("minimum_cents", 0))), (a, b)
 
 
 def test_new_jersey_and_new_york_pay_their_own_tariff():
@@ -123,84 +143,132 @@ def test_airports_the_shore_and_manhattan_add_what_the_tariff_says():
                for r in ("nj", "ny_ct"))
 
 
-def test_every_tested_trip_costs_its_halfway_price_both_ways():
-    """From where Uber was read to the same drop-off: the trip's own price, whatever the road miles."""
-    tt = tool("tested_trips")
-    for t in TESTED["trips"]:
-        a, b = tt.places(CAT, t)
-        assert price_of(a, b) == price_of(b, a) == t["price_cents"], t["pickup"]
-    a, b = tt.places(CAT, tested("Hyatt Regency Morristown", "jfk"))
-    far = replace(CAT, params={**CAT.params, "road_miles": {(a.code, b.code): 80.0}})
-    assert rates.journey(far, a, b).cents == tested("Hyatt Regency Morristown", "jfk")["price_cents"]
+def level(a, b) -> float:
+    return rates.area_level(CAT, (a, b))
+
+
+def test_the_princeton_area_prices_as_one_area():
+    """Princeton, Princeton Junction (West Windsor), Plainsboro and Lawrenceville, a few miles apart: Uber's readings
+    there swing by a third (three of them within the same minute: $448, $460 and $317 to JFK), ours differ only by
+    their miles — the same level to within a few percent, to JFK, LaGuardia, Newark and Manhattan alike."""
+    read = {t["pickup"]: t for t in TESTED["trips"] if t["to"] == "jfk" and t["pickup"].startswith(
+        ("Nassau Inn", "Princeton Junction", "Princeton Forrestal", "Quaker Bridge"))}
+    towns = {name: P[address(t["lat"], t["lon"], county=t["county"], label=name)] for name, t in read.items()}
+    assert len(towns) == 4
+    penn = P[address(40.7497, -73.991, "NY", "manhattan", "Penn Station, New York, NY")]
+    for dest in (P["jfk"], P["lga"], P["ewr"], penn):
+        levels = [level(x, dest) for x in towns.values()]
+        assert max(levels) / min(levels) < 1.05, (dest.code, levels)
+    forrestal = next(name for name in read if name.startswith("Princeton Forrestal"))
+    # its odd rush-hour reading ($317 to JFK while Princeton Junction read $448) counts for little
+    assert price_of(towns[forrestal], P["jfk"]) > read[forrestal]["price_cents"] * 1.2
+
+
+def test_the_level_moves_smoothly_from_town_to_town():
+    """Half a mile further on, the level changes by under 2%: two neighbours pay nearly the same per mile, and a price
+    never jumps at a line on the map. One price both ways."""
+    penn = P[address(40.7497, -73.991, "NY", "manhattan", "Penn Station, New York, NY")]
+    lines = [((40.10, -74.95), (40.95, -74.05), "NJ", "middlesex", (P["jfk"], P["ewr"], penn)),
+             ((39.85, -75.10), (40.45, -74.60), "NJ", "burlington", (P["phl"], P["ewr"])),
+             ((40.65, -73.70), (40.95, -72.90), "NY", "suffolk", (P["jfk"], P["lga"], P["ewr"], penn)),
+             ((41.00, -73.85), (41.30, -72.95), "CT", "fairfield", (P["jfk"], P["lga"], penn))]
+    for (lat1, lon1), (lat2, lon2), state, county, dests in lines:
+        steps = int(geo.haversine_mi((lat1, lon1), (lat2, lon2)) / 0.5)
+        pts = [P[address(lat1 + (lat2 - lat1) * i / steps, lon1 + (lon2 - lon1) * i / steps, state, county)]
+               for i in range(steps + 1)]
+        for dest in dests:
+            levels = [level(x, dest) for x in pts]
+            assert all(abs(math.log(b / a)) < 0.02 for a, b in zip(levels, levels[1:])), (state, dest.code)
+            assert levels == [level(dest, x) for x in pts]
+
+
+def test_odd_and_rush_hour_readings_count_less():
+    """A Sunday reading counts in full; one read only at rush hour counts rush_only_weight; one far off its
+    neighbours counts in proportion less, so one odd reading can't swing an area."""
+    m = rates.area_map(CAT)
+    by_point = {(r.point, r.kind): r for r in m.readings}
+    forrestal, nassau = tested("Princeton Forrestal Village", "jfk"), tested("Nassau Inn", "jfk")
+    odd = by_point[((forrestal["lat"], forrestal["lon"]), "jfk")]
+    steady = by_point[((nassau["lat"], nassau["lon"]), "jfk")]
+    assert odd.trust == TESTED["rush_only_weight"] < 1 and odd.weight < 0.6
+    assert steady.trust == 1 and steady.weight == 1
+    assert all(0 < r.weight <= 1 for r in m.readings) and sum(r.weight == 1 for r in m.readings) > len(m.readings) / 2
+
+
+def test_who_gets_an_area_level():
+    """An exact address and a county alike (a county priced at its point); JFK and LaGuardia as one kind of trip;
+    Manhattan anywhere in it; a ride with stops by its pickup and drop-off. New York City and Pennsylvania: the
+    formula (no trip was read from them)."""
+    hyatt = tested("Hyatt Regency Morristown", "jfk")
+    at = P[address(hyatt["lat"], hyatt["lon"])]
+    m = rates.area_map(CAT)
+    assert level(at, P["jfk"]) != rates.shore_factor(CAT, (at, P["jfk"]))
+    county = P["morris"]
+    same_spot = P[address(county.lat, county.lon, county="morris")]
+    assert level(county, P["jfk"]) == level(same_spot, P["jfk"]) and level(county, P["ewr"]) == level(same_spot, P["ewr"])
+    assert level(at, P["lga"]) == level(at, P["jfk"])                                # no NJ trip to LaGuardia read
+    times_sq = P[address(40.758, -73.9855, "NY", "manhattan", "New York, NY")]
+    harlem = P[address(40.8116, -73.9465, "NY", "manhattan", "New York, NY")]
+    assert level(at, times_sq) == level(at, harlem) == level(at, P["manhattan"]) != 1
+    ride = (at, P["queens"], P["jfk"])
+    miles = rates.route_road_miles(CAT, ride)
+    assert rates.route(CAT, list(ride)).cents == rates.up5(leveled(ride, miles))
+    assert rates.area_level(CAT, ride) == level(at, P["jfk"])
+    brooklyn = P[address(40.6782, -73.9442, "NY", "brooklyn", "Brooklyn, NY")]
+    yardley = P[address(40.2454, -74.8460, "PA", "", "Yardley, PA")]
+    for x, dest in ((brooklyn, P["jfk"]), (P["manhattan"], P["jfk"]), (yardley, P["ewr"]), (P["philadelphia"], P["phl"]),
+                    (at, P["teb"]), (at, P[address(40.7357, -74.1724, county="essex", label="Newark, NJ")])):
+        assert level(x, dest) == rates.shore_factor(CAT, (x, dest)) == 1, (x.name, dest.name)
+    assert ("jfk", "nj") in m.prior and ("lga", "nj") not in m.prior
+
+
+def test_far_from_every_reading_the_formula_corrected_by_its_kind():
+    """Where no trip of its kind was read within three spreads, the formula x that kind's average level (x the shore
+    factor on the shore)."""
+    m = rates.area_map(CAT)
+    reach = 3 * TESTED["spread_mi"]
+    high_point = P[address(41.3209, -74.6618, county="sussex", label="High Point, NJ")]
+    cape = P[address(38.9351, -74.9060, county="cape-may", label="Cape May Point, NJ")]
+    for x, dest, kind in ((high_point, P["phl"], "phl"), (cape, P["ewr"], "ewr")):
+        assert min(geo.haversine_mi(x.point, r.point) for r in m.readings if r.kind == kind and r.region == "nj") > reach
+        assert level(x, dest) == pytest.approx(math.exp(m.prior[(kind, "nj")]) * rates.shore_factor(CAT, (x, dest)))
+    assert rates.shore_factor(CAT, (cape, P["ewr"])) == T["shore_factor"]
 
 
 def price_of(a, b) -> int:
     return rates.journey(CAT, a, b).cents
 
 
-def test_an_address_in_a_tested_town_costs_the_towns_price():
-    """Anywhere within full_mi of a tested pickup (the nearest one deciding), the town's price; further out the
-    formula takes over, part of the way to fade_mi and all of it beyond."""
-    hyatt = tested("Hyatt Regency Morristown", "jfk")
-    near = P[address(hyatt["lat"] - 0.0145, hyatt["lon"])]          # a mile south: Morris Plains is three north
-    assert geo.haversine_mi(near.point, (hyatt["lat"], hyatt["lon"])) < TESTED["full_mi"]
-    assert price_of(near, P["jfk"]) == price_of(P["jfk"], near) == hyatt["price_cents"]
-
-    def plain(x) -> int:
-        miles = rates.road_miles(CAT, x, P["jfk"])
-        return rates.up5(rates.tariff_cents(CAT, (x, P["jfk"]), miles) + rates.trip_tolls_cents(CAT, (x, P["jfk"])))
-    part = P[address(hyatt["lat"] - 0.0435, hyatt["lon"])]          # three miles south
-    lo, hi = sorted((plain(part), hyatt["price_cents"]))
-    assert lo <= price_of(part, P["jfk"]) <= hi
-    out = P[address(hyatt["lat"] - 0.087, hyatt["lon"])]            # six miles south: no tested pickup within four
-    assert min(geo.haversine_mi(out.point, (t["lat"], t["lon"])) for t in TESTED["trips"] if t["to"] == "jfk") > \
-        TESTED["fade_mi"]
-    assert price_of(out, P["jfk"]) == plain(out)
-
-
-def test_a_tested_price_needs_an_exact_address_and_the_same_drop_off():
-    hyatt = tested("Hyatt Regency Morristown", "jfk")
-    at = P[address(hyatt["lat"], hyatt["lon"])]
-    # a county as a whole is the formula's, even where it holds tested towns
-    assert price_of(P["morris"], P["jfk"]) == rates.up5(formula((P["morris"], P["jfk"]), rates.road_miles(
-        CAT, P["morris"], P["jfk"])) + rates.trip_tolls_cents(CAT, (P["morris"], P["jfk"])))
-    # no New Jersey trip to LaGuardia was read: the formula
-    lga = rates.road_miles(CAT, at, P["lga"])
-    assert price_of(at, P["lga"]) == rates.up5(formula((at, P["lga"]), lga) + rates.trip_tolls_cents(CAT, (at, P["lga"])))
-    # Penn Station was read: anywhere in Midtown near it costs that price, the far end of Manhattan doesn't
-    penn = next(t for t in TESTED["trips"] if t["pickup"].startswith("Hyatt Regency Morristown")
-                and isinstance(t["to"], dict) and t["to"]["county"] == "manhattan")
-    times_sq = P[address(40.758, -73.9855, "NY", "manhattan", "New York, NY")]
-    harlem = P[address(40.8116, -73.9465, "NY", "manhattan", "New York, NY")]
-    assert price_of(at, times_sq) == penn["price_cents"]
-    miles = rates.road_miles(CAT, at, harlem)
-    assert price_of(at, harlem) == rates.up5(formula((at, harlem), miles) + rates.trip_tolls_cents(CAT, (at, harlem)))
-    # a ride with a stop on the way is the formula's
-    ride = rates.route(CAT, [at, P["queens"], P["jfk"]])
-    miles = rates.route_road_miles(CAT, (at, P["queens"], P["jfk"]))
-    assert ride.cents == rates.up5(formula((at, P["queens"], P["jfk"]), miles)
-                                   + rates.trip_tolls_cents(CAT, (at, P["queens"], P["jfk"])))
-
-
 def test_the_tested_trips_are_priced_as_the_tool_says():
-    """benchmarks/tested_trips.json holds what tools/tested_trips.py works out: halfway between the calm and the rush
-    reading, the other side from Uber's measured gap where only one was read, rounded up to $5."""
+    """benchmarks/tested_trips.json holds what tools/tested_trips.py works out: each trip at Uber's typical price — its
+    Sunday reading x (1 + the region's rush gap) / 2, a rush-only reading taken back to Sunday by the gap first —
+    the tolls left out of the uplift, in whole cents."""
     tt = tool("tested_trips")
     trips = list(TESTED["trips"])
     gaps = tt.gaps(trips)
-    assert len(trips) >= 262 and gaps["NJ to anywhere"]["rush_over_calm"] > 1 and gaps["NY/CT to anywhere"][
-        "rush_over_calm"] > 1
+    nj, ny = gaps["NJ to anywhere"]["rush_over_calm"], gaps["NY/CT to anywhere"]["rush_over_calm"]
+    assert len(trips) >= 262 and 1.1 < nj < 1.3 and 1.2 < ny < 1.4
     for t in trips:
-        assert t["price_cents"] == tt.halfway(t, gaps)[0] and t["price_cents"] % 500 == 0, t["pickup"]
-        if t["calm"] and t["rush"]:
-            assert min(t["calm"] + t["rush"]) - 5 <= t["price_cents"] / 100 <= max(t["calm"] + t["rush"]) + 5
+        assert t["price_cents"] == tt.typical(t, gaps)[0], t["pickup"]
+        if t["calm"]:
+            gap = nj if t["state"] in ("NJ", "PA") else ny
+            calm = sorted(t["calm"])[len(t["calm"]) // 2] if len(t["calm"]) % 2 else None
+            if calm is not None:
+                tolls = t["tolls_cents"] / 100
+                assert t["price_cents"] == round(((calm - tolls) * (1 + gap) / 2 + tolls) * 100), t["pickup"]
+            assert t["how"].startswith("Sunday +")
+        else:
+            assert t["how"] == "rush hour only"
 
 
-def test_the_formula_sits_close_to_the_tested_trips():
-    """The formula alone on each tested trip's road miles and tolls, beside the trip's halfway price: the measure of
-    how it prices a journey that wasn't read."""
-    acc = tool("tested_trips").accuracy(CAT)
-    assert acc["count"] >= 262 and acc["mean"] < 13.5 and acc["within15"] >= 65, acc
+def test_the_site_sits_close_to_uber_where_it_was_read_and_where_it_wasnt():
+    """Our price beside each tested trip's typical price, and on towns it never saw (each tested town priced with
+    its own readings left out): closer to Uber than the formula alone, both ways."""
+    tt = tool("tested_trips")
+    ours, alone, unseen = tt.accuracy(CAT, price=tt.site_cents), tt.accuracy(CAT), tt.unseen(CAT)
+    assert ours["count"] >= 262 and ours["mean"] < 10.5 and ours["within15"] >= 80, ours
+    assert unseen["count"] >= 180 and unseen["mean"] < 11 and unseen["within15"] >= 78, unseen
+    assert ours["mean"] < alone["mean"] and unseen["mean"] < alone["mean"], (ours, unseen, alone)
 
 
 def test_every_price_is_the_formula_rounded_up_to_5_dollars():
@@ -270,11 +338,18 @@ def test_an_exact_address_is_priced_like_its_county():
     harlem = points.encode(lat=40.8116, lon=-73.9465, state="NY", county="manhattan", label="New York, NY", key=KEY)
     assert rates.shore(CAT, P[asbury]) and P[midtown].cbd and not P[harlem].cbd
     e = rates.journey(CAT, P[asbury], P["jfk"])
-    miles = rates.road_miles(CAT, P[asbury], P["jfk"])                             # no tested town near Asbury Park
-    expect = T["shore_factor"] * (T["nj"]["base_cents"] + T["nj"]["airport_cents"]["jfk"] + T["nj"]["per_mile_cents"]
-                                  * T["nj"]["first_miles"] + T["nj"]["per_mile_after_cents"] * (miles - 15))
+    miles = rates.road_miles(CAT, P[asbury], P["jfk"])
+    expect = (T["nj"]["base_cents"] + T["nj"]["airport_cents"]["jfk"] + T["nj"]["per_mile_cents"]
+              * T["nj"]["first_miles"] + T["nj"]["per_mile_after_cents"] * (miles - 15))
     assert miles > T["nj"]["first_miles"] == 15
-    assert e.cents == rates.up5(expect + rates.trip_tolls_cents(CAT, (P[asbury], P["jfk"])))
+    assert e.cents == rates.up5(expect * rates.area_level(CAT, (P[asbury], P["jfk"]))
+                                + rates.trip_tolls_cents(CAT, (P[asbury], P["jfk"])))
+    inland = points.encode(lat=40.2204, lon=-74.0121, state="NJ", county="middlesex", label="x", key=KEY)
+    assert rates.area_level(CAT, (P[asbury], P["jfk"])) / rates.area_level(CAT, (P[inland], P["jfk"])) == \
+        pytest.approx(T["shore_factor"] ** (TESTED["formula_weight"] / (TESTED["formula_weight"] + sum(
+            math.exp(-geo.haversine_mi(P[asbury].point, r.point) ** 2 / (2 * TESTED["spread_mi"] ** 2)) * r.trust * r.weight
+            for r in rates.area_map(CAT).readings if r.kind == "jfk" and r.region == "nj"
+            and geo.haversine_mi(P[asbury].point, r.point) < 3 * TESTED["spread_mi"]))))
     assert rates.trip_tolls_cents(CAT, (P["bergen"], P[midtown])) > rates.trip_tolls_cents(CAT, (P["bergen"],
                                                                                                 P[harlem]))
     # Google's road miles for the address replace the road model
@@ -355,5 +430,6 @@ def test_the_owners_pricing_plan_builds_with_the_before_and_after():
     spec.loader.exec_module(rate_model)
     text = rate_model.plan()
     assert "Before and after" in text and "Largest increases" in text and "No cost floor" in text
-    assert "The tested towns" in text and "Morristown → JFK" in text
+    assert "The area's level" in text and "Morristown → JFK" in text and "Plainsboro → JFK" in text
+    assert "full_mi" not in text and "halfway price" not in text
     assert "‡" not in text

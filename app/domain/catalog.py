@@ -142,7 +142,7 @@ class Catalog:
         if unknown:
             raise ValueError(f"PRICING['tariff'] names unknown places: {sorted(unknown)}")
         tested = pricing.get("tested_trips")
-        if tested and tested.get("file"):         # the trips Uber was read on, at their halfway price
+        if tested and tested.get("file"):         # the trips Uber was read on, at their typical price
             doc = json.loads((Path(mod.__file__).resolve().parent / tested["file"]).read_text(encoding="utf-8"))
             trips = tuple(doc["trips"])
             unknown = {t["to"] if isinstance(t["to"], str) else t["to"]["county"] for t in trips} - set(places)

@@ -179,7 +179,7 @@
   /* With address search on (/api/config: address_search), Pickup and Destination take an address. What the rider
      types is matched against the airports and boroughs, then by POST /api/places/suggest (Google, through the server:
      the key never reaches the browser). The one chosen becomes a place to quote by POST /api/places/resolve: a signed
-     point for a street address, priced on its own road miles and tolls (in a tested town, at that town's price), or
+     point for a street address, priced on its own road miles and tolls at its area's level (rates.area_level), or
      the catalog's airport, borough or county. The area list stays in the page, hidden, holding the chosen place: the
      times, the quote and the presets read it as before; it shows again if Google can't answer. */
   var ADDR = { boxes: {}, picked: {} }, LOCAL = [];

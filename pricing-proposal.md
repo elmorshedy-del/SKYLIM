@@ -1,13 +1,16 @@
 # Pricing plan — Celeste Luxury Limo
 
-Version `2026-12-16-halfway`. **Awaiting owner approval** — the site shows prices as estimates until `PRICING['approved']` is True.
+Version `2026-12-16-area`. **Awaiting owner approval** — the site shows prices as estimates until `PRICING['approved']` is True.
 
 ## 1. How every price is set
 
-In the server's quote code (`app/domain/rates.py`), for every route and every exact address. One price at any hour, any day: halfway between Uber Premier SUV's calm price and its rush-hour price (Uber's rush price runs 20-46% above its calm one into New York). From 320 prices the owner read off the Uber app (Sunday December 13, 2026 in the morning, calm; Tuesday December 15 at 5:30-6 pm, rush; before promotions and tip): 262 trips from 73 pickups in New Jersey, on Long Island, in Westchester and in Connecticut to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, and across New Jersey.
+In the server's quote code (`app/domain/rates.py`), for every route and every exact address. One price at any hour, any day, aimed at Uber Premier SUV's typical price: its Sunday-morning price (the steadiest) plus the region's average rush-hour uplift, +10% in New Jersey and +15% in New York and Connecticut — halfway between calm and rush on the trips read both ways, on the fare and not the tolls. From 320 prices the owner read off the Uber app (Sunday December 13, 2026 in the morning, calm; Tuesday December 15 at 5:30-6 pm, rush; before promotions and tip): 262 trips from 73 pickups in New Jersey, on Long Island, in Westchester and in Connecticut to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, and across New Jersey.
 
-1. **The tested towns** (`benchmarks/tested_trips.json`, `tools/tested_trips.py`): from an exact address within 2 miles of where a trip was read, to the same drop-off, the price is that trip's halfway price, whatever the address's own miles (the nearest tested pickup decides). From 2 to 4 miles out the formula is moved part of the way toward it. The same both ways.
-2. **Every other journey, the formula:** in New Jersey and Pennsylvania (and between two airports) $28 + $6.80 a road mile for the first 15 miles and $3.90 after, + $89 JFK, $89 LaGuardia, $8 Newark (EWR), $8 Westchester (HPN), $7 Philadelphia (PHL) for a trip to or from that airport; in New York, the city included, and Connecticut $56 + $2.65 a road mile, + $22 Newark (EWR), $22 Westchester (HPN) for a trip to or from that airport. Passenger road miles, the journey itself (Google's for an exact address). x 1.3 where any place of the journey is on the Jersey Shore (Monmouth, Ocean, Atlantic, Cape May); x 1.1 where any place is in Manhattan and neither end is a commercial airport. + the journey's tolls, rounded up to the next $5. The same both ways. The formula alone is 12% from the tested trips' prices on average, within 10% on 53% of them and within 15% on 68%.
+**Price = the formula x the area's level + the journey's tolls**, rounded up to the next $5, the same both ways.
+
+1. **The formula:** in New Jersey and Pennsylvania (and between two airports) $28 + $6.80 a road mile for the first 15 miles and $3.90 after, + $89 JFK, $89 LaGuardia, $8 Newark (EWR), $8 Westchester (HPN), $7 Philadelphia (PHL) for a trip to or from that airport; in New York, the city included, and Connecticut $56 + $2.65 a road mile, + $22 Newark (EWR), $22 Westchester (HPN) for a trip to or from that airport. Passenger road miles, the journey itself (Google's for an exact address). x 1.1 where any place is in Manhattan and neither end is a commercial airport; x 1.3 where any place of the journey is on the Jersey Shore (Monmouth, Ocean, Atlantic, Cape May), inside the area's level where one applies.
+2. **The area's level** (`benchmarks/tested_trips.json`, `tools/tested_trips.py`): between a town in New Jersey, New York outside the city or Connecticut (an exact address, or a whole county at its center) and an airport or Manhattan, either way, the formula is multiplied by the level Uber's typical price sits at around that town for that kind of trip (JFK and LaGuardia together; Newark; Philadelphia airport; Manhattan): the typical price, tolls aside, over the formula, on the trips read nearby. A trip read at the door counts fully, 6 miles away about 61%, 12 miles 14%, past 18 miles not at all; a trip read only at rush hour counts 30%; a trip more than 15% out of line with the trips read around it counts in proportion less. Why: Uber prices each pickup by how busy it is that minute — in the same minute on December 15 it read Princeton Junction $448, Lawrenceville $460 and Plainsboro $317 to JFK. So one area pays about the same per mile and the price moves smoothly from town to town with the miles, never a jump at a town line. The formula corrected by that kind of trip's average level in the region always counts as much as 60% of a trip read at the door, so far from every reading it decides: to JFK or LaGuardia from New Jersey x 1.01; to Newark airport from New Jersey x 1.05; to Philadelphia airport from New Jersey x 1.07; to Manhattan from New Jersey x 0.93; to JFK or LaGuardia from New York and Connecticut x 1.08; to Newark airport from New York and Connecticut x 1.09; to Manhattan from New York and Connecticut x 0.97. Every other journey (between two addresses, within the city, other airports): the formula.
+   How close, against Uber's typical price: at the 262 tested trips the site is 9% away on average (median 6%), within 10% on 71% and within 15% on 85%; on towns it never saw (each tested town priced with its own readings left out, 191 Sunday trips) 10% (median 7%), within 10% on 62% and within 15% on 82%. The formula alone: 12%, within 10% on 53% and within 15% on 73%.
 3. **Tolls:** Google's toll estimate for the route at E-ZPass rates where the pickup and drop-off are exact addresses (the Turnpike, the Parkway, the Atlantic City Expressway, every bridge and tunnel); otherwise the crossings the journey makes (the Hudson, an MTA crossing, the Manhattan congestion charge, the Delaware). All-in: tolls, congestion charges, airport parking and gratuity.
 4. **No cost floor:** the price is the market's, and a discount takes off what it says.
 5. **Introductory rate:** 10% off (rounded down to $5) until January 31, 2027. Active.
@@ -17,19 +20,40 @@ In the server's quote code (`app/domain/rates.py`), for every route and every ex
 
 ## 2. Examples
 
-- Morristown → JFK: Uber calm $402, rush $416 → **$410** both ways. Morris County as a whole, no exact address (the formula): $370.
-- Morristown → Newark (EWR): Uber calm $155, rush not read → **$145** both ways. Morris County as a whole, no exact address (the formula): $175.
-- Princeton → JFK: Uber calm $415, rush not read → **$455** both ways. Mercer County as a whole, no exact address (the formula): $430.
-- Princeton → Newark (EWR): Uber calm $196, rush not read → **$185** both ways. Mercer County as a whole, no exact address (the formula): $260.
+Uber's prices as read (Sunday morning; Tuesday rush hour), its typical price, and ours from the same address (one price both ways, before the introductory offer). The Princeton area is one area: Uber's prices there jump from pickup to pickup in the same minute; ours move only with the miles.
+
+| Journey | Road miles | Uber Sunday | Uber rush | Uber typical | Ours |
+|---|---|---|---|---|---|
+| Princeton → JFK | 66 | $415 | - | $455 | $435 |
+| Princeton → Penn Station | 54 | $322 | $454 | $351 | $340 |
+| Princeton → Newark airport | 41 | $196 | - | $215 | $235 |
+| Princeton Junction → JFK | 65 | - | $448 | $412 | $435 |
+| Princeton Junction → Penn Station | 53 | - | $386 | $356 | $340 |
+| Princeton Junction → Newark airport | 40 | - | $262 | $240 | $235 |
+| Plainsboro → JFK | 62 | - | $317 | $292 | $420 |
+| Plainsboro → Penn Station | 50 | - | $281 | $260 | $325 |
+| Plainsboro → Newark airport | 38 | - | $228 | $209 | $225 |
+| Lawrenceville → JFK | 67 | - | $460 | $423 | $440 |
+| Lawrenceville → Penn Station | 55 | - | $420 | $387 | $350 |
+| Lawrenceville → Newark airport | 42 | - | $290 | $266 | $245 |
+| East Brunswick → JFK | 51 | - | $357 | $329 | $365 |
+| Morristown → JFK | 48 | $402 | $416 | $441 | $405 |
+| Morristown → Newark airport | 22 | $155 | - | $171 | $170 |
+| White Plains → JFK | 31 | $141 | $189 | $160 | $165 |
+| White Plains → LaGuardia | 24 | $124 | $154 | $141 | $140 |
+| Garden City → JFK | 14 | $107 | $121 | $123 | $110 |
+| Stamford → LaGuardia | 31 | $157 | $185 | $179 | $165 |
+
+With no exact address, a county is priced at its center: Mercer County → JFK $425, Middlesex County → JFK $340, Morris County → JFK $410, Westchester County, NY → LaGuardia $130.
 
 ## 3. Before and after, on every route booked online
 
 583 journeys (every route into or out of New York City, each direction on its own). Before = the previous formula (2026-12-08-one-formula): $160 + $2.90 per road mile for the first 25 miles + $4.80 after, or the cost floor where that was higher.
 
-- **Regular prices:** 59 go up, 519 go down, 5 stay the same; median change -26% (from -67% to +37%).
-- **What riders pay during the introductory rate:** median change -34% (from -71% to +33%).
+- **Regular prices:** 62 go up, 519 go down, 2 stay the same; median change -26% (from -67% to +39%).
+- **What riders pay during the introductory rate:** median change -34% (from -71% to +36%).
 
-Levers, all in `data.PRICING`: the formula (`tariff`: each region's base, rates per mile and airport amounts, the shore and Manhattan factors, the minimum), the tested trips (`tested_trips`: how far a tested town reaches) and the introductory offer (`introductory`).
+Levers, all in `data.PRICING`: the formula (`tariff`: each region's base, rates per mile and airport amounts, the shore and Manhattan factors, the minimum), the area levels (`tested_trips`: `spread_mi`, how far a reading reaches; `formula_weight`, how much the corrected formula counts; `rush_only_weight`, how much a trip read only at rush hour counts; `off_tolerance`, how far out of line a reading may be before it counts less) and the introductory offer (`introductory`).
 
 ### Largest decreases
 
@@ -37,29 +61,29 @@ Levers, all in `data.PRICING`: the formula (`tariff`: each region's base, rates 
 |---|---|---|---|---|---|
 | JFK → Queens | 10 | $8 | $275 | $90 | -67% |
 | JFK → Brooklyn | 14 | $8 | $275 | $100 | -64% |
-| LaGuardia → Westchester | 20 | $8 | $325 | $120 | -63% |
 | LaGuardia → Bronx | 8 | $8 | $230 | $85 | -63% |
 | LaGuardia → Queens | 8 | $8 | $240 | $90 | -62% |
-| JFK → Nassau | 20 | $8 | $315 | $120 | -62% |
-| JFK → Westchester | 30 | $8 | $380 | $145 | -62% |
 | Queens → JFK | 10 | $8 | $230 | $90 | -61% |
 | JFK → Bronx | 21 | $8 | $300 | $120 | -60% |
+| LaGuardia → Westchester | 20 | $8 | $325 | $130 | -60% |
 | JFK → Staten Island | 27 | $8 | $335 | $135 | -60% |
+| Queens → Nassau | 13 | $8 | $245 | $100 | -59% |
+| JFK → Suffolk | 45 | $8 | $450 | $185 | -59% |
 
 ### Largest increases
 
 | Journey | Road miles | Tolls | Before | After | Change |
 |---|---|---|---|---|---|
-| Monmouth → LaGuardia | 60 | $24 | $395 | $540 | +37% |
-| Monmouth → JFK | 60 | $24 | $395 | $540 | +37% |
-| Ocean → LaGuardia | 85 | $24 | $500 | $665 | +33% |
-| Ocean → JFK | 85 | $24 | $500 | $665 | +33% |
-| LaGuardia → Monmouth | 60 | $24 | $415 | $540 | +30% |
-| Atlantic → LaGuardia | 127 | $24 | $690 | $880 | +28% |
-| Atlantic → JFK | 127 | $24 | $690 | $880 | +28% |
-| LaGuardia → Ocean | 85 | $24 | $530 | $665 | +25% |
-| Cape May → JFK | 158 | $24 | $835 | $1,040 | +25% |
-| JFK → Monmouth | 60 | $24 | $435 | $540 | +24% |
+| Monmouth → LaGuardia | 60 | $24 | $395 | $550 | +39% |
+| Monmouth → JFK | 60 | $24 | $395 | $550 | +39% |
+| Ocean → LaGuardia | 85 | $24 | $500 | $695 | +39% |
+| Ocean → JFK | 85 | $24 | $500 | $695 | +39% |
+| Atlantic → LaGuardia | 127 | $24 | $690 | $945 | +37% |
+| Atlantic → JFK | 127 | $24 | $690 | $945 | +37% |
+| LaGuardia → Monmouth | 60 | $24 | $415 | $550 | +33% |
+| LaGuardia → Atlantic | 127 | $24 | $720 | $945 | +31% |
+| LaGuardia → Ocean | 85 | $24 | $530 | $695 | +31% |
+| Cape May → JFK | 158 | $24 | $835 | $1,090 | +31% |
 
 ## 4. Popular journeys
 
@@ -69,11 +93,11 @@ Levers, all in `data.PRICING`: the formula (`tariff`: each region's base, rates 
 | Manhattan → Newark (EWR) | $210 | $145 | $205 | $130 | $23 |
 | Teterboro → Manhattan | $220 | $145 | $220 | $130 | $23 |
 | Manhattan → LaGuardia | $190 | $100 | $170 | $90 | $14 |
-| Bergen → JFK | $290 | $300 | $290 | $270 | $24 |
+| Bergen → JFK | $290 | $275 | $290 | $245 | $24 |
 | Newark (EWR) → Manhattan | $245 | $145 | $245 | $130 | $23 |
-| Hudson → Manhattan | $195 | $120 | $175 | $105 | $23 |
+| Hudson → Manhattan | $195 | $115 | $175 | $100 | $23 |
 | Brooklyn → Newark (EWR) | $235 | $150 | $235 | $135 | $24 |
-| Essex → LaGuardia | $260 | $285 | $260 | $255 | $24 |
+| Essex → LaGuardia | $260 | $290 | $260 | $260 | $24 |
 | Manhattan → Philadelphia | $565 | $535 | $560 | $480 | $29 |
 
 ## 5. Every commuter county to and from the city
@@ -84,92 +108,92 @@ One price both ways, with the price before in brackets (to the city / from the c
 
 | County | Miles to Manhattan | Manhattan | JFK | LaGuardia |
 |---|---|---|---|---|
-| Hudson County | 8 | $120 ($195 / $195) | $275 ($265 / $310) | $250 ($215 / $255) |
-| Bergen County | 14 | $165 ($210 / $210) | $300 ($290 / $340) | $255 ($225 / $275) |
-| Essex County | 19 | $185 ($220 / $220) | $315 ($315 / $365) | $285 ($260 / $310) |
-| Union County | 24 | $210 ($235 / $245) | $325 ($335 / $385) | $310 ($290 / $340) |
-| Passaic County | 21 | $195 ($225 / $225) | $330 ($330 / $375) | $285 ($265 / $315) |
-| Morris County | 34 | $250 ($285 / $295) | $370 ($385 / $440) | $340 ($335 / $385) |
-| Sussex County | 55 | $340 ($385 / $395) | $460 ($480 / $535) | $420 ($425 / $485) |
-| Warren County | 62 | $370 ($415 / $425) | $480 ($505 / $560) | $455 ($460 / $515) |
-| Middlesex County | 36 | $255 ($295 / $305) | $350 ($380 / $430) | $350 ($345 / $400) |
-| Somerset County | 44 | $290 ($335 / $345) | $395 ($425 / $475) | $385 ($380 / $435) |
-| Monmouth County | 54 | $430 ($370 / $370) | $540 ($395 / $435) | $540 ($395 / $415) |
-| Mercer County | 58 | $350 ($395 / $405) | $430 ($475 / $525) | $435 ($440 / $495) |
-| Hunterdon County | 59 | $355 ($400 / $410) | $455 ($485 / $540) | $445 ($445 / $505) |
-| Ocean County | 79 | $570 ($475 / $475) | $665 ($500 / $550) | $665 ($500 / $530) |
-| Burlington County | 87 | $480 ($510 / $520) | $540 ($575 / $630) | $550 ($550 / $605) |
-| Camden County | 94 | $505 ($540 / $545) | $565 ($605 / $660) | $575 ($575 / $635) |
-| Gloucester County | 106 | $560 ($600 / $605) | $615 ($660 / $720) | $625 ($635 / $695) |
-| Cumberland County | 122 | $630 ($670 / $675) | $665 ($725 / $785) | $685 ($700 / $765) |
-| Salem County | 128 | $655 ($695 / $700) | $700 ($755 / on request) | $710 ($730 / $790) |
-| Atlantic County | 121 | $800 ($665 / $665) | $880 ($690 / $735) | $880 ($690 / $720) |
-| Cape May County | 152 | $975 ($810 / $810) | $1,040 ($835 / on request) | $1,035 ($835 / on request) |
+| Hudson County | 8 | $115 ($195 / $195) | $260 ($265 / $310) | $235 ($215 / $255) |
+| Bergen County | 14 | $150 ($210 / $210) | $275 ($290 / $340) | $230 ($225 / $275) |
+| Essex County | 19 | $175 ($220 / $220) | $325 ($315 / $365) | $290 ($260 / $310) |
+| Union County | 24 | $195 ($235 / $245) | $330 ($335 / $385) | $315 ($290 / $340) |
+| Passaic County | 21 | $180 ($225 / $225) | $330 ($330 / $375) | $290 ($265 / $315) |
+| Morris County | 34 | $245 ($285 / $295) | $410 ($385 / $440) | $380 ($335 / $385) |
+| Sussex County | 55 | $285 ($385 / $395) | $465 ($480 / $535) | $425 ($425 / $485) |
+| Warren County | 62 | $335 ($415 / $425) | $480 ($505 / $560) | $455 ($460 / $515) |
+| Middlesex County | 36 | $230 ($295 / $305) | $340 ($380 / $430) | $340 ($345 / $400) |
+| Somerset County | 44 | $265 ($335 / $345) | $400 ($425 / $475) | $385 ($380 / $435) |
+| Monmouth County | 54 | $385 ($370 / $370) | $550 ($395 / $435) | $550 ($395 / $415) |
+| Mercer County | 58 | $350 ($395 / $405) | $425 ($475 / $525) | $430 ($440 / $495) |
+| Hunterdon County | 59 | $300 ($400 / $410) | $435 ($485 / $540) | $425 ($445 / $505) |
+| Ocean County | 79 | $520 ($475 / $475) | $695 ($500 / $550) | $695 ($500 / $530) |
+| Burlington County | 87 | $405 ($510 / $520) | $545 ($575 / $630) | $555 ($550 / $605) |
+| Camden County | 94 | $435 ($540 / $545) | $570 ($605 / $660) | $580 ($575 / $635) |
+| Gloucester County | 106 | $495 ($600 / $605) | $615 ($660 / $720) | $630 ($635 / $695) |
+| Cumberland County | 122 | $650 ($670 / $675) | $710 ($725 / $785) | $730 ($700 / $765) |
+| Salem County | 128 | $665 ($695 / $700) | $730 ($755 / on request) | $745 ($730 / $790) |
+| Atlantic County | 121 | $800 ($665 / $665) | $945 ($690 / $735) | $945 ($690 / $720) |
+| Cape May County | 152 | $940 ($810 / $810) | $1,090 ($835 / on request) | $1,085 ($835 / on request) |
 
 ### Long Island
 
 | County | Miles to Manhattan | Manhattan | JFK | LaGuardia |
 |---|---|---|---|---|
-| Nassau County (Long Island), NY | 22 | $140 ($245 / $255) | $120 ($265 / $315) | $125 ($245 / $295) |
-| Suffolk County (Long Island), NY | 50 | $225 ($370 / $385) | $185 ($400 / $450) | $180 ($370 / $425) |
-| The Hamptons & East End, NY | 95 | $355 ($570 / $580) | $300 ($585 / $645) | $310 ($560 / $620) |
+| Nassau County (Long Island), NY | 22 | $140 ($245 / $255) | $130 ($265 / $315) | $135 ($245 / $295) |
+| Suffolk County (Long Island), NY | 50 | $220 ($370 / $385) | $185 ($400 / $450) | $180 ($370 / $425) |
+| The Hamptons & East End, NY | 95 | $345 ($570 / $580) | $325 ($585 / $645) | $335 ($560 / $620) |
 
 ### Westchester & Hudson Valley
 
 | County | Miles to Manhattan | Manhattan | JFK | LaGuardia |
 |---|---|---|---|---|
-| Westchester County, NY | 30 | $155 ($250 / $260) | $145 ($330 / $380) | $120 ($270 / $325) |
-| Rockland County, NY | 30 | $165 ($270 / $280) | $175 ($350 / $400) | $145 ($285 / $340) |
-| Putnam County, NY | 59 | $245 ($385 / $400) | $240 ($465 / $520) | $215 ($410 / $470) |
-| Orange County, NY | 58 | $245 ($400 / $410) | $255 ($475 / $530) | $220 ($415 / $470) |
-| Dutchess County, NY | 78 | $295 ($465 / $470) | $295 ($540 / $595) | $265 ($485 / $545) |
-| Ulster County, NY | 88 | $335 ($515 / $525) | $325 ($580 / $640) | $295 ($520 / $580) |
+| Westchester County, NY | 30 | $150 ($250 / $260) | $160 ($330 / $380) | $130 ($270 / $325) |
+| Rockland County, NY | 30 | $165 ($270 / $280) | $190 ($350 / $400) | $160 ($285 / $340) |
+| Putnam County, NY | 59 | $240 ($385 / $400) | $260 ($465 / $520) | $235 ($410 / $470) |
+| Orange County, NY | 58 | $240 ($400 / $410) | $275 ($475 / $530) | $240 ($415 / $470) |
+| Dutchess County, NY | 78 | $290 ($465 / $470) | $320 ($540 / $595) | $290 ($485 / $545) |
+| Ulster County, NY | 88 | $325 ($515 / $525) | $355 ($580 / $640) | $320 ($520 / $580) |
 
 ### Connecticut
 
 | County | Miles to Manhattan | Manhattan | JFK | LaGuardia |
 |---|---|---|---|---|
-| Fairfield County, CT | 39 | $190 ($315 / $325) | $170 ($365 / $415) | $155 ($315 / $370) |
-| New Haven County, CT | 79 | $310 ($495 / $495) | $265 ($525 / $580) | $260 ($485 / $540) |
-| Litchfield County, CT | 95 | $355 ($545 / $550) | $325 ($590 / $650) | $305 ($540 / $600) |
+| Fairfield County, CT | 39 | $185 ($315 / $325) | $185 ($365 / $415) | $170 ($315 / $370) |
+| New Haven County, CT | 79 | $300 ($495 / $495) | $285 ($525 / $580) | $280 ($485 / $540) |
+| Litchfield County, CT | 95 | $345 ($545 / $550) | $350 ($590 / $650) | $330 ($540 / $600) |
 
 ## 6. Beside Uber Black SUV (for comparison only)
 
-Uber's published monthly averages (checked 2026-11-23, `benchmarks/uber_routes.json`), the trip starting outside New York City, plus a 20% tip (ours includes gratuity). Not used to set any price. Our regular price is -53% to +19% from it (median -21%).
+Uber's published monthly averages (checked 2026-11-23, `benchmarks/uber_routes.json`), the trip starting outside New York City, plus a 20% tip (ours includes gratuity). Not used to set any price. Our regular price is -53% to +13% from it (median -26%).
 
 | Journey | Uber Black SUV + tip | Our regular price | Gap |
 |---|---|---|---|
 | Newark (EWR) → Manhattan | $270 | $145 | -46% |
 | JFK → Manhattan | $257 | $120 | -53% |
-| Mercer → JFK | $448 | $430 | -4% |
-| Middlesex → JFK | $378 | $350 | -7% |
-| Morris → JFK | $422 | $370 | -12% |
-| Nassau → JFK | $158 | $120 | -24% |
-| New Haven → JFK | $409 | $265 | -35% |
-| Rockland → JFK | $352 | $175 | -50% |
-| Somerset → JFK | $433 | $395 | -9% |
+| Mercer → JFK | $448 | $425 | -5% |
+| Middlesex → JFK | $378 | $340 | -10% |
+| Morris → JFK | $422 | $410 | -3% |
+| Nassau → JFK | $158 | $130 | -18% |
+| New Haven → JFK | $409 | $285 | -30% |
+| Rockland → JFK | $352 | $190 | -46% |
+| Somerset → JFK | $433 | $400 | -8% |
 | Suffolk → JFK | $293 | $185 | -37% |
-| Union → JFK | $350 | $325 | -7% |
-| Westchester → JFK | $311 | $145 | -53% |
+| Union → JFK | $350 | $330 | -6% |
+| Westchester → JFK | $311 | $160 | -49% |
 | LaGuardia → Manhattan | $194 | $100 | -49% |
-| Fairfield County → JFK | $288 | $170 | -41% |
-| Fairfield County → Manhattan | $241 | $190 | -21% |
-| Bergen → JFK | $288 | $300 | +4% |
-| Bergen → Manhattan | $174 | $165 | -5% |
-| Essex → Manhattan | $155 | $185 | +19% |
-| Hudson → JFK | $293 | $275 | -6% |
-| Hudson → Manhattan | $128 | $120 | -7% |
+| Fairfield County → JFK | $288 | $185 | -36% |
+| Fairfield County → Manhattan | $241 | $185 | -23% |
+| Bergen → JFK | $288 | $275 | -4% |
+| Bergen → Manhattan | $174 | $150 | -14% |
+| Essex → Manhattan | $155 | $175 | +13% |
+| Hudson → JFK | $293 | $260 | -11% |
+| Hudson → Manhattan | $128 | $115 | -10% |
 | Mercer → Manhattan | $389 | $350 | -10% |
-| Middlesex → Manhattan | $311 | $255 | -18% |
-| Monmouth → Manhattan | $414 | $430 | +4% |
-| Morris → Manhattan | $293 | $250 | -15% |
+| Middlesex → Manhattan | $311 | $230 | -26% |
+| Monmouth → Manhattan | $414 | $385 | -7% |
+| Morris → Manhattan | $293 | $245 | -16% |
 | Nassau → Manhattan | $257 | $140 | -45% |
-| New Haven → Manhattan | $409 | $310 | -24% |
+| New Haven → Manhattan | $409 | $300 | -27% |
 | Rockland → Manhattan | $277 | $165 | -40% |
-| Suffolk → Manhattan | $365 | $225 | -38% |
-| Union → Manhattan | $264 | $210 | -21% |
-| Westchester → Manhattan | $228 | $155 | -32% |
-| Dutchess → JFK | $555 | $295 | -47% |
+| Suffolk → Manhattan | $365 | $220 | -40% |
+| Union → Manhattan | $264 | $195 | -26% |
+| Westchester → Manhattan | $228 | $150 | -34% |
+| Dutchess → JFK | $555 | $320 | -42% |
 
 ## 7. Beside chauffeur services on the same journeys
 
@@ -182,20 +206,20 @@ All-in = what the client pays door to door: fare + tolls + fees + a 20% gratuity
 | Manhattan → Newark (EWR) (Midtown) | Detailed Drivers (Escalade ESV) | $260 | $145 | -44% | detaileddrivers.com/guides/nyc-car-service-cost, 2026-11-22 |
 | Manhattan → Teterboro (Midtown) | Detailed Drivers (Escalade ESV) | $240 | $145 | -40% | detaileddrivers.com/guides/nyc-car-service-cost, 2026-11-22 |
 | Manhattan → Nassau (Garden City) | Detailed Drivers (Escalade ESV) | $300 | $140 | -53% | detaileddrivers.com/locations/long-island, 2026-11-22 |
-| Nassau → JFK (Garden City) | Detailed Drivers (Escalade ESV) | $290 | $120 | -59% | detaileddrivers.com/locations/long-island, 2026-11-22 |
-| Nassau → LaGuardia (Garden City) | Detailed Drivers (Escalade ESV) | $300 | $125 | -58% | detaileddrivers.com/locations/long-island/airport-transfer, 2026-11-22 |
-| Manhattan → Suffolk (Hauppauge) | Detailed Drivers (Escalade ESV) | $500 | $225 | -55% | detaileddrivers.com/locations/long-island, 2026-11-22 |
+| Nassau → JFK (Garden City) | Detailed Drivers (Escalade ESV) | $290 | $130 | -55% | detaileddrivers.com/locations/long-island, 2026-11-22 |
+| Nassau → LaGuardia (Garden City) | Detailed Drivers (Escalade ESV) | $300 | $135 | -55% | detaileddrivers.com/locations/long-island/airport-transfer, 2026-11-22 |
+| Manhattan → Suffolk (Hauppauge) | Detailed Drivers (Escalade ESV) | $500 | $220 | -56% | detaileddrivers.com/locations/long-island, 2026-11-22 |
 | Suffolk → JFK (Hauppauge) | Detailed Drivers (Escalade ESV) | $460 | $185 | -60% | detaileddrivers.com/locations/long-island/airport-transfer, 2026-11-22 |
-| Manhattan → The Hamptons (the Hamptons) | Detailed Drivers (Escalade ESV) | $810 | $355 | -56% | detaileddrivers.com/locations/long-island, 2026-11-22 |
-| The Hamptons → JFK (Southampton to Montauk, from) | Detailed Drivers (Escalade ESV) | $750 | $300 | -60% | detaileddrivers.com/guides/jfk-car-service-cost, 2026-11-22 |
-| Westchester → LaGuardia (White Plains) | Detailed Drivers (Escalade ESV) | $290 | $120 | -59% | detaileddrivers.com/locations/westchester/airport-transfer, 2026-11-22 |
-| Westchester → JFK (White Plains) | Detailed Drivers (Escalade ESV) | $360 | $145 | -60% | detaileddrivers.com/locations/westchester/airport-transfer, 2026-11-22 |
+| Manhattan → The Hamptons (the Hamptons) | Detailed Drivers (Escalade ESV) | $810 | $345 | -57% | detaileddrivers.com/locations/long-island, 2026-11-22 |
+| The Hamptons → JFK (Southampton to Montauk, from) | Detailed Drivers (Escalade ESV) | $750 | $325 | -57% | detaileddrivers.com/guides/jfk-car-service-cost, 2026-11-22 |
+| Westchester → LaGuardia (White Plains) | Detailed Drivers (Escalade ESV) | $290 | $130 | -55% | detaileddrivers.com/locations/westchester/airport-transfer, 2026-11-22 |
+| Westchester → JFK (White Plains) | Detailed Drivers (Escalade ESV) | $360 | $160 | -56% | detaileddrivers.com/locations/westchester/airport-transfer, 2026-11-22 |
 | Westchester (HPN) → Manhattan (Midtown) | Detailed Drivers (Escalade ESV) | $380 | $175 | -54% | detaileddrivers.com/locations/new-york/airport-transfer/hpn-westchester-county-airport, 2026-11-22 |
-| Fairfield County → JFK (Greenwich, from) | Detailed Drivers (Escalade ESV) | $430 | $170 | -60% | detaileddrivers.com/guides/jfk-car-service-cost, 2026-11-22 |
-| New Haven → Manhattan (New Haven) | Detailed Drivers (Escalade ESV) | $700 | $310 | -56% | detaileddrivers.com/locations/connecticut/new-haven, 2026-11-22 |
-| New Haven → JFK (New Haven) | Detailed Drivers (Escalade ESV) | $680 | $265 | -61% | detaileddrivers.com/locations/connecticut/new-haven, 2026-11-22 |
-| New Haven → LaGuardia (New Haven) | Detailed Drivers (Escalade ESV) | $650 | $260 | -60% | detaileddrivers.com/locations/connecticut/new-haven, 2026-11-22 |
-| Hudson → JFK (Jersey City / Newark, from) | Detailed Drivers (Escalade ESV) | $320 | $275 | -14% | detaileddrivers.com/guides/jfk-car-service-cost, 2026-11-22 |
+| Fairfield County → JFK (Greenwich, from) | Detailed Drivers (Escalade ESV) | $430 | $185 | -57% | detaileddrivers.com/guides/jfk-car-service-cost, 2026-11-22 |
+| New Haven → Manhattan (New Haven) | Detailed Drivers (Escalade ESV) | $700 | $300 | -57% | detaileddrivers.com/locations/connecticut/new-haven, 2026-11-22 |
+| New Haven → JFK (New Haven) | Detailed Drivers (Escalade ESV) | $680 | $285 | -58% | detaileddrivers.com/locations/connecticut/new-haven, 2026-11-22 |
+| New Haven → LaGuardia (New Haven) | Detailed Drivers (Escalade ESV) | $650 | $280 | -57% | detaileddrivers.com/locations/connecticut/new-haven, 2026-11-22 |
+| Hudson → JFK (Jersey City / Newark, from) | Detailed Drivers (Escalade ESV) | $320 | $260 | -19% | detaileddrivers.com/guides/jfk-car-service-cost, 2026-11-22 |
 | Manhattan → LaGuardia | NYC Lux Ride (Escalade ESV) | $228 | $100 | -56% | nycluxride.com/rates: $190 incl. tolls, fees, taxes + 20% tip, 2026-11-22 |
 | Manhattan → JFK | NYC Lux Ride (Escalade ESV) | $264 | $120 | -55% | nycluxride.com/rates: $220 incl. tolls, fees, taxes + 20% tip, 2026-11-22 |
 | Manhattan → Newark (EWR) | NYC Lux Ride (Escalade ESV) | $264 | $145 | -45% | nycluxride.com/rates: $220 incl. tolls, fees, taxes + 20% tip, 2026-11-22 |
@@ -205,15 +229,15 @@ All-in = what the client pays door to door: fare + tolls + fees + a 20% gratuity
 | Manhattan → Newark (EWR) | Gotham Ride (Business SUV) | $296 | $145 | -51% | gothamride.com/car-service-rates-nyc: incl. tolls and gratuity, 2026-11-22 |
 | Manhattan → LaGuardia | Uber Black SUV (average) | $195 | $100 | -49% | gothamride.com/blog/black-car-vs-uber-black-nyc: $162 + 20% tip, 2026-11-22 |
 | Manhattan → Newark (EWR) | Uber Black SUV (average) | $262 | $145 | -45% | gothamride.com/blog/black-car-vs-uber-black-nyc: $218 + 20% tip, 2026-11-22 |
-| Bergen → JFK (Hackensack) | Air Brook (SUV) | $365 | $300 | -18% | airbrook.com/service-area/jfk-airport-car-service: from $284.40 + 20% + ~$24 tolls, 2026-11-22 |
-| Bergen → LaGuardia (Rochelle Park) | Air Brook (SUV) | $350 | $255 | -27% | airbrook.com: from $272.72 + 20% + ~$24 tolls, 2026-11-22 |
-| Bergen → Manhattan (Rochelle Park) | Air Brook (SUV) | $310 | $165 | -47% | airbrook.com: from $239.68 + 20% + ~$23 tolls and congestion charge, 2026-11-22 |
-| Essex → JFK (Newark) | Air Brook (SUV) | $345 | $315 | -9% | airbrook.com/service-area/jfk-airport-car-service: from $274.80 + 20% + ~$17 tolls, 2026-11-22 |
-| Rockland → JFK (Nanuet) | Air Brook (SUV) | $375 | $175 | -53% | airbrook.com/service-area/jfk-airport-car-service: from $302.25 + 20% + ~$13 tolls, 2026-11-22 |
-| Mercer → JFK (Princeton) | Princeton Car Service (Luxury SUV, from) | $413 + gratuity if not included | $430 | +4% | princetoncarservice.com/princeton-to-jfk-airport: Escalade / Denali / Suburban from $413, 2026-11-23 |
-| Mercer → JFK (Princeton) | Islip Limo (SUV) | $428 + extras marked * | $430 | +0% | isliplimocarservice.com/service-area/princeton-car-service: JFK to Princeton SUV $428*, 2026-11-23 |
-| Mercer → JFK (Princeton → JFK only) | Uber Premier (sedan, owner's app check) | $360 | $430 | +19% | Uber app, Princeton to JFK: Premier $300 + 20% tip; Uber shows no Black SUV from Princeton, 2026-11-23 |
-| The Hamptons → Manhattan | Wheely (Business SUV) | $700 + tolls, taxes, fees | $355 | -49% | wheely.com/en/essentials/the-hamptons-by-wheely: $700 excl. taxes, regulatory fees, tolls, 2026-11-22 |
+| Bergen → JFK (Hackensack) | Air Brook (SUV) | $365 | $275 | -25% | airbrook.com/service-area/jfk-airport-car-service: from $284.40 + 20% + ~$24 tolls, 2026-11-22 |
+| Bergen → LaGuardia (Rochelle Park) | Air Brook (SUV) | $350 | $230 | -34% | airbrook.com: from $272.72 + 20% + ~$24 tolls, 2026-11-22 |
+| Bergen → Manhattan (Rochelle Park) | Air Brook (SUV) | $310 | $150 | -52% | airbrook.com: from $239.68 + 20% + ~$23 tolls and congestion charge, 2026-11-22 |
+| Essex → JFK (Newark) | Air Brook (SUV) | $345 | $325 | -6% | airbrook.com/service-area/jfk-airport-car-service: from $274.80 + 20% + ~$17 tolls, 2026-11-22 |
+| Rockland → JFK (Nanuet) | Air Brook (SUV) | $375 | $190 | -49% | airbrook.com/service-area/jfk-airport-car-service: from $302.25 + 20% + ~$13 tolls, 2026-11-22 |
+| Mercer → JFK (Princeton) | Princeton Car Service (Luxury SUV, from) | $413 + gratuity if not included | $425 | +3% | princetoncarservice.com/princeton-to-jfk-airport: Escalade / Denali / Suburban from $413, 2026-11-23 |
+| Mercer → JFK (Princeton) | Islip Limo (SUV) | $428 + extras marked * | $425 | -1% | isliplimocarservice.com/service-area/princeton-car-service: JFK to Princeton SUV $428*, 2026-11-23 |
+| Mercer → JFK (Princeton → JFK only) | Uber Premier (sedan, owner's app check) | $360 | $425 | +18% | Uber app, Princeton to JFK: Premier $300 + 20% tip; Uber shows no Black SUV from Princeton, 2026-11-23 |
+| The Hamptons → Manhattan | Wheely (Business SUV) | $700 + tolls, taxes, fees | $345 | -51% | wheely.com/en/essentials/the-hamptons-by-wheely: $700 excl. taxes, regulatory fees, tolls, 2026-11-22 |
 | By the hour | Detailed Drivers (Escalade ESV) | $150/h | $150/h | +0% | detaileddrivers.com: $150/h all-in, 3-hour minimum, 2026-11-22 |
 | By the hour | Gotham Ride (Business SUV) | $180/h | $150/h | -17% | gothamride.com: from $180/h incl. gratuity, 2-hour minimum, 2026-11-22 |
 | By the hour | NYC Executive Car (Escalade ESV) | $144/h | $150/h | +4% | nycexecutivecar.com: $120/h + 20% tip, 2-hour minimum, 2026-11-22 |
@@ -226,6 +250,7 @@ All-in = what the client pays door to door: fare + tolls + fees + a 20% gratuity
 ## 8. Keeping it current
 
 - Change a lever in `data.PRICING` and run `python3 tools/rate_model.py --write`: this plan, the website and live quotes follow together; the tests check the formula and the offers.
-- Add Uber Premier SUV readings to `benchmarks/tested_trips.json` (in a trip's calm or rush list, or a new trip with its road miles and tolls) and run `python3 tools/tested_trips.py`: the tested trips' prices follow; `--check` shows how close the formula sits to them.
+- Add Uber Premier SUV readings to `benchmarks/tested_trips.json` (in a trip's calm or rush list, or a new trip with its road miles and tolls) and run `python3 tools/tested_trips.py`: each trip's typical price follows, and the site's prices around it; `--check` shows how close the site sits, on the trips read and on towns it never saw.
+- The most useful readings: Sunday mornings (the steadiest), from towns not read yet and from towns read only at rush hour (Princeton Junction, Plainsboro, Lawrenceville, the train stations); and a few trips read both on a Sunday and at rush hour, to keep the uplift current.
 - Re-check Uber's route pages (`benchmarks/uber_routes.json`) and the chauffeur competitors in `data.BENCHMARKS` each quarter, to see where we sit.
 - Raise prices once a year in January, by a small step tied to real costs, with 30 days' notice. Never change a booked trip. No surge pricing.
