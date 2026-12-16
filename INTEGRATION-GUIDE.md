@@ -172,7 +172,7 @@ in `/admin`. Tune buffers from real trips: if you are often early, shorten them;
 | Landing pages (airports, NYC, NJ): words, journeys, FAQs | `landing_pages.py` | `python3 build.py`, `pytest tests/test_seo.py`, redeploy |
 | Brand name or logo letter | `data.BRAND` | `python3 tools/make_images.py`, `python3 build.py` |
 | Pricing inputs, hourly rate, launch offer | `data.PRICING` | `python3 tools/rate_model.py --write`, review, `python3 build.py` |
-| Uber Premier SUV readings (a trip's Sunday or rush-hour price, or a new trip) | `benchmarks/tested_trips.json` | `python3 tools/tested_trips.py` (each trip's typical price; `--check` shows the site's price beside them, and on towns never read), `python3 tools/rate_model.py --write`, `python3 build.py` |
+| Uber Premier SUV readings (a trip's Sunday, rush-hour or pre-dawn price, or a new trip) | `benchmarks/tested_trips.json` | `python3 tools/tested_trips.py` (each trip's typical price; `--check` shows the site's price beside them, and on towns never read), `python3 tools/rate_model.py --write`, `python3 build.py` |
 | Competitor prices (quarterly re-check), known road distances | `data.BENCHMARKS`, `data.PRICING["road_miles"]` | `python3 tools/rate_model.py --write`, `pytest tests/test_pricing_benchmark.py` |
 | Approve prices (removes "estimate" labels; required to take payment) | `data.PRICING["approved"] = True` | `python3 build.py`, redeploy |
 | Cancellation terms (refund windows) | `/admin` → Cancellation & Refunds | nothing: live within a minute; existing reservations keep theirs |

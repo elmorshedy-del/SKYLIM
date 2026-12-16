@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pricing plan for owner review: every price before and after the area pricing (the formula, times the level Uber
-Premier SUV's typical price sits at around each town — its Sunday price plus the region's rush-hour uplift), from the
-same code that prices live quotes and the website.
+Premier SUV's typical price sits at around each town — its Sunday price, or its pre-dawn one where none was read, plus
+the region's rush-hour uplift), from the same code that prices live quotes and the website.
 
     python3 tools/rate_model.py            # print the plan
     python3 tools/rate_model.py --write    # write pricing-proposal.md
@@ -40,6 +40,7 @@ EXAMPLES = (("Nassau Inn", "Princeton", ("jfk", "Penn Station", "ewr")),
             ("Princeton Forrestal", "Plainsboro", ("jfk", "Penn Station", "ewr")),
             ("Quaker Bridge", "Lawrenceville", ("jfk", "Penn Station", "ewr")),
             ("Brunswick Square", "East Brunswick", ("jfk",)),
+            ("Paterson", "Paterson", ("jfk",)),
             ("Hyatt Regency Morristown", "Morristown", ("jfk", "ewr")),
             ("White Plains", "White Plains", ("jfk", "lga")),
             ("Garden City", "Garden City", ("jfk",)),
@@ -154,7 +155,9 @@ def plan() -> str:
     down = sum(c < -0.0005 for c in changes)
     pay_now = [now["today"] / then["today"] - 1 for _, _, now, then in rows]
     pickups = len({(x["lat"], x["lon"]) for x in trips})
-    readings = sum(len(x["calm"]) + len(x["rush"]) for x in trips)
+    readings = sum(len(x["calm"]) + len(x["rush"]) + len(x.get("night", [])) for x in trips)
+    dawn = json.loads(tested_trips.FILE.read_text(encoding="utf-8"))["pre_dawn"]
+    premium = {reg: (v["over_sunday"] - 1) * 100 for reg, v in dawn.items()}
 
     out = [
         "# Pricing plan — Celeste Luxury Limo", "",
@@ -164,8 +167,11 @@ def plan() -> str:
         "hour, any day, aimed at Uber Premier SUV's typical price: its Sunday-morning price (the steadiest) plus the "
         f"region's average rush-hour uplift, +{uplift['NJ']:.0f}% in New Jersey and +{uplift['NY/CT']:.0f}% in New "
         "York and Connecticut — halfway between calm and rush on the trips read both ways, on the fare and not the "
-        f"tolls. From {readings} prices the owner read off the Uber app (Sunday December 13, 2026 in the morning, "
-        "calm; Tuesday December 15 at 5:30-6 pm, rush; before promotions and tip): "
+        "tolls. Where a trip has no Sunday price, its pre-dawn one stands in: the same as Sunday's in New Jersey "
+        f"(against the Sunday prices around them), {premium['NY/CT']:.0f}% higher in New York and Connecticut (on "
+        f"{dawn['NY/CT']['trips']} trips read both times: few cars are about at 3 am), which comes off. From "
+        f"{readings} prices the owner read off the Uber app (Sunday December 13, 2026 in the morning, calm; Tuesday "
+        "December 15 at 5:30-6 pm, rush; Wednesday December 16 at 3:15-3:30 am, pre-dawn; before promotions and tip): "
         f"{len(trips)} trips from {pickups} pickups in New Jersey, on Long Island, in Westchester and in Connecticut "
         "to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, and across New Jersey.", "",
         "**Price = the formula x the area's level + the journey's tolls**, rounded up to the next $5, the same both "
@@ -193,7 +199,8 @@ def plan() -> str:
         f"   How close, against Uber's typical price: at the {ours['count']} tested trips the site is "
         f"{ours['mean']:.0f}% away on average (median {ours['median']:.0f}%), within 10% on {ours['within10']:.0f}% "
         f"and within 15% on {ours['within15']:.0f}%; on towns it never saw (each tested town priced with its own "
-        f"readings left out, {new['count']} Sunday trips) {new['mean']:.0f}% (median {new['median']:.0f}%), within "
+        f"readings left out, {new['count']} trips read on a Sunday or before dawn) {new['mean']:.0f}% (median "
+        f"{new['median']:.0f}%), within "
         f"10% on {new['within10']:.0f}% and within 15% on {new['within15']:.0f}%. The formula alone: "
         f"{alone['mean']:.0f}%, within 10% on {alone['within10']:.0f}% and within 15% on {alone['within15']:.0f}%.",
         "3. **Tolls:** Google's toll estimate for the route at E-ZPass rates where the pickup and drop-off are exact "
@@ -215,15 +222,17 @@ def plan() -> str:
         return " / ".join(f"${v:,.0f}" for v in prices) or "-"
 
     out += ["## 2. Examples", "",
-            "Uber's prices as read (Sunday morning; Tuesday rush hour), its typical price, and ours from the same "
+            "Uber's prices as read (Sunday morning; Tuesday rush hour; Wednesday before dawn), its typical price, and "
+            "ours from the same "
             "address (one price both ways, before the introductory offer). The Princeton area is one area: Uber's "
             "prices there jump from pickup to pickup in the same minute; ours move only with the miles.", "",
-            "| Journey | Road miles | Uber Sunday | Uber rush | Uber typical | Ours |", "|---|---|---|---|---|---|"]
+            "| Journey | Road miles | Uber Sunday | Uber rush | Uber pre-dawn | Uber typical | Ours |",
+            "|---|---|---|---|---|---|---|"]
     for town, label, drops in EXAMPLES:
         for to in drops:
             x = tested_trips.find(trips, town, to)
             out.append(f"| {label} → {tested_trips.drop_off(x)} | {x['road_miles']:.0f} | {read(x['calm'])} | "
-                       f"{read(x['rush'])} | {money(x['price_cents'])} | "
+                       f"{read(x['rush'])} | {read(x.get('night', []))} | {money(x['price_cents'])} | "
                        f"{money(tested_trips.site_cents(cat, x))} |")
     out += ["", "With no exact address, a county is priced at its center: "
             + ", ".join(f"{m.places[c].name} → {m.name(to)} {money(m.now(c, to)['list'])}"
@@ -325,13 +334,14 @@ def plan() -> str:
     out += ["", "## 8. Keeping it current", "",
             "- Change a lever in `data.PRICING` and run `python3 tools/rate_model.py --write`: this plan, the "
             "website and live quotes follow together; the tests check the formula and the offers.",
-            "- Add Uber Premier SUV readings to `benchmarks/tested_trips.json` (in a trip's calm or rush list, or a "
-            "new trip with its road miles and tolls) and run `python3 tools/tested_trips.py`: each trip's typical "
+            "- Add Uber Premier SUV readings to `benchmarks/tested_trips.json` (in a trip's calm, rush or night list, "
+            "or a new trip with its road miles and tolls) and run `python3 tools/tested_trips.py`: each trip's typical "
             "price follows, and the site's prices around it; `--check` shows how close the site sits, on the trips "
             "read and on towns it never saw.",
             "- The most useful readings: Sunday mornings (the steadiest), from towns not read yet and from towns read "
-            "only at rush hour (Princeton Junction, Plainsboro, Lawrenceville, the train stations); and a few trips "
-            "read both on a Sunday and at rush hour, to keep the uplift current.",
+            "only at rush hour (Summit, Livingston, Little Falls, Hoboken); a few New Jersey trips read both on a "
+            "Sunday and before dawn, to measure New Jersey's pre-dawn premium (none measured yet: taken as none); and "
+            "a few trips read both on a Sunday and at rush hour, to keep the uplift current.",
             "- Re-check Uber's route pages (`benchmarks/uber_routes.json`) and the chauffeur competitors in "
             "`data.BENCHMARKS` each quarter, to see where we sit.",
             "- Raise prices once a year in January, by a small step tied to real costs, with 30 days' notice. "

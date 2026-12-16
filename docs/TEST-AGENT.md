@@ -25,9 +25,10 @@ The main session updates this block for each change. Test exactly what it says.
 ```
 Branch:   claude/affectionate-goodall-fn7rg5      (test its newest commit; write that commit's id in the report)
 Changed:  1. New prices (not live yet). A journey costs the same at any day or time: close to Uber Premier
-             SUV's typical price there (its Sunday price plus the region's average rush uplift, +10% in New
-             Jersey and +15% in New York and Connecticut), smoothed across each area, plus the journey's own
-             tolls. There is no cost floor any more. The pages were rebuilt with the new prices.
+             SUV's typical price there (its Sunday price, or its pre-dawn one where no Sunday price was read,
+             plus the region's average rush uplift, +13% in New Jersey and +15% in New York and Connecticut),
+             smoothed across each area, plus the journey's own tolls. There is no cost floor any more. The pages
+             were rebuilt with the new prices.
           2. The reservation card takes an exact address and prices from it (the address box).
           3. The test stories take every amount from e2e/fares.py (the site's own prices and Stars rules) instead
              of writing prices down. Two stories were renamed and their approved emails moved with them: "the
@@ -35,6 +36,10 @@ Changed:  1. New prices (not live yet). A journey costs the same at any day or t
              nothing but still earns" (now Ocean County to JFK). The Stars rules story rides Essex County to JFK
              and Manhattan to Newark.
           4. What riders read about a friend's welcome now says how it combines with other offers.
+          5. Newest: 153 Uber prices read before dawn on Wednesday December 16 were added (benchmarks/
+             tested_trips.json, tools/tested_trips.py, tests/test_pricing_benchmark.py). Prices moved in North
+             Jersey (Bergen County to JFK $275 to $245, Passaic County $330 to $285) and a little elsewhere, so
+             the stories' fares, emails and pictures change with them.
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, fares, Stars balances, the
              address box, the referral wording), each --desktop and --phone: rider--home, rider--pricing,
              rider--faq, rider--terms, rider--stars, rider--my-stars, rider--nj-limo-service,

@@ -1,7 +1,8 @@
 """Pricing — one implementation shared by live quotes, the website and tools/rate_model.py.
 
-Point to point, one price at any hour, any day: Uber Premier SUV's typical price — its Sunday price plus the region's
-average rush-hour uplift, halfway between calm and rush (data.PRICING):
+Point to point, one price at any hour, any day: Uber Premier SUV's typical price — its Sunday price (its pre-dawn one
+where no Sunday price was read) plus the region's average rush-hour uplift, halfway between calm and rush
+(data.PRICING):
 
     price = the formula without the shore factor (tariff_cents) x the area's level (area_level) + the journey's tolls,
             never below the tariff's minimum, rounded up to $5, all-in
@@ -10,9 +11,10 @@ average rush-hour uplift, halfway between calm and rush (data.PRICING):
 
 The area's level comes from the trips Uber was read on (benchmarks/tested_trips.json, tools/tested_trips.py): between
 a suburban place and an airport or Manhattan, the levels of the trips read around it, nearer ones counting more, a
-Sunday reading more than a rush-hour one, an odd reading less, so the price moves smoothly from one town to the next
-and only with distance (area_map, area_level). Far from every reading, and on every other journey, it is the formula
-(with the shore factor), corrected by how far the formula sits from Uber on that kind of trip on average.
+calm reading (a Sunday's, or a pre-dawn one) more than a rush-hour one, an odd reading less, so the price moves
+smoothly from one town to the next and only with distance (area_map, area_level). Far from every reading, and on every
+other journey, it is the formula (with the shore factor), corrected by how far the formula sits from Uber on that kind
+of trip on average.
 
 New Jersey and Pennsylvania journeys pay one tariff, New York's and Connecticut's another (region). The shore factor
 applies where any place of the journey is on the Jersey Shore, the Manhattan factor where any place is in Manhattan
@@ -268,7 +270,8 @@ class Reading:
     point: tuple[float, float]     # where it was read
     level: float                   # ln(Uber's typical price, tolls aside / the formula on its miles without the shore factor)
     shore: float                   # ln(its own shore factor)
-    trust: float                   # 1 read on a Sunday, PRICING["tested_trips"]["rush_only_weight"] read at rush hour only
+    trust: float                   # 1 read calm (a Sunday, or before dawn); PRICING["tested_trips"]["rush_only_weight"]
+    #                                read at rush hour only
     weight: float                  # how much it counts beside its neighbours: less the further off them it is
 
 
@@ -288,10 +291,11 @@ def _spot(lat: float, lon: float, state: str, county: str, label: str) -> Place:
 
 def area_map(cat: Catalog) -> AreaMap | None:
     """The tested trips to an airport or Manhattan, each with how much it counts (worked out once per catalog and
-    tariff). A trip's level is its typical price (benchmarks/tested_trips.json: the Sunday reading plus the region's
-    average rush uplift, tools/tested_trips.py), tolls aside, over the formula on its own road miles. A reading is
-    then set beside its neighbours (the same kind of trip, from other towns within reach): one off them by more than
-    off_tolerance (a share of the price) counts in proportion less, so one odd reading can't swing an area."""
+    tariff). A trip's level is its typical price (benchmarks/tested_trips.json: the Sunday reading, or the pre-dawn one
+    in its place, plus the region's average rush uplift, tools/tested_trips.py), tolls aside, over the formula on its
+    own road miles. A reading is then set beside its neighbours (the same kind of trip, from other towns within
+    reach): one off them by more than off_tolerance (a share of the price) counts in proportion less, so one odd
+    reading can't swing an area."""
     cfg = cat.params.get("tested_trips") or {}
     trips = cfg.get("trips") or ()
     if not trips:
@@ -318,7 +322,7 @@ def area_map(cat: Catalog) -> AreaMap | None:
             continue
         rows.append(dict(kind=kind, region=region((pickup, dest)), point=(t["lat"], t["lon"]),
                          level=math.log(rest / base), shore=math.log(shore_factor(cat, (pickup, dest))),
-                         trust=1.0 if t["calm"] else cfg["rush_only_weight"], weight=1.0))
+                         trust=1.0 if t["calm"] or t.get("night") else cfg["rush_only_weight"], weight=1.0))
     spread, w0, tol = cfg["spread_mi"], cfg["formula_weight"], cfg["off_tolerance"]
     near = [[(j, math.exp(-d * d / (2 * spread * spread))) for j, u in enumerate(rows)
              if u["kind"] == r["kind"] and u["region"] == r["region"]

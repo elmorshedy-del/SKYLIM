@@ -156,16 +156,15 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   setting: add it to `data.STARS`, validate it in `StarsTerms` (`domain/rewards.py`), and add one row to
   `admin_stars.EDITOR`; the form, preview and saved versions follow. The switches are in `/admin/stars`, off on a
   new database; the owner turned all three on on 13 December 2026 (migration 014), and can turn any off there.
-- **Prices**: one price at any hour, aimed at Uber Premier SUV's typical price — its Sunday price plus the
-  region's average rush-hour uplift (`app/domain/rates.py`). Price = the formula in `data.PRICING["tariff"]` (a New
-  Jersey and Pennsylvania tariff, a New York and Connecticut one, the Jersey Shore and Manhattan factors) x the
-  area's level + the journey's tolls. The area's level (`rates.area_level`) applies between a suburban town and an
-  airport or Manhattan: how Uber's typical price compares with the formula on the trips read nearby
-  (`benchmarks/tested_trips.json`, priced by `tools/tested_trips.py`), nearer ones counting more, so it moves
+- **Prices**: one price at any hour, aimed at Uber Premier SUV's typical price — its Sunday price (its pre-dawn one
+  where none was read) plus the region's average rush-hour uplift (`app/domain/rates.py`). Price = the formula in
+  `data.PRICING["tariff"]` (a New Jersey and Pennsylvania tariff, a New York and Connecticut one, the Jersey Shore and
+  Manhattan factors) x the area's level + the journey's tolls. The area's level (`rates.area_level`) applies between a
+  suburban town and an airport or Manhattan: how Uber's typical price compares with the formula on the trips read
+  nearby (`benchmarks/tested_trips.json`, priced by `tools/tested_trips.py`), nearer ones counting more, so it moves
   smoothly from town to town; far from every reading, the formula corrected by that kind of trip's average level.
-  There is no cost floor. After a change,
-  `python3 tools/rate_model.py --write` shows every route before and after; `tests/test_pricing_benchmark.py`
-  keeps the rules.
+  There is no cost floor. After a change, `python3 tools/rate_model.py --write` shows every route before and after;
+  `tests/test_pricing_benchmark.py` keeps the rules.
 - **Corporate accounts** (later): `inquiries.kind = 'corporate'` exists; add an `accounts` table and invoicing.
 - **Exact addresses**: `app/services/maps.py` (Google Places and Routes, through the server) and the
   reservation card's address box (`static/site.js`); another provider would go behind the same functions.

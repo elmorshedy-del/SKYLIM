@@ -44,10 +44,10 @@ them out with the site's own rule; `e2e/test_changes.py` rides them):
 
 | Booked | Change | New total |
 |---|---|---|
-| Bergen → JFK, $245 | add a stop in Flushing (Queens) | $260 |
-| Bergen → JFK, $245 | drop-off LaGuardia instead | $200 |
-| Bergen → JFK, $245 | drop-off Newark instead | $145 |
-| Bergen → JFK, $245 | a stop in Fort Lee (same zone) | no charge: the courtesy stop |
+| Bergen → JFK, $220 | add a stop in Flushing (Queens) | $230 |
+| Bergen → JFK, $220 | drop-off LaGuardia instead | $185 |
+| Bergen → JFK, $220 | drop-off Newark instead | $145 |
+| Bergen → JFK, $220 | a stop in Fort Lee (same zone) | no charge: the courtesy stop |
 | By the hour, 3 hours, $405 | half an hour more | $472.50 |
 
 ## The flow

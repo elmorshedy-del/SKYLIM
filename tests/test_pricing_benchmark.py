@@ -1,6 +1,6 @@
 """Point to point: the formula x the area's level, from the trips Uber Premier SUV was read on (each at its typical
-price: Sunday plus the region's rush uplift), plus the journey's tolls; no cost floor (data.PRICING,
-app/domain/rates.py, tools/tested_trips.py)."""
+price: Sunday, or pre-dawn in its place, plus the region's rush uplift), plus the journey's tolls; no cost floor
+(data.PRICING, app/domain/rates.py, tools/tested_trips.py)."""
 from __future__ import annotations
 
 import importlib.util
@@ -160,7 +160,8 @@ def test_the_princeton_area_prices_as_one_area():
         levels = [level(x, dest) for x in towns.values()]
         assert max(levels) / min(levels) < 1.05, (dest.code, levels)
     forrestal = next(name for name in read if name.startswith("Princeton Forrestal"))
-    # its odd rush-hour reading ($317 to JFK while Princeton Junction read $448) counts for little
+    # its odd readings ($317 to JFK at rush hour while Princeton Junction read $448, $274 before dawn while Princeton
+    # Junction read $375) count for little
     assert price_of(towns[forrestal], P["jfk"]) > read[forrestal]["price_cents"] * 1.2
 
 
@@ -183,15 +184,21 @@ def test_the_level_moves_smoothly_from_town_to_town():
 
 
 def test_odd_and_rush_hour_readings_count_less():
-    """A Sunday reading counts in full; one read only at rush hour counts rush_only_weight; one far off its
-    neighbours counts in proportion less, so one odd reading can't swing an area."""
+    """A calm reading — a Sunday's, or a pre-dawn one in its place — counts in full; one read only at rush hour
+    counts rush_only_weight; one far off its neighbours counts in proportion less, so one odd reading can't swing an
+    area."""
     m = rates.area_map(CAT)
     by_point = {(r.point, r.kind): r for r in m.readings}
-    forrestal, nassau = tested("Princeton Forrestal Village", "jfk"), tested("Nassau Inn", "jfk")
-    odd = by_point[((forrestal["lat"], forrestal["lon"]), "jfk")]
-    steady = by_point[((nassau["lat"], nassau["lon"]), "jfk")]
-    assert odd.trust == TESTED["rush_only_weight"] < 1 and odd.weight < 0.6
-    assert steady.trust == 1 and steady.weight == 1
+
+    def to_jfk(pickup: str):
+        t = tested(pickup, "jfk")
+        return by_point[((t["lat"], t["lon"]), "jfk")]
+
+    odd = to_jfk("Princeton Forrestal Village")             # $274 before dawn; Princeton Junction $375
+    sunday, dawn, rush = to_jfk("Nassau Inn"), to_jfk("Princeton Junction"), to_jfk("Little Falls")
+    assert odd.trust == 1 and odd.weight < 0.6
+    assert sunday.trust == dawn.trust == 1 and sunday.weight == dawn.weight == 1
+    assert rush.trust == TESTED["rush_only_weight"] < 1
     assert all(0 < r.weight <= 1 for r in m.readings) and sum(r.weight == 1 for r in m.readings) > len(m.readings) / 2
 
 
@@ -241,33 +248,46 @@ def price_of(a, b) -> int:
 
 def test_the_tested_trips_are_priced_as_the_tool_says():
     """benchmarks/tested_trips.json holds what tools/tested_trips.py works out: each trip at Uber's typical price — its
-    Sunday reading x (1 + the region's rush gap) / 2, a rush-only reading taken back to Sunday by the gap first —
-    the tolls left out of the uplift, in whole cents."""
+    Sunday reading x (1 + the region's rush gap) / 2; with no Sunday reading, its pre-dawn one less the region's
+    pre-dawn premium in its place (a premium only where enough trips were read both times); a rush-only reading
+    taken back to Sunday by the gap first — the tolls left out of the uplift, in whole cents. A pre-dawn reading
+    never replaces a Sunday one."""
     tt = tool("tested_trips")
     trips = list(TESTED["trips"])
-    gaps = tt.gaps(trips)
+    n = tt.premiums(trips)
+    gaps = tt.gaps(trips, n)
     nj, ny = gaps["NJ to anywhere"]["rush_over_calm"], gaps["NY/CT to anywhere"]["rush_over_calm"]
-    assert len(trips) >= 262 and 1.1 < nj < 1.3 and 1.2 < ny < 1.4
+    assert len(trips) >= 287 and 1.1 < nj < 1.35 and 1.2 < ny < 1.4
+    for v in n.values():
+        assert v["over_sunday"] == 1 if v["trips"] < tt.PAIRS else 0.9 < v["over_sunday"] < 1.2, n
+    assert n["NY/CT"]["trips"] >= 80 and n["NY/CT"]["over_sunday"] > 1         # few cars about at 3 am
     for t in trips:
-        assert t["price_cents"] == tt.typical(t, gaps)[0], t["pickup"]
+        assert t["price_cents"] == tt.typical(t, gaps, n)[0], t["pickup"]
+        reg = "NJ" if t["state"] in ("NJ", "PA") else "NY/CT"
+        gap, tolls = (nj if reg == "NJ" else ny), t["tolls_cents"] / 100
         if t["calm"]:
-            gap = nj if t["state"] in ("NJ", "PA") else ny
             calm = sorted(t["calm"])[len(t["calm"]) // 2] if len(t["calm"]) % 2 else None
             if calm is not None:
-                tolls = t["tolls_cents"] / 100
                 assert t["price_cents"] == round(((calm - tolls) * (1 + gap) / 2 + tolls) * 100), t["pickup"]
             assert t["how"].startswith("Sunday +")
+        elif t["night"]:
+            if len(t["night"]) == 1:
+                night = (t["night"][0] - tolls) / n[reg]["over_sunday"]
+                assert t["price_cents"] == round((night * ((1 + gap) / 2) + tolls) * 100), t["pickup"]
+            assert t["how"].startswith("pre-dawn ")
         else:
             assert t["how"] == "rush hour only"
 
 
 def test_the_site_sits_close_to_uber_where_it_was_read_and_where_it_wasnt():
     """Our price beside each tested trip's typical price, and on towns it never saw (each tested town priced with
-    its own readings left out): closer to Uber than the formula alone, both ways."""
+    its own readings left out; its trips read calm, on a Sunday or before dawn — the towns read only before dawn are
+    the hardest, Uber charging some of them far less than their neighbours): closer to Uber than the formula alone,
+    both ways."""
     tt = tool("tested_trips")
     ours, alone, unseen = tt.accuracy(CAT, price=tt.site_cents), tt.accuracy(CAT), tt.unseen(CAT)
-    assert ours["count"] >= 262 and ours["mean"] < 10.5 and ours["within15"] >= 80, ours
-    assert unseen["count"] >= 180 and unseen["mean"] < 11 and unseen["within15"] >= 78, unseen
+    assert ours["count"] >= 287 and ours["mean"] < 10 and ours["within15"] >= 80, ours
+    assert unseen["count"] >= 260 and unseen["mean"] < 12 and unseen["within15"] >= 72, unseen
     assert ours["mean"] < alone["mean"] and unseen["mean"] < alone["mean"], (ours, unseen, alone)
 
 

@@ -10,12 +10,17 @@ what the site charges there (rates.area_level: the area's level, from the trips 
 Why Sunday: on a Sunday morning the same trip from two towns a few miles apart differs by about 10%; at rush hour by
 13-20%, because Uber prices each pickup by how busy it is that minute. So a trip's typical price is its Sunday
 reading (the median, if read more than once) x (1 + gap) / 2, the gap being Uber's rush price over its calm one on
-the trips read both ways in the region (New Jersey; New York and Connecticut) — about +10% and +15%. A trip read only
-at rush hour is taken back to Sunday by the same gap, and counts less on the site (PRICING["tested_trips"]
-["rush_only_weight"]). The gap applies to the fare, not the tolls. Whole cents: the site rounds its own prices.
+the trips read both ways in the region (New Jersey; New York and Connecticut). A trip with no Sunday reading takes
+its pre-dawn one ("night", a weekday at about 3 am, as calm) in its place, less the region's pre-dawn premium: Uber's
+pre-dawn price over its Sunday one on the trips read both times, where at least PAIRS were (New York and Connecticut:
+about 8%, few cars about at that hour); else none (New Jersey: against the Sunday readings around them, its pre-dawn
+prices come out the same). A pre-dawn reading never replaces a Sunday one: at 3 am a far-out town can cost two or
+three times its Sunday price. A trip read only at rush hour is taken back to Sunday by the gap, and counts less on
+the site (PRICING["tested_trips"]["rush_only_weight"]). The gap applies to the fare, not the tolls. Whole cents: the
+site rounds its own prices.
 
-To add readings (another day or hour): put them in the trip's "calm" or "rush" list, or add a trip with its road
-miles and tolls, and run this again; the site's prices follow, around the new readings only. A no-car reading
+To add readings (another day or hour): put them in the trip's "calm", "rush" or "night" list, or add a trip with its
+road miles and tolls, and run this again; the site's prices follow, around the new readings only. A no-car reading
 ("no_car") is a price Uber showed with no car available.
 """
 from __future__ import annotations
@@ -32,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "benchmarks" / "tested_trips.json"
 sys.path.insert(0, str(ROOT))
 AIRPORTS = {"jfk": "JFK", "lga": "LaGuardia", "ewr": "Newark airport", "phl": "Philadelphia airport"}
+PAIRS = 5                      # trips read both on a Sunday and before dawn, before a region's premium counts
 
 
 def kind(trip: dict) -> str:
@@ -55,12 +61,40 @@ def fare(prices: list, tolls: float) -> float:
     return statistics.median(prices) - tolls
 
 
-def gaps(trips: list) -> dict:
+def premiums(trips: list) -> dict:
+    """Uber's pre-dawn price over its Sunday one, by region: the median over the trips read both times (the fares,
+    tolls aside) where at least PAIRS were, else 1 — nothing taken off."""
     seen: dict = {}
     for t in trips:
-        if t["calm"] and t["rush"]:
+        if t["calm"] and t.get("night"):
             tolls = t["tolls_cents"] / 100
-            seen.setdefault(f"{region(t)} to {kind(t)}", []).append(fare(t["rush"], tolls) / fare(t["calm"], tolls))
+            seen.setdefault(region(t), []).append(fare(t["night"], tolls) / fare(t["calm"], tolls))
+    out = {}
+    for reg in ("NJ", "NY/CT"):
+        v = seen.get(reg, [])
+        out[reg] = {"over_sunday": round(statistics.median(v), 3) if len(v) >= PAIRS else 1.0, "trips": len(v)}
+    return out
+
+
+def calm_fare(trip: dict, n: dict) -> tuple[float, str] | None:
+    """The trip's calm fare on Sunday's terms, tolls aside, and what it came from: its Sunday reading; else its
+    pre-dawn one less the region's pre-dawn premium (premiums); else None."""
+    tolls = trip["tolls_cents"] / 100
+    if trip["calm"]:
+        return fare(trip["calm"], tolls), "Sunday"
+    if trip.get("night"):
+        return fare(trip["night"], tolls) / n[region(trip)]["over_sunday"], "pre-dawn"
+    return None
+
+
+def gaps(trips: list, n: dict | None = None) -> dict:
+    """Uber's rush price over its calm one (calm_fare), on the trips read both ways, by region and kind of trip."""
+    n = n if n is not None else premiums(trips)
+    seen: dict = {}
+    for t in trips:
+        calm = calm_fare(t, n)
+        if calm and t["rush"]:
+            seen.setdefault(f"{region(t)} to {kind(t)}", []).append(fare(t["rush"], t["tolls_cents"] / 100) / calm[0])
     out = {k: {"rush_over_calm": round(statistics.median(v), 3), "trips": len(v)} for k, v in sorted(seen.items())}
     for reg in ("NJ", "NY/CT"):
         every = [x for k, v in seen.items() if k.startswith(reg + " ") for x in v]
@@ -69,16 +103,20 @@ def gaps(trips: list) -> dict:
     return out
 
 
-def typical(trip: dict, g: dict) -> tuple[int, str]:
-    """(Uber's typical price in cents, how it was worked out): the Sunday reading plus the region's average rush
-    uplift; a trip read only at rush hour taken back to Sunday by the region's gap first."""
+def typical(trip: dict, g: dict, n: dict) -> tuple[int, str]:
+    """(Uber's typical price in cents, how it was worked out): the calm reading on Sunday's terms (calm_fare) plus
+    the region's average rush uplift; a trip read only at rush hour taken back to Sunday by the region's gap first."""
     tolls = trip["tolls_cents"] / 100
     gap = g[f"{region(trip)} to anywhere"]["rush_over_calm"]
     uplift = (1 + gap) / 2
-    if trip["calm"]:
-        f, how = fare(trip["calm"], tolls) * uplift, f"Sunday +{(uplift - 1) * 100:.0f}%"
-    else:
+    calm = calm_fare(trip, n)
+    if calm is None:
         f, how = fare(trip["rush"], tolls) / gap * uplift, "rush hour only"
+    elif calm[1] == "Sunday":
+        f, how = calm[0] * uplift, f"Sunday +{(uplift - 1) * 100:.0f}%"
+    else:
+        f = calm[0] * uplift
+        how = f"pre-dawn {(uplift / n[region(trip)]['over_sunday'] - 1) * 100:+.0f}%"
     return int(round((f + tolls) * 100)), how
 
 
@@ -131,7 +169,8 @@ def accuracy(cat, rows: list | None = None, price=formula_cents) -> dict:
 
 def unseen(cat, rows: list | None = None) -> dict:
     """The site on towns it never saw: each tested town priced with its own readings left out (every other reading
-    counting as usual), beside its typical price. Trips to an airport or Manhattan read on a Sunday: the steady ones."""
+    counting as usual), beside its typical price. Trips to an airport or Manhattan read calm, on a Sunday or before
+    dawn: the steady ones."""
     from dataclasses import replace
     rows = rows if rows is not None else trips()
     cfg = cat.params["tested_trips"]
@@ -140,7 +179,7 @@ def unseen(cat, rows: list | None = None) -> dict:
         rest = tuple(t for t in cfg["trips"] if (t["lat"], t["lon"]) != here)
         without = replace(cat, params={**cat.params, "tested_trips": {**cfg, "trips": rest}})
         for t in rows:
-            if (t["lat"], t["lon"]) == here and t["calm"] and kind(t) != "elsewhere":
+            if (t["lat"], t["lon"]) == here and (t["calm"] or t.get("night")) and kind(t) != "elsewhere":
                 gaps.append(abs(site_cents(without, t) - t["price_cents"]) / t["price_cents"] * 100)
     return _summary(gaps)
 
@@ -161,18 +200,21 @@ def check() -> str:
     ours, alone, new = accuracy(cat, rows, site_cents), accuracy(cat, rows), unseen(cat, rows)
     line = lambda a: (f"{a['mean']:.1f}% on average (median {a['median']:.1f}%), within 10% on {a['within10']:.0f}%, "  # noqa: E731
                       f"within 15% on {a['within15']:.0f}%, at most {a['max']:.0f}%")
-    out = [f"{len(rows)} tested trips, each at Uber's typical price (Sunday plus the region's rush uplift).",
+    out = [f"{len(rows)} tested trips, each at Uber's typical price (Sunday, or pre-dawn in its place, plus the "
+           f"region's rush uplift).",
            f"- Our price there (the area's level): {line(ours)}.",
-           f"- On towns it never saw (each tested town with its own readings left out, {new['count']} Sunday trips to an "
-           f"airport or Manhattan): {line(new)}.",
+           f"- On towns it never saw (each tested town with its own readings left out, {new['count']} trips to an "
+           f"airport or Manhattan read on a Sunday or before dawn): {line(new)}.",
            f"- The formula alone: {line(alone)}.", "",
-           "| From | To | Road miles | Tolls | Uber Sunday | Uber rush | Uber typical | Ours | Gap | Formula alone |",
-           "|---|---|---|---|---|---|---|---|---|---|"]
+           "| From | To | Road miles | Tolls | Uber Sunday | Uber rush | Uber pre-dawn | Uber typical | Ours | Gap | "
+           "Formula alone |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for t in rows:
         s, f = site_cents(cat, t), formula_cents(cat, t)
         out.append(f"| {t['pickup']} | {drop_off(t)} | {t['road_miles']:.1f} | ${t['tolls_cents'] / 100:,.2f} | "
                    f"{' / '.join(f'${x:,.0f}' for x in t['calm']) or '-'} | "
-                   f"{' / '.join(f'${x:,.0f}' for x in t['rush']) or '-'} | ${t['price_cents'] / 100:,.0f} | "
+                   f"{' / '.join(f'${x:,.0f}' for x in t['rush']) or '-'} | "
+                   f"{' / '.join(f'${x:,.0f}' for x in t.get('night', [])) or '-'} | ${t['price_cents'] / 100:,.0f} | "
                    f"${s / 100:,.0f} | {(s - t['price_cents']) / t['price_cents'] * 100:+.0f}% | ${f / 100:,.0f} |")
     return "\n".join(out)
 
@@ -181,7 +223,7 @@ def write(doc: dict) -> None:
     """One trip per line, so a change shows as a changed line."""
     trips = doc["trips"]
     lines = ["{", f' "about": {json.dumps(doc["about"], ensure_ascii=False)},', f' "gaps": {json.dumps(doc["gaps"])},',
-             ' "trips": [']
+             f' "pre_dawn": {json.dumps(doc["pre_dawn"])},', ' "trips": [']
     lines += [f"  {json.dumps(t, ensure_ascii=False)}{',' if i < len(trips) - 1 else ''}" for i, t in enumerate(trips)]
     lines += [" ]", "}"]
     FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -197,26 +239,33 @@ def main() -> None:
         return
     doc = json.loads(FILE.read_text(encoding="utf-8"))
     trips = sorted(doc["trips"], key=lambda t: (region(t), t["pickup"], kind(t), drop_off(t)))
-    doc["gaps"] = gaps(trips)
+    doc["pre_dawn"] = premiums(trips)
+    doc["gaps"] = gaps(trips, doc["pre_dawn"])
     for t in trips:
-        t["price_cents"], t["how"] = typical(t, doc["gaps"])
+        t["price_cents"], t["how"] = typical(t, doc["gaps"], doc["pre_dawn"])
     doc["trips"] = trips
     write(doc)
     print(f"{len(trips)} tested trips at their typical price; Uber's rush over calm price, on the trips read both ways "
           f"(the region's, over all its trips, sets the uplift):")
     for k, v in doc["gaps"].items():
         print(f"  {k:28} x{v['rush_over_calm']:.2f}  ({v['trips']} trips)")
+    print("Uber's pre-dawn over Sunday price, on the trips read both times (taken off a pre-dawn reading where a "
+          f"region had at least {PAIRS}):")
+    for k, v in doc["pre_dawn"].items():
+        print(f"  {k:28} x{v['over_sunday']:.2f}  ({v['trips']} trips)")
     if args.csv:
         import data
         from app.domain.catalog import Catalog
         cat = Catalog.from_module(data)
         with open(args.csv, "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
-            w.writerow(["pickup", "drop-off", "road miles", "tolls $", "Uber Sunday $", "Uber rush $", "Uber typical $",
-                        "worked out from", "our price $", "formula alone $", "Uber showed no car"])
+            w.writerow(["pickup", "drop-off", "road miles", "tolls $", "Uber Sunday $", "Uber rush $",
+                        "Uber pre-dawn $", "Uber typical $", "worked out from", "our price $", "formula alone $",
+                        "Uber showed no car"])
             for t in trips:
                 w.writerow([t["pickup"], drop_off(t), t["road_miles"], t["tolls_cents"] / 100,
                             " / ".join(f"{x:.0f}" for x in t["calm"]), " / ".join(f"{x:.0f}" for x in t["rush"]),
+                            " / ".join(f"{x:.0f}" for x in t.get("night", [])),
                             round(t["price_cents"] / 100), t["how"], site_cents(cat, t) // 100,
                             formula_cents(cat, t) // 100, "yes" if t["no_car"] else ""])
 
