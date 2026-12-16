@@ -306,38 +306,10 @@ def cabin() -> str:
 </section>"""
 
 
-def standard() -> str:
-    items = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for t, d in V["standard"])
-    return f"""
-<section class="sec split" id="standard" aria-labelledby="std-h">
-  <div class="split-tx">
-    <p class="kicker">The {e(data.BRAND['short'])} Standard</p>
-    <h2 id="std-h" class="h2">{e(V['promise'])}</h2>
-  </div>
-  <figure class="split-art">{images.img("standard")}</figure>
-  <ul class="pillars row">{items}</ul>
-</section>"""
-
-
 def step_items(steps: list[tuple[str, str]]) -> str:
     """Numbered steps from (title, text) pairs, both already HTML-safe."""
     return "".join(f'<li><span class="n num">{i:02d}</span><h3>{t}</h3><p>{d}</p></li>'
                    for i, (t, d) in enumerate(steps, 1))
-
-
-def how() -> str:
-    steps = [
-        ("Choose Your Journey", "Enter your route or choose how many hours you need."),
-        ("See Your Price", "Your price includes tolls, congestion charges and gratuity."),
-        ("Reserve and Pay", "Choose an open time and pay with Stripe. Your confirmation arrives by email at once, "
-                            "with a link to cancel if plans change."),
-        ("Meet Your Chauffeur", "Your trip page shows your chauffeur, the vehicle, its plate — and its live position."),
-    ]
-    return f"""
-<section class="sec" id="how" aria-labelledby="how-h">
-  {head("How it works", "how-h", "From Reservation to Pickup.")}
-  <ol class="steps">{step_items([(e(t), e(d)) for t, d in steps])}</ol>
-</section>"""
 
 
 ESTIMATE_NOTE = ("" if P["approved"] else
