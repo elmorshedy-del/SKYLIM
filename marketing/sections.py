@@ -32,10 +32,11 @@ def _to(anchor: str, local: frozenset) -> str:
 _money = prices.money
 
 
-def head(kicker: str, h2_id: str, h2: str, aside: str = "") -> str:
+def head(kicker: str, h2_id: str, h2: str, aside: str = "", *, centered: bool = False) -> str:
     """A section's opening: kicker over heading, and optionally a short passage (HTML) set to the right."""
     side = f'<div class="sec-aside">{aside}</div>' if aside else ""
-    return (f'<div class="sec-head"><div><p class="kicker">{e(kicker)}</p>'
+    css = "sec-head section-heading--center" if centered else "sec-head"
+    return (f'<div class="{css}"><div><p class="kicker">{e(kicker)}</p>'
             f'<h2 id="{h2_id}" class="h2">{e(h2)}</h2></div>{side}</div>')
 
 
@@ -473,18 +474,17 @@ def secure() -> str:
     marks = "".join(f"<li>{mark(m)}</li>" for m in p["wallets"] + p["cards"])
     return f"""
 <section class="sec" id="secure" aria-labelledby="secure-h">
-  {head("Book with confidence", "secure-h", "Payment and Cancellation.")}
+  {head("Book with confidence", "secure-h", "Payment and Cancellation.", centered=True)}
   <ul class="pillars row">{cards}</ul>
   <ul class="pay-marks" aria-label="Accepted payment methods">{marks}</ul>
 </section>"""
 
 
 def realtime() -> str:
-    return """
+    return f"""
 <section class="sec split" id="realtime" aria-labelledby="rt-h">
+  {head("On the day", "rt-h", "Follow Your Chauffeur’s Arrival.", centered=True)}
   <div class="split-tx">
-    <p class="kicker">On the day</p>
-    <h2 id="rt-h" class="h2">Follow Your Chauffeur’s Arrival.</h2>
     <p class="lede">Find your chauffeur’s name and license plate on your private trip page. Once your chauffeur is on the way,
       the map shows the latest location and when it was updated.</p>
     <ul class="ticks">
