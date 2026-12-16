@@ -1,15 +1,13 @@
 """What a ride change costs (docs/RIDE-CHANGES.md): one revised total, and only the difference moves.
 
-Both versions of the ride are priced side by side with the same rules — the market target on the passenger road
-miles through every place (rates.market_cents: airport amount, shore factor and crossing tolls included) and the cost
-floor of everything the car is committed to (rates.route) — and only the
-difference is applied to the fare the rider agreed, P:
+Both versions of the ride are priced side by side with the same formula — on the passenger road miles through every
+place (rates.market_cents: airport amount, shore factor and the journey's tolls included) — and only the difference
+is applied to the fare the rider agreed, P:
 
-    revised = max(P + (M(new) - M(old)),  min(F(new), P + max(0, F(new) - F(old))),  0)
+    revised = max(P + (M(new) - M(old)), 0), and never more than booking the changed ride new today
 
 So a change pays for what it adds and a shorter ride gives back what it saves; a ride whose route didn't change
-never moves (traffic, a new price list or the old floor can't reprice a booked ride); and a shortfall the original
-fare already had below the floor is never added to the rider's bill — only a floor this change raises.
+never moves (traffic or a new price list can't reprice a booked ride).
 
 One nearby stop per ride is on us (the courtesy stop): exactly one stop added and nothing else about the route
 changed, at most RIDE_CHANGES["courtesy"] extra miles and minutes (its short curbside dwell included), measured from
@@ -95,27 +93,20 @@ def drive(cat: Catalog, codes: list[str]) -> tuple[float, float]:
 
 
 def _market_cents(cat: Catalog, codes: list[str]) -> float:
-    """The market target on the passenger road miles through every place (rates.market_cents), not rounded."""
+    """The formula on the passenger road miles through every place (rates.market_cents), not rounded."""
     places = _places(cat, codes)
     return rates.market_cents(cat, places, rates.route_road_miles(cat, places))
 
 
 def market(cat: Catalog, codes: list[str]) -> int:
-    """M: the market target for the ride, rounded up to $5 like every fare."""
+    """M: the formula's price for the ride, rounded up to $5 like every fare."""
     return rates.up5(_market_cents(cat, codes))
 
 
-def floor(cat: Catalog, codes: list[str]) -> int:
-    """F: the ride's cost floor, rounded up to $5 like every fare."""
-    return rates.up5(rates.route(cat, _places(cat, codes)).cents)
-
-
 def fresh(cat: Catalog, codes: list[str], now: datetime) -> int:
-    """What the ride would cost reserved new today: the higher of the market target and the floor, rounded up to $5,
-    with today's introductory offer if one runs (never below the floor) — rates.journey and rates.introductory."""
-    est = rates.route(cat, _places(cat, codes))
-    list_cents = rates.up5(max(_market_cents(cat, codes), est.cents))
-    return rates.introductory(cat, list_cents, now, rates.up5(est.cents))[0]
+    """What the ride would cost reserved new today: the formula rounded up to $5, with today's introductory offer if
+    one runs (rates.introductory)."""
+    return rates.introductory(cat, market(cat, codes), now)[0]
 
 
 def hourly_rate(cat: Catalog, fare_cents: int, hours: float) -> int:
@@ -175,15 +166,13 @@ def price(cat: Catalog, rules: dict, before: Ride, after: Ride, *, fare_cents: i
             return Price(p, p, "courtesy", courtesy=True, detail=how)
     old_codes, new_codes = _priced(before), _priced(after)
     m_old, m_new = market(cat, old_codes), market(cat, new_codes)
-    f_old, f_new = floor(cat, old_codes), floor(cat, new_codes)
-    revised = max(p + (m_new - m_old), min(f_new, p + max(0, f_new - f_old)), 0)
+    revised = max(p + (m_new - m_old), 0)
     # Never more than booking the changed ride new today (keeping any premium the owner set on the fare), so a
     # change is never a reason to cancel and reserve again.
     new_today, old_today = fresh(cat, new_codes, now), fresh(cat, old_codes, now)
     cap = new_today + max(0, p - old_today)
     return Price(p, min(revised, cap), "formula", detail={
-        "market_old": m_old, "market_new": m_new, "floor_old": f_old, "floor_new": f_new,
-        "new_today": new_today, "old_today": old_today, "capped": cap < revised})
+        "market_old": m_old, "market_new": m_new, "new_today": new_today, "old_today": old_today, "capped": cap < revised})
 
 
 def on_job_minutes(cat: Catalog, ride: Ride, pickup_at) -> float:

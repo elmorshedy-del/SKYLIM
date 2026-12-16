@@ -37,12 +37,12 @@ STATES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut", "PA": "Penn
 
 # ------------------------------------------------------------------ prices in copy
 def journey_price(origin: str, destination: str) -> tuple[int | None, int | None, dict | None]:
-    """(list cents, price today, offer) for a journey, from the live cost model."""
+    """(list cents, price today, offer) for a journey, from the live pricing formula."""
     cat = get_catalog()
     est = rates.journey(cat, cat.places[origin], cat.places[destination])
     if est.committed_minutes > cat.params["max_committed_min_for_instant_price"]:
         return None, None, None
-    amount, offer = rates.introductory(cat, est.cents, datetime.datetime.now(datetime.timezone.utc), est.cost_cents)
+    amount, offer = rates.introductory(cat, est.cents, datetime.datetime.now(datetime.timezone.utc))
     return est.cents, amount, offer
 
 

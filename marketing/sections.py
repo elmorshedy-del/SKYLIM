@@ -381,8 +381,7 @@ def _offer_attr(offer: dict | None) -> str:
 
 def offer_note(pairs=(), *, hourly: bool = False) -> str:
     """One line explaining the introductory offer (HTML) beside the prices it applies to: the journeys `pairs`, and
-    the hourly rate if shown. '' when none of them carries it: the offer is never running for all of them, since it
-    never takes a journey below its cost floor (rates.introductory)."""
+    the hourly rate if shown. '' when none of them carries it (no offer runs, or none of them is priced instantly)."""
     offers = [journey_price(a, b)[2] for a, b in pairs]
     if hourly:
         offers.append(rates.introductory(get_catalog(), P["hourly_cents"], datetime.now(timezone.utc))[1])
@@ -390,7 +389,7 @@ def offer_note(pairs=(), *, hourly: bool = False) -> str:
     if not offer:
         return ""
     ends = datetime.fromisoformat(offer["ends"])
-    return (f' <span data-offer-note{_offer_attr(offer)}>{e(offer["label"])}: up to {offer["percent_off"]}% off '
+    return (f' <span data-offer-note{_offer_attr(offer)}>{e(offer["label"])}: {offer["percent_off"]}% off '
             f'our regular prices until {ends:%B} {ends.day}, {ends.year} — regular prices shown struck through.</span>')
 
 

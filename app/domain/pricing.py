@@ -209,7 +209,7 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
     if not cat.authority.get(rclass, False):
         reasons.append("authority_arranged")
 
-    floor, rule, road = 0, None, None  # the least a discount may leave (the cost floor), what set the price, miles
+    road, tolls = None, None   # the passenger road miles and the tolls a journey is priced on
     if req.service == "hourly":
         hours = req.hours or 0
         if not p["hourly_min_hours"] <= hours <= p["hourly_max_hours"]:
@@ -220,7 +220,7 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
     else:
         est = rates.journey(cat, cat.places[req.origin], cat.places[destination])
         amount, loaded, committed = est.cents, est.loaded_minutes, est.committed_minutes
-        floor, rule, road = est.cost_cents, est.rule, est.road_miles
+        road, tolls = est.road_miles, est.tolls_cents
         if committed > p["max_committed_min_for_instant_price"]:
             reasons.append("custom_route")
             amount = None
@@ -243,14 +243,14 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
 
     list_cents, offer = amount, None
     if amount is not None:
-        amount, offer = rates.introductory(cat, amount, now, floor)
+        amount, offer = rates.introductory(cat, amount, now)
 
     start, end = service_window(cat, req, loaded)
     snapshot = {
         "service": req.service, "origin": req.origin, "destination": destination, "hours": req.hours,
         "pickup_at": req.pickup_at.isoformat(), "passengers": req.passengers, "large_bags": req.large_bags,
         "carry_ons": req.carry_ons, "amount_cents": amount, "list_cents": list_cents, "offer": offer,
-        "floor_cents": floor, "price_rule": rule, "road_miles": road,
+        "price_rule": "formula" if road is not None else None, "road_miles": road, "tolls_cents": tolls,
         "pricing_version": cat.pricing_version, "pricing_approved": cat.pricing_approved,
         "loaded_minutes": loaded, "committed_minutes": committed, "route_class": rclass,
         "traffic_factor": traffic_factor(req.pickup_at), "home_base": cat.home_base,

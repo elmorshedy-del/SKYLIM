@@ -30,12 +30,11 @@ def test_quote_api_prices_on_server(client):
     est = rates.journey(cat, cat.places["bergen"], cat.places["jfk"])
     list_cents = est.cents
     assert q["list_amount_cents"] == list_cents
-    # the introductory offer, while it runs, discounts from the list price: its percentage (rounded down to $5),
-    # or less where the journey's cost floor stops it ("limited", and it says what it takes off)
+    # the introductory offer, while it runs, discounts from the list price: its percentage, rounded down to $5
     if q["offer"]:
-        assert q["amount_cents"] % 500 == 0 and q["amount_cents"] >= est.cost_cents
-        assert q["offer"]["off_cents"] == list_cents - q["amount_cents"]
-        assert q["offer"]["limited"] or q["amount_cents"] <= list_cents * (100 - q["offer"]["percent_off"]) / 100
+        assert q["amount_cents"] % 500 == 0 and not q["offer"]["limited"]
+        assert q["offer"]["off_cents"] == list_cents - q["amount_cents"] > 0
+        assert q["amount_cents"] <= list_cents * (100 - q["offer"]["percent_off"]) / 100
     else:
         assert q["amount_cents"] == list_cents
     assert q["bookable"] and q["availability"] == "available"

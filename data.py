@@ -326,7 +326,7 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
                     ("essex", "lga"), ("manhattan", "philadelphia")]
 
 # ----------------------------------------------------------------- pricing
-# Inputs to the cost model in app/domain/rates.py. Every number is the owner's to confirm.
+# Inputs to the pricing in app/domain/rates.py. Every number is the owner's to confirm.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
     "version": "2026-12-15-premier-suv",
@@ -335,29 +335,33 @@ PRICING = {
     "hourly_min_hours": 3,
     "hourly_max_hours": 12,
 
-    # ---- point to point: one formula for every route, or the journey's cost floor where that is higher ----
-    # Fitted to Uber Premier SUV (December 2026): 63 prices the owner read off the Uber app on Sunday December 13,
-    # 8 AM, before promotions and tip, from 21 New Jersey towns to Newark (Terminal C), Philadelphia (Terminal A
-    # East), Penn Station and JFK (Terminal 4), measured on each route's road miles (benchmarks/uber_premier_suv.csv,
-    # tools/fit_premier.py). The market target (rates.market_cents):
-    #     shore_factor x (base + airport amount + per mile x passenger road miles) + crossing tolls
+    # ---- point to point: one formula for every journey, fitted to Uber Premier SUV ----
+    # 63 prices the owner read off the Uber app on Sunday December 13, 2026, 8 AM, before promotions and tip, from 21
+    # New Jersey towns to Newark (Terminal C), Philadelphia (Terminal A East), Penn Station and JFK (Terminal 4), each
+    # route's road miles measured and its tolls taken out (benchmarks/uber_premier_suv.csv, tools/fit_premier.py).
+    # The price (rates.market_cents), rounded up to $5, all-in (tolls, congestion charges, gratuity):
+    #     shore_factor x (base + airport amount + per mile x passenger road miles) + the journey's tolls
     # 10% from Uber's price on average (9% where Premier SUV was available), within 15% on three in four.
-    #   * airport_cents: a trip to or from that airport (the larger one when both ends are airports);
-    #     Teterboro and Morristown (private aviation) and every other place: none.
-    #   * shore_factor: either end in a Jersey Shore county (Uber's Shore prices run about 45% higher).
-    #   * crossing tolls, one way (rates.trip_tolls_cents): the Hudson (Port Authority) between New Jersey or
-    #     Pennsylvania and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion
-    #     charge when either end is in the zone, the Delaware into Pennsylvania.
-    # One price both ways (Uber charges about 1.5 times as much for the same trip starting in New York City); the
-    # cost floor below still makes an airport pickup cost more where the floor sets the price. The price is the
-    # higher of the target and the floor, rounded up to $5 (rates.journey). All-in: tolls, congestion charges,
-    # gratuity. Priced on exact addresses where the pickup and drop-off are given (Google road miles,
-    # app/services/maps.py), else on the place's point.
+    # PROVISIONAL: refitted once the weekday rush-hour and late-night quotes of December 15 are in.
+    #   * airport_cents: a trip to or from that airport (the larger one when both ends are airports); LaGuardia as
+    #     JFK and White Plains as Newark until quotes measure them; Teterboro and Morristown (private aviation) and
+    #     every other place: none.
+    #   * shore_factor: any place of the journey in a Jersey Shore county (Uber's Shore prices run about 40% higher).
+    #   * the journey's tolls, one way and the same both ways (rates.trip_tolls_cents): Google's estimate for the
+    #     route at E-ZPass rates where the quote service has one (Turnpike, Parkway, Atlantic City Expressway,
+    #     bridges and tunnels), else the crossings: the Hudson (Port Authority) between New Jersey or Pennsylvania
+    #     and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion charge when any
+    #     place is in the zone, the Delaware into Pennsylvania.
+    #   * minimum_cents: the least any journey costs; set from the short-trip quotes.
+    # One price both ways (Uber charges about 1.5 times as much for the same trip starting in New York City). No
+    # cost floor: a discount takes off what it says. Priced on exact addresses where the pickup and drop-off are
+    # given (Google road miles and tolls, app/services/maps.py), else on the place's point.
     "tariff": {
-        "base_cents": 3000,
-        "per_mile_cents": 420,
-        "airport_cents": {"jfk": 6400, "lga": 6400, "ewr": 2000, "phl": 2000, "hpn": 2000},
-        "shore_factor": 1.45,
+        "base_cents": 3500,
+        "per_mile_cents": 400,
+        "airport_cents": {"jfk": 7100, "lga": 7100, "ewr": 2300, "phl": 2300, "hpn": 2300},
+        "shore_factor": 1.39,
+        "minimum_cents": 0,
         "shore_counties": ["monmouth", "ocean", "atlantic", "cape-may"],
     },
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
@@ -389,39 +393,29 @@ PRICING = {
         ("new-haven", "manhattan"): 79, ("new-haven", "jfk"): 76, ("new-haven", "lga"): 73,
     },
 
-    # ---- cost floor: never sell a journey below what it costs plus the operating margin ----
-    # Everything the car is committed to — out from the price reference, waiting at the pickup, the journey,
-    # the drop-off and the empty drive back — at the floor rate per committed hour + running cost per mile +
-    # tolls and parking + a fixed share, grossed up so card fees and the margin come on top (rates.floor_cents).
-    # Each direction has its own floor (an airport pickup waits longer and pays parking). A discount (the
-    # introductory offer, a friend's first-ride discount) never takes a fare below it.
-    "floor_hourly_cents": 5000,           # chauffeur pay + vehicle per committed hour
-    "floor_margin": 0.15,                 # the modeled operating margin every journey keeps
-    "price_reference": "manhattan",       # repositioning costed from Midtown
-    "running_cents_per_mile": 60,         # fuel (~15 mpg at ~$3.30) + tyres, service, depreciation
-    "fixed_cents_per_trip": 2200,         # livery insurance, licences, phone, hosting / expected trips
-    "card_fee_rate": 0.029, "card_fee_fixed_cents": 30,
+    # ---- the car's commitment: scheduling, and which journeys are quoted personally (not the price) ----
+    # Out from the price reference, waiting at the pickup, the journey, the drop-off and the empty drive back
+    # (rates.Estimate.committed_minutes); real bookings are scheduled from the home base (OPERATIONS["home_base"]).
+    "price_reference": "manhattan",       # the car's commitment worked out from Midtown
     # the least Stars may bring a fare to while "Stars may take a fare below the minimum fare" is off
     "min_fare_cents": 12500,
     "max_committed_min_for_instant_price": 480,
     # drive-time planning model (straight line x detour, distance-dependent speed, crossing penalty)
     "detour_factor": 1.3, "base_mph": 30, "max_extra_mph": 25, "mph_per_mile": 0.25,
     "early_arrival_min": 10, "curbside_min": 10, "min_approach_min": 15,
-    "airport_wait_min": 45, "airport_parking_cents": 1200,
+    "airport_wait_min": 45,
     "stop_dwell_min": 5,                  # a changed ride: each stop on the way (docs/RIDE-CHANGES.md)
     "traffic_allowance": 1.2, "return_traffic_allowance": 1.1,
-    # tolls — PANYNJ E-ZPass peak, class 1, 2026 table ($16.79, collected entering NY only);
-    # Manhattan CBD charge $9 peak less up to $3 tunnel credit.
+    # crossing tolls where Google's route estimate isn't available (rates.crossing_tolls_cents), E-ZPass, class 1,
+    # 2026: Port Authority Hudson crossings $16.79 peak, collected entering New York only; the Manhattan zone $9 peak
+    # less up to $3 tunnel credit; MTA bridges and tunnels $7.50; the Delaware River bridges $6, into Pennsylvania.
     "panynj_crossing_cents": 1679, "cbd_net_cents": 600,
-    "mta_bridge_cents": 750,              # VERIFY current MTA E-ZPass bridge/tunnel toll
-    "delaware_bridge_cents": 500,         # VERIFY Delaware River crossing into Pennsylvania
-    "nj_toll_cents_per_mile": 6,          # Turnpike / Parkway approximation
+    "mta_bridge_cents": 750,
+    "delaware_bridge_cents": 600,
     "service_buffer_min": 20,             # padding after the empty return before the next job
 
     # Introductory offer. List prices stay at the long-run level (the reference price clients remember);
-    # the offer is a time-boxed discount from them, rounded down to $5. It never takes a fare below the
-    # journey's cost floor: where the floor is close it takes off less (the site says "up to", and the booking
-    # card shows the amount before payment), and none where the price is the floor (rates.introductory).
+    # the offer is a time-boxed discount from them, rounded down to $5 (rates.introductory).
     # Ending a discount meets far less resistance than raising a posted price (Kahneman,
     # Knetsch & Thaler, AER 1986). NYC rule 6 RCNY 5-95: offered at launch (service not sold for more than
     # six weeks before), and the regular price must then be charged for at least 30 days.
@@ -445,7 +439,7 @@ RIDE_CHANGES = {
 
 # Meeting the chauffeur at a commercial airport: inside, at baggage claim (the default, as promised), or at the curb.
 # The terminal helps the chauffeur, who follows the flight either way, and names the lot they use. Airport parking
-# stays in the all-in fare (PRICING["airport_parking_cents"] budgets it): never a separate charge. Lots as published
+# stays in the all-in fare: never a separate charge. Lots as published
 # by the airports, checked December 8, 2026; Terminal A at LaGuardia is closed to the commercial public.
 AIRPORT_PICKUP = {
     "jfk": [("Terminal 1", "Terminal 8 Red lot, while the Terminal 1 lot is closed"),

@@ -283,8 +283,8 @@ class StarsTerms:
     def referral_discount(self, fare_cents: int, *, list_cents: Optional[int] = None, floor_cents: int = 0) -> int:
         """What a referred friend's first ride takes off the fare: a share of the regular price (list_cents),
         up to a limit. Offers don't stack: where the fare is already discounted (the introductory offer), the
-        friend gets only what their discount adds beyond it. Never below the journey's cost floor (floor_cents)
-        or Stripe's minimum charge."""
+        friend gets only what their discount adds beyond it. Never below Stripe's minimum charge, nor below a
+        floor a quote recorded when prices still had one (floor_cents; quotes priced now record none)."""
         regular = max(list_cents or 0, fare_cents)
         off = min((regular * self.friend_percent + 50) // 100, self.friend_max_cents) - (regular - fare_cents)
         return max(0, min(off, fare_cents - max(floor_cents, STRIPE_MIN_CHARGE_CENTS)))
@@ -321,7 +321,7 @@ class StarsTerms:
     def credits(self, fare_cents: int, *, balance: int = 0, use_stars: bool = False, referred: bool = False,
                 list_cents: Optional[int] = None, floor_cents: int = 0) -> Credits:
         """How this fare would be paid: the referral discount first (see referral_discount), then as many Stars
-        as may be used. Stars aren't held to the cost floor: they were paid for by earlier rides."""
+        as may be used."""
         referral = self.referral_discount(fare_cents, list_cents=list_cents, floor_cents=floor_cents) if referred else 0
         available = self.usable(balance, fare_cents, referral)
         stars = available if use_stars else 0
@@ -431,8 +431,8 @@ class StarsTerms:
         off = self.referral_discount(fare_cents)
         lines.append(f"A referred friend's first {dollars(fare_cents)} ride costs {dollars(fare_cents - off)}; "
                      f"their referrer then earns {self.label(self.referrer_stars(fare_cents - off))}. The friend's "
-                     f"discount never takes a fare below the journey's cost floor, and doesn't add to the "
-                     f"introductory offer: where that offer already took more off, it's the one that applies.")
+                     f"discount doesn't add to the introductory offer: where that offer already took more off, "
+                     f"it's the one that applies.")
         return lines
 
 

@@ -413,9 +413,9 @@ class Offer:
 
 
 def quote_prices(conn: psycopg.Connection, quote_id) -> tuple[Optional[int], int]:
-    """A quote's regular price before any introductory offer, and the least a discount may leave (its cost
-    floor). 0 for hourly quotes, which keep the hourly rate's own terms, and for a quote priced before the floor
-    existed (quotes last 45 minutes): its discounts follow the rules it was priced under."""
+    """A quote's regular price before any introductory offer, and the least a discount may leave: the cost floor
+    a quote recorded while prices still had one, else 0 (prices have no floor now; quotes last 45 minutes, so a quote
+    keeps the rules it was priced under)."""
     if not quote_id:
         return None, 0
     q = conn.execute("SELECT snapshot FROM quotes WHERE id = %s", (quote_id,)).fetchone()
@@ -430,8 +430,7 @@ def offer(conn: psycopg.Connection, *, fare_cents: int, email: str, phone: str, 
     """What a reservation for this fare would be charged, with Stars and a referral as the server allows.
     The browser only asks ("use my Stars", a code); every amount is decided here. With lock=True (reserving,
     not previewing) the customer row is locked so two reservations can't spend the same Stars. list_cents and
-    floor_cents come from the quote (see quote_prices): the referral doesn't stack on the introductory offer and
-    stops at the journey's cost floor."""
+    floor_cents come from the quote (see quote_prices): the referral doesn't stack on the introductory offer."""
     terms = terms or current(conn)
     sw = sw or switches(conn)
     referrer, note = (None, None)
@@ -460,8 +459,7 @@ def on_reserved(conn: psycopg.Connection, b: dict, offer_: Offer, *, now: dateti
 def reprice(conn: psycopg.Connection, b: dict, new_fare_cents: int, *, now: datetime) -> dict:
     """The owner changed a request's price before approving it. The friend's discount follows the new fare; Stars
     stay as the rider chose, less any that no longer fit (they go straight back). Returns the booking columns.
-    The owner's price is the regular price now (no introductory offer on it), and the friend's discount still
-    stops at the journey's cost floor."""
+    The owner's price is the regular price now (no introductory offer on it)."""
     terms = current(conn)
     referral = 0
     if b["referral_cents"] or b.get("referral_code"):

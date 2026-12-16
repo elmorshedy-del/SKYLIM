@@ -233,8 +233,8 @@ def create_quote(body: QuoteIn, now: datetime = Depends(clock)) -> dict:
                           hours=body.hours if body.service == "hourly" else None,
                           pickup_at=parse_local_pickup(body.pickup_local), passengers=body.passengers,
                           large_bags=body.large_bags, carry_ons=body.carry_ons)
-        # Google's road miles for an exact address, fetched before the database transaction opens
-        cat, road = maps.with_road_miles(get_catalog(), [req.origin, req.destination])
+        # Google's road miles and tolls for an exact address, fetched before the database transaction opens
+        cat, road = maps.with_routes(get_catalog(), [req.origin, req.destination])
         with tx() as conn:
             return quotes.create_quote(conn, req, cat=cat, settings=get_settings(), now=now,
                                        session_id=body.session_id, attribution=_attribution(body.attribution),

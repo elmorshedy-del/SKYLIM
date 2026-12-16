@@ -206,10 +206,9 @@
     var was = $('#r-was'), offer = $('#r-offer');
     was.textContent = q.offer ? money(q.list_amount_cents) : '';
     offer.hidden = !q.offer;
-    offer.textContent = q.offer ? q.offer.label + ' — ' + (q.offer.limited ? money(q.offer.off_cents)
-      : q.offer.percent_off + '%') + ' off our regular price of ' + money(q.list_amount_cents) + ' until '
-      + new Date(q.offer.ends).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' })
-      + (q.offer.limited ? ' (the most this journey allows)' : '') : '';
+    offer.textContent = q.offer ? q.offer.label + ' — ' + q.offer.percent_off + '% off our regular price of '
+      + money(q.list_amount_cents) + ' until '
+      + new Date(q.offer.ends).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' }) : '';
     $('#r-meta').textContent = fmtWhen(q.pickup_at) + ' · ' + (q.price_status === 'custom' ? 'We will confirm a price personally'
       : 'All-inclusive' + (q.price_status === 'estimate' && !q.instant ? ' · confirmed before payment' : ''));
     var msgs = $('#r-msgs'); msgs.innerHTML = '';

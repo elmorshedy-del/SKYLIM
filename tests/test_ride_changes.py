@@ -76,21 +76,27 @@ NEARBY_STOP = [{"place": "bergen", "address": "1 Bridge Plaza, Fort Lee"}]
 
 
 # ------------------------------------------------------------------ what a change costs
-def test_revised_total_follows_the_market_and_floor_but_never_beats_booking_new(now):
+def test_revised_total_moves_by_the_formulas_difference_but_never_beats_booking_new(now):
     cat = get_catalog()
     ride = transfer("manhattan", "jfk")
+    m = lambda *codes: rc.market(cat, list(codes))            # noqa: E731
     price = lambda after: rc.price(cat, RULES, ride, after, fare_cents=23000, courtesy_available=False, now=now)
-    # Manhattan -> JFK is floor-bound at $230: a stop in Queens raises the floor and the market, and costs the difference
+    # booked at $230: to LaGuardia or Newark instead, the fare moves by exactly what the formula's price moves
+    for dest in ("lga", "ewr"):
+        p = price(transfer("manhattan", dest))
+        assert p.rule == "formula" and p.new_cents == 23000 + m("manhattan", dest) - m("manhattan", "jfk"), dest
+        assert p.detail["market_new"] == m("manhattan", dest) and "floor_new" not in p.detail
+    # a stop in Queens adds what the formula adds for it, but never more than reserving the changed ride new today
+    # (today's introductory offer included), keeping the premium the fare had over today's price: a change is no
+    # reason to cancel and reserve again
     with_stop = price(transfer("manhattan", "jfk", [("queens", "41-17 Main St")]))
-    assert with_stop.new_cents == 27500 and with_stop.rule == "formula"
-    # to LaGuardia instead: never more than reserving that ride new today ($170), so a change is no reason to rebook
-    lga = price(transfer("manhattan", "lga"))
-    assert lga.new_cents == 17000 == rc.fresh(cat, ["manhattan", "lga"], now) and lga.detail["capped"]
-    assert price(transfer("manhattan", "ewr")).new_cents == 20500
+    cap = rc.fresh(cat, ["manhattan", "queens", "jfk"], now) + 23000 - rc.fresh(cat, ["manhattan", "jfk"], now)
+    assert with_stop.detail["capped"] and with_stop.rule == "formula"
+    assert 23000 < with_stop.new_cents == cap < 23000 + m("manhattan", "queens", "jfk") - m("manhattan", "jfk")
 
 
 def test_a_route_that_did_not_change_never_moves(now):
-    """Traffic, a new price list or the old floor can't reprice a booked ride: only a changed route does."""
+    """Traffic or a new price list can't reprice a booked ride: only a changed route does."""
     cat = get_catalog()
     ride = transfer("bergen", "jfk")
     same = rc.Ride("transfer", "bergen", "jfk", "JFK Terminal 8", pickup_style="curbside")

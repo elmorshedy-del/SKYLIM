@@ -92,6 +92,8 @@ class Settings:
     # Empty: no address search; quotes are priced on the place list, as before.
     google_maps_api_key: str = ""
     maps_daily_limit: int = 2000      # calls to Google a day (searches, addresses, routes), so a bot can't run up a bill
+    # Google's toll estimate with each route (a dearer Routes request: rates.trip_tolls_cents); off: the crossings
+    maps_tolls: bool = True
     extra: dict = field(default_factory=dict)
 
     @property
@@ -149,6 +151,7 @@ def get_settings() -> Settings:
         trust_proxy_headers=_bool("TRUST_PROXY_HEADERS", True),
         google_maps_api_key=_str("GOOGLE_MAPS_API_KEY"),
         maps_daily_limit=_int("MAPS_DAILY_LIMIT", 2000),
+        maps_tolls=_bool("MAPS_TOLLS", True),
     )
 
 

@@ -67,8 +67,8 @@ def give(stars, email=EMAIL, phone=PHONE) -> str:
 
 def reserve(now=NOW, *, day=0, pickup=None, email=EMAIL, phone=PHONE, use_stars=False, referral=None,
             verified=None, expected=None, route=("bergen", "jfk")) -> tuple[dict, str]:
-    """A reservation as bookings.create makes it (a request; pay() approves it). Bergen to JFK is priced at its
-    cost floor; Hudson to Manhattan has room above it."""
+    """A reservation as bookings.create makes it (a request; pay() approves it), Bergen to JFK unless told
+    otherwise."""
     q = quote(now, pickup=pickup or DAYS[day], origin=route[0], destination=route[1])
     with tx() as conn:
         return bookings.create(
@@ -461,11 +461,10 @@ def test_a_friend_gets_the_welcome_and_the_referrer_earns_on_what_they_pay(gw):
     with tx() as conn:
         list_cents, floor = rewards.quote_prices(conn, b["quote_id"])
     t = rewards.default()
-    # what the introductory offer already took off counts against it (no stacking), and never below the floor
-    assert list_cents > b["fare_cents"] > floor > 0
-    assert b["referral_cents"] == t.referral_discount(b["fare_cents"], list_cents=list_cents, floor_cents=floor)
+    # what the introductory offer already took off counts against it (no stacking); prices have no floor now
+    assert list_cents > b["fare_cents"] and floor == 0
+    assert b["referral_cents"] == t.referral_discount(b["fare_cents"], list_cents=list_cents)
     assert 0 < b["referral_cents"] < t.referral_discount(b["fare_cents"])
-    assert b["fare_cents"] - b["referral_cents"] >= floor
     b = complete(pay(b, token, gw))
     net = paid(b)
     assert net == b["fare_cents"] - b["referral_cents"]
@@ -479,19 +478,21 @@ def test_a_friend_gets_the_welcome_and_the_referrer_earns_on_what_they_pay(gw):
     assert balance("host@example.com") == 1 + net // 100
 
 
-def test_a_code_on_a_fare_at_its_floor_takes_nothing_off_but_the_referrer_still_earns(gw):
+def test_a_code_where_the_offer_took_more_takes_nothing_off_but_the_referrer_still_earns(gw):
     everything_on()
     code = referrer_code()
+    far = ("ocean", "jfk")                      # a long ride: the introductory offer takes off more than $50
     with tx() as conn:                          # what the booking card is told before the rider reserves
-        q = quote(NOW, pickup=DAYS[0])
+        q = quote(NOW, pickup=DAYS[0], origin=far[0], destination=far[1])
         snap = conn.execute("SELECT snapshot FROM quotes WHERE id = %s", (q["quote_id"],)).fetchone()["snapshot"]
-        assert q["amount_cents"] == snap["floor_cents"]                       # Bergen to JFK sells at its floor
+        assert snap["list_cents"] - q["amount_cents"] >= rewards.default().friend_max_cents
+        assert "floor_cents" not in snap                                      # prices have no floor now
         o = rewards.offer(conn, fare_cents=q["amount_cents"], email=EMAIL, phone=PHONE, use_stars=False,
-                          referral_code_given=code, list_cents=snap["list_cents"], floor_cents=snap["floor_cents"])
+                          referral_code_given=code, list_cents=snap["list_cents"])
         v = o.view(rewards.current(conn), verified=False)
     assert v["referral_cents"] == 0 and v["referral"]["applied"] and v["referral"]["code"] == code
     assert "still earns Stars" in v["referral"]["message"]
-    b = complete(pay(*reserve(referral=code), gw))
+    b = complete(pay(*reserve(referral=code, route=far), gw))
     assert b["referral_cents"] == 0 and b["referral_code"] == code
     assert customer()["referred_by"] == customer("host@example.com")["id"]
     assert balance("host@example.com") == 1 + paid(b) // 100

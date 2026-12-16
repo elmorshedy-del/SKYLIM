@@ -1,16 +1,20 @@
 """Exact addresses (Google Maps Platform): address search as the rider types, the chosen address's place, and the
-road distance between a pickup and a drop-off — so a quote is priced on the rider's own addresses, as Uber prices.
+road distance and tolls between a pickup and a drop-off — so a quote is priced on the rider's own addresses, as Uber
+prices.
 
     suggest(text, session)       Places API (New) Autocomplete, United States, inside the service area
     resolve(place_id, session)   Place Details (New), Essentials fields only -> a signed point code (domain/points.py),
                                  or the catalog's code for an airport, a borough or a county as a whole
-    with_road_miles(cat, codes)  Routes API (Compute Routes, without live traffic): road miles for each leg with an
-                                 exact address, put in the catalog's params["road_miles"] for rates.road_miles
+    with_routes(cat, codes)      Routes API (Compute Routes, without live traffic): road miles and the toll estimate
+                                 (E-ZPass) for each leg with an exact address, in the direction its crossings are
+                                 paid, put in the catalog's params["road_miles"] and params["route_tolls"] for
+                                 rates.road_miles and rates.trip_tolls_cents
 
 Every call goes through the server with one key (GOOGLE_MAPS_API_KEY: never sent to the browser). Results are kept
 in memory — suggestions 10 minutes, places and routes 24 hours (Google allows coordinates to be kept up to 30 days) —
-and the calls a day are capped (MAPS_DAILY_LIMIT), so a bot can't run up the bill. Without a key, past the cap or
-when Google fails, the site works as before: the place list, priced on the road model (rates.road_miles).
+and the calls a day are capped (MAPS_DAILY_LIMIT), so a bot can't run up the bill. A route with tolls is a dearer
+request (MAPS_TOLLS turns it off: the crossings are priced instead). Without a key, past the cap or when Google fails,
+the site works as before: the place list, priced on the road model (rates.road_miles) and the crossings.
 Google's terms: show "powered by Google" with the suggestions (static/site.js does), and use the results with Google
 Maps services only.
 """
@@ -238,43 +242,90 @@ def resolve(cat: Catalog, place_id: str, session: str) -> dict:
     return {"code": code, "label": label, "address": address, "precise": bool(types & PRECISE)}
 
 
-# ------------------------------------------------------------------ road distance
-def road_miles(a: Place, b: Place) -> Optional[float]:
-    """Google's driving distance from a to b without live traffic, in miles; None when it can't be had."""
-    key = (round(a.lat, 4), round(a.lon, 4), round(b.lat, 4), round(b.lon, 4))
+# ------------------------------------------------------------------ road distance and tolls
+TOLL_PASSES = ["US_NJ_EZPASSNJ", "US_NY_EZPASSNY"]       # E-ZPass, as the car pays
+ROUTE_FIELDS = "routes.distanceMeters,routes.duration"
+TOLL_FIELDS = ROUTE_FIELDS + ",routes.travelAdvisory.tollInfo"
+EAST, WEST = {"NY", "CT"}, {"NJ", "PA"}
+
+
+def paying_direction(a: Place, b: Place) -> tuple[Place, Place]:
+    """A leg in the direction its crossings are paid, so a journey and its return have one price (rates: the same
+    both ways): from New Jersey or Pennsylvania into New York or Connecticut (the Port Authority's Hudson crossings
+    are paid going east), from New Jersey into Pennsylvania (the Delaware bridges are paid going west), otherwise in
+    a fixed order."""
+    for first, second in ((WEST, EAST), ({"NJ"}, {"PA"})):
+        if a.state in first and b.state in second:
+            return a, b
+        if b.state in first and a.state in second:
+            return b, a
+    return (a, b) if (a.lat, a.lon) <= (b.lat, b.lon) else (b, a)
+
+
+def _cents(money: dict) -> Optional[int]:
+    """Google's Money ({"currencyCode", "units", "nanos"}) in US cents; None for another currency."""
+    if not isinstance(money, dict) or money.get("currencyCode", "USD") != "USD":
+        return None
+    try:
+        return round(int(money.get("units") or 0) * 100 + int(money.get("nanos") or 0) / 10_000_000)
+    except (TypeError, ValueError):
+        return None
+
+
+def tolls_cents(route: dict) -> Optional[int]:
+    """The tolls on a route Google computed with TOLLS (travelAdvisory.tollInfo), in cents: 0 where it has none,
+    None where it has tolls Google can't price (the crossings are priced then)."""
+    info = (route.get("travelAdvisory") or {}).get("tollInfo")
+    if info is None:
+        return 0
+    prices = [c for c in (_cents(m) for m in info.get("estimatedPrice") or []) if c is not None]
+    return prices[0] if prices else None
+
+
+def route(a: Place, b: Place) -> Optional[dict]:
+    """Google's route between two places without live traffic, in the direction its crossings are paid
+    (paying_direction): {"miles", "tolls_cents"} — tolls None when MAPS_TOLLS is off or Google can't price them.
+    None when it can't be had."""
+    a, b = paying_direction(a, b)
+    tolls = get_settings().maps_tolls
+    key = (round(a.lat, 4), round(a.lon, 4), round(b.lat, 4), round(b.lon, 4), tolls)
     hit = _routes.get(key)
     if hit is not None:
         return hit
-    j = _post(ROUTES_URL, {
-        "origin": {"location": {"latLng": {"latitude": a.lat, "longitude": a.lon}}},
-        "destination": {"location": {"latLng": {"latitude": b.lat, "longitude": b.lon}}},
-        "travelMode": "DRIVE", "routingPreference": "TRAFFIC_UNAWARE", "units": "IMPERIAL"},
-        "routes.distanceMeters,routes.duration")
+    body = {"origin": {"location": {"latLng": {"latitude": a.lat, "longitude": a.lon}}},
+            "destination": {"location": {"latLng": {"latitude": b.lat, "longitude": b.lon}}},
+            "travelMode": "DRIVE", "routingPreference": "TRAFFIC_UNAWARE", "units": "IMPERIAL"}
+    if tolls:
+        body.update(extraComputations=["TOLLS"], routeModifiers={"tollPasses": TOLL_PASSES})
+    j = _post(ROUTES_URL, body, TOLL_FIELDS if tolls else ROUTE_FIELDS)
     try:
-        meters = float(j["routes"][0]["distanceMeters"]) if j else None
+        found = j["routes"][0] if j else None
+        meters = float(found["distanceMeters"]) if found else None
     except (KeyError, IndexError, TypeError, ValueError):
-        meters = None
+        found, meters = None, None
     if meters is None or meters <= 0:
         return None
-    miles = round(meters / METERS_PER_MILE, 2)
-    _routes.put(key, miles)
-    return miles
+    out = {"miles": round(meters / METERS_PER_MILE, 2), "tolls_cents": tolls_cents(found) if tolls else None}
+    _routes.put(key, out)
+    return out
 
 
-def with_road_miles(cat: Catalog, codes) -> tuple[Catalog, str]:
-    """The catalog with Google's road miles for every leg of this route (codes in turn; None skipped) that has an
-    exact address, and how the legs with one were measured: "google", "model" (Google couldn't be reached: the road
-    model) or "" (no exact address). Legs between catalog places keep the published distances and the road model, so
-    the website's prices and quotes agree."""
+def with_routes(cat: Catalog, codes) -> tuple[Catalog, str]:
+    """The catalog with Google's road miles and toll estimate for every leg of this route (codes in turn; None
+    skipped) that has an exact address, and how the legs with one were measured: "google", "model" (Google couldn't
+    be reached: the road model and the crossings) or "" (no exact address). Legs between catalog places keep the
+    published distances, the road model and the crossings, so the website's prices and quotes agree."""
     codes = [c for c in codes if c]
     legs = [(a, b) for a, b in zip(codes, codes[1:]) if a != b and (points.is_point(a) or points.is_point(b))]
     if not legs:
         return cat, ""
-    known, how = dict(cat.params.get("road_miles", {})), "google"
+    miles, tolls, how = dict(cat.params.get("road_miles", {})), dict(cat.params.get("route_tolls") or {}), "google"
     for a, b in legs:
-        miles = road_miles(cat.places[a], cat.places[b]) if enabled() else None
-        if miles is None:
+        r = route(cat.places[a], cat.places[b]) if enabled() else None
+        if r is None:
             how = "model"
             continue
-        known[(a, b)] = miles
-    return replace(cat, params={**cat.params, "road_miles": known}), how
+        miles[(a, b)] = r["miles"]
+        if r["tolls_cents"] is not None:
+            tolls[(a, b)] = r["tolls_cents"]
+    return replace(cat, params={**cat.params, "road_miles": miles, "route_tolls": tolls}), how

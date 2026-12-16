@@ -38,8 +38,9 @@ def instant_allowed(conn: psycopg.Connection, *, eligible: bool, pickup_at: date
 
 def create_quote(conn: psycopg.Connection, req: TripRequest, *, cat: Catalog, settings: Settings, now: datetime,
                  session_id: Optional[str] = None, attribution: Optional[dict] = None, road_source: str = "") -> dict:
-    """Price, check and keep a quote. `cat` may carry Google's road miles for an exact address (maps.with_road_miles);
-    `road_source` says how they were measured ("google", or "model" when Google couldn't be reached)."""
+    """Price, check and keep a quote. `cat` may carry Google's road miles and tolls for an exact address
+    (maps.with_routes); `road_source` says how they were measured ("google", or "model" when Google couldn't be
+    reached)."""
     d: QuoteDecision = decide_quote(cat, req, now=now, min_notice_minutes=settings.min_notice_minutes,
                                     max_advance_days=settings.max_advance_days)
     avail = (availability.fit(conn, cat, availability.job_from_decision(cat, req, d), now, settings)
