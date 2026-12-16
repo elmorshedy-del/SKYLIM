@@ -94,7 +94,7 @@ SLOTS: dict[str, Photo] = {
                                 "photographer and licence to be recorded"),
     "escalade.showcase": Photo(
         "escalade-showcase.jpg",
-        "Black leather captain’s chairs beneath the Escalade’s panoramic roof",
+        "Black Cadillac Escalade: panoramic cabin, curbside exterior, and cargo space with the third row folded",
         source="Exact Escalade showcase supplied and approved by the owner (December 2026)"),
     # The Celeste Escalade (landing pages)
     "cabin.1": Photo(
