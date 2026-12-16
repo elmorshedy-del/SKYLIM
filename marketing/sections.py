@@ -252,7 +252,11 @@ def escalade_showcase() -> str:
     """Homepage-only showcase, using the owner's approved, uncropped composition."""
     return f"""
 <section class="escalade-reference" id="cabin" aria-labelledby="cabin-h">
-  <h2 class="escalade-reference-sr" id="cabin-h">The Celeste Escalade</h2>
+  <div class="cabin-head">
+    <p class="kicker">The Celeste Escalade</p>
+    <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
+    <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
+  </div>
   <figure class="escalade-reference-figure">
     {images.img("escalade.showcase")}
     <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta"
