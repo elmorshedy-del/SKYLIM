@@ -29,7 +29,7 @@ from ..db import tx
 from ..domain import meeting, points, rates
 from ..domain import ride_changes as rc
 from ..domain.catalog import Catalog, get_catalog
-from ..domain.pricing import route_class
+from ..domain.pricing import licensed, quoted_personally, route_class
 from ..domain.status import ACTIVE_TRIP, Status
 from ..errors import Conflict, Invalid, NotFound, Unavailable
 from . import availability, bookings, money, notifications
@@ -145,12 +145,12 @@ def _check_route(cat: Catalog, ride: rc.Ride) -> None:
     """A changed route must still be one we may drive and price online (the same rules as a new reservation)."""
     places = ride.route_places()
     for there in places[1:]:
-        if there != ride.origin and not cat.authority.get(route_class(cat, ride.origin, there), False):
+        if there != ride.origin and not licensed(cat, route_class(cat, ride.origin, there)):
             raise Conflict("We arrange that journey personally. Please call us to change your ride.",
                            code="arranged_personally")
     if ride.service == "transfer":
         est = rates.route(cat, [cat.places[c] for c in places])
-        if est.committed_minutes > cat.params["max_committed_min_for_instant_price"]:
+        if quoted_personally(cat, est):
             raise Conflict("A journey this long is arranged personally. Please call us to change your ride.",
                            code="arranged_personally")
 

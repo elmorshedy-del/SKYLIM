@@ -1,7 +1,91 @@
 # Price changes
 
-A record of every deliberate change to how the site prices a journey: what changed, why, what it did to real
-prices, and how to undo it. Newest first.
+How to change a price or a discount, then a record of every deliberate change to how the site prices a journey:
+what changed, why, what it did to real prices, and how to undo it, newest first.
+
+## How to change a price or a discount
+
+Every price the site shows or charges is worked out by one function from the numbers in `data.PRICING` (data.py):
+the reservation form's quote, the Pricing page and its fares map, the landing pages' "from" prices and the prices
+written into their text and questions, `pricing.md`, and the rates given to search engines. No price is typed in
+anywhere else. So a change is one edit in data.py, then a deploy: the deploy rebuilds every page (`build.py`).
+
+| To change | Edit, in `data.PRICING` | For example |
+|---|---|---|
+| The minimum fare, for prices and Stars alike | `"tariff"` → `"minimum_cents"` | `15000` is $150 |
+| The premium for New York outside the city and Connecticut | `"tariff"` → `"suburb_premium"` → `"factor"` | `1.25` is +25%, `1.0` none |
+| Point-to-point prices | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts | the comments beside them say what each does |
+| The hourly rate | `"hourly_cents"`, `"hourly_min_hours"` | `15000` is $150 an hour |
+| The introductory discount | `"introductory"`: `"percent_off"`, `"ends_local"`, `"label"`, `"active"` | `"active": False` ends it at once |
+
+**Discounts.**
+- The introductory offer takes `percent_off` off every regular price, rounded down to $5, until `ends_local` (New
+  York time). While it runs, quotes charge it and every page shows today's price with the regular one struck
+  through, explaining the offer once. After `ends_local` the pages show the regular price again by themselves, even
+  before the next deploy, and quotes stop taking it off.
+- Stars and the referral discount are the owner's to set in `/admin` → Celeste Stars, not in data.py; they take
+  effect at once, with no deploy. Offers never add up: a friend's discount gives only what it adds beyond the
+  introductory offer. While "Stars may take a fare below the minimum fare" is off, Stars stop at the same minimum
+  fare as prices.
+
+**After a change.** Push it to a branch and have the test agent check it (docs/TEST-AGENT.md) before it goes live.
+Some tests hold today's prices on purpose, so that no price changes unnoticed: the test agent's report names any
+that fail, and they are updated in the same change. Pictures and emails that show prices are approved again through
+the test request's `Approve:` line.
+
+**Where the code is** (for a developer):
+- `app/domain/rates.py`: the formula (`journey`, `market_cents`), `minimum_cents`, `current_offer`, `introductory`.
+- `app/domain/pricing.py`: the price a client sees, `journey_fare`, `hourly_fare`, and a reservation's quote,
+  `decide_quote`, on the same rules: `licensed` (a licence switched on in `data.OPERATIONS["authority"]` covers the
+  route), `quoted_personally` (too long to price instantly), `with_offer` (the introductory offer).
+- `marketing/prices.py`: the only place the built pages get a price or the offer from; it adds the moment the pages
+  are built and the offer's wording.
+- `tests/test_one_price.py` keeps it that way: a page shows what a quote charges, a town's fare on the map is the
+  quote from that town, one minimum serves prices and Stars, a route no licence covers is on request everywhere, a
+  price or a discount changed in data.PRICING reaches every page, and no page works a price out on its own.
+
+---
+
+## December 16, 2026, later that day: one price function for every page, one minimum fare
+
+Branch `claude/fare-map-polish`, on top of `claude/suburb-premium-fare-map`. **No price changed**: every page was
+rebuilt and every price on it came out the same (the fares map's data is identical, town by town).
+
+### Why
+
+The owner asked for the prices, discounts included, to sit in one place, so they can be changed everywhere, the map
+included. The numbers already did (data.PRICING), but the rules deciding which price a page shows had been copied
+into five places, and the copies had drifted apart:
+
+- The landing pages, `pricing.md` and the Pricing page's journey list priced any journey, even one no licence
+  switched on covers, which the reservation form and the map offer only on request. No page names such a journey
+  today, so nothing showed wrong, but the next one would have.
+- Stars kept to a second, older minimum fare: $125 (`PRICING["min_fare_cents"]`), while prices kept to $150. The
+  owner's Stars page said "The minimum fare is $125."
+- The fares map read the offer through a made-up $1,000 price and wrote its own sentence about it, so the Pricing
+  page explained the offer twice (a site rule, checked by `tests/test_seo.py`, says once).
+
+### What changed
+
+- `app/domain/pricing.py`: `journey_fare` and `hourly_fare` give the price a client sees (a `Fare`: the regular price,
+  today's price and the offer). The reservation quote, `decide_quote`, uses the same rules, now written once:
+  `licensed`, `quoted_personally`, `with_offer`.
+- `app/domain/rates.py`: `minimum_cents`, the one minimum fare, and `current_offer`, the one place the offer is read.
+- `marketing/prices.py` (new): the only place the pages get a price from (`journey`, `hourly`, `offer`, `money`,
+  `offer_sentence`). `marketing/seo.py`, `sections.py` and `fare_map.py` use it; their own copies of the rules are gone.
+- One minimum fare: `PRICING["min_fare_cents"]` is removed. Whenever the owner switches off "Stars may take a fare
+  below the minimum fare" (`/admin` → Celeste Stars), Stars now stop at `rates.minimum_cents`, $150, where they
+  stopped at $125. That setting is on by default (data.STARS), so riders see no change unless the owner has switched
+  it off. The owner's Stars page now says "The minimum fare is $150."
+- The fares map no longer repeats the offer sentence: the Pricing page states it once, at the top.
+- Ride changes (`app/services/ride_changes.py`) and the owner's tools (`tools/rate_model.py`,
+  `tools/tested_trips.py`) use the shared rules too.
+- `tests/test_one_price.py` (new) holds it together; data.py's pricing section points here.
+
+### How to undo it
+
+Revert the commit "One price function for every page; one minimum fare" (`git revert <its id>`): the copies come
+back, and so does Stars' $125 minimum. Nothing else depends on it.
 
 ---
 

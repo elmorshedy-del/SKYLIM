@@ -135,7 +135,7 @@ STARS = {
         "spend_min_stars": 500,               # Stars can be used once a rider has this many…
         "spend_step_stars": 100,              # …in steps of this many ($5)
         "spend_max_percent": 50,              # Stars pay at most this share of a fare, so a real payment remains
-        "spend_below_min_fare": True,         # may Stars take the amount charged below PRICING["min_fare_cents"]?
+        "spend_below_min_fare": True,         # may Stars take a fare below the minimum fare (rates.minimum_cents)?
         "friend_percent": 15,                 # a referred friend's first ride: this much off…
         "friend_max_cents": 5_000,            # …up to $50
         "referrer_stars_per_dollar": "1",     # the referrer earns this many Stars per $1 the friend pays…
@@ -327,6 +327,11 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 
 # ----------------------------------------------------------------- pricing
 # Inputs to the pricing in app/domain/rates.py. Every number is the owner's to confirm.
+# The one source of every price and discount: change a number here and, at the next deploy, every price follows: the
+# reservation form's quote, the Pricing page and its fares map, the landing pages, pricing.md, the rates for search
+# engines, and Stars (they keep to the same minimum fare). How, step by step: docs/PRICE-CHANGES.md, "How to change a
+# price or a discount". The code that turns these numbers into the price a client sees: app/domain/pricing.py
+# (journey_fare, hourly_fare, decide_quote); the pages get it through marketing/prices.py.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
     "version": "2026-12-16-pre-dawn",
@@ -381,7 +386,8 @@ PRICING = {
     #     only $4-6 from these areas, so at Uber's level they sat below Uber's own rush price while New Jersey sat
     #     well above it, and every limousine company prices them far higher (docs/PRICE-CHANGES.md). Set factor to
     #     1.0 to undo it. New Jersey, Pennsylvania and trips within New York City are not touched.
-    #   * minimum_cents: the least any journey costs (the regular price; the launch offer still takes its share).
+    #   * minimum_cents: the least any journey costs (the regular price; the launch offer still takes its share), and
+    #     the floor Stars keep to while the owner has them stop at the minimum fare (rates.minimum_cents).
     # Rounded up to $5, all-in (tolls, congestion charges, gratuity). One price both ways (Uber charges about 1.5
     # times as much for the same trip starting in New York City). No cost floor: a discount takes off what it says.
     # Priced on exact addresses where the pickup and drop-off are given (Google road miles and tolls,
@@ -431,8 +437,6 @@ PRICING = {
     # Out from the price reference, waiting at the pickup, the journey, the drop-off and the empty drive back
     # (rates.Estimate.committed_minutes); real bookings are scheduled from the home base (OPERATIONS["home_base"]).
     "price_reference": "manhattan",       # the car's commitment worked out from Midtown
-    # the least Stars may bring a fare to while "Stars may take a fare below the minimum fare" is off
-    "min_fare_cents": 12500,
     "max_committed_min_for_instant_price": 480,
     # drive-time planning model (straight line x detour, distance-dependent speed, crossing penalty)
     "detour_factor": 1.3, "base_mph": 30, "max_extra_mph": 25, "mph_per_mile": 0.25,
@@ -449,7 +453,10 @@ PRICING = {
     "service_buffer_min": 20,             # padding after the empty return before the next job
 
     # Introductory offer. List prices stay at the long-run level (the reference price clients remember);
-    # the offer is a time-boxed discount from them, rounded down to $5 (rates.introductory).
+    # the offer is a time-boxed discount from them, rounded down to $5 (rates.introductory): percent_off off every
+    # price, quotes and pages alike, until ends_local (New York time); "active": False ends it at once. While it runs
+    # the pages strike the regular price through and say why once; past ends_local they show the regular price again
+    # by themselves, even before the next deploy.
     # Ending a discount meets far less resistance than raising a posted price (Kahneman,
     # Knetsch & Thaler, AER 1986). NYC rule 6 RCNY 5-95: offered at launch (service not sold for more than
     # six weeks before), and the regular price must then be charged for at least 30 days.

@@ -1,0 +1,232 @@
+"""One price, everywhere: every price the site shows comes from one function, on data.PRICING.
+
+app.domain.pricing.journey_fare (a journey) and hourly_fare (the hourly rate) work a price out; marketing/prices.py hands
+it to the pages (the Pricing page, its fare map, the landing pages, pricing.md and the rates for search engines); a
+reservation is quoted by pricing.decide_quote on the same rules. So a page shows what a quote charges, and a price or a
+discount changed in data.PRICING changes on every one of them, the map included (docs/PRICE-CHANGES.md). Once the pages
+priced journeys their own way: they priced routes no licence covered, and Stars kept to a second minimum ($125 against
+$150).
+"""
+from __future__ import annotations
+
+import ast
+import json
+import re
+from dataclasses import replace
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+import data
+import landing_pages
+from app.config import LOCAL_TZ
+from app.domain import points, pricing, rates
+from app.domain.catalog import get_catalog
+from app.domain.rewards import dollars
+from app.services import rewards
+from app.web import admin_stars
+from marketing import fare_map, page as site, prices, sections, seo
+
+ROOT = Path(__file__).resolve().parent.parent
+ENDS = datetime.strptime(data.PRICING["introductory"]["ends_local"], "%Y-%m-%dT%H:%M").replace(tzinfo=LOCAL_TZ)
+DURING, AFTER = ENDS - timedelta(days=30), ENDS + timedelta(minutes=1)     # while the offer runs (if on), after it
+KEY = points.signing_key("test")
+PRICING_PAGE = next(p for p in landing_pages.MENU_PAGES if p["path"] == "/pricing")
+TOKEN = re.compile(r"\{([a-z-]+)>([a-z-]+)\}")
+
+
+def quote(cat, origin: str, destination: str | None = None, *, hours: int | None = None, at: datetime = DURING):
+    """A reservation's quote, made at `at` for a pickup three days later (two guests, a bag)."""
+    req = pricing.TripRequest(service="hourly" if hours else "transfer", origin=origin, destination=destination,
+                              pickup_at=at + timedelta(days=3), passengers=2, large_bags=1, hours=hours)
+    return pricing.decide_quote(cat, req, now=at, min_notice_minutes=240, max_advance_days=365)
+
+
+def shown_journeys() -> set[tuple[str, str]]:
+    """Every journey a page names a price for: the popular journeys, each landing page's routes and airport samples, and
+    every price written into the copy ({origin>destination})."""
+    pairs = set(data.POPULAR_JOURNEYS)
+    for p in landing_pages.PAGES + landing_pages.MENU_PAGES:
+        pairs |= {tuple(r) for r in p.get("routes", [])} | {tuple(s) for *_, s in p.get("airports", [])}
+    pairs |= set(TOKEN.findall(json.dumps([landing_pages.PAGES, landing_pages.MENU_PAGES, data.FAQS], default=str)))
+    return pairs
+
+
+def map_fares(doc: dict) -> list[list[int]]:
+    """Every [regular, today] the fare map shows (On request left out)."""
+    return [f for s in doc["states"].values() for p in s["pins"] for f in p["fares"].values() if f]
+
+
+@pytest.fixture
+def owner_sets(monkeypatch):
+    """Change data.PRICING as the owner does before a deploy, e.g. owner_sets("tariff", "minimum_cents", 40_000): the
+    catalog is built again from it, the pages are built on the clock at DURING, and everything is put back after."""
+    monkeypatch.setattr(prices, "now", lambda: DURING)
+
+    def change(*path_and_value):
+        *path, key, value = path_and_value
+        d = data.PRICING
+        for k in path:
+            d = d[k]
+        monkeypatch.setitem(d, key, value)
+        get_catalog.cache_clear()
+    yield change
+    monkeypatch.undo()
+    get_catalog.cache_clear()
+
+
+# ------------------------------------------------------------------ a page shows what a quote charges
+@pytest.mark.parametrize("at", [DURING, AFTER], ids=["offer-time", "after-the-offer"])
+def test_every_journey_costs_on_a_page_what_a_quote_charges(at):
+    """Between any two places of data.PLACES: the price, the regular price and the offer a page would show are those a
+    reservation is quoted at that moment; where a page says "on request", no quote books it online."""
+    cat = get_catalog()
+    for a in cat.places:
+        for b in cat.places:
+            if a == b:
+                continue
+            fare, q = prices.journey(a, b, at), quote(cat, a, b, at=at)
+            if fare is None:
+                assert not q.eligible and {"authority_arranged", "custom_route"} & set(q.reasons), (a, b)
+            else:
+                assert (fare.list_cents, fare.cents, fare.offer) == (q.list_cents, q.amount_cents, q.offer), (a, b)
+
+
+def test_every_journey_a_page_names_is_priced_online():
+    """The journeys the pages advertise all have a price (no page offers what it can't price)."""
+    missing = [(a, b) for a, b in sorted(shown_journeys()) if prices.journey(a, b, DURING) is None]
+    assert missing == []
+
+
+def test_the_hourly_rate_shown_is_what_an_hour_costs():
+    """The hourly rate the Pricing page shows, times the hours, is what a quote charges for them, during the offer and
+    after it."""
+    cat = get_catalog()
+    p = cat.params
+    for at in (DURING, AFTER):
+        rate = prices.hourly(at)
+        assert rate.list_cents == p["hourly_cents"]
+        for hours in range(p["hourly_min_hours"], p["hourly_max_hours"] + 1):
+            q = quote(cat, "manhattan", hours=hours, at=at)
+            assert (q.list_cents, q.amount_cents) == (hours * rate.list_cents, hours * rate.cents), (at, hours)
+
+
+def test_a_towns_fare_on_the_map_is_what_a_rider_there_is_quoted():
+    """Each town's fare on the map, today's and the regular one, is the quote for a pickup at the town's centre (an exact
+    address there, in its county); "On request" exactly where no quote books the journey online."""
+    cat = get_catalog()
+    doc = fare_map.map_data(DURING)
+    for st, towns in fare_map.TOWNS.items():
+        pins = {p["name"]: p for p in doc["states"][st]["pins"]}
+        for name, lat, lon, area, *_ in towns:
+            here = points.encode(lat=lat, lon=lon, state=st, county=area, label=name, key=KEY)
+            for to, (dest, *_) in fare_map.DEST.items():
+                shown, q = pins[name]["fares"][to], quote(cat, here, dest)
+                if shown is None:
+                    assert not q.eligible and {"authority_arranged", "custom_route"} & set(q.reasons), (name, to)
+                else:
+                    assert shown == [q.list_cents // 100, q.amount_cents // 100], (name, to, shown)
+
+
+# ------------------------------------------------------------------ one minimum, one licence rule
+def test_one_minimum_fare_for_prices_and_stars():
+    """The minimum fare is one number, data.PRICING["tariff"]["minimum_cents"]: no journey's regular price is below it,
+    and Stars, while the owner keeps them above the minimum fare, keep to the same one, as the owner's Stars page says."""
+    cat = get_catalog()
+    least = rates.minimum_cents(cat)
+    assert least == data.PRICING["tariff"]["minimum_cents"] > 0
+    assert "min_fare_cents" not in data.PRICING                     # the second minimum Stars once kept to ($125)
+    assert rewards.min_fare_cents() == rewards.default().min_fare_cents == least
+    hints = [hint for _, rows in admin_stars.EDITOR for key, _, hint, _ in rows if key == "spend_below_min_fare"]
+    assert hints == [f"The minimum fare is {dollars(least)}."]
+    assert min(rates.journey(cat, cat.places[a], cat.places[b]).cents
+               for a in cat.places for b in cat.places if a != b) >= least
+
+
+def test_a_route_no_licence_covers_is_on_request_everywhere():
+    """While no licence switched on in data.OPERATIONS["authority"] covers a route, no page prices it — not the copy,
+    the journey lists or the map — and no quote books it online. Switched on, the same function prices it."""
+    cat = get_catalog()
+    samples = [("bergen", "ewr"), ("westchester", "ewr"), ("fairfield", "ewr"), ("westchester", "hpn")]
+    off = [(a, b) for a, b in samples if not pricing.licensed(cat, pricing.route_class(cat, a, b))]
+    if not off:
+        pytest.skip("every licence is switched on: no route is on request")
+    a, b = off[0]
+    assert prices.journey(a, b, DURING) is None
+    assert seo.fill(f"{{{a}>{b}}}") == "a price on request"
+    assert sections.price_tag(a, b) == "" and sections.journey_items([(a, b)]) == ""
+    q = quote(cat, a, b)
+    assert not q.eligible and "authority_arranged" in q.reasons
+    doc = fare_map.map_data(DURING)
+    st, to = cat.places[a].state, next((k for k, v in fare_map.DEST.items() if v[0] == b), None)
+    if to and st in doc["states"]:
+        assert all(p["fares"][to] is None for p in doc["states"][st]["pins"])
+    on = replace(cat, authority={**cat.authority, pricing.route_class(cat, a, b): True})
+    fare = pricing.journey_fare(on, cat.places[a], cat.places[b], DURING)
+    assert fare is not None and fare.list_cents == rates.journey(cat, cat.places[a], cat.places[b]).cents
+
+
+# ------------------------------------------------------------------ change data.PRICING, every page follows
+def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
+    """The owner raises the minimum fare to $400 and the hourly rate to $175, in data.PRICING alone: a quote, the
+    Pricing page, its fare map, pricing.md and the prices in the copy all follow."""
+    owner_sets("tariff", "minimum_cents", 40_000)
+    owner_sets("hourly_cents", 17_500)
+    cat = get_catalog()
+    assert quote(cat, "manhattan", "jfk").list_cents >= 40_000
+    assert prices.hourly().list_cents == 17_500 and seo.fill("{hourly}") == "$175"
+    md = seo.pricing_md()
+    assert "$175 per hour" in md
+    listed = [int(x.replace(",", "")) for x in re.findall(r"\| \$([\d,]+) \|", md)]
+    assert listed and min(listed) >= 400, listed
+    regular = [r for r, _ in map_fares(fare_map.map_data())]
+    assert regular and min(regular) >= 400
+    a, b = sorted(shown_journeys())[0]
+    assert seo.fill(f"{{{a}>{b}}}") == prices.money(prices.journey(a, b).list_cents)
+    html = site.render_menu(PRICING_PAGE)
+    assert prices.money(prices.hourly().list_cents) in html and "$175" in html
+
+
+def test_a_discount_changed_in_data_pricing_changes_everywhere(owner_sets):
+    """The owner makes the introductory offer 20% off, then switches it off, in data.PRICING alone: every price a page
+    shows and every quote follow; with no offer running no price is struck through and no page mentions one."""
+    owner_sets("introductory", "active", True)
+    owner_sets("introductory", "percent_off", 20)
+    cat = get_catalog()
+    fare = prices.journey("manhattan", "jfk")
+    assert fare.offer and fare.cents == int(fare.list_cents * 80 / 100) // 500 * 500
+    assert quote(cat, "manhattan", "jfk").amount_cents == fare.cents
+    assert "20% off our regular prices" in sections.fares_note()
+    for r, today in map_fares(fare_map.map_data()):
+        assert today == int(r * 100 * 80 / 100) // 500 * 500 // 100, (r, today)
+    html = site.render_menu(PRICING_PAGE)
+    assert html.count("data-offer-note") == 1 and "data-regular" in html
+
+    owner_sets("introductory", "active", False)
+    cat = get_catalog()
+    assert prices.offer() is None and quote(cat, "manhattan", "jfk").offer is None
+    fare = prices.journey("manhattan", "jfk")
+    assert fare.cents == fare.list_cents and fare.offer is None
+    doc = fare_map.map_data()
+    assert doc["offerEnds"] is None and all(r == today for r, today in map_fares(doc))
+    for p in [PRICING_PAGE] + landing_pages.PAGES:
+        html = site.render_menu(p) if p is PRICING_PAGE else site.render_landing(p)
+        assert "data-regular" not in html and "data-offer-note" not in html, p["path"]
+
+
+# ------------------------------------------------------------------ one place
+def test_pages_get_every_price_from_one_place():
+    """No page works a price out itself: in marketing/, only prices.py asks the pricing functions. (A page that priced
+    journeys its own way once showed prices for routes no licence covered.)"""
+    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "hourly", "minimum_cents"},
+            "pricing": {"journey_fare", "hourly_fare", "with_offer", "decide_quote"}}
+    found = []
+    for f in sorted((ROOT / "marketing").glob("*.py")):
+        if f.name == "prices.py":
+            continue
+        for node in ast.walk(ast.parse(f.read_text())):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and isinstance(node.func.value, ast.Name) and node.func.attr in asks.get(node.func.value.id, ())):
+                found.append(f"{f.name}:{node.lineno} {node.func.value.id}.{node.func.attr}")
+    assert found == []

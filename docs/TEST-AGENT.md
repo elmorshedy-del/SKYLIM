@@ -23,28 +23,30 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/suburb-premium-fare-map      (test its newest commit; write that commit's id in the report)
-Changed:  1. Prices (not live yet): +25% on journeys priced on the New York/Connecticut tariff when either end
-             is in New York outside the five boroughs or in Connecticut (not airports): Long Island,
-             Westchester, the Hudson Valley, Connecticut. New Jersey and within-the-city trips are unchanged.
-             New $150 minimum on every journey, so short trips rose too (Manhattan to JFK $120 to $150,
-             Manhattan to LaGuardia $100 to $150, Hoboken to Newark $120 to $150). Pages rebuilt. Full notes:
-             docs/PRICE-CHANGES.md.
-          2. The Pricing page has a new fares-by-town map (marketing/fare_map.py, static/fare-map.js and .css):
-             pick a state and Newark/JFK/Midtown, every town shows its fare, tapping one opens a card whose
-             "Reserve this ride" opens the reservation form with the town and destination filled in. On a
-             phone the card rises from the bottom of the screen. Newark shows "On request" under the current
-             licence settings and links to Contact.
-          3. static/site.js: the journey links ("Popular journeys") now open the reservation form through one
-             shared click handler instead of one handler per link. They should behave exactly as before.
-Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, and the new map on the
-             Pricing page), each --desktop and --phone: rider--pricing, rider--home, rider--faq,
+Branch:   claude/fare-map-polish      (test its newest commit; write that commit's id in the report)
+Changed:  Everything on claude/suburb-premium-fare-map (the new prices: +25% outside the city in New York and in
+          Connecticut, a $150 minimum; the fares-by-town map on the Pricing page), plus:
+          1. One price function for every page; no price changed. The Pricing page, its fares map, the landing
+             pages, pricing.md and the rates for search engines get every price from marketing/prices.py, which
+             asks app/domain/pricing.py (journey_fare, hourly_fare): the same rules a reservation's quote uses.
+             New: tests/test_one_price.py (10 tests). Notes: docs/PRICE-CHANGES.md.
+          2. One minimum fare: Stars keep to the pricing minimum, $150 (it was a separate $125). The owner's
+             Celeste Stars page says "The minimum fare is $150."
+          3. The fares map no longer repeats the introductory offer's sentence: the Pricing page says it once,
+             at the top.
+          4. Fares map design: the map runs the full width of the page with the towns listed below it in
+             columns; town names sit beside their dots and never cross a state line or the coast; more towns
+             (Summit, Darien, Stamford, Greenwich, Norwalk, Great Neck, Port Washington); on a phone the
+             smaller towns are left to the list.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, the map on the Pricing page,
+             the Stars minimum), each --desktop and --phone: rider--pricing, rider--home, rider--faq,
              rider--nj-limo-service, rider--nyc-chauffeur-service, rider--airport-transfers and its four
-             airports, every rider--trip-page-* and rider--shared-trip-page-*, owner--dashboard.
+             airports, every rider--trip-page-* and rider--shared-trip-page-*, owner--dashboard,
+             owner--celeste-stars.
           emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt
              whose journey starts or ends in New York outside the city or in Connecticut, or costs under $150.
 Steps:    1, 1b, 2, 4
-Expect:   step 2: 362 passed
+Expect:   step 2: 372 passed
           step 4: 105 stories, 105 passed
 Deploy:   no (the owner decides once the results are in)
 ```

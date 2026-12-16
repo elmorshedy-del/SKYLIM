@@ -18,10 +18,10 @@ from pathlib import Path
 
 import data
 import landing_pages
-from app.domain import rates
 from app.domain.catalog import get_catalog
 
 from . import policy_text
+from .prices import hourly as hourly_price, journey as journey_price, money
 
 ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
@@ -36,30 +36,18 @@ STATES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut", "PA": "Penn
 
 
 # ------------------------------------------------------------------ prices in copy
-def journey_price(origin: str, destination: str) -> tuple[int | None, int | None, dict | None]:
-    """(list cents, price today, offer) for a journey, from the live pricing formula."""
-    cat = get_catalog()
-    est = rates.journey(cat, cat.places[origin], cat.places[destination])
-    if est.committed_minutes > cat.params["max_committed_min_for_instant_price"]:
-        return None, None, None
-    amount, offer = rates.introductory(cat, est.cents, datetime.datetime.now(datetime.timezone.utc))
-    return est.cents, amount, offer
-
-
-def money(cents: int) -> str:
-    return f"${cents / 100:,.0f}"
-
-
+# Prices come from marketing/prices.py (journey_price, money), the one place every page gets them from. Copy always
+# quotes the regular price (Fare.list_cents); the launch offer is shown only beside struck-through prices.
 def fill(text: str) -> str:
     """Replace price tokens in copy with live figures (see landing_pages.py)."""
     def journey(m: re.Match) -> str:
-        list_cents, _, _ = journey_price(m.group(1), m.group(2))
-        return money(list_cents) if list_cents else "a price on request"
+        fare = journey_price(m.group(1), m.group(2))
+        return money(fare.list_cents) if fare else "a price on request"
     text = re.sub(r"\{([a-z-]+)>([a-z-]+)\}", journey, text)
     p = data.PRICING
     notice = data.RIDE_CHANGES["notice_minutes"]
     words = {60: "one hour", 120: "two hours", 180: "three hours", 240: "four hours"}.get(notice, f"{notice} minutes")
-    return (text.replace("{hourly}", money(p["hourly_cents"]))
+    return (text.replace("{hourly}", money(hourly_price().list_cents))
                 .replace("{change_notice}", words)
                 .replace("{hourly_min}", str(p["hourly_min_hours"]))
                 .replace("{airport_wait}", str(p["airport_wait_min"]))
@@ -100,10 +88,10 @@ def _offers(pairs) -> list[dict]:
     cat = get_catalog()
     out = []
     for a, b in pairs:
-        list_cents, _, _ = journey_price(a, b)
-        if list_cents:
+        fare = journey_price(a, b)
+        if fare:
             out.append({"@type": "Offer", "name": f"{cat.places[a].name} to {cat.places[b].name}",
-                        "price": f"{list_cents / 100:.2f}", "priceCurrency": "USD"})
+                        "price": f"{fare.list_cents / 100:.2f}", "priceCurrency": "USD"})
     return out
 
 
@@ -112,7 +100,7 @@ def _rates_node(url: str) -> dict:
     offers = _offers(data.POPULAR_JOURNEYS)
     offers.append({"@type": "Offer", "name": "Chauffeur by the hour",
                    "priceSpecification": {"@type": "UnitPriceSpecification",
-                                          "price": f"{data.PRICING['hourly_cents'] / 100:.2f}",
+                                          "price": f"{hourly_price().list_cents / 100:.2f}",
                                           "priceCurrency": "USD", "unitCode": "HUR"}})
     return {"@type": "Service", "@id": url + "#service", "serviceType": "Private chauffeur service",
             "provider": {"@id": SITE + "/#business"},
@@ -229,16 +217,16 @@ def pricing_md() -> str:
         "Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking "
         "and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard "
         "Wi-Fi; up to 6 guests.",
-        "", f"- **By the Hour:** ${data.PRICING['hourly_cents'] // 100} per hour, gratuity included, "
+        "", f"- **By the Hour:** {money(hourly_price().list_cents)} per hour, gratuity included, "
         f"{data.PRICING['hourly_min_hours']}-hour minimum.",
         "- **Point to Point:** one fixed, all-inclusive price per journey, set by its road miles, no surge; an "
         f"airport pickup includes waiting time and parking. Instant quote at {SITE}/#reserve", "",
         "## Popular journeys (one way)", "",
         "| Journey | From |", "|---|---|"]
     for a, b in data.POPULAR_JOURNEYS:
-        list_cents, _, _ = journey_price(a, b)
+        fare = journey_price(a, b)
         lines.append(f"| {cat.places[a].name} → {cat.places[b].name} | "
-                     f"{money(list_cents) if list_cents else 'on request'} |")
+                     f"{money(fare.list_cents) if fare else 'on request'} |")
     lines += ["", "## Pages", ""]
     lines += [f"- [{p['link']}]({SITE}{p['path']})" for p in landing_pages.MENU_PAGES + landing_pages.PAGES]
     lines += ["", "Service area: New Jersey, New York City, Westchester, Long Island, Fairfield County (CT) and "

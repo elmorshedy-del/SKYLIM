@@ -50,7 +50,7 @@ EDITOR = [
         ("spend_max_percent", "Most of a fare Stars may pay (%)", "Keeps a real card payment on every ride.",
          "percent"),
         ("spend_below_min_fare", "Stars may take a fare below the minimum fare",
-         f"The minimum fare is {dollars(data.PRICING['min_fare_cents'])}.", "yesno"),
+         f"The minimum fare is {dollars(rewards.min_fare_cents())}.", "yesno"),
     ]),
     ("Referrals", [
         ("friend_percent", "Friend's first ride: % off", "", "percent"),

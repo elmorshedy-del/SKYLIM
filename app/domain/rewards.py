@@ -122,7 +122,7 @@ class StarsTerms:
     referrer_cap_per_year: int
     expiry_months: int
     reminder_days: int
-    min_fare_cents: int = 0               # data.PRICING["min_fare_cents"]: the floor when spend_below_min_fare is off
+    min_fare_cents: int = 0               # the minimum fare (rates.minimum_cents): the floor when spend_below_min_fare is off
     name: str = "Celeste Stars"
 
     # ----------------------------------------------------------- building

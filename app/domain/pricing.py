@@ -3,6 +3,11 @@
 Pure functions only — no database, no clock reads, no environment. Everything a
 decision depends on is passed in, so the same rules run in the API, the admin
 panel and offline tools, and are trivially testable.
+
+Every price a client sees comes from here: journey_fare (a journey, as the website, the fare map, the landing pages
+and pricing.md show it), hourly_fare (the hourly rate) and decide_quote (a reservation's quote), on the same rules —
+licensed (a licence switched on covers the route), quoted_personally (a journey long enough to be priced by hand) and
+rates.introductory (the launch offer). The numbers are data.PRICING's; change them there and every price follows.
 """
 from __future__ import annotations
 
@@ -12,7 +17,7 @@ from typing import Optional
 
 from ..config import LOCAL_TZ
 from . import rates
-from .catalog import Catalog
+from .catalog import Catalog, Place
 
 SERVICES = ("transfer", "hourly")
 
@@ -101,7 +106,7 @@ def traffic_factor(at: datetime) -> float:
 
 
 # ------------------------------------------------------- authority, capacity
-def route_class(cat: Catalog, origin: str, destination: Optional[str]) -> str:
+def classify(o: Place, d: Optional[Place]) -> str:
     """Classify a trip by the licence that covers it (data.OPERATIONS['authority'] switches each on):
 
       nyc_pickup        starts in New York City                     (NYC TLC licence)
@@ -110,10 +115,9 @@ def route_class(cat: Catalog, origin: str, destination: Optional[str]) -> str:
       interstate        crosses a state line without touching NYC   (e.g. Bergen -> Westchester)
       other_intrastate  both ends in one other state, outside NYC   (e.g. Westchester -> HPN)
 
-    Hourly service is classified by where it starts.
+    Hourly service is classified by where it starts (d None).
     """
-    o = cat.places[origin]
-    d = cat.places[destination] if destination else o
+    d = d or o
     if o.nyc:
         return "nyc_pickup"
     if d.nyc:
@@ -121,6 +125,23 @@ def route_class(cat: Catalog, origin: str, destination: Optional[str]) -> str:
     if o.state != d.state:
         return "interstate"
     return "nj_intrastate" if o.state == "NJ" else "other_intrastate"
+
+
+def route_class(cat: Catalog, origin: str, destination: Optional[str]) -> str:
+    """classify, for place codes (a catalog place's or an exact address's)."""
+    return classify(cat.places[origin], cat.places[destination] if destination else None)
+
+
+def licensed(cat: Catalog, rclass: str) -> bool:
+    """Whether a licence switched on in data.OPERATIONS['authority'] covers trips of this class; the others are
+    arranged on request (never refused, never priced online)."""
+    return bool(cat.authority.get(rclass, False))
+
+
+def quoted_personally(cat: Catalog, est: rates.Estimate) -> bool:
+    """A journey that commits the car so long (data.PRICING['max_committed_min_for_instant_price']) that it is
+    priced by hand: no price online."""
+    return est.committed_minutes > cat.params["max_committed_min_for_instant_price"]
 
 
 LUGGAGE_UNITS = {"large": 2, "carry_on": 1}
@@ -187,6 +208,40 @@ def risk_of(cat: Catalog, req: TripRequest) -> str:
     return "airport_arrival" if cat.places[req.origin].is_airport else "standard"
 
 
+# ------------------------------------------------------- the price a client sees
+@dataclass(frozen=True)
+class Fare:
+    """A price as a client sees it: the regular price (list_cents) and today's (cents), the launch offer making the
+    difference while one runs (offer: its label, percent_off, ends and off_cents; None when none applies)."""
+    list_cents: int
+    cents: int
+    offer: Optional[dict] = None
+
+
+def with_offer(cat: Catalog, list_cents: int, now: datetime) -> Fare:
+    """A regular price, with the launch offer running at `now` taken off (rates.introductory)."""
+    cents, offer = rates.introductory(cat, list_cents, now)
+    return Fare(list_cents, cents, offer)
+
+
+def journey_fare(cat: Catalog, origin: Place, destination: Place, now: datetime) -> Optional[Fare]:
+    """A journey's price as the site shows it at `now`, the same a reservation is quoted (decide_quote); None where
+    the journey is arranged on request: a route no licence switched on covers, or one long enough to be priced by
+    hand. The Pricing page, the fare map, the landing pages, pricing.md and the rates for search engines all ask
+    here, so a price changed in data.PRICING changes on every one of them."""
+    if not licensed(cat, classify(origin, destination)):
+        return None
+    est = rates.journey(cat, origin, destination)
+    if quoted_personally(cat, est):
+        return None
+    return with_offer(cat, est.cents, now)
+
+
+def hourly_fare(cat: Catalog, now: datetime) -> Fare:
+    """The published hourly rate (data.PRICING['hourly_cents']), with the launch offer running at `now`."""
+    return with_offer(cat, cat.params["hourly_cents"], now)
+
+
 # ------------------------------------------------------------------ quote
 def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_minutes: int,
                  max_advance_days: int) -> QuoteDecision:
@@ -206,7 +261,7 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
     reasons: list[str] = []
     destination = req.destination if req.service == "transfer" else None
     rclass = route_class(cat, req.origin, destination)
-    if not cat.authority.get(rclass, False):
+    if not licensed(cat, rclass):
         reasons.append("authority_arranged")
 
     road, tolls = None, None   # the passenger road miles and the tolls a journey is priced on
@@ -221,7 +276,7 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
         est = rates.journey(cat, cat.places[req.origin], cat.places[destination])
         amount, loaded, committed = est.cents, est.loaded_minutes, est.committed_minutes
         road, tolls = est.road_miles, est.tolls_cents
-        if committed > p["max_committed_min_for_instant_price"]:
+        if quoted_personally(cat, est):
             reasons.append("custom_route")
             amount = None
 
@@ -243,7 +298,8 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
 
     list_cents, offer = amount, None
     if amount is not None:
-        amount, offer = rates.introductory(cat, amount, now)
+        fare = with_offer(cat, amount, now)
+        amount, offer = fare.cents, fare.offer
 
     start, end = service_window(cat, req, loaded)
     snapshot = {

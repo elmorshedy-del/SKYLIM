@@ -2,12 +2,15 @@
 
 New Jersey, New York and Connecticut, each with its main towns pinned. Choose a state (the map zooms to it) and where
 to — Newark, JFK or Midtown — and every pin shows the all-in fare from that town; a tap opens a card that pre-fills the
-reservation. Beside the map, the same towns A to Z (on phones the map keeps the bigger towns, the list has them all).
+reservation. Below the map, the same towns A to Z (on phones the map keeps the bigger towns, the list has them all).
 
-Prices are the site's own, worked out here at build time, the same way a quote is (rates.journey on the town's
-centre, with the launch offer): no price is typed in. A journey the site doesn't book online — a route the licences
-switched on in data.OPERATIONS["authority"] don't cover (from New Jersey, New York's suburbs or Connecticut to Newark,
-while those are off), or one quoted personally because it is so long — shows "On request" and its card opens Contact us.
+Prices are the site's own, worked out at build time by the function every page and every quote uses
+(marketing/prices.py, which asks app.domain.pricing.journey_fare: the formula on the town's centre, with the launch
+offer): no price is typed in, and a price changed in data.PRICING changes here at the next deploy. A journey the site
+doesn't book online — a route the licences switched on in data.OPERATIONS["authority"] don't cover (from New Jersey, New
+York's suburbs or Connecticut to Newark, while those are off), or one quoted personally because it is so long — shows
+"On request" and its card opens Contact us. The launch offer is explained once on the page, in the Pricing page's lede
+(sections.fares_note); the map strikes regular prices through as the rest of the page does.
 
 Built into the page: the section (section()), its styles (static/fare-map.css, inlined), its data (a JSON script) and
 its script (static/fare-map.js). The outlines come from marketing/fare_map_geo.json (tools/make_fare_map_geo.py).
@@ -18,7 +21,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 from html import escape as e
 from pathlib import Path
 
@@ -122,25 +125,22 @@ LABELS = {
 
 # ------------------------------------------------------------------ prices
 def _town(cat, name: str, lat: float, lon: float, state: str, area: str):
+    """The town's centre as a place to price from: an address there, in its county (`area`, one of data.PLACES)."""
     from app.domain.catalog import Place
     from app.domain.points import KIND
     home = cat.places[area]
     return Place(code=f"map:{name.lower().replace(' ', '-')}", name=name, short=name, kind=KIND, state=state,
                  group="", lat=lat, lon=lon, crossing_min=home.crossing_min, mta=home.mta, region=home.region,
-                 nyc=False, county=area)
+                 nyc=home.nyc, county=area)
 
 
-def fare(cat, town, area: str, dest: str, now: datetime) -> list[int] | None:
-    """[regular, today] in dollars from the town's centre to the destination, as a quote prices it; None where the
-    site doesn't book the journey online (a route the licences don't cover, or one quoted personally)."""
-    from app.domain import pricing, rates
-    if not cat.authority.get(pricing.route_class(cat, area, dest), False):
-        return None
-    est = rates.journey(cat, town, cat.places[dest])
-    if est.committed_minutes > cat.params["max_committed_min_for_instant_price"]:
-        return None
-    today, _ = rates.introductory(cat, est.cents, now)
-    return [est.cents // 100, today // 100]
+def fare(town, dest: str, now: datetime) -> list[int] | None:
+    """[regular, today] in dollars from the town's centre to the destination: the price every page and every quote
+    gives the journey (prices.journey); None where it is arranged on request (a route no licence switched on covers, or
+    one quoted personally)."""
+    from . import prices
+    f = prices.journey(town, dest, now)
+    return [f.list_cents // 100, f.cents // 100] if f else None
 
 
 def _frame(f: tuple[float, float, float, float]) -> list[float]:
@@ -152,11 +152,11 @@ def _frame(f: tuple[float, float, float, float]) -> list[float]:
 
 def map_data(now: datetime | None = None) -> dict:
     """Everything the script draws: the towns with their fares, the destinations, each state's view and names."""
-    from app.domain import rates
     from app.domain.catalog import get_catalog
+    from . import prices
     cat = get_catalog()
-    now = now or datetime.now(timezone.utc)
-    offer = rates.introductory(cat, 100000, now)[1]
+    now = now or prices.now()
+    offer = prices.offer(now)
     doc = {"states": {}, "dest": {}, "names": NAMES, "defaultTo": {}, "offerEnds": offer["ends"] if offer else None}
     for code, (_, label, sub, lat, lon, glyph) in DEST.items():
         x, y = xy(lon, lat)
@@ -168,7 +168,7 @@ def map_data(now: datetime | None = None) -> dict:
             x, y = xy(lon, lat)
             pins.append({"name": name, "from": area, "x": round(x, 1), "y": round(y, 1), "pos": pos,
                          "minor": int(weight == "minor"), "key": int(weight == "key"), "desk": int(weight == "desk"),
-                         "fares": {to: fare(cat, town, area, DEST[to][0], now) for to in DEST}})
+                         "fares": {to: fare(town, DEST[to][0], now) for to in DEST}})
         doc["defaultTo"][st] = next((to for to in PREFER[st] if any(p["fares"][to] for p in pins)), PREFER[st][0])
         labels = []
         for text, lat, lon, kind in LABELS[st]:
@@ -193,17 +193,6 @@ def _outlines() -> tuple[str, str]:
     land += "".join(f'<path class="land st" data-st="{st}" d="{d}"/>' for st, d in geo["states"].items())
     mesh = "".join(f'<path class="mesh" data-st="{st}" d="{d}"/>' for st, d in geo["counties"].items())
     return land, mesh
-
-
-def _offer_line(doc: dict) -> str:
-    if not doc["offerEnds"]:
-        return ""
-    from app.domain import rates
-    from app.domain.catalog import get_catalog
-    offer = rates.introductory(get_catalog(), 100000, datetime.now(timezone.utc))[1]
-    ends = datetime.fromisoformat(offer["ends"])
-    return (f'<span data-offer-note data-offer-ends="{e(offer["ends"])}">{e(offer["label"])}: {offer["percent_off"]}% '
-            f'off our regular prices until {ends:%B} {ends.day}, {ends.year}, regular prices struck through.</span> ')
 
 
 def section(version: str = "") -> str:
@@ -254,7 +243,7 @@ def section(version: str = "") -> str:
       <ol class="pm-list" id="pm-list"></ol>
     </div>
   </div>
-  <p class="pm-note">{_offer_line(doc)}Each fare is from the town's centre and includes tolls, congestion charges and
+  <p class="pm-note">Each fare is from the town's centre and includes tolls, congestion charges and
     gratuity; your exact address sets the final price when you reserve.{ask_line}</p>
   <script id="pm-data" type="application/json">{data_json}</script>
   <script src="/static/fare-map.js{v}" defer></script>

@@ -7,16 +7,12 @@ behaviour in static/site.js.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
 from html import escape as e
 
 import data
 import landing_pages
-from . import brand, images, policy_text
+from . import brand, images, policy_text, prices
 from .icons import icon
-from .seo import journey_price
-from app.domain import rates
-from app.domain.catalog import get_catalog
 
 V = data.VOICE
 P = data.PRICING
@@ -33,8 +29,7 @@ def _to(anchor: str, local: frozenset) -> str:
     return f"#{anchor}" if anchor in local else f"/#{anchor}"
 
 
-def _money(cents: int) -> str:
-    return f"${cents / 100:,.0f}"
+_money = prices.money
 
 
 def head(kicker: str, h2_id: str, h2: str, aside: str = "") -> str:
@@ -367,12 +362,12 @@ ESTIMATE_NOTE = ("" if P["approved"] else
 
 # The introductory offer on built pages. Pages are generated ahead of time, so every offer price carries its
 # end date (data-offer-ends) and site.js puts the regular price back once it has passed, even before the
-# next build. Text copy always quotes regular prices.
-def _offer_price(list_cents: int, today: int, offer: dict | None) -> str:
-    if not offer:
-        return f'<b class="num">{_money(list_cents)}</b>'
-    return (f'<b class="num" data-offer>{_money(today)}</b>'
-            f'<s class="num" data-regular>{_money(list_cents)}</s>')
+# next build. Text copy always quotes regular prices. Every price here is marketing/prices.py's.
+def _offer_price(fare: prices.Fare) -> str:
+    if not fare.offer:
+        return f'<b class="num">{_money(fare.list_cents)}</b>'
+    return (f'<b class="num" data-offer>{_money(fare.cents)}</b>'
+            f'<s class="num" data-regular>{_money(fare.list_cents)}</s>')
 
 
 def _offer_attr(offer: dict | None) -> str:
@@ -381,25 +376,21 @@ def _offer_attr(offer: dict | None) -> str:
 
 def offer_note(pairs=(), *, hourly: bool = False) -> str:
     """One line explaining the introductory offer (HTML) beside the prices it applies to: the journeys `pairs`, and
-    the hourly rate if shown. '' when none of them carries it (no offer runs, or none of them is priced instantly)."""
-    offers = [journey_price(a, b)[2] for a, b in pairs]
-    if hourly:
-        offers.append(rates.introductory(get_catalog(), P["hourly_cents"], datetime.now(timezone.utc))[1])
-    offer = next((o for o in offers if o), None)
+    the hourly rate if shown. '' when none of them carries it (no offer runs, or none of them is priced instantly).
+    Once per page: a page that strikes a regular price through says why exactly once (the fare map relies on it)."""
+    fares = [prices.journey(a, b) for a, b in pairs] + ([prices.hourly()] if hourly else [])
+    offer = next((f.offer for f in fares if f and f.offer), None)
     if not offer:
         return ""
-    ends = datetime.fromisoformat(offer["ends"])
-    return (f' <span data-offer-note{_offer_attr(offer)}>{e(offer["label"])}: {offer["percent_off"]}% off '
-            f'our regular prices until {ends:%B} {ends.day}, {ends.year} — regular prices shown struck through.</span>')
+    return f' <span data-offer-note{_offer_attr(offer)}>{e(prices.offer_sentence(offer))}</span>'
 
 
 def price_tag(origin: str, destination: str) -> str:
     """'from $X' markup for a journey, with the launch offer if one is running; '' if not instantly priced."""
-    list_cents, today, offer = journey_price(origin, destination)
-    if not list_cents:
+    fare = prices.journey(origin, destination)
+    if not fare:
         return ""
-    return (f'<span class="jr-p"{_offer_attr(offer)}><small>from</small>'
-            f'{_offer_price(list_cents, today, offer)}</span>')
+    return f'<span class="jr-p"{_offer_attr(fare.offer)}><small>from</small>{_offer_price(fare)}</span>'
 
 
 def route(origin: str, destination: str) -> str:
@@ -428,11 +419,11 @@ def fares_note() -> str:
 
 def fares() -> str:
     """The hourly rate beside the popular journeys, each tappable for its live price: the Pricing page's fares."""
-    h_today, h_offer = rates.introductory(get_catalog(), P["hourly_cents"], datetime.now(timezone.utc))
+    hour = prices.hourly()
     return f"""<div class="pricing-in">
     <div class="hourly-card">
       <p class="kicker">By the hour</p>
-      <p class="hourly-price num"{_offer_attr(h_offer)}>{_offer_price(P['hourly_cents'], h_today, h_offer)}<span>/hour</span></p>
+      <p class="hourly-price num"{_offer_attr(hour.offer)}>{_offer_price(hour)}<span>/hour</span></p>
       <p>All-inclusive, {P['hourly_min_hours']}-hour minimum. Your chauffeur stays with you between appointments.</p>
       <a class="btn btn-dark" href="#reserve" data-service="hourly" data-track="hourly_cta">Reserve by the hour</a>
     </div>

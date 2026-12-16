@@ -40,6 +40,8 @@ from psycopg.types.json import Jsonb
 
 import data
 from ..config import LOCAL_TZ, get_settings
+from ..domain import rates
+from ..domain.catalog import get_catalog
 from ..domain.rewards import Credits, RewardsError, StarsTerms, add_months, dollars
 from ..errors import Forbidden
 from . import flags, money
@@ -87,9 +89,15 @@ def set_switch(conn: psycopg.Connection, key: str, on: bool) -> None:
     forget()
 
 
+def min_fare_cents() -> int:
+    """The least Stars bring a fare to while "Stars may take a fare below the minimum fare" is off: the minimum fare
+    itself (rates.minimum_cents, data.PRICING["tariff"]["minimum_cents"]). One minimum, for prices and Stars alike."""
+    return rates.minimum_cents(get_catalog())
+
+
 def build(version: str, settings: dict) -> StarsTerms:
     return StarsTerms.build(version, settings, star_value_cents=data.STARS["star_value_cents"],
-                            min_fare_cents=data.PRICING["min_fare_cents"], name=data.STARS["name"])
+                            min_fare_cents=min_fare_cents(), name=data.STARS["name"])
 
 
 def default() -> StarsTerms:

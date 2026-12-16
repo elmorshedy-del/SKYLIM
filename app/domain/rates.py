@@ -406,14 +406,20 @@ def suburb_premium(cat: Catalog, places) -> float:
     return factor if any(x.kind != "airport" and not x.nyc and x.state in states for x in places) else 1.0
 
 
+def minimum_cents(cat: Catalog) -> int:
+    """The minimum fare: the least any journey costs at its regular price (data.PRICING["tariff"]["minimum_cents"]).
+    The one minimum: Stars keep to it too while the owner has them stop there (domain/rewards.py)."""
+    return int(cat.params["tariff"].get("minimum_cents", 0))
+
+
 def market_cents(cat: Catalog, places, miles: float) -> float:
     """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
     the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the shore factor
     itself where no trip was read near it) x the suburb premium (suburb_premium) + the journey's tolls; never below
-    the tariff's minimum. Not rounded."""
+    the minimum fare (minimum_cents). Not rounded."""
     places = tuple(places)
     fare = tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places) * suburb_premium(cat, places)
-    return max(fare + trip_tolls_cents(cat, places), cat.params["tariff"].get("minimum_cents", 0))
+    return max(fare + trip_tolls_cents(cat, places), minimum_cents(cat))
 
 
 def hourly(cat: Catalog, hours: float) -> int:
@@ -434,17 +440,25 @@ def drive_minutes(cat: Catalog, a: Place, b: Place) -> float:
     return max(cat.params["min_approach_min"], _leg(cat, a, b, max(a.crossing_min, b.crossing_min))[1])
 
 
-def introductory(cat: Catalog, list_cents: int, now: datetime) -> tuple[int, dict | None]:
-    """Apply the time-boxed launch offer, if active, to a list price. Returns (amount, offer): the percentage off,
-    rounded down to $5 so it is never less than the percentage shown."""
+def current_offer(cat: Catalog, now: datetime) -> dict | None:
+    """The introductory offer running at `now` (data.PRICING["introductory"]): {label, percent_off, ends (ISO, New
+    York time)}; None when none runs (switched off, or past its end). The one place the offer is read."""
     offer = cat.params.get("introductory") or {}
     if not offer.get("active"):
-        return list_cents, None
+        return None
     ends = datetime.strptime(offer["ends_local"], "%Y-%m-%dT%H:%M").replace(tzinfo=LOCAL_TZ)
     if now > ends:
+        return None
+    return {"label": offer["label"], "percent_off": offer["percent_off"], "ends": ends.isoformat()}
+
+
+def introductory(cat: Catalog, list_cents: int, now: datetime) -> tuple[int, dict | None]:
+    """Apply the time-boxed launch offer, if one runs (current_offer), to a list price. Returns (amount, offer): the
+    percentage off, rounded down to $5 so it is never less than the percentage shown."""
+    offer = current_offer(cat, now)
+    if not offer:
         return list_cents, None
     amount = int(list_cents * (100 - offer["percent_off"]) / 100) // 500 * 500
     if amount >= list_cents:
         return list_cents, None
-    return amount, {"label": offer["label"], "percent_off": offer["percent_off"], "ends": ends.isoformat(),
-                    "off_cents": list_cents - amount, "limited": False}
+    return amount, {**offer, "off_cents": list_cents - amount, "limited": False}

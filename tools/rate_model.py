@@ -74,15 +74,16 @@ class Model:
         return self.places[code].short
 
     def online(self, a: str, b: str) -> bool:
-        """Booked online today: the licence covers it (pricing.route_class) and it is instantly priced."""
-        return self.cat.authority.get(pricing.route_class(self.cat, a, b), False)
+        """Booked online today: a licence switched on covers it (pricing.licensed)."""
+        return pricing.licensed(self.cat, pricing.route_class(self.cat, a, b))
 
     def now(self, a: str, b: str) -> dict:
+        """The route's price now, as the site prices it (the pricing module's rules), with its estimate beside."""
         e = rates.journey(self.cat, self.places[a], self.places[b])
-        instant = e.committed_minutes <= self.limit
-        today, offer = rates.introductory(self.cat, e.cents, self.during)
-        return {"est": e, "list": e.cents if instant else None, "today": today if instant else None,
-                "offer": offer if instant else None, "tolls": e.tolls_cents}
+        instant = not pricing.quoted_personally(self.cat, e)
+        fare = pricing.with_offer(self.cat, e.cents, self.during)
+        return {"est": e, "list": e.cents if instant else None, "today": fare.cents if instant else None,
+                "offer": fare.offer if instant else None, "tolls": e.tolls_cents}
 
     def then(self, a: str, b: str) -> dict:
         r = self.before["routes"].get(f"{a}>{b}")

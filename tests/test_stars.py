@@ -32,7 +32,7 @@ DAYS = ["2026-11-25T06:30", "2026-11-26T06:30", "2026-11-27T06:30", "2026-11-28T
 # ------------------------------------------------------------------ builders
 def terms(**changes) -> StarsTerms:
     s = {**data.STARS["settings"], **changes}
-    return StarsTerms.build("t", s, star_value_cents=5, min_fare_cents=data.PRICING["min_fare_cents"])
+    return StarsTerms.build("t", s, star_value_cents=5, min_fare_cents=rewards.min_fare_cents())
 
 
 def switch(*keys, on=True):

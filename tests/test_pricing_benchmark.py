@@ -425,7 +425,7 @@ def test_introductory_offer_takes_its_percentage_off_every_price():
 
 
 def test_a_friends_discount_does_not_stack_on_the_offer():
-    t = StarsTerms.build("t", data.STARS["settings"], star_value_cents=5, min_fare_cents=data.PRICING["min_fare_cents"])
+    t = StarsTerms.build("t", data.STARS["settings"], star_value_cents=5, min_fare_cents=rates.minimum_cents(CAT))
     assert t.referral_discount(40_000) == 5_000                                     # 15%, at most $50
     assert t.referral_discount(36_000, list_cents=40_000) == 1_000                  # the offer took $40 of $50
     assert t.referral_discount(34_000, list_cents=40_000) == 0                      # the offer took more
