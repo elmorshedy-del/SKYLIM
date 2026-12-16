@@ -678,6 +678,19 @@ body.sheet-open{overflow:hidden}
   .svc-cards .svc p{font-size:13px;line-height:1.5}
   .svc-links{font-size:12px;line-height:1.55}
   .steps,.pillars.row,.cabin>.pillars.row,.two{grid-template-columns:minmax(0,1fr)}
+  #standard,#how{padding-block:46px}
+  #standard{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:17px 12px;align-items:center}
+  #standard .h2{font-size:clamp(27px,7.45vw,42px);line-height:1}
+  #standard .split-art img{aspect-ratio:1.02}
+  #how .h2{font-size:clamp(34px,9.3vw,50px);line-height:1}
+  #how .sec-head{margin-bottom:19px}
+  #standard>.pillars.row,#how>.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #standard>.pillars.row{grid-column:1/-1}
+  #standard>.pillars li,#how>.steps li{min-width:0;padding-top:11px}
+  #standard>.pillars li:last-child:nth-child(odd){grid-column:1/-1}
+  #standard>.pillars h3,#how>.steps h3{font-size:clamp(17px,4.8vw,22px);line-height:1.1;overflow-wrap:anywhere}
+  #standard>.pillars p,#how>.steps p{margin:6px 0 0;font-size:13px;line-height:1.5}
+  #how>.steps .n{font-size:32px;margin-bottom:8px}
   .cabin-go{margin-top:22px}
   .gallery{margin-top:34px}
   .gallery-caption{min-height:70px}
