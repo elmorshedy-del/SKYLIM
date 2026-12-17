@@ -28,8 +28,10 @@ import httpx
 import psycopg
 import uvicorn
 
+import data
 from app import db, security
 from app.config import get_settings
+from app.domain.catalog import get_catalog
 from app.main import app, sweep_once
 from app.services import notifications, payments, policy, rewards
 from app.web import deps, site
@@ -200,6 +202,21 @@ class Stage:
                     os.environ[k] = v
             get_settings.cache_clear()
             site.built_html.cache_clear()
+
+    @contextlib.contextmanager
+    def licences(self, **switches):
+        """Run part of a story with licences switched otherwise, as the owner does in data.OPERATIONS["authority"]
+        (e.g. nj_intrastate=False: trips within New Jersey are arranged by request), then put them back."""
+        authority = data.OPERATIONS["authority"]
+        old = dict(authority)
+        authority.update(switches)
+        get_catalog.cache_clear()
+        try:
+            yield
+        finally:
+            authority.clear()
+            authority.update(old)
+            get_catalog.cache_clear()
 
     # ------------------------------------------------------------------ time and the minute loop
     def tick(self) -> None:

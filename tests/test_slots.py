@@ -44,10 +44,13 @@ def test_no_times_inside_the_online_notice_period(client, now):
     assert all(parse_local_pickup(s["pickup_local"]) >= earliest for s in today)
 
 
-def test_routes_that_are_arranged_personally_explain_why_instead_of_listing_times(client):
-    out = slots(client, origin="hudson", destination="ewr")          # NJ to NJ: not covered by the TLC licence
+def test_routes_that_are_arranged_personally_explain_why_instead_of_listing_times(client, licences):
+    licences(nj_intrastate=False)                   # NJ to NJ, while no New Jersey licence is switched on
+    out = slots(client, origin="hudson", destination="ewr")
     assert out["slots"] == []
     assert any(m["code"] == "authority_arranged" for m in out["messages"])
+    licences(nj_intrastate=True)                    # switched on: the same trip lists its times
+    assert slots(client, origin="hudson", destination="ewr")["slots"]
 
 
 def test_bad_input_is_rejected(client):

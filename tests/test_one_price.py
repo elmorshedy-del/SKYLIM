@@ -144,25 +144,24 @@ def test_one_minimum_fare_for_prices_and_stars():
                for a in cat.places for b in cat.places if a != b) >= least
 
 
-def test_a_route_no_licence_covers_is_on_request_everywhere():
+def test_a_route_no_licence_covers_is_on_request_everywhere(licences):
     """While no licence switched on in data.OPERATIONS["authority"] covers a route, no page prices it — not the copy,
-    the journey lists or the map — and no quote books it online. Switched on, the same function prices it."""
+    the journey lists or the map — and no quote books it online. Switched on, the same function prices it. Shown with
+    the New Jersey licence switched off (as it was until December 17, 2026): Bergen County to Newark Airport, and
+    Newark from every New Jersey town on the map."""
+    licences(nj_intrastate=False)
     cat = get_catalog()
-    samples = [("bergen", "ewr"), ("westchester", "ewr"), ("fairfield", "ewr"), ("westchester", "hpn")]
-    off = [(a, b) for a, b in samples if not pricing.licensed(cat, pricing.route_class(cat, a, b))]
-    if not off:
-        pytest.skip("every licence is switched on: no route is on request")
-    a, b = off[0]
+    a, b = "bergen", "ewr"
+    assert pricing.route_class(cat, a, b) == "nj_intrastate" and not pricing.licensed(cat, "nj_intrastate")
     assert prices.journey(a, b, DURING) is None
     assert seo.fill(f"{{{a}>{b}}}") == "a price on request"
     assert sections.price_tag(a, b) == "" and sections.journey_items([(a, b)]) == ""
     q = quote(cat, a, b)
     assert not q.eligible and "authority_arranged" in q.reasons
     doc = fare_map.map_data(DURING)
-    st, to = cat.places[a].state, next((k for k, v in fare_map.DEST.items() if v[0] == b), None)
-    if to and st in doc["states"]:
-        assert all(p["fares"][to] is None for p in doc["states"][st]["pins"])
-    on = replace(cat, authority={**cat.authority, pricing.route_class(cat, a, b): True})
+    assert all(p["fares"]["ewr"] is None for p in doc["states"]["NJ"]["pins"])
+    assert doc["defaultTo"]["NJ"] != "ewr"            # the state's map opens on a destination it books online
+    on = replace(cat, authority={**cat.authority, "nj_intrastate": True})
     fare = pricing.journey_fare(on, cat.places[a], cat.places[b], DURING)
     assert fare is not None and fare.list_cents == rates.journey(cat, cat.places[a], cat.places[b]).cents
 

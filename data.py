@@ -33,7 +33,8 @@ BRAND = {
 OPERATIONS = {
     # Flip once the owner confirms the licences and insurance behind every class switched on below:
     # NYC TLC vehicle + driver licences and base affiliation, TLC-minimum insurance for the vehicle's
-    # class, and — for into_nyc trips from New Jersey — the base's interstate (FMCSA) authority.
+    # class, and — for into_nyc trips from New Jersey — the base's interstate (FMCSA) authority; for
+    # nj_intrastate, the NJ municipal limousine licence; for interstate, FMCSA interstate authority.
     "authority_confirmed": False,
     "home_base": "essex",                     # place code the car starts and ends its day — CONFIRM
     "hours_label": "Reservations 24/7",
@@ -46,10 +47,17 @@ OPERATIONS = {
     #   into_nyc          starts outside NYC, ends in it — owner reports this is covered. Crossing a state line
     #                     (e.g. Newark -> Manhattan) is interstate: FMCSA requires interstate operating authority
     #                     (USDOT/MC) for for-hire passenger carriers. CONFIRM the base holds it.
-    #   nj_intrastate     both ends in NJ — needs an NJ municipal limousine licence (not held)
-    #   interstate        crosses a state line without NYC — needs FMCSA interstate authority
-    #   other_intrastate  both ends in one other state, outside NYC
-    "authority": {"nyc_pickup": True, "into_nyc": True, "nj_intrastate": False, "interstate": False,
+    #   nj_intrastate     both ends in NJ (e.g. Summit -> Newark Airport) — needs an NJ municipal limousine
+    #                     licence. Switched on December 17, 2026 (branch claude/newark-prices) so Newark is priced
+    #                     from New Jersey; until then it was off ("not held"). CONFIRM the owner holds it.
+    #   interstate        crosses a state line without NYC (e.g. Stamford or White Plains -> Newark Airport) —
+    #                     needs FMCSA interstate authority (USDOT/MC). Switched on with nj_intrastate, so Newark is
+    #                     priced from New York's suburbs and Connecticut. CONFIRM the owner holds it.
+    #   other_intrastate  both ends in one other state, outside NYC (e.g. Westchester -> HPN)
+    # Switching a class off again turns its trips back into requests everywhere (the Pricing page's fares map
+    # shows them "On request"); the tests then ask for the copy that names one of its prices to change
+    # (tests/test_seo.py::test_every_advertised_journey_can_be_sold_online). docs/PRICE-CHANGES.md, December 17.
+    "authority": {"nyc_pickup": True, "into_nyc": True, "nj_intrastate": True, "interstate": True,
                   "other_intrastate": False},
 }
 

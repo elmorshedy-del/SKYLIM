@@ -17,6 +17,7 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
 | Point-to-point prices | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts | the comments beside them say what each does |
 | The hourly rate | `"hourly_cents"`, `"hourly_min_hours"` | `15000` is $150 an hour |
 | The introductory discount | `"introductory"`: `"percent_off"`, `"ends_local"`, `"label"`, `"active"` | `"active": False` ends it at once |
+| Which journeys are priced and booked online | `data.OPERATIONS["authority"]` (not in PRICING): one switch per licence | `"nj_intrastate": False` puts every trip within New Jersey, Newark from New Jersey included, back on request |
 
 **Discounts.**
 - The introductory offer takes `percent_off` off every regular price, rounded down to $5, until `ends_local` (New
@@ -43,6 +44,125 @@ the test request's `Approve:` line.
 - `tests/test_one_price.py` keeps it that way: a page shows what a quote charges, a town's fare on the map is the
   quote from that town, one minimum serves prices and Stars, a route no licence covers is on request everywhere, a
   price or a discount changed in data.PRICING reaches every page, and no page works a price out on its own.
+
+---
+
+## December 17, 2026: Newark priced from every state (branch `claude/newark-prices`, not live)
+
+Branch `claude/newark-prices`, from the live commit `0bb6b17`. **Not live**: it waits for the owner to confirm the
+two licences below. Prices stay estimates and payments stay off (`PRICING["approved"]` is False).
+
+### Why
+
+The owner saw that the Pricing page's fares map gave no price to Newark from any state: every town showed "On
+request". The prices were never the problem: the formula prices those journeys like any other. Two licence switches
+in `data.OPERATIONS["authority"]` kept them off the site:
+
+- **New Jersey → Newark** (e.g. Summit → Newark) is a trip within New Jersey: class `nj_intrastate`, which needs a New
+  Jersey municipal limousine licence. It was off, marked "not held".
+- **New York's suburbs and Connecticut → Newark** (e.g. Stamford → Newark) cross a state line without touching New
+  York City: class `interstate`, which needs FMCSA interstate authority (a USDOT number with MC operating authority).
+  It was off.
+
+New York City → Newark was always priced: the TLC licence covers it. **Owner: before this goes live, confirm you hold
+both** (or say which one, and only that switch goes live).
+
+### What changed
+
+- `data.py`: `nj_intrastate` and `interstate` switched on, with notes on what each needs; the launch checklist's
+  wording in `app/config.py` names both.
+- **What else this opens** (the licences cover trips, not airports): every trip within New Jersey (e.g. Morristown →
+  Princeton, Essex → Teterboro) and every trip that crosses a state line without New York City (e.g. Bergen →
+  Westchester, Philadelphia → Newark) is now priced and booked online too, at the same formula's price. Trips within
+  New York outside the city, or within Connecticut (`other_intrastate`), stay on request.
+- **The fares map** prices Newark from all 42 towns, and New Jersey's map now opens on Newark (it always meant to: it
+  opened on JFK only because Newark had no prices). Cape May → JFK stays "On request": it is long enough to be priced
+  by hand.
+- **The map on phones** (`static/fare-map.js`): a destination beyond the view waits at the map's edge (Newark, in
+  Connecticut's view on a phone); its name now keeps clear of the other destinations' names, where "EWR" sat on
+  "Midtown". A quieter destination name that a mark covers waits for a hover (New York's view with Midtown chosen hid
+  the end of "Newark" under Midtown's mark; that one was on the live site too).
+- **Copy that said New Jersey → Newark is "arranged personally"** now says it is priced: the New Jersey page (its
+  description, opening line, points, "Car Service Across New Jersey" and the question "Do you serve all of New
+  Jersey?", now with Morris County → Newark's price) and the Newark page (the question about Brooklyn and Queens, now
+  with Morris and Mercer County's prices). The prices in them come from the price function, like every other.
+- **Tests** no longer rely on Newark being off. The tests that a route no licence covers is on request everywhere
+  switch the New Jersey licence off themselves: `licences` in `tests/conftest.py` (`tests/test_one_price.py`,
+  `tests/test_booking.py`, `tests/test_slots.py`), and `stage.licences` for the browser story "a journey we arrange
+  personally" (`e2e/test_admin.py`), which is otherwise unchanged. The explorer (`e2e/test_explore.py`) now books
+  Essex → Newark online and keeps Westchester → Westchester Airport as the trip it must be told no to.
+
+### Newark prices
+
+The fare from each town's centre, as the map shows it. Against the owner's calculator ($160 + $2.90 a mile for the
+first 25 road miles, then $4.80 a mile): New Jersey sits 9–25% under it, except the Jersey Shore (8–17% over: the
+formula's shore factor); New York from 2% over to 18% under; Connecticut 14–22% under. The 20%-under-to-level
+band proposed on December 16 (not built yet) would lift Summit, Montclair and Morristown to $160–$185 and bring Red
+Bank and Toms River down to $315 and $435.
+
+**From New Jersey**
+
+| Town | Regular | Today (10% off) | Owner's calculator | Regular vs calculator |
+|---|---|---|---|---|
+| Montclair | $150 | $135 | $200 | -25% |
+| Summit | $150 | $135 | $200 | -25% |
+| Morristown | $175 | $155 | $230 | -24% |
+| New Brunswick | $190 | $170 | $240 | -21% |
+| Ridgewood | $195 | $175 | $240 | -19% |
+| Bridgewater | $210 | $185 | $260 | -19% |
+| Princeton | $255 | $225 | $320 | -20% |
+| Flemington | $300 | $270 | $335 | -10% |
+| Newton | $315 | $280 | $345 | -9% |
+| Trenton | $320 | $285 | $370 | -14% |
+| Red Bank | $360 | $320 | $315 | +14% |
+| Cherry Hill | $420 | $375 | $505 | -17% |
+| Toms River | $510 | $455 | $435 | +17% |
+| Atlantic City | $715 | $640 | $660 | +8% |
+| Cape May | $925 | $830 | $850 | +9% |
+
+**From New York**
+
+| Town | Regular | Today (10% off) | Owner's calculator | Regular vs calculator |
+|---|---|---|---|---|
+| White Plains | $260 | $230 | $305 | -15% |
+| Great Neck | $265 | $235 | $265 | +0% |
+| Port Washington | $270 | $240 | $275 | -2% |
+| New City | $290 | $260 | $310 | -6% |
+| Garden City | $290 | $260 | $285 | +2% |
+| Huntington | $320 | $285 | $355 | -10% |
+| Mount Kisco | $325 | $290 | $360 | -10% |
+| Middletown | $370 | $330 | $420 | -12% |
+| Brewster | $375 | $335 | $440 | -15% |
+| Newburgh | $380 | $340 | $440 | -14% |
+| Stony Brook | $380 | $340 | $435 | -13% |
+| Poughkeepsie | $430 | $385 | $515 | -17% |
+| Kingston | $505 | $450 | $600 | -16% |
+| Southampton | $540 | $485 | $645 | -16% |
+| East Hampton | $585 | $525 | $710 | -18% |
+| Montauk | $640 | $575 | $785 | -18% |
+
+**From Connecticut**
+
+| Town | Regular | Today (10% off) | Owner's calculator | Regular vs calculator |
+|---|---|---|---|---|
+| Greenwich | $285 | $255 | $330 | -14% |
+| Stamford | $295 | $265 | $355 | -17% |
+| Darien | $300 | $270 | $375 | -20% |
+| Norwalk | $310 | $275 | $400 | -22% |
+| Westport | $325 | $290 | $415 | -22% |
+| Bridgeport | $380 | $340 | $465 | -18% |
+| Danbury | $400 | $360 | $465 | -14% |
+| New Haven | $465 | $415 | $555 | -16% |
+| Waterbury | $495 | $445 | $590 | -16% |
+| Litchfield | $515 | $460 | $620 | -17% |
+| Hartford | $595 | $535 | $725 | -18% |
+
+### How to undo it
+
+| To undo | Do this |
+|---|---|
+| Everything | Revert this branch's commit ("Price Newark from every state…"): the switches, the copy, the tests and the map script go back together. |
+| Only the licences | In `data.py`, set `"nj_intrastate"` and/or `"interstate"` back to False. Then put back the copy that names a New Jersey → Newark price (`{morris>ewr}`, `{mercer>ewr}` in `landing_pages.py`), or `tests/test_seo.py::test_every_advertised_journey_can_be_sold_online` fails, as it should: a page would be promising a price the site no longer gives. |
 
 ---
 

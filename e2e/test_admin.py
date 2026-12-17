@@ -319,63 +319,67 @@ def test_email_service_down_all_day_goes_to_the_owner(story):
 
 # ---------------------------------------------------------------------------------------------- arranged journeys
 def test_a_journey_we_arrange_personally(story):
-    """Bergen County to Newark Airport is a trip the site doesn't take online (both ends are in New Jersey), so the
-    card says it is arranged by request and asks for the details. The 'Arrange This Journey' form sends them to
-    the owner, who gets an email to answer and sees the request under 'Custom Requests' until it is handled."""
-    jordan = story.rider()
-    jordan.open_card()
-    assert jordan.plan(origin="bergen", destination="ewr", date="2026-11-25") == []
-    assert jordan.slots_message() == ("We arrange journeys on this route by request. Send the details and we will "
-                                      "confirm availability and price personally.")
-    jordan.win.snap("arranged-by-request")
-    p = jordan.page
-    go = p.locator("#quote-form button[type=submit]")      # no times to pick: the card's button sends the details
-    assert go.inner_text() == "Arrange this journey"
-    go.click()
-    f = p.locator("#arrange")
-    expect(f).to_be_visible()
-    expect(p.locator("#booking")).to_be_hidden()
-    details = f.locator("[name=message]")
-    assert details.input_value() == ("Bergen County → Newark Liberty International (EWR)\nWed, Nov 25, pickup time: \n"
-                                     "Guests: 2, large bags: 2, carry-ons: 0"), details.input_value()
-    jordan.win.snap("arrange-prefilled")
-    f.locator("#arrange-back").click()                     # back to the card, and in again
-    expect(p.locator("#booking")).to_be_visible()
-    assert go.inner_text() == "Arrange this journey"
-    p.select_option("#q-to", "manhattan")                  # a trip taken online: times, and the button reserves
-    expect(p.locator("#q-slot-grid .slot").first).to_be_visible()
-    assert go.inner_text() == "Reserve"
-    p.select_option("#q-to", "ewr")
-    expect(go).to_have_text("Arrange this journey")
-    go.click()
-    expect(f).to_be_visible()
-    # As on the reservation card (actors.Rider.details): the form puts the cursor in Email a moment after it opens.
-    # A person can't type sooner; a test can, and its typing would land wherever the cursor jumped to.
-    expect(f.locator("[name=email]")).to_be_focused()
-    details.fill("")
-    f.locator("button[type=submit]").click()
-    assert jordan.text("#arrange .form-out") == "Please add your email and a few details."
-    f.locator("[name=topic]").select_option("A long-distance journey")
-    f.locator("[name=name]").fill(JORDAN.name)
-    f.locator("[name=email]").fill(JORDAN.email)
-    f.locator("[name=phone]").fill(JORDAN.phone)
-    details.fill("Bergen County to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
-    with p.expect_response(lambda r: r.url.endswith("/api/inquiries")):
+    """A trip no licence switched on covers is one the site doesn't take online: here Bergen County to Newark Airport
+    while no New Jersey licence is switched on (both ends are in New Jersey; the story switches it off, whatever
+    data.OPERATIONS says). The card says it is arranged by request and asks for the details. The 'Arrange This
+    Journey' form sends them to the owner, who gets an email to answer and sees the request under 'Custom Requests'
+    until it is handled."""
+    with story.stage.licences(nj_intrastate=False):
+        jordan = story.rider()
+        jordan.open_card()
+        assert jordan.plan(origin="bergen", destination="ewr", date="2026-11-25") == []
+        assert jordan.slots_message() == ("We arrange journeys on this route by request. Send the details and we will "
+                                          "confirm availability and price personally.")
+        jordan.win.snap("arranged-by-request")
+        p = jordan.page
+        go = p.locator("#quote-form button[type=submit]")      # no times to pick: the card's button sends the details
+        assert go.inner_text() == "Arrange this journey"
+        go.click()
+        f = p.locator("#arrange")
+        expect(f).to_be_visible()
+        expect(p.locator("#booking")).to_be_hidden()
+        details = f.locator("[name=message]")
+        assert details.input_value() == ("Bergen County → Newark Liberty International (EWR)\n"
+                                         "Wed, Nov 25, pickup time: \nGuests: 2, large bags: 2, carry-ons: 0"), \
+            details.input_value()
+        jordan.win.snap("arrange-prefilled")
+        f.locator("#arrange-back").click()                     # back to the card, and in again
+        expect(p.locator("#booking")).to_be_visible()
+        assert go.inner_text() == "Arrange this journey"
+        p.select_option("#q-to", "manhattan")                  # a trip taken online: times, and the button reserves
+        expect(p.locator("#q-slot-grid .slot").first).to_be_visible()
+        assert go.inner_text() == "Reserve"
+        p.select_option("#q-to", "ewr")
+        expect(go).to_have_text("Arrange this journey")
+        go.click()
+        expect(f).to_be_visible()
+        # As on the reservation card (actors.Rider.details): the form puts the cursor in Email a moment after it opens.
+        # A person can't type sooner; a test can, and its typing would land wherever the cursor jumped to.
+        expect(f.locator("[name=email]")).to_be_focused()
+        details.fill("")
         f.locator("button[type=submit]").click()
-    # The page writes its thanks once it has read the answer, a moment after the answer arrives: wait for the words.
-    expect(f.locator(".form-out")).to_have_text("Thank you. We will be in touch personally.")
-    jordan.win.snap("arrange-sent")
-    story.tick()
-    note = story.mail.one("inquiry", OWNER_EMAIL)
-    assert note.shown_subject == f"New custom quote from {JORDAN.email}"
-    note.says(JORDAN.name, JORDAN.email, JORDAN.phone, "A long-distance journey", "Bergen County to Newark Airport")
-    assert note.reply_to == JORDAN.email, "the email says 'Reply directly to the rider': pressing Reply does that"
-    owner = story.owner()
-    requests = owner.section("Custom Requests")
-    assert JORDAN.name in requests and JORDAN.email in requests and "Newark Airport" in requests, requests
-    owner.win.snap("custom-requests", full=True)
-    assert owner.inquiry_handled() == "Inquiry marked handled."
-    assert owner.section("Custom Requests") == ""
+        assert jordan.text("#arrange .form-out") == "Please add your email and a few details."
+        f.locator("[name=topic]").select_option("A long-distance journey")
+        f.locator("[name=name]").fill(JORDAN.name)
+        f.locator("[name=email]").fill(JORDAN.email)
+        f.locator("[name=phone]").fill(JORDAN.phone)
+        details.fill("Bergen County to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
+        with p.expect_response(lambda r: r.url.endswith("/api/inquiries")):
+            f.locator("button[type=submit]").click()
+        # The page writes its thanks once it has read the answer, a moment after the answer arrives: wait for the words.
+        expect(f.locator(".form-out")).to_have_text("Thank you. We will be in touch personally.")
+        jordan.win.snap("arrange-sent")
+        story.tick()
+        note = story.mail.one("inquiry", OWNER_EMAIL)
+        assert note.shown_subject == f"New custom quote from {JORDAN.email}"
+        note.says(JORDAN.name, JORDAN.email, JORDAN.phone, "A long-distance journey", "Bergen County to Newark Airport")
+        assert note.reply_to == JORDAN.email, "the email says 'Reply directly to the rider': pressing Reply does that"
+        owner = story.owner()
+        requests = owner.section("Custom Requests")
+        assert JORDAN.name in requests and JORDAN.email in requests and "Newark Airport" in requests, requests
+        owner.win.snap("custom-requests", full=True)
+        assert owner.inquiry_handled() == "Inquiry marked handled."
+        assert owner.section("Custom Requests") == ""
 
 
 # ---------------------------------------------------------------------------------------------- Google Ads

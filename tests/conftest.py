@@ -102,6 +102,23 @@ def settings():
 
 
 @pytest.fixture
+def licences(monkeypatch):
+    """Switch licences on or off for one test, as the owner does in data.OPERATIONS["authority"], e.g.
+    licences(nj_intrastate=False): trips within New Jersey are arranged by request, whatever data.py says. The
+    catalog is built again from it, and everything is put back after the test."""
+    import data
+    from app.domain.catalog import get_catalog
+
+    def switch(**on):
+        for rclass, value in on.items():
+            monkeypatch.setitem(data.OPERATIONS["authority"], rclass, value)
+        get_catalog.cache_clear()
+    yield switch
+    monkeypatch.undo()
+    get_catalog.cache_clear()
+
+
+@pytest.fixture
 def client(now):
     """HTTP client with the clock frozen at NOW and rate limits reset."""
     from fastapi.testclient import TestClient

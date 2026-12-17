@@ -138,8 +138,8 @@ NEWARK = {
          "shows your chauffeur's name, the vehicle and its plate."),
         ("Do you serve Newark Airport from Brooklyn and Queens?",
          "Yes — from {brooklyn>ewr} from Brooklyn and {queens>ewr} from Queens, one way and all-inclusive. "
-         "Journeys between Newark and other New Jersey towns are arranged personally: send the details and we "
-         "reply with a firm price."),
+         "New Jersey is priced the same way: from {morris>ewr} from Morris County and {mercer>ewr} from Mercer "
+         "County."),
         ("Is it a town car or a limousine?",
          "Neither. Every journey is in a Cadillac Escalade with second-row captain's chairs, a panoramic sunroof "
          "and onboard Wi-Fi — the room of an SUV with the composure of a town car."),
@@ -376,8 +376,8 @@ NEW_JERSEY = {
     "crumb": "New Jersey",
     "link": "New Jersey limo service",
     "title": "Limo Service NJ — Cadillac Escalade Chauffeur",
-    "description": "New Jersey limo service in a Cadillac Escalade, not a stretch: from every county to Manhattan, "
-                   "JFK and LaGuardia. Tolls, congestion charge and gratuity included.",
+    "description": "New Jersey limo service in a Cadillac Escalade, not a stretch: from every county to Newark, "
+                   "Manhattan, JFK and LaGuardia. Tolls, congestion charge and gratuity included.",
     "primary": "limo service",
     "serves": ["state:New Jersey"],
     "searches": [("limo service in nj", 1600), ("limo service nj", 1300), ("limo service new jersey", 1300),
@@ -386,9 +386,9 @@ NEW_JERSEY = {
     "eyebrow": "New Jersey",
     "h1": "New Jersey Limo Service, in a Cadillac Escalade.",
     "lede": "Not a stretch limousine — a Cadillac Escalade with captain's chairs, Wi-Fi and a panoramic sunroof, "
-            "driven by a professional chauffeur. From every county into Manhattan, Brooklyn, JFK or LaGuardia, "
-            "with tolls, the congestion charge and gratuity in the price.",
-    "points": ["Every New Jersey county", "Manhattan, JFK and LaGuardia", "Up to 6 guests"],
+            "driven by a professional chauffeur. From every county to Newark Airport, or into Manhattan, Brooklyn, "
+            "JFK or LaGuardia, with tolls, the congestion charge and gratuity in the price.",
+    "points": ["Every New Jersey county", "Newark, Manhattan, JFK and LaGuardia", "Up to 6 guests"],
     "preset": ("", "ewr"),
     "routes": [("hudson", "manhattan"), ("bergen", "manhattan"), ("essex", "manhattan"), ("morris", "manhattan"),
                ("essex", "jfk"), ("bergen", "lga"), ("monmouth", "manhattan"), ("mercer", "manhattan")],
@@ -397,8 +397,8 @@ NEW_JERSEY = {
         ("Car Service Across New Jersey", [
             "Whether you start in Jersey City or Hoboken, Montclair, Morristown, Summit or Princeton, each journey is "
             "priced by its own road miles — so a short run into Midtown costs what it should, and a long "
-            "one to JFK is quoted before you go. Journeys that stay within New Jersey, such as home to Newark, "
-            "are arranged personally.",
+            "one to JFK is quoted before you go. Journeys within New Jersey, such as home to Newark Airport, are "
+            "priced the same way.",
             "In New Jersey, limo, car service and chauffeur are used interchangeably. What matters is what "
             "arrives: a Cadillac Escalade, a professional chauffeur and a price that already includes tolls and "
             "gratuity.",
@@ -407,9 +407,9 @@ NEW_JERSEY = {
     "steps": [],
     "faqs": [
         ("Do you serve all of New Jersey?",
-         "Yes, from Bergen to Cape May, for journeys into New York City — Manhattan, Brooklyn, JFK and LaGuardia — "
-         "priced instantly. Journeys that stay within New Jersey, such as home to Newark Airport, are arranged "
-         "personally: send the details and we reply with a firm price."),
+         "Yes, from Bergen to Cape May, to Newark Airport and into New York City — Manhattan, Brooklyn, JFK and "
+         "LaGuardia — priced instantly. Morris County to Newark Airport, for example, is from {morris>ewr}, "
+         "all-inclusive."),
         ("How much is a limo from North Jersey to Manhattan?",
          "From {hudson>manhattan} from Hudson County and {bergen>manhattan} from Bergen County, one way and "
          "all-inclusive. The form above prices your exact address."),

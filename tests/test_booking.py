@@ -35,8 +35,10 @@ def test_hourly_priced_at_published_rate_with_minimum(now):
     assert not short["bookable"] and any(m["code"] == "hours_range" for m in short["messages"])
 
 
-def test_authority_rules_follow_the_licence(now):
-    """TLC licence: trips that start in NYC or end in it are booked online; others are arranged by request."""
+def test_authority_rules_follow_the_licence(now, licences):
+    """Each licence switched on in data.OPERATIONS["authority"] lets its trips be booked online; a trip no licence
+    switched on covers is arranged by request (priced, never refused). The TLC licence covers trips that start in
+    NYC or end in it; Newark from New Jersey needs the New Jersey licence (nj_intrastate)."""
     from app.domain import pricing
     cat = get_catalog()
     assert pricing.route_class(cat, "manhattan", "jfk") == "nyc_pickup"
@@ -44,14 +46,20 @@ def test_authority_rules_follow_the_licence(now):
     assert pricing.route_class(cat, "teb", "manhattan") == "into_nyc"
     assert pricing.route_class(cat, "hudson", "ewr") == "nj_intrastate"
     assert pricing.route_class(cat, "bergen", "westchester") == "interstate"
+    assert pricing.route_class(cat, "westchester", "ewr") == "interstate"
     assert pricing.route_class(cat, "westchester", "hpn") == "other_intrastate"
     assert pricing.route_class(cat, "manhattan", None) == "nyc_pickup"          # hourly: where it starts
 
+    licences(nyc_pickup=True, into_nyc=True, nj_intrastate=False)
     for origin, destination in [("manhattan", "jfk"), ("teb", "manhattan"), ("bergen", "jfk")]:
         assert quote(now, origin=origin, destination=destination)["bookable"], (origin, destination)
     nj_only = quote(now, origin="hudson", destination="ewr")
     assert not nj_only["bookable"] and nj_only["amount_cents"]          # priced, but arranged by request
     assert any(m["code"] == "authority_arranged" for m in nj_only["messages"])
+
+    licences(nj_intrastate=True)                                         # the New Jersey licence switched on
+    assert quote(now, origin="hudson", destination="ewr")["bookable"]
+    assert quote(now, origin="hudson", destination="ewr")["amount_cents"] == nj_only["amount_cents"]
 
 
 def test_booking_amount_comes_from_quote_not_input(now):

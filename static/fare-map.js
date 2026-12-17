@@ -275,14 +275,17 @@
     });
     var allDots = dots.filter(Boolean);
     /* the destinations: every mark at its chosen size, every name where it sits when chosen, so the towns' labels hold
-       still whichever is chosen; the state's first destination takes its best place first */
+       still whichever is chosen; the state's first destination takes its best place first, and one beyond the view
+       (named at the map's edge only while chosen) its place last, clear of the other names */
     var q = ph ? 15 : 17, first = D.defaultTo[st], dpos = D.states[st].dpos || {};
     var dests = Array.prototype.slice.call(destL.querySelectorAll('.dest'));
-    dests.sort(function (a, b) { return (b.dataset.to === first) - (a.dataset.to === first); });
+    dests.sort(function (a, b) {
+      return (!!a.dataset.off - !!b.dataset.off) || (b.dataset.to === first) - (a.dataset.to === first);
+    });
     dests.forEach(function (el) { var x = parseFloat(el.style.left), y = parseFloat(el.style.top); marks.push([x - q, y - q, x + q, y + q]); });
     var named = dests.map(function (el, n) {
       var x = parseFloat(el.style.left), y = parseFloat(el.style.top), sz = onSize(el), best = null;
-      var near = marks.filter(function (mk, j) { return j !== n; }), names = el.dataset.off ? [] : taken.slice();
+      var near = marks.filter(function (mk, j) { return j !== n; }), names = taken.slice();
       spots(x, y, sz[0], sz[1], dpos[el.dataset.to] || 'r', [q + 7, q + 12]).forEach(function (c) {
         var b = c.b; if (b[0] < m || b[1] < m || b[2] > W - m || b[3] > H - m) return;
         /* best over water or a neighbour, leaving the state's own land to its towns */
@@ -349,7 +352,13 @@
     /* the destinations' names in their places: the chosen one full size, the others quieter, closer to their marks; a
        quiet name that would cross a coastline or a border, or touch a label, waits for a hover */
     var labelled = main.filter(function (it) { return it.shown; }).map(function (it) { return it.shown.b; });
-    named.forEach(function (d) {
+    var lit = named.filter(function (d) { return d.spot && !d.el.hidden && d.el.classList.contains('on'); })
+      .map(function (d) { return d.spot.b; });                                  /* the chosen destination's name */
+    /* the marks as drawn: the chosen one at its full size (it may still be growing), the others as they are */
+    var sqs = named.map(function (d, n) {
+      return d.el.hidden ? null : d.el.classList.contains('on') ? marks[n] : rel(d.el.querySelector('.sq'));
+    });
+    named.forEach(function (d, n) {
       var dl = d.el.querySelector('.dl');
       dl.classList.toggle('off', !d.spot);
       if (d.el.hidden || !d.spot) return;
@@ -361,7 +370,9 @@
       dl.style.textAlign = /r/.test(sd) ? 'left' : /l/.test(sd) ? 'right' : 'center';
       if (!d.el.classList.contains('on')) {
         var r = rel(dl);
-        dl.classList.toggle('off', under(r, 1) === 3 || hits(r, labelled, 3) || hits(r, allDots, 1));
+        var others = sqs.filter(function (sq, j) { return sq && j !== n; });
+        dl.classList.toggle('off', under(r, 1) === 3 || hits(r, labelled, 3) || hits(r, allDots, 1) || hits(r, lit, 3) ||
+          hits(r, others, 1));
       }
     });
     /* place names last, where nothing else is: a sea's on water, a neighbour's on the neighbour, the state's on it */

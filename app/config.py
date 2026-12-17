@@ -174,8 +174,8 @@ def launch_gates(s: Settings | None = None) -> list[tuple[str, bool, str]]:
         ("Operating authority and insurance confirmed by owner",
          bool(data.OPERATIONS.get("authority_confirmed")),
          "Set OPERATIONS['authority_confirmed'] once the TLC vehicle and driver licences, base affiliation "
-         "and insurance — and interstate (FMCSA) authority for trips crossing to or from New Jersey — are "
-         "confirmed"),
+         "and insurance — interstate (FMCSA) authority for trips crossing a state line, and the New Jersey "
+         "limousine licence for trips within New Jersey (Newark Airport from New Jersey) — are confirmed"),
         ("Vehicle capacity tested",
          bool(data.VEHICLE.get("capacity_tested")),
          "Run the luggage test and set VEHICLE['capacity_tested'] = True"),

@@ -23,47 +23,35 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/fare-map-polish      (test its newest commit; write that commit's id in the report. It holds the
-          same code as the live branch claude/focused-ride-wdxju1, which is deployed: push approvals here, not
-          to the live branch)
-Changed:  Live since December 16, 2026 (Render deploy dep-dchg7fhksfps73a34n5g, commit ec57cf4): claude/fare-map-polish
-          merged into the live branch, with the live branch's own work (#7-#27: the home page's Escalade photos and
-          copy, the payment marks, the centred Payment, Rewards and Tracking headings) merged in first:
-          1. The new prices (from claude/suburb-premium-fare-map): +25% outside the city in New York and in
-             Connecticut, a $150 minimum; the fares-by-town map on the Pricing page.
-          2. One price function for every page. The Pricing page, its fares map, the landing pages, pricing.md and
-             the rates for search engines get every price from marketing/prices.py, which asks
-             app/domain/pricing.py (journey_fare, hourly_fare): the same rules a reservation's quote uses.
-             New: tests/test_one_price.py (10 tests). Notes: docs/PRICE-CHANGES.md.
-          3. One minimum fare: Stars keep to the pricing minimum, $150 (it was a separate $125). The owner's
-             Celeste Stars page says "The minimum fare is $150."
-          4. The fares map no longer repeats the introductory offer's sentence: the Pricing page says it once.
-          5. Fares map design: the map runs the full width of the page with the towns listed below it in columns;
-             town names sit beside their dots and never cross a state line or the coast; more towns (Summit,
-             Darien, Stamford, Greenwich, Norwalk, Great Neck, Port Washington); on a phone the smaller towns are
-             left to the list.
-          6. Tests brought up to the new prices: three pricing tests (the $150 minimum, the suburb premium); the
-             helper `tested` in tests/test_pricing_benchmark.py renamed read_trip (pytest took it for a test).
-          7. tools/live_check.py: its price checks expect this checkout's own prices (data.PRICING through
-             marketing/prices.py), so a price or offer change needs no change there. It no longer looks for the
-             old $230 / $175 / "up to 10% off". Against the live site: 14/14 passed.
-Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (prices, the map on the Pricing page,
-             the Stars minimum, and the live branch's own #7-#27: the home page, the payment marks and headings
-             in the Payment section every landing page and Pricing show), each --desktop and --phone:
-             rider--pricing, rider--home, rider--faq, rider--nj-limo-service, rider--nyc-chauffeur-service,
-             rider--airport-transfers and its four airports, every rider--trip-page-* and
-             rider--shared-trip-page-*, owner--dashboard, owner--celeste-stars.
-          emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt
-             whose journey starts or ends in New York outside the city or in Connecticut, or costs under $150.
-Steps:    1, 1b, 2, 4, then D4 of step 5 alone (it is already deployed: skip D1-D3)
-Expect:   step 2: 372 tests, 369 passed and 3 failed. The 3 failures came with the live branch's home page
-             work and are known (not from this change): tests/test_seo.py::test_a_capital_follows_every_ampersand
-             ("Seating & luggage" on the home page), tests/test_seo.py::test_every_headline_is_in_title_case
-             (two home page headlines), tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
+Branch:   claude/newark-prices        (test its newest commit; write that commit's id in the report. Not live: it
+          starts from the live branch claude/focused-ride-wdxju1 at 0bb6b17. Push approvals here, not to the live
+          branch)
+Changed:  Newark Airport priced from every state (notes: docs/PRICE-CHANGES.md, December 17, 2026):
+          1. Two licence switches on in data.OPERATIONS["authority"]: nj_intrastate (trips within New Jersey, e.g.
+             Summit -> Newark) and interstate (crossing a state line outside New York City, e.g. Stamford -> Newark,
+             Bergen -> Westchester). Those trips are now priced and booked online instead of "on request". Only
+             trips within New York outside the city (e.g. Westchester -> HPN) stay on request.
+          2. The fares map on the Pricing page shows Newark from all 42 towns; New Jersey opens on Newark.
+          3. static/fare-map.js: on a phone a town's name no longer sits on another destination's name or mark
+             (Connecticut with Newark chosen; New York with Midtown chosen).
+          4. Copy: the New Jersey page and the Newark page now name Newark prices from New Jersey; app/config.py's
+             launch-gate wording names both licences.
+          5. Tests: a `licences` fixture (tests/conftest.py) and Stage.licences (e2e/stage.py) switch a licence off
+             for one test, so the tests of "on request" routes still run: tests/test_booking.py, test_slots.py,
+             test_one_price.py, and e2e/test_admin.py::test_a_journey_we_arrange_personally (same story and email as
+             before). The explorer's route list (e2e/test_explore.py): Essex -> Newark is now one of the trips taken
+             online; Westchester -> HPN is the one taken on request.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (the map's Newark prices and phone labels,
+             the New Jersey and Newark pages' new sentences), each --desktop and --phone: rider--pricing,
+             rider--nj-limo-service, rider--airport-transfers-newark.
+Steps:    1, 1b, 2, 4
+Expect:   step 2: 372 tests, 369 passed and 3 failed. The 3 failures are known (they came with the live branch's
+             home page work, not from this change): tests/test_seo.py::test_a_capital_follows_every_ampersand,
+             tests/test_seo.py::test_every_headline_is_in_title_case,
+             tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
              Any other failure is new: report it.
-          step 4: 105 stories, 105 passed
-          D4: 14/14 checks passed
-Deploy:   no (already live)
+          step 4: 105 stories, 105 passed. No email should change: if a story fails on an email, report it.
+Deploy:   no (it waits for the owner to confirm the two licences)
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)

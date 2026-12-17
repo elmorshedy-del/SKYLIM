@@ -70,13 +70,16 @@ EXAMPLES = int(os.environ.get("E2E_EXPLORE_EXAMPLES", "60"))
 STEPS = int(os.environ.get("E2E_EXPLORE_STEPS", "40"))
 RANDOM = os.environ.get("E2E_RANDOM") == "1"         # new histories each run, instead of the same ones (see above)
 
-# Trips riders ask for: airport runs the site takes online, a long one, hourly hire, and two it doesn't take
-# online (the explorer must get a clear "no", never a broken booking).
+# Trips riders ask for: airport runs the site takes online (Newark from New Jersey too, since the New Jersey licence
+# was switched on), hourly hire, and, more rarely, one it doesn't take online — within New York outside the city,
+# which no licence switched on covers (the explorer must get a clear "no", never a broken booking) — and a long one,
+# Cape May to JFK, just inside the time limit for a price online (pricing.quoted_personally).
 TRANSFERS = [("bergen", "jfk"), ("manhattan", "lga"), ("manhattan", "jfk"), ("westchester", "jfk"), ("manhattan", "ewr"),
-             ("hudson", "jfk"), ("queens", "manhattan"), ("nassau", "jfk"), ("essex", "ewr"), ("cape-may", "jfk")]
+             ("hudson", "jfk"), ("queens", "manhattan"), ("nassau", "jfk"), ("essex", "ewr"), ("westchester", "hpn"),
+             ("cape-may", "jfk")]
 # Most asks are for trips the site takes online; about one in four is one it doesn't (too soon, too many
 # people, a route it arranges personally), and must get a clear no.
-ROUTES = TRANSFERS[:8] * 3 + TRANSFERS[8:] + [("manhattan", None)] * 3
+ROUTES = TRANSFERS[:9] * 3 + TRANSFERS[9:] + [("manhattan", None)] * 3
 LEADS_HOURS = [3, 12, 12, 25, 25, 49, 73, 24 * 6, 24 * 21]       # how far ahead the pickup is
 WAITS_MINUTES = [1, 20, 45, 3 * 60, 9 * 60, 24 * 60, 3 * 24 * 60]
 RIDER_ACTIVE = {Status.REQUESTED, Status.PAYMENT_PENDING, Status.CONFIRMED}
