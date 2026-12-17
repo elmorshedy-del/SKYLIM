@@ -35,6 +35,7 @@ OPERATIONS = {
     # NYC TLC vehicle + driver licences and base affiliation, TLC-minimum insurance for the vehicle's
     # class, and — for into_nyc trips from New Jersey — the base's interstate (FMCSA) authority; for
     # nj_intrastate, the NJ municipal limousine licence; for interstate, FMCSA interstate authority.
+    # December 17, 2026: the owner confirmed holding the NJ limousine licence and FMCSA interstate authority (USDOT/MC).
     "authority_confirmed": False,
     "home_base": "essex",                     # place code the car starts and ends its day — CONFIRM
     "hours_label": "Reservations 24/7",
@@ -46,13 +47,15 @@ OPERATIONS = {
     #   nyc_pickup        starts in NYC — covered by the owner's NYC TLC licence (dispatched via the TLC base)
     #   into_nyc          starts outside NYC, ends in it — owner reports this is covered. Crossing a state line
     #                     (e.g. Newark -> Manhattan) is interstate: FMCSA requires interstate operating authority
-    #                     (USDOT/MC) for for-hire passenger carriers. CONFIRM the base holds it.
+    #                     (USDOT/MC) for for-hire passenger carriers. The owner confirmed holding interstate
+    #                     authority (USDOT/MC) on December 17, 2026.
     #   nj_intrastate     both ends in NJ (e.g. Summit -> Newark Airport) — needs an NJ municipal limousine
-    #                     licence. Switched on December 17, 2026 (branch claude/newark-prices) so Newark is priced
-    #                     from New Jersey; until then it was off ("not held"). CONFIRM the owner holds it.
+    #                     licence. The owner confirmed holding it on December 17, 2026, and it was switched on that
+    #                     day so Newark is priced from New Jersey; until then it was off ("not held").
     #   interstate        crosses a state line without NYC (e.g. Stamford or White Plains -> Newark Airport) —
-    #                     needs FMCSA interstate authority (USDOT/MC). Switched on with nj_intrastate, so Newark is
-    #                     priced from New York's suburbs and Connecticut. CONFIRM the owner holds it.
+    #                     needs FMCSA interstate authority (USDOT/MC). The owner confirmed holding it on December 17,
+    #                     2026, and it was switched on that day, so Newark is priced from New York's suburbs and
+    #                     Connecticut.
     #   other_intrastate  both ends in one other state, outside NYC (e.g. Westchester -> HPN)
     # Switching a class off again turns its trips back into requests everywhere (the Pricing page's fares map
     # shows them "On request"); the tests then ask for the copy that names one of its prices to change

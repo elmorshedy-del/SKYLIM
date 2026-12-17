@@ -47,10 +47,11 @@ the test request's `Approve:` line.
 
 ---
 
-## December 17, 2026: Newark priced from every state (branch `claude/newark-prices`, not live)
+## December 17, 2026: Newark priced from every state (live)
 
-Branch `claude/newark-prices`, from the live commit `0bb6b17`. **Not live**: it waits for the owner to confirm the
-two licences below. Prices stay estimates and payments stay off (`PRICING["approved"]` is False).
+Branch `claude/newark-prices`, from the live commit `0bb6b17`. The owner confirmed holding both licences below on
+December 17, 2026, so it goes onto the live branch `claude/focused-ride-wdxju1`. Prices stay estimates and payments
+stay off (`PRICING["approved"]` is False).
 
 ### Why
 
@@ -64,8 +65,8 @@ in `data.OPERATIONS["authority"]` kept them off the site:
   York City: class `interstate`, which needs FMCSA interstate authority (a USDOT number with MC operating authority).
   It was off.
 
-New York City → Newark was always priced: the TLC licence covers it. **Owner: before this goes live, confirm you hold
-both** (or say which one, and only that switch goes live).
+New York City → Newark was always priced: the TLC licence covers it. The owner confirmed holding both licences on
+December 17, 2026.
 
 ### What changed
 
@@ -162,7 +163,7 @@ Bank and Toms River down to $315 and $435.
 | To undo | Do this |
 |---|---|
 | Everything | Revert this branch's commit ("Price Newark from every state…"): the switches, the copy, the tests and the map script go back together. |
-| Only the licences | In `data.py`, set `"nj_intrastate"` and/or `"interstate"` back to False. Then put back the copy that names a New Jersey → Newark price (`{morris>ewr}`, `{mercer>ewr}` in `landing_pages.py`), or `tests/test_seo.py::test_every_advertised_journey_can_be_sold_online` fails, as it should: a page would be promising a price the site no longer gives. |
+| Only the licences | In `data.py`, set `"nj_intrastate"` and/or `"interstate"` back to False. Then return the copy that names a New Jersey → Newark price (`{morris>ewr}`, `{mercer>ewr}` in `landing_pages.py`) to its words before this change, or `tests/test_seo.py::test_every_advertised_journey_can_be_sold_online` fails, as it should: a page would be promising a price the site no longer gives. |
 
 ---
 
