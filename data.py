@@ -23,7 +23,7 @@ BRAND = {
     "domain": "celesteluxurylimousine.com",   # existing operational host gate; migrate with Stripe and email setup
     "phone_display": "+1 (862) 425-8150",     # reservations line
     "phone_raw": "+18624258150",
-    "email": "reserve@celesteluxurylimousine.com",  # the reservations inbox
+    "email": "reserve@celesteluxurylimo.com",  # the reservations inbox
     "authority_display": "",                  # e.g. "NJ limousine licence #… · USDOT #…" — only once issued
     "review_url": "",                         # Google Business Profile "Ask for reviews" link (g.page/r/...)
     "same_as": [],                            # official profile URLs once live: Google Business Profile, Yelp, LinkedIn…
