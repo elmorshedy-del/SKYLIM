@@ -17,6 +17,7 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
 | Point-to-point prices | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts | the comments beside them say what each does |
 | The hourly rate | `"hourly_cents"`, `"hourly_min_hours"` | `15000` is $150 an hour |
 | The introductory discount | `"introductory"`: `"percent_off"`, `"ends_local"`, `"label"`, `"active"` | `"active": False` ends it at once |
+| Whether the formula gives today's price or the regular one | `"introductory"` → `"formula_gives"` | `"today"`: clients pay the formula's price while the offer runs, the regular price is above it; `"regular"`: the offer is taken off the formula's price |
 | Which journeys are priced and booked online | `data.OPERATIONS["authority"]` (not in PRICING): one switch per licence | `"nj_intrastate": False` puts every trip within New Jersey, Newark from New Jersey included, back on request |
 
 **Discounts.**
@@ -24,6 +25,10 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
   York time). While it runs, quotes charge it and every page shows today's price with the regular one struck
   through, explaining the offer once. After `ends_local` the pages show the regular price again by themselves, even
   before the next deploy, and quotes stop taking it off.
+- Since December 17, 2026 (`"formula_gives": "today"`) the formula gives the price clients pay while the offer runs;
+  the regular price is that price ÷ (1 − `percent_off`), rounded up to $5 (East Hampton → JFK: $455 today, regular
+  $510). Once the offer ends, clients pay the regular price: New York City's rule for an introductory price
+  (6 RCNY 5-95, noted in data.py) asks that the regular price then be charged for at least 30 days.
 - Stars and the referral discount are the owner's to set in `/admin` → Celeste Stars, not in data.py; they take
   effect at once, with no deploy. Offers never add up: a friend's discount gives only what it adds beyond the
   introductory offer. While "Stars may take a fare below the minimum fare" is off, Stars stop at the same minimum
@@ -35,15 +40,80 @@ that fail, and they are updated in the same change. Pictures and emails that sho
 the test request's `Approve:` line.
 
 **Where the code is** (for a developer):
-- `app/domain/rates.py`: the formula (`journey`, `market_cents`), `minimum_cents`, `current_offer`, `introductory`.
+- `app/domain/rates.py`: the formula (`journey`, `market_cents`), `minimum_cents`, `current_offer`, `introductory`,
+  `regular_cents` (the regular price from the formula's).
 - `app/domain/pricing.py`: the price a client sees, `journey_fare`, `hourly_fare`, and a reservation's quote,
   `decide_quote`, on the same rules: `licensed` (a licence switched on in `data.OPERATIONS["authority"]` covers the
-  route), `quoted_personally` (too long to price instantly), `with_offer` (the introductory offer).
+  route), `quoted_personally` (too long to price instantly), `with_offer` (the regular price and the introductory
+  offer), `hours_fare` (a ride by the hour: its hours times the hourly rate, regular and today's).
 - `marketing/prices.py`: the only place the built pages get a price or the offer from; it adds the moment the pages
   are built and the offer's wording.
 - `tests/test_one_price.py` keeps it that way: a page shows what a quote charges, a town's fare on the map is the
   quote from that town, one minimum serves prices and Stars, a route no licence covers is on request everywhere, a
   price or a discount changed in data.PRICING reaches every page, and no page works a price out on its own.
+
+---
+
+## December 17, 2026: clients pay the formula's price, the regular price above it (not live)
+
+Branch `claude/higher-regular-price`, from the live commit `a909e78` (Newark priced from every state). **Not live**:
+it waits for the owner's word. Prices stay estimates and payments stay off (`PRICING["approved"]` is False).
+
+### Why
+
+The owner looked at the fares map: East Hampton → JFK showed $405, with the regular price $455 struck through. The
+owner wants the formula's price to be the price clients pay, shown as the discounted price, and a higher price
+shown as the original: "the original price the discounted price and the higher price the original". So the formula
+now gives today's price, and the regular price is above it: $455 today, regular $510.
+
+### What changed
+
+- `data.PRICING["introductory"]["formula_gives"]: "today"`. The regular price is the formula's price ÷ 0.9 (the
+  offer's 10%), rounded up to $5: the least regular price the 10% off brings back down to the formula's price, so the
+  discount is never less than the 10% the page states. `rates.regular_cents` works it out; `pricing.with_offer`
+  gives both prices, so every page, the map, the quotes and the ride changes follow. Pricing version
+  `2026-12-17-formula-is-today`.
+- **By the hour** follows the same rule: $150 an hour today, regular $170. A ride by the hour costs its hours times
+  the hourly rate, regular and today's alike (`pricing.hours_fare`): 4 hours $600, regular $680.
+- **After January 31, 2027**, when the offer ends, clients pay the regular price, about 11% above today's, unless
+  the owner extends the offer (`"ends_local"`). That is what makes the struck-through price true: New York City's
+  rule for an introductory price (6 RCNY 5-95) asks that the regular price then be charged for at least 30 days.
+- **Copy** ("from" prices in the pages' text and questions), `pricing.md` and the rates given to search engines
+  quote the regular price, as before, so they stay true once the offer ends: Morris County → Newark now reads "from
+  $195".
+- `pricing-proposal.md` (the owner's plan, `tools/rate_model.py --write`) rebuilt: the regular price beside today's,
+  and the journeys the Newark licences opened.
+- Tests: the regular price is `rates.regular_cents` of the formula's wherever a test worked it out from the formula
+  (`tests/test_booking.py`, `test_api.py`, `test_one_price.py`, `test_pricing_benchmark.py`, `e2e/fares.py`); a new
+  test, `tests/test_one_price.py::test_clients_pay_the_formulas_price_and_the_regular_price_is_above_it`. A change
+  to a ride is still never dearer than reserving it new, which now costs the formula's price, so the two agree
+  (`tests/test_ride_changes.py`).
+
+### What clients see
+
+| Journey | Before (live) | Now |
+|---|---|---|
+| Manhattan → JFK | $135 (regular $150) | $150 (regular $170) |
+| Manhattan → Newark | $135 (regular $150) | $150 (regular $170) |
+| Bergen → JFK | $220 (regular $245) | $245 (regular $275) |
+| Morris → Newark | $155 (regular $175) | $175 (regular $195) |
+| Westchester → JFK | $180 (regular $200) | $200 (regular $225) |
+| Nassau → JFK | $140 (regular $160) | $160 (regular $180) |
+| Fairfield County → JFK | $205 (regular $230) | $230 (regular $260) |
+| Mercer → JFK | $380 (regular $425) | $425 (regular $475) |
+| Ocean → JFK | $625 (regular $695) | $695 (regular $775) |
+| East Hampton → JFK (the map) | $405 (regular $455) | $455 (regular $510) |
+| By the hour | $135 (regular $150) | $150 (regular $170) |
+
+Today's prices are the formula's prices, about 11% above what the live site charges today; the regular prices are
+about 11% above the live site's regular prices.
+
+### How to undo it
+
+| To undo | Do this |
+|---|---|
+| Everything | Revert this branch's commit ("Clients pay the formula's price…"). |
+| Only the rule | In `data.py`, set `"formula_gives": "regular"` in `PRICING["introductory"]`: the formula gives the regular price again and the offer takes 10% off it. |
 
 ---
 

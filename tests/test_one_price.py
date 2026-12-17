@@ -106,7 +106,7 @@ def test_the_hourly_rate_shown_is_what_an_hour_costs():
     p = cat.params
     for at in (DURING, AFTER):
         rate = prices.hourly(at)
-        assert rate.list_cents == p["hourly_cents"]
+        assert rate.list_cents == rates.regular_cents(cat, p["hourly_cents"])
         for hours in range(p["hourly_min_hours"], p["hourly_max_hours"] + 1):
             q = quote(cat, "manhattan", hours=hours, at=at)
             assert (q.list_cents, q.amount_cents) == (hours * rate.list_cents, hours * rate.cents), (at, hours)
@@ -163,20 +163,24 @@ def test_a_route_no_licence_covers_is_on_request_everywhere(licences):
     assert doc["defaultTo"]["NJ"] != "ewr"            # the state's map opens on a destination it books online
     on = replace(cat, authority={**cat.authority, "nj_intrastate": True})
     fare = pricing.journey_fare(on, cat.places[a], cat.places[b], DURING)
-    assert fare is not None and fare.list_cents == rates.journey(cat, cat.places[a], cat.places[b]).cents
+    assert fare is not None and fare.list_cents == rates.regular_cents(cat, rates.journey(cat, cat.places[a],
+                                                                                           cat.places[b]).cents)
 
 
 # ------------------------------------------------------------------ change data.PRICING, every page follows
 def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
     """The owner raises the minimum fare to $400 and the hourly rate to $175, in data.PRICING alone: a quote, the
-    Pricing page, its fare map, pricing.md and the prices in the copy all follow."""
+    Pricing page, its fare map, pricing.md and the prices in the copy all follow. The copy and pricing.md quote the
+    regular price: for $175 an hour while the offer runs, $195 (rates.regular_cents)."""
     owner_sets("tariff", "minimum_cents", 40_000)
     owner_sets("hourly_cents", 17_500)
     cat = get_catalog()
+    regular_hour = rates.regular_cents(cat, 17_500)
     assert quote(cat, "manhattan", "jfk").list_cents >= 40_000
-    assert prices.hourly().list_cents == 17_500 and seo.fill("{hourly}") == "$175"
+    assert prices.hourly(DURING).cents == 17_500 or cat.params["introductory"].get("formula_gives") != "today"
+    assert prices.hourly().list_cents == regular_hour and seo.fill("{hourly}") == prices.money(regular_hour)
     md = seo.pricing_md()
-    assert "$175 per hour" in md
+    assert f"{prices.money(regular_hour)} per hour" in md
     listed = [int(x.replace(",", "")) for x in re.findall(r"\| \$([\d,]+) \|", md)]
     assert listed and min(listed) >= 400, listed
     regular = [r for r, _ in map_fares(fare_map.map_data())]
@@ -184,7 +188,7 @@ def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
     a, b = sorted(shown_journeys())[0]
     assert seo.fill(f"{{{a}>{b}}}") == prices.money(prices.journey(a, b).list_cents)
     html = site.render_menu(PRICING_PAGE)
-    assert prices.money(prices.hourly().list_cents) in html and "$175" in html
+    assert prices.money(prices.hourly().list_cents) in html and prices.money(regular_hour) in html
 
 
 def test_a_discount_changed_in_data_pricing_changes_everywhere(owner_sets):
@@ -215,11 +219,39 @@ def test_a_discount_changed_in_data_pricing_changes_everywhere(owner_sets):
 
 
 # ------------------------------------------------------------------ one place
+def test_clients_pay_the_formulas_price_and_the_regular_price_is_above_it(owner_sets):
+    """The owner's choice (December 17, 2026): while the introductory offer runs a client pays the formula's price,
+    shown as the offer taken off a higher regular price — the least multiple of $5 the offer takes back down to it
+    (East Hampton to JFK: $455 today, regular $510, where it was $405 today, regular $455). Once the offer ends the
+    regular price is the price. The map and the quotes agree. "formula_gives": "regular" puts the old way back."""
+    cat = get_catalog()
+    keep = 100 - cat.params["introductory"]["percent_off"]
+    assert cat.params["introductory"]["formula_gives"] == "today"
+    for a, b in [("manhattan", "jfk"), ("suffolk", "jfk"), ("morris", "ewr"), ("fairfield", "lga")]:
+        formula = rates.journey(cat, cat.places[a], cat.places[b]).cents
+        during = pricing.journey_fare(cat, cat.places[a], cat.places[b], DURING)
+        after = pricing.journey_fare(cat, cat.places[a], cat.places[b], AFTER)
+        assert during.offer and during.cents == formula == quote(cat, a, b).amount_cents, (a, b)
+        regular = during.list_cents
+        assert regular % 500 == 0 and regular * keep >= formula * 100 > (regular - 500) * keep, (a, b)
+        assert (after.cents, after.list_cents, after.offer) == (regular, regular, None), (a, b)
+        assert quote(cat, a, b, at=AFTER).amount_cents == regular, (a, b)
+    for r, today in map_fares(fare_map.map_data(DURING)):
+        assert r * keep >= today * 100 > (r - 5) * keep, (r, today)
+
+    owner_sets("introductory", "formula_gives", "regular")
+    cat = get_catalog()
+    formula = rates.journey(cat, cat.places["manhattan"], cat.places["jfk"]).cents
+    fare = pricing.journey_fare(cat, cat.places["manhattan"], cat.places["jfk"], DURING)
+    assert fare.list_cents == formula and fare.cents == formula * keep // 100 // 500 * 500
+
+
 def test_pages_get_every_price_from_one_place():
     """No page works a price out itself: in marketing/, only prices.py asks the pricing functions. (A page that priced
     journeys its own way once showed prices for routes no licence covered.)"""
-    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "hourly", "minimum_cents"},
-            "pricing": {"journey_fare", "hourly_fare", "with_offer", "decide_quote"}}
+    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "hourly", "minimum_cents",
+                      "regular_cents"},
+            "pricing": {"journey_fare", "hourly_fare", "hours_fare", "with_offer", "decide_quote"}}
     found = []
     for f in sorted((ROOT / "marketing").glob("*.py")):
         if f.name == "prices.py":

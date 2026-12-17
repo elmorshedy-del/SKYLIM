@@ -416,15 +416,19 @@ def test_jersey_shore_distances_go_around_the_bay():
 
 
 def test_introductory_offer_takes_its_percentage_off_every_price():
+    """Off every regular price, rounded down to $5 (never less than the percentage shown). The formula gives the price
+    clients pay while it runs (data.PRICING["introductory"]["formula_gives"]): the offer lands back on it."""
     pct = CAT.params["introductory"]["percent_off"]
     for a, b in every_journey():
         e = rates.journey(CAT, P[a], P[b])
-        amount, offer = rates.introductory(CAT, e.cents, DURING)
-        assert offer and amount % 500 == 0, (a, b)
-        assert amount == int(e.cents * (100 - pct) / 100) // 500 * 500 <= e.cents * (100 - pct) / 100, (a, b)
-        assert offer["off_cents"] == e.cents - amount > 0 and offer["percent_off"] == pct
+        regular = rates.regular_cents(CAT, e.cents)
+        amount, offer = rates.introductory(CAT, regular, DURING)
+        assert offer and amount % 500 == 0 and regular % 500 == 0, (a, b)
+        assert amount == int(regular * (100 - pct) / 100) // 500 * 500 <= regular * (100 - pct) / 100, (a, b)
+        assert amount == e.cents, (a, b)
+        assert offer["off_cents"] == regular - amount > 0 and offer["percent_off"] == pct
         assert offer["limited"] is False
-        assert rates.introductory(CAT, e.cents, AFTER) == (e.cents, None)
+        assert rates.introductory(CAT, regular, AFTER) == (regular, None)
 
 
 def test_a_friends_discount_does_not_stack_on_the_offer():
@@ -435,11 +439,11 @@ def test_a_friends_discount_does_not_stack_on_the_offer():
     # a quote priced while prices had a cost floor keeps it (quotes last 45 minutes)
     assert t.referral_discount(40_000, floor_cents=38_000) == 2_000
     for a, b in every_journey():
-        e = rates.journey(CAT, P[a], P[b])
-        amount, _ = rates.introductory(CAT, e.cents, DURING)
-        off = t.referral_discount(amount, list_cents=e.cents)
+        regular = rates.regular_cents(CAT, rates.journey(CAT, P[a], P[b]).cents)
+        amount, _ = rates.introductory(CAT, regular, DURING)
+        off = t.referral_discount(amount, list_cents=regular)
         assert 0 <= off and amount - off >= 50, (a, b)                              # Stripe's minimum charge
-        assert e.cents - (amount - off) <= max(e.cents - amount, min((e.cents * 15 + 50) // 100, 5_000)), (a, b)
+        assert regular - (amount - off) <= max(regular - amount, min((regular * 15 + 50) // 100, 5_000)), (a, b)
 
 
 def test_hourly_is_unchanged():

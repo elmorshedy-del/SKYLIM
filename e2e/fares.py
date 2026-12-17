@@ -32,9 +32,10 @@ CAT = Catalog.from_module(data)
 
 
 def listed(origin: str, destination: str) -> int:
-    """The journey's regular price in cents (rates.journey: the formula x the area's level + the tolls, rounded up
-    to $5)."""
-    return rates.journey(CAT, CAT.places[origin], CAT.places[destination]).cents
+    """The journey's regular price in cents: the formula's price (rates.journey: the formula x the area's level + the
+    tolls, rounded up to $5) as data.PRICING["introductory"]["formula_gives"] makes it the regular price
+    (rates.regular_cents)."""
+    return rates.regular_cents(CAT, rates.journey(CAT, CAT.places[origin], CAT.places[destination]).cents)
 
 
 def offered(list_cents: int, at: datetime = START) -> int:
@@ -48,8 +49,9 @@ def quoted(origin: str, destination: str, at: datetime = START) -> int:
 
 
 def hourly(hours: float, at: datetime = START) -> int:
-    """What the card asks for a ride by the hour."""
-    return offered(rates.hourly(CAT, hours), at)
+    """What the card asks for a ride by the hour: the hours charged (at least the minimum) times the hourly rate."""
+    charged = max(float(hours), CAT.params["hourly_min_hours"])
+    return round(charged * offered(rates.regular_cents(CAT, CAT.params["hourly_cents"]), at))
 
 
 def part(cents: int, percent: int) -> int:

@@ -23,35 +23,38 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/newark-prices        (test its newest commit; write that commit's id in the report. Not live: it
-          starts from the live branch claude/focused-ride-wdxju1 at 0bb6b17. Push approvals here, not to the live
-          branch)
-Changed:  Newark Airport priced from every state (notes: docs/PRICE-CHANGES.md, December 17, 2026):
-          1. Two licence switches on in data.OPERATIONS["authority"]: nj_intrastate (trips within New Jersey, e.g.
-             Summit -> Newark) and interstate (crossing a state line outside New York City, e.g. Stamford -> Newark,
-             Bergen -> Westchester). Those trips are now priced and booked online instead of "on request". Only
-             trips within New York outside the city (e.g. Westchester -> HPN) stay on request.
-          2. The fares map on the Pricing page shows Newark from all 42 towns; New Jersey opens on Newark.
-          3. static/fare-map.js: on a phone a town's name no longer sits on another destination's name or mark
-             (Connecticut with Newark chosen; New York with Midtown chosen).
-          4. Copy: the New Jersey page and the Newark page now name Newark prices from New Jersey; app/config.py's
-             launch-gate wording names both licences.
-          5. Tests: a `licences` fixture (tests/conftest.py) and Stage.licences (e2e/stage.py) switch a licence off
-             for one test, so the tests of "on request" routes still run: tests/test_booking.py, test_slots.py,
-             test_one_price.py, and e2e/test_admin.py::test_a_journey_we_arrange_personally (same story and email as
-             before). The explorer's route list (e2e/test_explore.py): Essex -> Newark is now one of the trips taken
-             online; Westchester -> HPN is the one taken on request.
-Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (the map's Newark prices and phone labels,
-             the New Jersey and Newark pages' new sentences), each --desktop and --phone: rider--pricing,
-             rider--nj-limo-service, rider--airport-transfers-newark.
+Branch:   claude/higher-regular-price (test its newest commit; write that commit's id in the report. Not live: it
+          starts from the live commit a909e78 of claude/focused-ride-wdxju1 (Newark priced from every state, live
+          since December 17, 2026). Push approvals here, not to the live branch)
+Changed:  Clients pay the formula's price; the regular price is above it (notes: docs/PRICE-CHANGES.md, December 17,
+          2026, "clients pay the formula's price"):
+          1. data.PRICING["introductory"]["formula_gives"] = "today": while the introductory offer runs a client pays
+             the formula's price, shown as 10% off a higher regular price (the formula's / 0.9, rounded up to $5:
+             rates.regular_cents). Every price a client pays goes up about 11% (Manhattan -> JFK $135 -> $150,
+             regular $150 -> $170); once the offer ends, the regular price. Pricing version 2026-12-17-formula-is-today.
+          2. By the hour: $150 an hour, regular $170; a ride by the hour costs its hours times the hourly rate,
+             regular and today's alike (pricing.hours_fare).
+          3. Code: app/domain/rates.py (regular_cents), app/domain/pricing.py (with_offer, hours_fare, decide_quote),
+             app/domain/ride_changes.py (fresh), e2e/fares.py (listed, hourly), tools/rate_model.py and
+             pricing-proposal.md; pages rebuilt.
+          4. Tests brought to the rule: tests/test_booking.py, test_api.py, test_one_price.py (one new test),
+             test_pricing_benchmark.py, test_ride_changes.py.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (every price a page shows, and the Stars,
+             credits and revenue that follow from fares), each --desktop and --phone: rider--pricing, rider--home,
+             rider--faq, rider--nj-limo-service, rider--nyc-chauffeur-service, rider--airport-transfers and its four
+             airports (rider--airport-transfers-jfk, -laguardia, -newark, -teterboro), every rider--trip-page-* and
+             rider--shared-trip-page-*, rider--my-stars, rider--stars, owner--dashboard, owner--celeste-stars,
+             owner--a-rider-s-stars.
+          emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt that
+             shows a price, a refund, a credit or Stars that follow from a fare.
 Steps:    1, 1b, 2, 4
-Expect:   step 2: 372 tests, 369 passed and 3 failed. The 3 failures are known (they came with the live branch's
+Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known (they came with the live branch's
              home page work, not from this change): tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
              Any other failure is new: report it.
-          step 4: 105 stories, 105 passed. No email should change: if a story fails on an email, report it.
-Deploy:   no (it waits for the owner to confirm the two licences)
+          step 4: 105 stories, 105 passed
+Deploy:   no (it waits for the owner's word)
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)

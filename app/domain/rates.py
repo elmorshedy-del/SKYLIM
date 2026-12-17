@@ -452,9 +452,22 @@ def current_offer(cat: Catalog, now: datetime) -> dict | None:
     return {"label": offer["label"], "percent_off": offer["percent_off"], "ends": ends.isoformat()}
 
 
+def regular_cents(cat: Catalog, cents: int) -> int:
+    """The regular price of a fare the formula (or the hourly rate) gives as `cents`, as
+    data.PRICING["introductory"]["formula_gives"] says. "today": the formula gives the price clients pay while the
+    introductory offer runs, so the regular price is it / (1 - percent_off), rounded up to $5: the offer taken off it
+    (introductory) lands back on the formula's price and is never less than the percentage shown, and once the offer
+    ends clients pay it ($455 today, regular $510). Otherwise the formula's price is the regular price."""
+    offer = cat.params.get("introductory") or {}
+    keep = 100 - offer.get("percent_off", 0)
+    if offer.get("formula_gives") != "today" or not 0 < keep <= 100:
+        return cents
+    return -(-cents * 100 // (keep * 500)) * 500
+
+
 def introductory(cat: Catalog, list_cents: int, now: datetime) -> tuple[int, dict | None]:
-    """Apply the time-boxed launch offer, if one runs (current_offer), to a list price. Returns (amount, offer): the
-    percentage off, rounded down to $5 so it is never less than the percentage shown."""
+    """Apply the time-boxed launch offer, if one runs (current_offer), to a regular price (regular_cents). Returns
+    (amount, offer): the percentage off, rounded down to $5 so it is never less than the percentage shown."""
     offer = current_offer(cat, now)
     if not offer:
         return list_cents, None

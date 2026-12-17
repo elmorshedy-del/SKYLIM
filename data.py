@@ -344,7 +344,7 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # (journey_fare, hourly_fare, decide_quote); the pages get it through marketing/prices.py.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
-    "version": "2026-12-16-pre-dawn",
+    "version": "2026-12-17-formula-is-today",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
@@ -462,16 +462,21 @@ PRICING = {
     "delaware_bridge_cents": 600,
     "service_buffer_min": 20,             # padding after the empty return before the next job
 
-    # Introductory offer. List prices stay at the long-run level (the reference price clients remember);
-    # the offer is a time-boxed discount from them, rounded down to $5 (rates.introductory): percent_off off every
-    # price, quotes and pages alike, until ends_local (New York time); "active": False ends it at once. While it runs
-    # the pages strike the regular price through and say why once; past ends_local they show the regular price again
-    # by themselves, even before the next deploy.
+    # Introductory offer: percent_off off every regular price, quotes and pages alike, rounded down to $5
+    # (rates.introductory), until ends_local (New York time); "active": False ends it at once. While it runs the pages
+    # strike the regular price through and say why once; past ends_local clients pay the regular price and the pages
+    # show it by themselves, even before the next deploy.
+    # formula_gives: which price the formula above (and hourly_cents) gives (rates.regular_cents).
+    #   "today"   (since December 17, 2026, the owner's choice): the price clients pay while the offer runs. The
+    #             regular price is that price / (1 - percent_off), rounded up to $5, so the offer taken off it lands
+    #             back on the formula's price: e.g. East Hampton -> JFK $455 today, regular $510.
+    #   "regular" (until December 17, 2026): the formula gives the regular price and the offer takes percent_off off
+    #             it ($455 regular, $405 today). docs/PRICE-CHANGES.md, December 17.
     # Ending a discount meets far less resistance than raising a posted price (Kahneman,
     # Knetsch & Thaler, AER 1986). NYC rule 6 RCNY 5-95: offered at launch (service not sold for more than
     # six weeks before), and the regular price must then be charged for at least 30 days.
     "introductory": {"active": True, "label": "Introductory rate", "percent_off": 10,
-                     "ends_local": "2027-01-31T23:59"},
+                     "ends_local": "2027-01-31T23:59", "formula_gives": "today"},
 }
 
 # ----------------------------------------------------------------- ride changes

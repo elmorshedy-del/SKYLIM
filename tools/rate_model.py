@@ -82,7 +82,7 @@ class Model:
         e = rates.journey(self.cat, self.places[a], self.places[b])
         instant = not pricing.quoted_personally(self.cat, e)
         fare = pricing.with_offer(self.cat, e.cents, self.during)
-        return {"est": e, "list": e.cents if instant else None, "today": fare.cents if instant else None,
+        return {"est": e, "list": fare.list_cents if instant else None, "today": fare.cents if instant else None,
                 "offer": fare.offer if instant else None, "tolls": e.tolls_cents}
 
     def then(self, a: str, b: str) -> dict:
@@ -139,6 +139,7 @@ def plan() -> str:
     same_minute = ", ".join(minute[:-1]) + " and " + minute[-1]
     shore = ", ".join(m.places[code].short for code in t["shore_counties"])
     offer_cfg = p["introductory"]
+    hour = pricing.hourly_fare(m.cat, m.during)
     ends = dt.datetime.strptime(offer_cfg["ends_local"], "%Y-%m-%dT%H:%M")
     status = ("**Approved** — prices are firm." if p["approved"] else
               "**Awaiting owner approval** — the site shows prices as estimates until `PRICING['approved']` is True.")
@@ -210,12 +211,16 @@ def plan() -> str:
         "All-in: tolls, congestion charges, airport parking and gratuity."
         + (f" Never below {money(t['minimum_cents'])}." if t.get("minimum_cents") else ""),
         "4. **No cost floor:** the price is the market's, and a discount takes off what it says.",
-        f"5. **{offer_cfg['label']}:** {offer_cfg['percent_off']}% off (rounded down to $5) until "
-        f"{ends:%B %-d, %Y}. " + ("Active." if offer_cfg["active"] else "Not active."),
+        f"5. **{offer_cfg['label']}:** {offer_cfg['percent_off']}% off the regular price (rounded down to $5) until "
+        f"{ends:%B %-d, %Y}. " + ("Active. " if offer_cfg["active"] else "Not active. ")
+        + ("The formula gives the price clients pay while it runs; the regular price is that price ÷ "
+           f"{(100 - offer_cfg['percent_off']) / 100:.2f}, rounded up to $5, and clients pay it once the offer ends."
+           if offer_cfg.get("formula_gives") == "today" else "The formula gives the regular price."),
         "6. **A friend's first-ride discount** (Celeste Stars referrals) doesn't stack on the introductory offer "
         "(the friend gets only what their discount adds beyond it).",
-        f"7. **By the hour:** {money(p['hourly_cents'])}/hour all-in, {p['hourly_min_hours']}-hour minimum "
-        "(unchanged).",
+        f"7. **By the hour:** {money(hour.cents)}/hour all-in"
+        + (f" during the offer, regular {money(hour.list_cents)}/hour" if hour.offer else "")
+        + f", {p['hourly_min_hours']}-hour minimum.",
         f"8. Journeys that commit the car for more than {m.limit / 60:.0f} hours are quoted personally, as before.", "",
     ]
 

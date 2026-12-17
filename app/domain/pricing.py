@@ -218,10 +218,12 @@ class Fare:
     offer: Optional[dict] = None
 
 
-def with_offer(cat: Catalog, list_cents: int, now: datetime) -> Fare:
-    """A regular price, with the launch offer running at `now` taken off (rates.introductory)."""
-    cents, offer = rates.introductory(cat, list_cents, now)
-    return Fare(list_cents, cents, offer)
+def with_offer(cat: Catalog, cents: int, now: datetime) -> Fare:
+    """A fare the formula (or the hourly rate) gives as `cents`, as clients see it at `now`: its regular price
+    (rates.regular_cents) and today's, the launch offer running at `now` taken off it (rates.introductory)."""
+    list_cents = rates.regular_cents(cat, cents)
+    amount, offer = rates.introductory(cat, list_cents, now)
+    return Fare(list_cents, amount, offer)
 
 
 def journey_fare(cat: Catalog, origin: Place, destination: Place, now: datetime) -> Optional[Fare]:
@@ -240,6 +242,16 @@ def journey_fare(cat: Catalog, origin: Place, destination: Place, now: datetime)
 def hourly_fare(cat: Catalog, now: datetime) -> Fare:
     """The published hourly rate (data.PRICING['hourly_cents']), with the launch offer running at `now`."""
     return with_offer(cat, cat.params["hourly_cents"], now)
+
+
+def hours_fare(cat: Catalog, hours: float, now: datetime) -> Fare:
+    """A ride by the hour: the hourly rate at `now` (hourly_fare), regular and today's, times the hours charged (never
+    fewer than data.PRICING['hourly_min_hours'], as rates.hourly), so the hourly rate the Pricing page shows, times
+    the hours, is what the ride costs."""
+    rate = hourly_fare(cat, now)
+    charged = max(float(hours), cat.params["hourly_min_hours"])
+    list_cents, cents = round(charged * rate.list_cents), round(charged * rate.cents)
+    return Fare(list_cents, cents, {**rate.offer, "off_cents": list_cents - cents} if rate.offer else None)
 
 
 # ------------------------------------------------------------------ quote
@@ -269,16 +281,18 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
         hours = req.hours or 0
         if not p["hourly_min_hours"] <= hours <= p["hourly_max_hours"]:
             reasons.append("hours_range")
-        amount = rates.hourly(cat, hours)
+        fare = hours_fare(cat, hours, now)
         loaded = round(hours * 60)
         committed = None
     else:
         est = rates.journey(cat, cat.places[req.origin], cat.places[destination])
-        amount, loaded, committed = est.cents, est.loaded_minutes, est.committed_minutes
+        fare = with_offer(cat, est.cents, now)
+        loaded, committed = est.loaded_minutes, est.committed_minutes
         road, tolls = est.road_miles, est.tolls_cents
         if quoted_personally(cat, est):
             reasons.append("custom_route")
-            amount = None
+            fare = None
+    amount = fare.cents if fare else None
 
     if req.pickup_at < now + timedelta(minutes=min_notice_minutes):
         reasons.append("too_soon")
@@ -296,10 +310,7 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
         status = "estimate"
         reasons.append("estimate")
 
-    list_cents, offer = amount, None
-    if amount is not None:
-        fare = with_offer(cat, amount, now)
-        amount, offer = fare.cents, fare.offer
+    list_cents, offer = (fare.list_cents, fare.offer) if fare else (None, None)
 
     start, end = service_window(cat, req, loaded)
     snapshot = {

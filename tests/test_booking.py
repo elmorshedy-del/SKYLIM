@@ -20,8 +20,8 @@ def test_server_calculates_amount_from_the_formula(now):
     cat = get_catalog()
     q = quote(now, origin="bergen", destination="jfk")
     est = rates.journey(cat, cat.places["bergen"], cat.places["jfk"])
-    assert q["list_amount_cents"] == est.cents
-    assert q["amount_cents"] == rates.introductory(cat, est.cents, now)[0]
+    assert q["list_amount_cents"] == rates.regular_cents(cat, est.cents)
+    assert q["amount_cents"] == rates.introductory(cat, rates.regular_cents(cat, est.cents), now)[0]
     assert q["currency"] == "usd"
     assert q["price_status"] == ("firm" if cat.pricing_approved else "estimate")
 
@@ -29,8 +29,9 @@ def test_server_calculates_amount_from_the_formula(now):
 def test_hourly_priced_at_published_rate_with_minimum(now):
     cat = get_catalog()
     q = quote(now, service="hourly", origin="manhattan", hours=4)
-    assert q["list_amount_cents"] == 4 * cat.params["hourly_cents"]
-    assert q["amount_cents"] == rates.introductory(cat, 4 * cat.params["hourly_cents"], now)[0]
+    regular = rates.regular_cents(cat, cat.params["hourly_cents"])               # the hourly rate, regular
+    assert q["list_amount_cents"] == 4 * regular
+    assert q["amount_cents"] == 4 * rates.introductory(cat, regular, now)[0]
     short = quote(now, service="hourly", origin="essex", hours=2)
     assert not short["bookable"] and any(m["code"] == "hours_range" for m in short["messages"])
 

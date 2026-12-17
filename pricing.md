@@ -4,23 +4,23 @@
 
 Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard Wi-Fi; up to 6 guests.
 
-- **By the Hour:** $150 per hour, gratuity included, 3-hour minimum.
+- **By the Hour:** $170 per hour, gratuity included, 3-hour minimum.
 - **Point to Point:** one fixed, all-inclusive price per journey, set by its road miles, no surge; an airport pickup includes waiting time and parking. Instant quote at https://celesteluxurylimo.com/#reserve
 
 ## Popular journeys (one way)
 
 | Journey | From |
 |---|---|
-| Manhattan → JFK International | $150 |
-| Manhattan → Newark Liberty International (EWR) | $150 |
-| Teterboro (TEB) — Private Aviation → Manhattan | $150 |
-| Manhattan → LaGuardia (LGA) | $150 |
-| Bergen County → JFK International | $245 |
-| Newark Liberty International (EWR) → Manhattan | $150 |
-| Hudson County → Manhattan | $150 |
-| Brooklyn → Newark Liberty International (EWR) | $150 |
-| Essex County → LaGuardia (LGA) | $275 |
-| Manhattan → Philadelphia, PA | $535 |
+| Manhattan → JFK International | $170 |
+| Manhattan → Newark Liberty International (EWR) | $170 |
+| Teterboro (TEB) — Private Aviation → Manhattan | $170 |
+| Manhattan → LaGuardia (LGA) | $170 |
+| Bergen County → JFK International | $275 |
+| Newark Liberty International (EWR) → Manhattan | $170 |
+| Hudson County → Manhattan | $170 |
+| Brooklyn → Newark Liberty International (EWR) | $170 |
+| Essex County → LaGuardia (LGA) | $310 |
+| Manhattan → Philadelphia, PA | $595 |
 
 ## Pages
 

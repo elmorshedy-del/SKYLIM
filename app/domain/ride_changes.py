@@ -25,7 +25,7 @@ from typing import Optional
 
 from . import rates
 from .catalog import Catalog
-from .pricing import drive_factor
+from .pricing import drive_factor, with_offer
 
 
 @dataclass(frozen=True)
@@ -104,9 +104,9 @@ def market(cat: Catalog, codes: list[str]) -> int:
 
 
 def fresh(cat: Catalog, codes: list[str], now: datetime) -> int:
-    """What the ride would cost reserved new today: the formula rounded up to $5, with today's introductory offer if
-    one runs (rates.introductory)."""
-    return rates.introductory(cat, market(cat, codes), now)[0]
+    """What the ride would cost reserved new today: the formula rounded up to $5, as a new reservation is priced
+    (pricing.with_offer: its regular price, with today's introductory offer taken off if one runs)."""
+    return with_offer(cat, market(cat, codes), now).cents
 
 
 def hourly_rate(cat: Catalog, fare_cents: int, hours: float) -> int:
