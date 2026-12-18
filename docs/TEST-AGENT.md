@@ -24,7 +24,10 @@ The main session updates this block for each change. Test exactly what it says.
 
 ```
 Branch:   claude/smooth-map (test its newest commit; write that commit's id in the report). Made from the live
-          branch claude/focused-ride-wdxju1 at 7c0495c; not live yet. Push approvals to claude/smooth-map
+          branch claude/focused-ride-wdxju1 at 7c0495c. Already live: the owner said yes on December 18, 2026
+          (Render deploy dep-dcimc2u1egvs739impsg, commit 89264b7; the main session's live check passed 14 of 14,
+          and on the live page the biggest one-frame height change on a phone is 16 px, was 121). Push approvals
+          to claude/smooth-map
 Changed:  The Pricing page's fare map moves smoothly from one state to another (static/fare-map.js chooseState,
           static/fare-map.css; pages rebuilt). Before, on phones the map's height snapped in one frame (121 px) and
           the page under it jumped; the old towns vanished at once; the chosen state's shadow was redrawn every
@@ -37,14 +40,16 @@ Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e
              inbox address and the December 17 prices; the map's chosen state may differ by a pixel at its edge).
           emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt (the
              new inbox address in every email's footer and sender; prices, refunds, credits and Stars too).
-Steps:    1, 1b, 2, 4
+Steps:    1, 1b, 2, 4, and D4 of step 5
 Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known:
              tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
              Any other failure is new: report it.
           step 4: 105 stories, 105 passed
-Deploy:   no (the owner decides)
+          D4: 14/14 checks passed
+Deploy:   no: already live. Do only D4 of step 5 (the live check, from the tested commit), after steps 1-4 whatever
+          they gave, and write "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
