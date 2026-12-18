@@ -25,25 +25,29 @@
   var TO_NAME = {ewr: 'Newark (EWR)', jfk: 'JFK', manhattan: 'Midtown Manhattan'};
   var S = {st: 'NJ', to: {NJ: D.defaultTo.NJ, NY: D.defaultTo.NY, CT: D.defaultTo.CT}, vb: null, anim: 0};
   var NS = 'http://www.w3.org/2000/svg', PHONE = window.matchMedia('(max-width:760px)');
+  var CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ---- the view: the state's frame (a closer one on phones, where given), widened or deepened to the map's shape */
   function frameOf(st) { var s = D.states[st]; return PHONE.matches && s.pframe ? s.pframe : s.frame; }
-  function viewFor(st) {
-    var f = frameOf(st), w = map.clientWidth, h = map.clientHeight, ar = w / h, far = f[2] / f[3];
+  function viewAt(f, ar) {                       /* a frame widened or deepened to the shape `ar` (width / height) */
+    var far = f[2] / f[3];
     if (ar > far) { var vw = f[3] * ar; return [f[0] - (vw - f[2]) / 2, f[1], vw, f[3]]; }
     var vh = f[2] / ar; return [f[0], f[1] - (vh - f[3]) / 2, f[2], vh];
   }
+  function viewFor(st) { return viewAt(frameOf(st), map.clientWidth / map.clientHeight); }
   /* the map takes the state's shape (tall for New Jersey), within what the screen leaves room for */
-  function sizeFor(st) {
+  function heightFor(st) {
     var f = frameOf(st), w = map.clientWidth, fit = w * f[3] / f[2], ih = window.innerHeight;
     if (PHONE.matches) {
-      map.style.aspectRatio = 'auto';              /* the height is set here: with a ratio too, the width would follow it */
       var room = Math.max(.85 * w, Math.min(1.5 * w, ih - 210));   /* under the choices above it and the Reserve bar */
-      map.style.height = Math.round(Math.min(room, Math.max(.85 * w, fit))) + 'px';
-    } else {
-      var top = Math.max(600, Math.min(820, ih - 90));
-      map.style.height = Math.round(Math.min(top, Math.max(600, fit))) + 'px';
+      return Math.round(Math.min(room, Math.max(.85 * w, fit)));
     }
+    var top = Math.max(600, Math.min(820, ih - 90));
+    return Math.round(Math.min(top, Math.max(600, fit)));
+  }
+  function sizeFor(st) {
+    if (PHONE.matches) map.style.aspectRatio = 'auto';   /* the height is set here: with a ratio too, the width would follow it */
+    map.style.height = heightFor(st) + 'px';
   }
   function reshape(vb, ar) {                     /* the same view, cut to another shape about its centre */
     var cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2, w = vb[2], h = vb[3];
@@ -407,11 +411,19 @@
   function priceText(f) { return f ? money(today(f)) : 'On request'; }
   function struck(f) { return f && today(f) !== f[0] ? '<s>' + money(f[0]) + '</s>' : ''; }
 
-  function drawState(st) {
+  /* the chosen state, lifted: its fill and outline fade across (static/fare-map.css); its shadow is a copy laid under
+     it, hidden while the map moves (a blur redrawn every frame is what made the move stutter) */
+  var lift = document.createElementNS(NS, 'path');
+  lift.setAttribute('class', 'lift');
+  function liftState(st) {
     svg.querySelectorAll('.land.st').forEach(function (p) {
-      var on = p.dataset.st === st; p.classList.toggle('on', on); if (on) p.parentNode.appendChild(p);
+      var on = p.dataset.st === st; p.classList.toggle('on', on);
+      if (on) { p.parentNode.appendChild(p); lift.setAttribute('d', p.getAttribute('d')); p.parentNode.insertBefore(lift, p); }
     });
     svg.querySelectorAll('.mesh').forEach(function (p) { p.classList.toggle('on', p.dataset.st === st); });
+  }
+  function drawState(st) { liftState(st); drawPlaces(st); }
+  function drawPlaces(st) {                       /* the state's place names and town pins, hidden until shown */
     geoL.innerHTML = '';
     D.states[st].labels.forEach(function (l) {
       var el = document.createElement('span'); el.className = 'geo g-' + l.kind; el.textContent = l.text;
@@ -531,28 +543,46 @@
 
   /* ---- choosing */
   function chooseTo(to) { closePop(); S.to[S.st] = to; fares(true); }
+  /* Another state: the old towns and names fade out, the map glides to the new state while its height eases to the
+     new state's shape (frame by frame, together, so the picture never jumps or stretches and the page below moves
+     smoothly), then the new towns come in one by one. A second choice mid-way starts from wherever the map is. */
   function chooseState(st) {
     if (st === S.st) return;
     closePop();
     document.querySelectorAll('.pm-states button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.st === st); });
-    map.style.transition = 'none'; sizeFor(st); void map.offsetHeight; map.style.transition = '';
-    var from = reshape(S.vb, map.clientWidth / map.clientHeight), target = viewFor(st), t0 = performance.now(), dur = 750,
-      id = ++S.anim;
+    var W = map.clientWidth, h0 = map.clientHeight, h1 = heightFor(st), from = S.vb, target = viewAt(frameOf(st), W / h1);
+    var t0 = performance.now(), dur = CALM.matches ? 0 : 820, id = ++S.anim, swapped = false;
+    if (PHONE.matches) map.style.aspectRatio = 'auto';
+    map.style.transition = 'none';                /* the height moves with the picture below, not on its own */
     pinL.querySelectorAll('.pin').forEach(function (p) { p.classList.add('out'); });
+    geoL.querySelectorAll('.geo').forEach(function (g) { g.style.opacity = 0; });
     map.classList.add('zooming');
     S.st = st;
-    drawState(st);
-    geoL.querySelectorAll('.geo').forEach(function (g) { g.style.opacity = 0; });
+    liftState(st);
+    /* where the new state is headed shows at once, in the choices above and on the map */
+    document.querySelectorAll('.pm-to button').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.to === S.to[st]); });
+    destL.querySelectorAll('.dest').forEach(function (el) { el.classList.toggle('on', el.dataset.to === S.to[st]); });
     function ease(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
     (function step(now) {
       if (id !== S.anim) return;
-      var k = ease(Math.min(1, (now - t0) / dur));
-      setView(from.map(function (v, j) { return v + (target[j] - v) * k; }));
-      if (k < 1) return requestAnimationFrame(step);
-      map.classList.remove('zooming');
-      geoL.querySelectorAll('.geo').forEach(function (g) { g.style.opacity = ''; });
-      fares(true);
-      pinL.querySelectorAll('.pin').forEach(function (p, j) { setTimeout(function () { p.classList.remove('out'); }, j * 25); });
+      var t = dur ? Math.min(1, (now - t0) / dur) : 1, k = ease(t), h = h0 + (h1 - h0) * k;
+      if (!swapped && (t > .35 || t === 1)) {    /* the old pins have faded: the new ones wait, hidden, in their places */
+        swapped = true; drawPlaces(st);
+        geoL.querySelectorAll('.geo').forEach(function (g) { g.style.opacity = 0; });
+      }
+      map.style.height = (t === 1 ? h1 : h.toFixed(2)) + 'px';
+      setView(reshape(from.map(function (v, j) { return v + (target[j] - v) * k; }), W / h));
+      if (t < 1) return requestAnimationFrame(step);
+      /* the labels are placed (layout(), a moment's work) only once the map's last frame is on screen, so the move
+         itself never pauses */
+      requestAnimationFrame(function () { setTimeout(function () {
+        if (id !== S.anim) return;
+        map.style.transition = '';
+        map.classList.remove('zooming');
+        fares(true);
+        geoL.querySelectorAll('.geo').forEach(function (g) { g.style.opacity = ''; });
+        pinL.querySelectorAll('.pin').forEach(function (p, j) { setTimeout(function () { if (id === S.anim) p.classList.remove('out'); }, j * 25); });
+      }, 0); });
     })(t0);
   }
   document.querySelectorAll('.pm-states button').forEach(function (b) { b.addEventListener('click', function () { chooseState(b.dataset.st); }); });

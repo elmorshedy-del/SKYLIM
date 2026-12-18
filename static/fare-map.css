@@ -25,8 +25,12 @@
   touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .pm .pm-map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pm .water{fill:#F5F6F7}
-.pm .land{fill:#EBECEE;stroke:#DCDEE1;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.pm .land.on{fill:#fff;stroke:var(--ink);stroke-width:1;filter:url(#pm-lift)}
+.pm .land{fill:#EBECEE;stroke:#DCDEE1;stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;
+  transition:fill .5s,stroke .5s}
+.pm .land.on{fill:#fff;stroke:var(--ink);stroke-width:1}
+/* the chosen state's shadow: a copy under it, hidden while the map moves (a blur redrawn every frame stutters) */
+.pm .lift{fill:#fff;stroke:none;filter:url(#pm-lift);transition:opacity .45s .05s}
+.pm .pm-map.zooming .lift{opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
 .pm .mesh{display:none;fill:none;stroke:#E3E4E7;stroke-width:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .pm .mesh.on{display:none}   /* the counties stay off: the state reads cleaner whole */
 .pm .arc{fill:none;stroke:var(--ink);stroke-opacity:0;stroke-linecap:round;transition:stroke-opacity .3s}

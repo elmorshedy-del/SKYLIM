@@ -23,43 +23,28 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/higher-regular-price (test its newest commit; write that commit's id in the report). Already live:
-          the owner put it live on December 17, 2026 (Render deploy dep-dchs1bqvcj2c73d2gi90, commit d5f6885 on the
-          live branch claude/focused-ride-wdxju1; the main session's live check passed 14 of 14). The branch also holds
-          the owner's own live commit cb1cd39 (merged in): the reservations inbox moved to a new address. Push
-          approvals to claude/higher-regular-price, not to the live branch
-Changed:  Clients pay the formula's price; the regular price is above it (notes: docs/PRICE-CHANGES.md, December 17,
-          2026, "clients pay the formula's price"):
-          1. data.PRICING["introductory"]["formula_gives"] = "today": while the introductory offer runs a client pays
-             the formula's price, shown as 10% off a higher regular price (the formula's / 0.9, rounded up to $5:
-             rates.regular_cents). Every price a client pays goes up about 11% (Manhattan -> JFK $135 -> $150,
-             regular $150 -> $170); once the offer ends, the regular price. Pricing version 2026-12-17-formula-is-today.
-          2. By the hour: $150 an hour, regular $170; a ride by the hour costs its hours times the hourly rate,
-             regular and today's alike (pricing.hours_fare).
-          3. Code: app/domain/rates.py (regular_cents), app/domain/pricing.py (with_offer, hours_fare, decide_quote),
-             app/domain/ride_changes.py (fresh), e2e/fares.py (listed, hourly), tools/rate_model.py and
-             pricing-proposal.md; pages rebuilt.
-          4. Tests brought to the rule: tests/test_booking.py, test_api.py, test_one_price.py (one new test),
-             test_pricing_benchmark.py, test_ride_changes.py.
-          5. The owner's cb1cd39: data.BRAND["email"] is the new reservations inbox; it shows in the header of
-             every page, the footer of every email and the search-engine data. e2e/conftest.py sends the test
-             emails from it too (EMAIL_FROM).
+Branch:   claude/smooth-map (test its newest commit; write that commit's id in the report). Made from the live
+          branch claude/focused-ride-wdxju1 at 7c0495c; not live yet. Push approvals to claude/smooth-map
+Changed:  The Pricing page's fare map moves smoothly from one state to another (static/fare-map.js chooseState,
+          static/fare-map.css; pages rebuilt). Before, on phones the map's height snapped in one frame (121 px) and
+          the page under it jumped; the old towns vanished at once; the chosen state's shadow was redrawn every
+          frame (a stutter); and the labels were worked out in the move's last frame (a pause of up to 0.3 s).
+          Now the height eases with the picture, the old towns fade out, the chosen state's colour fades across
+          (its shadow is a copy under it, hidden while the map moves), and the labels are placed once the move has
+          ended. No price changes. Also untested so far and in this branch: the live commits d5f6885 (clients
+          pay the formula's price) and cb1cd39 (the new reservations inbox): see docs/PRICE-CHANGES.md, December 17.
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp (the new
-             inbox address shows on most pages; the prices, and the Stars, credits and revenue that follow from
-             fares, on the rest).
+             inbox address and the December 17 prices; the map's chosen state may differ by a pixel at its edge).
           emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt (the
-             new inbox address is in every email's footer and sender; prices, refunds, credits and Stars too).
-Steps:    1, 1b, 2, 4, and D4 of step 5
-Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known (they came with the live branch's
-             home page work, not from this change): tests/test_seo.py::test_a_capital_follows_every_ampersand,
+             new inbox address in every email's footer and sender; prices, refunds, credits and Stars too).
+Steps:    1, 1b, 2, 4
+Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known:
+             tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
              Any other failure is new: report it.
           step 4: 105 stories, 105 passed
-          D4: 14/14 checks passed
-Deploy:   no: already live. Do only D4 of step 5 (the live check, from the tested commit: the commits after d5f6885
-          change notes and pictures, not prices or pages), after steps 1-4 whatever they gave, and write
-          "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line
+Deploy:   no (the owner decides)
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
