@@ -89,24 +89,73 @@ def leveled(places, miles: float) -> float:
             + rates.trip_tolls_cents(CAT, places))
 
 
+def calculator(miles: float) -> int:
+    """The owner's calculator as data.PRICING describes it, worked out here apart from rates.calculator_cents: $5
+    steps, the nearest, halves up."""
+    c = CAT.params["calculator"]
+    raw = (c["base_cents"] + c["per_mile_cents"] * min(miles, c["first_miles"])
+           + c["per_mile_after_cents"] * max(miles - c["first_miles"], 0))
+    return 500 * math.floor(round(raw) / 500 + 0.5)
+
+
+def banded(miles: float, cents: float) -> float:
+    """A journey's price kept within the band around the owner's calculator (data.PRICING["calculator"]["band"])."""
+    low, high = CAT.params["calculator"]["band"]
+    return min(max(cents, low * calculator(miles)), high * calculator(miles))
+
+
 def test_every_price_is_the_formula_times_its_area_level_plus_the_tolls():
-    """Every journey: the formula without its shore factor x its area level + its tolls. Where no level applies (no
-    suburban end, no airport or Manhattan at the other end, nothing of its kind read in its region) the level is the
-    shore factor: the formula as it stands."""
+    """Every journey: the formula without its shore factor x its area level + its tolls, kept within the band around
+    the owner's calculator, never below the minimum fare. Where no level applies (no suburban end, no airport or
+    Manhattan at the other end, nothing of its kind read in its region) the level is the shore factor: the formula
+    as it stands."""
     for a, b in every_journey():
         pa, pb = P[a], P[b]
         miles = rates.road_miles(CAT, pa, pb)
-        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(max(leveled((pa, pb), miles),
-                                                                             T.get("minimum_cents", 0))), (a, b)
+        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(
+            max(banded(miles, leveled((pa, pb), miles)), T.get("minimum_cents", 0))), (a, b)
     for a, b in [("bergen", "essex"), ("manhattan", "jfk"), ("jfk", "ewr"), ("philadelphia", "phl"),
                  ("brooklyn", "lga"), ("bergen", "teb"), ("westchester", "hpn"), ("monmouth", "ocean"),
                  ("staten", "ewr"), ("queens", "manhattan")]:
         pa, pb = P[a], P[b]
         miles = rates.road_miles(CAT, pa, pb)
         assert rates.area_level(CAT, (pa, pb)) == rates.shore_factor(CAT, (pa, pb)), (a, b)
-        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(
-            max(formula((pa, pb), miles) * rates.suburb_premium(CAT, (pa, pb)) + rates.trip_tolls_cents(CAT, (pa, pb)),
-                T.get("minimum_cents", 0))), (a, b)
+        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(max(banded(
+            miles, formula((pa, pb), miles) * rates.suburb_premium(CAT, (pa, pb)) + rates.trip_tolls_cents(CAT, (pa, pb))),
+            T.get("minimum_cents", 0))), (a, b)
+
+
+def test_the_calculator_gives_the_owners_own_targets():
+    """The owner's County Midpoint calculator (data.PRICING["calculator"]) gives the targets of the owner's own audit
+    (December 2026) on the same road miles: Manhattan 1.5 miles $165, Bergen 16.3 $205, Sussex 60.4 $400, Hartford
+    114.7 $665, Cape May 160.3 $880."""
+    for miles, dollars in ((1.5, 165), (16.3, 205), (60.4, 400), (114.7, 665), (160.3, 880)):
+        assert rates.calculator_cents(CAT, miles) == calculator(miles) == dollars * 100, miles
+    assert rates.calculator_cents(replace(CAT, params={**CAT.params, "calculator": None}), 30) == 0
+
+
+def test_every_price_stays_within_the_band_around_the_owners_calculator():
+    """The owner's decision (December 18, 2026): every journey's price, what clients pay while the introductory offer
+    runs, is between band[0] and band[1] of the owner's calculator on its road miles (rounded up to $5, never below the
+    minimum fare); inside the band it is the formula's, untouched. The Jersey Shore and New Jersey to JFK come down to
+    the calculator; Long Island, Westchester, the Hudson Valley and Connecticut come up to 80% of it. "band": None
+    switches it off."""
+    low, high = CAT.params["calculator"]["band"]
+    free = replace(CAT, params={**CAT.params, "calculator": None})
+    raised = lowered = 0
+    for a, b in every_journey():
+        pa, pb = P[a], P[b]
+        calc = calculator(rates.road_miles(CAT, pa, pb))
+        ours, formula_alone = rates.journey(CAT, pa, pb).cents, rates.journey(free, pa, pb).cents
+        assert low * calc <= ours <= max(rates.up5(high * calc), T["minimum_cents"]), (a, b, ours, calc)
+        if low * calc <= formula_alone <= high * calc:
+            assert ours == formula_alone, (a, b)
+        raised += ours > formula_alone
+        lowered += ours < formula_alone
+    assert raised and lowered, (raised, lowered)
+    assert price("monmouth", "jfk") == calculator(rates.road_miles(CAT, P["monmouth"], P["jfk"]))      # the calculator
+    nassau = rates.road_miles(CAT, P["nassau"], P["manhattan"])
+    assert price("nassau", "manhattan") == rates.up5(max(low * calculator(nassau), T["minimum_cents"]))  # 80% of it
 
 
 def test_new_jersey_and_new_york_pay_their_own_tariff():
@@ -285,12 +334,14 @@ def test_the_site_sits_close_to_uber_where_it_was_read_and_where_it_wasnt():
     """Our price beside each tested trip's typical price, and on towns it never saw (each tested town priced with
     its own readings left out; its trips read calm, on a Sunday or before dawn — the towns read only before dawn are
     the hardest, Uber charging some of them far less than their neighbours): closer to Uber than the formula alone,
-    both ways. Measured before the owner's two markups on Uber's level, the suburb premium and the minimum fare
-    (December 16, 2026; each has its own test below), which put prices above Uber on purpose."""
+    both ways. Measured before the owner's markups on Uber's level: the suburb premium and the minimum fare
+    (December 16, 2026) and the band around the owner's calculator (December 18). Each has its own test; they move
+    prices away from Uber on purpose."""
     tt = tool("tested_trips")
     t = CAT.params["tariff"]
-    at_uber = replace(CAT, params={**CAT.params, "tariff": {**t, "minimum_cents": 0,
-                                                            "suburb_premium": {**t["suburb_premium"], "factor": 1.0}}})
+    at_uber = replace(CAT, params={**CAT.params, "calculator": None,
+                                   "tariff": {**t, "minimum_cents": 0,
+                                              "suburb_premium": {**t["suburb_premium"], "factor": 1.0}}})
     ours, alone, unseen = tt.accuracy(at_uber, price=tt.site_cents), tt.accuracy(at_uber), tt.unseen(at_uber)
     assert ours["count"] >= 287 and ours["mean"] < 10 and ours["within15"] >= 80, ours
     assert unseen["count"] >= 260 and unseen["mean"] < 12 and unseen["within15"] >= 72, unseen
@@ -368,8 +419,8 @@ def test_an_exact_address_is_priced_like_its_county():
     expect = (T["nj"]["base_cents"] + T["nj"]["airport_cents"]["jfk"] + T["nj"]["per_mile_cents"]
               * T["nj"]["first_miles"] + T["nj"]["per_mile_after_cents"] * (miles - 15))
     assert miles > T["nj"]["first_miles"] == 15
-    assert e.cents == rates.up5(expect * rates.area_level(CAT, (P[asbury], P["jfk"]))
-                                + rates.trip_tolls_cents(CAT, (P[asbury], P["jfk"])))
+    assert e.cents == rates.up5(banded(miles, expect * rates.area_level(CAT, (P[asbury], P["jfk"]))
+                                       + rates.trip_tolls_cents(CAT, (P[asbury], P["jfk"]))))
     inland = points.encode(lat=40.2204, lon=-74.0121, state="NJ", county="middlesex", label="x", key=KEY)
     assert rates.area_level(CAT, (P[asbury], P["jfk"])) / rates.area_level(CAT, (P[inland], P["jfk"])) == \
         pytest.approx(T["shore_factor"] ** (TESTED["formula_weight"] / (TESTED["formula_weight"] + sum(

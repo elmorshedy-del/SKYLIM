@@ -1,6 +1,6 @@
 # Celeste Luxury Limo — Private chauffeur service
 
-> Machine-readable rates. Status: estimates, confirmed before payment. Updated 2026-12-17.
+> Machine-readable rates. Status: estimates, confirmed before payment. Updated 2026-12-18.
 
 Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard Wi-Fi; up to 6 guests.
 
@@ -11,15 +11,15 @@ Point-to-point prices are per vehicle, in USD, and include tolls, congestion cha
 
 | Journey | From |
 |---|---|
-| Manhattan → JFK International | $170 |
-| Manhattan → Newark Liberty International (EWR) | $170 |
-| Teterboro (TEB) — Private Aviation → Manhattan | $170 |
-| Manhattan → LaGuardia (LGA) | $170 |
+| Manhattan → JFK International | $190 |
+| Manhattan → Newark Liberty International (EWR) | $190 |
+| Teterboro (TEB) — Private Aviation → Manhattan | $180 |
+| Manhattan → LaGuardia (LGA) | $175 |
 | Bergen County → JFK International | $275 |
-| Newark Liberty International (EWR) → Manhattan | $170 |
+| Newark Liberty International (EWR) → Manhattan | $190 |
 | Hudson County → Manhattan | $170 |
-| Brooklyn → Newark Liberty International (EWR) | $170 |
-| Essex County → LaGuardia (LGA) | $310 |
+| Brooklyn → Newark Liberty International (EWR) | $190 |
+| Essex County → LaGuardia (LGA) | $265 |
 | Manhattan → Philadelphia, PA | $595 |
 
 ## Pages

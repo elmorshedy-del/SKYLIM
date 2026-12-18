@@ -344,7 +344,7 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # (journey_fare, hourly_fare, decide_quote); the pages get it through marketing/prices.py.
 PRICING = {
     "approved": False,                    # owner flips to True; until then prices are "estimates"
-    "version": "2026-12-17-formula-is-today",
+    "version": "2026-12-18-calculator-band",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
@@ -414,6 +414,15 @@ PRICING = {
         "suburb_premium": {"factor": 1.25, "states": ["NY", "CT"]},   # December 16, 2026 — owner's decision
         "minimum_cents": 15000,                                          # December 16, 2026 — owner's decision
     },
+    # The owner's County Midpoint calculator (December 2026): the midpoint of a known limousine company's published
+    # SUV and Escalade prices (NYC Lux), fitted on 39 trips from Manhattan to every county the site serves (3.4% mean
+    # error): $160 + $2.90 a passenger road mile for the first 25 miles + $4.80 a mile after, rounded to the nearest
+    # $5 (rates.calculator_cents). "band" keeps every journey's price (the formula's: what clients pay while the
+    # introductory offer runs) between band[0] and band[1] of it: never more than 20% under the market, never above
+    # it. Inside the band the formula, close to Uber, still sets the price; the minimum fare still applies after it.
+    # December 18, 2026 — owner's decision (docs/PRICE-CHANGES.md). "band": None switches it off (rates.in_band).
+    "calculator": {"base_cents": 16000, "first_miles": 25, "per_mile_cents": 290, "per_mile_after_cents": 480,
+                   "band": (0.80, 1.00)},
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
     # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.
     "uber_benchmark": {

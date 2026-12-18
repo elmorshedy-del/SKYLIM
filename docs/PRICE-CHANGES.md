@@ -17,6 +17,7 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
 | Point-to-point prices | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts | the comments beside them say what each does |
 | The hourly rate | `"hourly_cents"`, `"hourly_min_hours"` | `15000` is $150 an hour |
 | The introductory discount | `"introductory"`: `"percent_off"`, `"ends_local"`, `"label"`, `"active"` | `"active": False` ends it at once |
+| Keep every price near the owner's calculator | `"calculator"` → `"band"` (the calculator's own numbers beside it) | `(0.80, 1.00)`: never more than 20% under the calculator, never above it; `None` switches the band off |
 | Whether the formula gives today's price or the regular one | `"introductory"` → `"formula_gives"` | `"today"`: clients pay the formula's price while the offer runs, the regular price is above it; `"regular"`: the offer is taken off the formula's price |
 | Which journeys are priced and booked online | `data.OPERATIONS["authority"]` (not in PRICING): one switch per licence | `"nj_intrastate": False` puts every trip within New Jersey, Newark from New Jersey included, back on request |
 
@@ -26,8 +27,8 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
   through, explaining the offer once. After `ends_local` the pages show the regular price again by themselves, even
   before the next deploy, and quotes stop taking it off.
 - Since December 17, 2026 (`"formula_gives": "today"`) the formula gives the price clients pay while the offer runs;
-  the regular price is that price ÷ (1 − `percent_off`), rounded up to $5 (East Hampton → JFK: $455 today, regular
-  $510). Once the offer ends, clients pay the regular price: New York City's rule for an introductory price
+  the regular price is that price ÷ (1 − `percent_off`), rounded up to $5 (East Hampton → JFK, within the
+  calculator's band: $480 today, regular $535). Once the offer ends, clients pay the regular price: New York City's rule for an introductory price
   (6 RCNY 5-95, noted in data.py) asks that the regular price then be charged for at least 30 days.
 - Stars and the referral discount are the owner's to set in `/admin` → Celeste Stars, not in data.py; they take
   effect at once, with no deploy. Offers never add up: a friend's discount gives only what it adds beyond the
@@ -40,8 +41,9 @@ that fail, and they are updated in the same change. Pictures and emails that sho
 the test request's `Approve:` line.
 
 **Where the code is** (for a developer):
-- `app/domain/rates.py`: the formula (`journey`, `market_cents`), `minimum_cents`, `current_offer`, `introductory`,
-  `regular_cents` (the regular price from the formula's).
+- `app/domain/rates.py`: the formula (`journey`, `market_cents`), the band around the owner's calculator
+  (`calculator_cents`, `in_band`), `minimum_cents`, `current_offer`, `introductory`, `regular_cents` (the regular
+  price from the formula's).
 - `app/domain/pricing.py`: the price a client sees, `journey_fare`, `hourly_fare`, and a reservation's quote,
   `decide_quote`, on the same rules: `licensed` (a licence switched on in `data.OPERATIONS["authority"]` covers the
   route), `quoted_personally` (too long to price instantly), `with_offer` (the regular price and the introductory
@@ -51,6 +53,81 @@ the test request's `Approve:` line.
 - `tests/test_one_price.py` keeps it that way: a page shows what a quote charges, a town's fare on the map is the
   quote from that town, one minimum serves prices and Stars, a route no licence covers is on request everywhere, a
   price or a discount changed in data.PRICING reaches every page, and no page works a price out on its own.
+
+---
+
+## December 18, 2026: every price within 80–100% of the owner's calculator (not live)
+
+Branch `claude/calculator-band`, from the live branch's `7c0495c` (the code the site runs, with the owner's new
+reservations inbox, and the notes). **Not live**: it waits for the owner's word. Prices stay estimates and payments
+stay off (`PRICING["approved"]` is False).
+
+### Why
+
+The owner's County Midpoint calculator (December 2026) is the midpoint of a known limousine company's published SUV
+and Escalade prices (NYC Lux), fitted on 39 trips from Manhattan to every county the site serves (3.4% mean error):
+$160 + $2.90 a passenger road mile for the first 25 miles + $4.80 a mile after, rounded to the nearest $5. Against
+it the formula (close to Uber's Premier SUV, with the owner's markups) was uneven: New Jersey to JFK and the Jersey
+Shore sat above the market (Summit → JFK 15% over, Red Bank → JFK 39% over), while Long Island, Westchester, the
+Hudson Valley, Connecticut and North Jersey into Manhattan sat 20–30% under it (Huntington → JFK 30% under). The
+owner judges prices "per our calculator" and agreed to keep every price between 20% under it and level with it
+(December 16–18, 2026).
+
+### What changed
+
+- `data.PRICING["calculator"]`: the calculator's numbers and `"band": (0.80, 1.00)`. A journey's price, the
+  formula's (what clients pay while the introductory offer runs), is raised to 80% of the calculator where it falls
+  below and lowered to the calculator where it rises above, on the journey's passenger road miles
+  (`rates.calculator_cents`, `rates.in_band`). Inside the band the formula decides, as before. The tolls are inside
+  the price the band compares, and the $150 minimum still applies after it. The regular price is still today's
+  ÷ 0.9, rounded up to $5, so the struck-through price can sit up to 11% above the calculator.
+- One place: `rates.market_cents` applies the band, so every page, the fares map, quotes, ride changes and Stars
+  follow. By the hour is not a journey and doesn't change ($150 an hour, regular $170).
+- Pricing version `2026-12-18-calculator-band`. Pages rebuilt; `pricing-proposal.md` regenerated with a rule for the
+  band. Its "how close to Uber" line now reads 28% away on average (22% before): the band moves prices toward the
+  limousine market and away from Uber, on purpose.
+- Tests: the tests that work a price out from the formula keep it within the band (`tests/test_pricing_benchmark.py`,
+  `tests/test_maps.py`); two new ones: `test_the_calculator_gives_the_owners_own_targets` (the owner's audit: Bergen
+  16.3 miles $205, Cape May 160.3 miles $880, …) and `test_every_price_stays_within_the_band_around_the_owners_calculator`.
+  The closeness-to-Uber test measures with the band off, as it already did with the other markups
+  (`tools/tested_trips.py` follows the band).
+
+### What clients see
+
+On the fares map, 84 of 126 fares change: 63 go up, 21 go down. Of the site's 1,035 journeys between counties,
+boroughs and airports, 585 change: 417 go up, 168 go down.
+
+| Journey | Before (live) | Now | Calculator |
+|---|---|---|---|
+| Manhattan → JFK | $150 (regular $170) | $170 (regular $190) | $210 |
+| Manhattan → Newark | $150 (regular $170) | $170 (regular $190) | $210 |
+| Manhattan → LaGuardia | $150 (regular $170) | $155 (regular $175) | $190 |
+| Bergen → JFK | $245 (regular $275) | $245 (regular $275) | $250 |
+| Essex → LaGuardia | $275 (regular $310) | $235 (regular $265) | $235 |
+| Manhattan → Philadelphia | $535 (regular $595) | $535 (regular $595) | $585 |
+| Summit → JFK | $345 (regular $385) | $300 (regular $335) | $300 |
+| Morristown → JFK | $385 (regular $430) | $340 (regular $380) | $340 |
+| Princeton → JFK | $415 (regular $465) | $405 (regular $450) | $405 |
+| Red Bank → JFK | $555 (regular $620) | $400 (regular $445) | $400 |
+| Toms River → JFK | $695 (regular $775) | $520 (regular $580) | $520 |
+| Atlantic City → JFK | $985 (regular $1,095) | $740 (regular $825) | $740 |
+| Ridgewood → Manhattan | $165 (regular $185) | $185 (regular $210) | $230 |
+| Montclair → Newark | $150 (regular $170) | $160 (regular $180) | $200 |
+| Summit → Newark | $150 (regular $170) | $160 (regular $180) | $200 |
+| White Plains → JFK | $215 (regular $240) | $225 (regular $250) | $280 |
+| Great Neck → JFK | $150 (regular $170) | $170 (regular $190) | $210 |
+| Huntington → JFK | $185 (regular $210) | $215 (regular $240) | $265 |
+| East Hampton → JFK | $455 (regular $510) | $480 (regular $535) | $600 |
+| Greenwich → JFK | $220 (regular $245) | $225 (regular $250) | $280 |
+| Stamford → JFK | $230 (regular $260) | $240 (regular $270) | $300 |
+| Norwalk → Manhattan | $250 (regular $280) | $275 (regular $310) | $340 |
+
+### How to undo it
+
+| To undo | Do this |
+|---|---|
+| Everything | Revert this branch's commit ("Keep every price within…"). |
+| Only the band | In `data.py`, set `"band": None` in `PRICING["calculator"]`: prices are the formula's again. Or move an edge: `(0.85, 1.00)` lifts the floor to 85% of the calculator. |
 
 ---
 

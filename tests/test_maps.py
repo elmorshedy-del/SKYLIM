@@ -80,10 +80,12 @@ def test_an_exact_address_gets_googles_miles_and_tolls_and_one_price_both_ways(g
     out, ret = rates.journey(there, P[home], P["jfk"]), rates.journey(back, P["jfk"], P[home])
     assert out.cents == ret.cents and out.tolls_cents == ret.tolls_cents == 2149 and out.road_miles == 60.0
     # Princeton is read around (the Nassau Inn half a mile away, Princeton Junction, Plainsboro, Lawrenceville): the
-    # formula on Google's miles x the area's level, plus Google's tolls
+    # formula on Google's miles x the area's level, plus Google's tolls, kept within the band around the owner's
+    # calculator on Google's miles
     level = rates.area_level(there, (P[home], P["jfk"]))
     assert level != rates.shore_factor(there, (P[home], P["jfk"]))
-    assert out.cents == rates.up5(rates.tariff_cents(there, (P[home], P["jfk"]), 60.0, with_shore=False) * level + 2149)
+    assert out.cents == rates.up5(rates.in_band(
+        there, 60.0, rates.tariff_cents(there, (P[home], P["jfk"]), 60.0, with_shore=False) * level + 2149))
 
 
 def test_an_address_read_around_only_from_afar_is_about_the_corrected_formula(google):
@@ -94,8 +96,9 @@ def test_an_address_read_around_only_from_afar_is_about_the_corrected_formula(go
     out = rates.journey(there, P[town], P["jfk"])
     nj = CAT.params["tariff"]["nj"]
     level = rates.area_level(there, (P[town], P["jfk"]))
-    assert out.cents == rates.up5((nj["base_cents"] + nj["airport_cents"]["jfk"] + nj["per_mile_cents"] * 15
-                                   + nj["per_mile_after_cents"] * 45) * level + 2149)
+    assert out.cents == rates.up5(rates.in_band(there, 60.0, (nj["base_cents"] + nj["airport_cents"]["jfk"]
+                                                              + nj["per_mile_cents"] * 15
+                                                              + nj["per_mile_after_cents"] * 45) * level + 2149))
     # the nearest readings are nearly three spreads away: the formula corrected by JFK trips' average level
     assert level == pytest.approx(math.exp(rates.area_map(CAT).prior[("jfk", "nj")]), rel=0.02)
 

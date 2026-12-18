@@ -139,6 +139,8 @@ def plan() -> str:
     same_minute = ", ".join(minute[:-1]) + " and " + minute[-1]
     shore = ", ".join(m.places[code].short for code in t["shore_counties"])
     offer_cfg = p["introductory"]
+    calc = p.get("calculator") or {}
+    band = calc.get("band")
     hour = pricing.hourly_fare(m.cat, m.during)
     ends = dt.datetime.strptime(offer_cfg["ends_local"], "%Y-%m-%dT%H:%M")
     status = ("**Approved** — prices are firm." if p["approved"] else
@@ -210,18 +212,24 @@ def plan() -> str:
         "crossings the journey makes (the Hudson, an MTA crossing, the Manhattan congestion charge, the Delaware). "
         "All-in: tolls, congestion charges, airport parking and gratuity."
         + (f" Never below {money(t['minimum_cents'])}." if t.get("minimum_cents") else ""),
-        "4. **No cost floor:** the price is the market's, and a discount takes off what it says.",
-        f"5. **{offer_cfg['label']}:** {offer_cfg['percent_off']}% off the regular price (rounded down to $5) until "
+        *([f"4. **Within the owner's calculator:** every journey's price, what clients pay while the offer runs, "
+           f"stays between {band[0] * 100:.0f}% and {band[1] * 100:.0f}% of the owner's County Midpoint calculator "
+           f"({money(calc['base_cents'])} + {cents2(calc['per_mile_cents'])} a road mile for the first "
+           f"{calc['first_miles']} miles + {cents2(calc['per_mile_after_cents'])} a mile after, rounded to $5): raised "
+           "to the band where the formula falls below it, lowered to it where the formula rises above. Inside the band "
+           "the formula decides."] if band else []),
+        f"{5 if band else 4}. **No cost floor:** the price is the market's, and a discount takes off what it says.",
+        f"{6 if band else 5}. **{offer_cfg['label']}:** {offer_cfg['percent_off']}% off the regular price (rounded down to $5) until "
         f"{ends:%B %-d, %Y}. " + ("Active. " if offer_cfg["active"] else "Not active. ")
         + ("The formula gives the price clients pay while it runs; the regular price is that price ÷ "
            f"{(100 - offer_cfg['percent_off']) / 100:.2f}, rounded up to $5, and clients pay it once the offer ends."
            if offer_cfg.get("formula_gives") == "today" else "The formula gives the regular price."),
-        "6. **A friend's first-ride discount** (Celeste Stars referrals) doesn't stack on the introductory offer "
+        f"{7 if band else 6}. **A friend's first-ride discount** (Celeste Stars referrals) doesn't stack on the introductory offer "
         "(the friend gets only what their discount adds beyond it).",
-        f"7. **By the hour:** {money(hour.cents)}/hour all-in"
+        f"{8 if band else 7}. **By the hour:** {money(hour.cents)}/hour all-in"
         + (f" during the offer, regular {money(hour.list_cents)}/hour" if hour.offer else "")
         + f", {p['hourly_min_hours']}-hour minimum.",
-        f"8. Journeys that commit the car for more than {m.limit / 60:.0f} hours are quoted personally, as before.", "",
+        f"{9 if band else 8}. Journeys that commit the car for more than {m.limit / 60:.0f} hours are quoted personally, as before.", "",
     ]
 
     def read(prices: list) -> str:
@@ -258,7 +266,8 @@ def plan() -> str:
         "amounts, the shore and Manhattan factors, the minimum), the area levels (`tested_trips`: `spread_mi`, how far "
         "a reading reaches; `formula_weight`, how much the corrected formula counts; `rush_only_weight`, how much a "
         "trip read only at rush hour counts; `off_tolerance`, how far out of line a reading may be before it counts "
-        "less) and the introductory offer (`introductory`).", "",
+        "less), the band around the owner's calculator (`calculator`: its rates and `band`) and the introductory "
+        "offer (`introductory`).", "",
     ]
     ranked = sorted(rows, key=lambda r: r[2]["list"] / r[3]["list"])
     for title, pick in (("Largest decreases", ranked[:10]), ("Largest increases", ranked[::-1][:10])):

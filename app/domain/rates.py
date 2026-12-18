@@ -412,14 +412,38 @@ def minimum_cents(cat: Catalog) -> int:
     return int(cat.params["tariff"].get("minimum_cents", 0))
 
 
+def calculator_cents(cat: Catalog, miles: float) -> int:
+    """The owner's County Midpoint calculator (data.PRICING["calculator"]) for a journey of `miles` passenger road
+    miles: base + per_mile_cents a mile for the first first_miles + per_mile_after_cents a mile after, rounded to the
+    nearest $5, halves up, as the owner's calculator rounds. 0 when there is no calculator."""
+    c = cat.params.get("calculator")
+    if not c:
+        return 0
+    first = c["first_miles"]
+    raw = c["base_cents"] + c["per_mile_cents"] * min(miles, first) + c["per_mile_after_cents"] * max(miles - first, 0.0)
+    return int(math.floor(round(raw) / 500 + 0.5)) * 500
+
+
+def in_band(cat: Catalog, miles: float, cents: float) -> float:
+    """A journey's price `cents`, of `miles` passenger road miles, kept within data.PRICING["calculator"]["band"]
+    (low, high: fractions) of the owner's calculator (calculator_cents): raised to low x it where it falls below, and
+    lowered to high x it where it rises above. Inside the band it stays as it is. Unchanged when no band is set."""
+    band = (cat.params.get("calculator") or {}).get("band")
+    if not band:
+        return cents
+    low, high = band
+    calc = calculator_cents(cat, miles)
+    return min(max(cents, low * calc), high * calc)
+
+
 def market_cents(cat: Catalog, places, miles: float) -> float:
     """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
     the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the shore factor
-    itself where no trip was read near it) x the suburb premium (suburb_premium) + the journey's tolls; never below
-    the minimum fare (minimum_cents). Not rounded."""
+    itself where no trip was read near it) x the suburb premium (suburb_premium) + the journey's tolls, kept within
+    the band around the owner's calculator (in_band); never below the minimum fare (minimum_cents). Not rounded."""
     places = tuple(places)
     fare = tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places) * suburb_premium(cat, places)
-    return max(fare + trip_tolls_cents(cat, places), minimum_cents(cat))
+    return max(in_band(cat, miles, fare + trip_tolls_cents(cat, places)), minimum_cents(cat))
 
 
 def hourly(cat: Catalog, hours: float) -> int:

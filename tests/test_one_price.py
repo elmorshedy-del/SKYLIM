@@ -222,7 +222,7 @@ def test_a_discount_changed_in_data_pricing_changes_everywhere(owner_sets):
 def test_clients_pay_the_formulas_price_and_the_regular_price_is_above_it(owner_sets):
     """The owner's choice (December 17, 2026): while the introductory offer runs a client pays the formula's price,
     shown as the offer taken off a higher regular price — the least multiple of $5 the offer takes back down to it
-    (East Hampton to JFK: $455 today, regular $510, where it was $405 today, regular $455). Once the offer ends the
+    (East Hampton to JFK that day: $455 today, regular $510, where it was $405 today, regular $455). Once the offer ends the
     regular price is the price. The map and the quotes agree. "formula_gives": "regular" puts the old way back."""
     cat = get_catalog()
     keep = 100 - cat.params["introductory"]["percent_off"]
