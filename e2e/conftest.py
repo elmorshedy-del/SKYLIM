@@ -45,7 +45,7 @@ os.environ.update({
     "STRIPE_SECRET_KEY": "sk_test_e2e_stand_in",
     "STRIPE_WEBHOOK_SECRET": "whsec_e2e_stand_in",
     "POSTMARK_SERVER_TOKEN": "e2e-postmark-stand-in",
-    "EMAIL_FROM": "Celeste Luxury Limo <reserve@celesteluxurylimousine.com>",
+    "EMAIL_FROM": "Celeste Luxury Limo <reserve@celesteluxurylimo.com>",
     "EMAIL_ALLOWLIST": ",".join([p.email for p in EVERYONE] + [OWNER_EMAIL]),
     "TRACKING_ENABLED": "true",
     "TRACKER_PHONE_ID": "e2e-phone-device",

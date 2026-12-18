@@ -59,7 +59,9 @@ the test request's `Approve:` line.
 Branch `claude/higher-regular-price`, from the live commit `a909e78` (Newark priced from every state). **Live** since
 6:00 am New York time on December 17, 2026 (11:00 UTC), at the owner's word: Render deploy `dep-dchs1bqvcj2c73d2gi90`,
 commit `d5f6885` on the live branch `claude/focused-ride-wdxju1`. `tools/live_check.py`, run from that commit against
-the live site, passed 14 of 14. Prices stay estimates and payments stay off (`PRICING["approved"]` is False).
+the live site, passed 14 of 14. The owner's own change of the reservations inbox (`cb1cd39`, Render deploy
+`dep-dci6958m7kps738d8vcg`, 5:39 pm New York time) went live on top of it. Prices stay estimates and payments stay
+off (`PRICING["approved"]` is False).
 
 ### Why
 
@@ -114,7 +116,7 @@ Today's prices are the formula's prices, about 11% above what the site charged b
 
 | To undo | Do this |
 |---|---|
-| Everything, at once | In Render (service `meridian-chauffeur-skylim-3wd4`, Events), roll back to deploy `dep-dchrokqjnfac73btp9v0` (commit `a909e78`: Newark priced, the formula's price the regular one). The live branch still holds this change, so do the next row as well, or the next deploy brings it back. |
+| Everything, at once | In Render (service `meridian-chauffeur-skylim-3wd4`, Events), roll back to deploy `dep-dchrokqjnfac73btp9v0` (commit `a909e78`: Newark priced, the formula's price the regular one). It also takes away what went live after it, such as the reservations inbox (`cb1cd39`), and the live branch still holds this change: do the next row as well, and deploy. |
 | Everything, for good | On the live branch, `git revert d5f6885` ("Clients pay the formula's price…"), then push and deploy. |
 | Only the rule | In `data.py`, set `"formula_gives": "regular"` in `PRICING["introductory"]`: the formula gives the regular price again and the offer takes 10% off it. |
 
@@ -237,7 +239,7 @@ Bank and Toms River down to $315 and $435.
 
 | To undo | Do this |
 |---|---|
-| Everything, at once | In Render, roll back to deploy `dep-dchg7fhksfps73a34n5g` (commit `ec57cf4`; `0bb6b17` after it only added notes). That also takes away the change above, which came later. The live branch still holds both, so revert them there too, newest first, or the next deploy brings them back. |
+| Everything, at once | In Render, roll back to deploy `dep-dchg7fhksfps73a34n5g` (commit `ec57cf4`; `0bb6b17` after it only added notes). That also takes away what came later: the change above and the reservations inbox (`cb1cd39`). The live branch still holds both, so revert them there too, newest first, or the next deploy brings them back. |
 | Everything | Revert this branch's commit ("Price Newark from every state…"): the switches, the copy, the tests and the map script go back together. |
 | Only the licences | In `data.py`, set `"nj_intrastate"` and/or `"interstate"` back to False. Then return the copy that names a New Jersey → Newark price (`{morris>ewr}`, `{mercer>ewr}` in `landing_pages.py`) to its words before this change, or `tests/test_seo.py::test_every_advertised_journey_can_be_sold_online` fails, as it should: a page would be promising a price the site no longer gives. |
 
