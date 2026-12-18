@@ -54,10 +54,12 @@ the test request's `Approve:` line.
 
 ---
 
-## December 17, 2026: clients pay the formula's price, the regular price above it (not live)
+## December 17, 2026: clients pay the formula's price, the regular price above it (live)
 
-Branch `claude/higher-regular-price`, from the live commit `a909e78` (Newark priced from every state). **Not live**:
-it waits for the owner's word. Prices stay estimates and payments stay off (`PRICING["approved"]` is False).
+Branch `claude/higher-regular-price`, from the live commit `a909e78` (Newark priced from every state). **Live** since
+6:00 am New York time on December 17, 2026 (11:00 UTC), at the owner's word: Render deploy `dep-dchs1bqvcj2c73d2gi90`,
+commit `d5f6885` on the live branch `claude/focused-ride-wdxju1`. `tools/live_check.py`, run from that commit against
+the live site, passed 14 of 14. Prices stay estimates and payments stay off (`PRICING["approved"]` is False).
 
 ### Why
 
@@ -91,7 +93,7 @@ now gives today's price, and the regular price is above it: $455 today, regular 
 
 ### What clients see
 
-| Journey | Before (live) | Now |
+| Journey | Before (`a909e78`) | Now (`d5f6885`) |
 |---|---|---|
 | Manhattan → JFK | $135 (regular $150) | $150 (regular $170) |
 | Manhattan → Newark | $135 (regular $150) | $150 (regular $170) |
@@ -105,14 +107,15 @@ now gives today's price, and the regular price is above it: $455 today, regular 
 | East Hampton → JFK (the map) | $405 (regular $455) | $455 (regular $510) |
 | By the hour | $135 (regular $150) | $150 (regular $170) |
 
-Today's prices are the formula's prices, about 11% above what the live site charges today; the regular prices are
-about 11% above the live site's regular prices.
+Today's prices are the formula's prices, about 11% above what the site charged before; the regular prices are about
+11% above its regular prices before.
 
 ### How to undo it
 
 | To undo | Do this |
 |---|---|
-| Everything | Revert this branch's commit ("Clients pay the formula's price…"). |
+| Everything, at once | In Render (service `meridian-chauffeur-skylim-3wd4`, Events), roll back to deploy `dep-dchrokqjnfac73btp9v0` (commit `a909e78`: Newark priced, the formula's price the regular one). The live branch still holds this change, so do the next row as well, or the next deploy brings it back. |
+| Everything, for good | On the live branch, `git revert d5f6885` ("Clients pay the formula's price…"), then push and deploy. |
 | Only the rule | In `data.py`, set `"formula_gives": "regular"` in `PRICING["introductory"]`: the formula gives the regular price again and the offer takes 10% off it. |
 
 ---
@@ -120,7 +123,9 @@ about 11% above the live site's regular prices.
 ## December 17, 2026: Newark priced from every state (live)
 
 Branch `claude/newark-prices`, from the live commit `0bb6b17`. The owner confirmed holding both licences below on
-December 17, 2026, so it goes onto the live branch `claude/focused-ride-wdxju1`. Prices stay estimates and payments
+December 17, 2026, so it went onto the live branch `claude/focused-ride-wdxju1`: **live** since 5:41 am New York time
+(10:41 UTC), Render deploy `dep-dchrokqjnfac73btp9v0`, commit `a909e78`. The next deploy (above) carries it; that
+deploy's live check passed 14 of 14, the fares map's Newark prices among them. Prices stay estimates and payments
 stay off (`PRICING["approved"]` is False).
 
 ### Why
@@ -232,6 +237,7 @@ Bank and Toms River down to $315 and $435.
 
 | To undo | Do this |
 |---|---|
+| Everything, at once | In Render, roll back to deploy `dep-dchg7fhksfps73a34n5g` (commit `ec57cf4`; `0bb6b17` after it only added notes). That also takes away the change above, which came later. The live branch still holds both, so revert them there too, newest first, or the next deploy brings them back. |
 | Everything | Revert this branch's commit ("Price Newark from every state…"): the switches, the copy, the tests and the map script go back together. |
 | Only the licences | In `data.py`, set `"nj_intrastate"` and/or `"interstate"` back to False. Then return the copy that names a New Jersey → Newark price (`{morris>ewr}`, `{mercer>ewr}` in `landing_pages.py`) to its words before this change, or `tests/test_seo.py::test_every_advertised_journey_can_be_sold_online` fails, as it should: a page would be promising a price the site no longer gives. |
 

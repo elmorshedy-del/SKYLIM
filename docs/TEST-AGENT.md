@@ -23,9 +23,10 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/higher-regular-price (test its newest commit; write that commit's id in the report. Not live: it
-          starts from the live commit a909e78 of claude/focused-ride-wdxju1 (Newark priced from every state, live
-          since December 17, 2026). Push approvals here, not to the live branch)
+Branch:   claude/higher-regular-price (test its newest commit; write that commit's id in the report). Already live:
+          the owner put it live on December 17, 2026 (Render deploy dep-dchs1bqvcj2c73d2gi90, commit d5f6885 on the
+          live branch claude/focused-ride-wdxju1; the main session's live check passed 14 of 14). Push approvals to
+          claude/higher-regular-price, not to the live branch
 Changed:  Clients pay the formula's price; the regular price is above it (notes: docs/PRICE-CHANGES.md, December 17,
           2026, "clients pay the formula's price"):
           1. data.PRICING["introductory"]["formula_gives"] = "today": while the introductory offer runs a client pays
@@ -47,14 +48,17 @@ Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change (every
              owner--a-rider-s-stars.
           emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt that
              shows a price, a refund, a credit or Stars that follow from a fare.
-Steps:    1, 1b, 2, 4
+Steps:    1, 1b, 2, 4, and D4 of step 5
 Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known (they came with the live branch's
              home page work, not from this change): tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
              Any other failure is new: report it.
           step 4: 105 stories, 105 passed
-Deploy:   no (it waits for the owner's word)
+          D4: 14/14 checks passed
+Deploy:   no: already live. Do only D4 of step 5 (the live check, from the tested commit: the commits after d5f6885
+          change notes and pictures, not prices or pages), after steps 1-4 whatever they gave, and write
+          "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
