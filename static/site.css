@@ -108,7 +108,6 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   height:clamp(460px,43vw,620px);background:var(--night);color:var(--paper)}
 .hero-copy{position:relative;z-index:1;align-self:center;padding:0 18px 0 clamp(24px,3.6vw,62px)}
 .hero h1{font:430 clamp(44px,4.55vw,70px)/.94 var(--serif);letter-spacing:-.058em}
-.hero h1 em{font-weight:425}
 .eyebrow{display:block;margin:0 0 20px;font:640 10px/1.5 var(--ff);letter-spacing:.2em;text-transform:uppercase}
 .eyebrow::before{content:"";display:inline-block;vertical-align:middle;width:23px;height:1px;margin-right:11px;
   background:currentColor;opacity:.8}
@@ -516,8 +515,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   gap:clamp(32px,6vw,100px)}
 .stars-kicker{display:flex;align-items:center;gap:11px}
 .stars-kicker svg{width:18px;height:18px;color:var(--ink)}
-.stars-home .h2 span,.stars-home .h2 em{display:block}
-.stars-home .h2 em{font-style:italic;font-weight:455}
+.stars-home .h2 span{display:block}
 .stars-home .lede{max-width:32rem}
 .stars-metrics{display:grid;grid-template-columns:1fr 1fr;margin:32px 0 22px;padding:0;list-style:none;
   border-block:1px solid var(--line)}

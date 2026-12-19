@@ -105,7 +105,7 @@ def test_home_escalade_uses_the_approved_layout_and_reserve_link(rendered):
     assert 'href="#reserve"' in section and 'Check rates &amp; reserve' in section
     assert all(images.SLOTS[slot].size[0] >= 1500 for slot in slots_on(section))
     assert '<table aria-label="Seating and luggage capacity">' in section
-    assert '<h3>A private lounge, <em>curb to curb.</em></h3>' in section
+    assert '<h3>A private lounge, curb to curb.</h3>' in section
     assert '<dt>First-class amenities</dt>' in section
     assert 'A Private Lounge That Happens to Move.' in section
 

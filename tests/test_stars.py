@@ -670,7 +670,7 @@ def test_the_home_page_shows_the_program_only_while_it_is_on(client):
     page = home()
     assert page.index('id="standard"') < page.index('id="stars"') < page.index('id="how"')
     section = part(page, r'<section class="sec stars-home" id="stars"')
-    assert "Introducing</span> <em>Celeste Stars.</em>" in section and "500</strong>" in section
+    assert "Introducing</span> <span>Celeste Stars.</span>" in section and "500</strong>" in section
     assert "Welcome Stars" in section and "Welcome Credit" not in section and "$25" not in section
     assert "toward a future fare" not in section and "<b>Use:</b>" not in section
     assert "5% at Member, 6% at Gold and 7% at Black" in section and "last 12 months" in section

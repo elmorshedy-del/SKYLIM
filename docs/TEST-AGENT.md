@@ -23,33 +23,25 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/smooth-map (test its newest commit; write that commit's id in the report). Made from the live
-          branch claude/focused-ride-wdxju1 at 7c0495c. Already live: the owner said yes on December 18, 2026
-          (Render deploy dep-dcimc2u1egvs739impsg, commit 89264b7; the main session's live check passed 14 of 14,
-          and on the live page the biggest one-frame height change on a phone is 16 px, was 121). Push approvals
-          to claude/smooth-map
-Changed:  The Pricing page's fare map moves smoothly from one state to another (static/fare-map.js chooseState,
-          static/fare-map.css; pages rebuilt). Before, on phones the map's height snapped in one frame (121 px) and
-          the page under it jumped; the old towns vanished at once; the chosen state's shadow was redrawn every
-          frame (a stutter); and the labels were worked out in the move's last frame (a pause of up to 0.3 s).
-          Now the height eases with the picture, the old towns fade out, the chosen state's colour fades across
-          (its shadow is a copy under it, hidden while the map moves), and the labels are placed once the move has
-          ended. No price changes. Also untested so far and in this branch: the live commits d5f6885 (clients
-          pay the formula's price) and cb1cd39 (the new reservations inbox): see docs/PRICE-CHANGES.md, December 17.
-Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp (the new
-             inbox address and the December 17 prices; the map's chosen state may differ by a pixel at its edge).
-          emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt (the
-             new inbox address in every email's footer and sender; prices, refunds, credits and Stars too).
-Steps:    1, 1b, 2, 4, and D4 of step 5
+Branch:   claude/pensive-dirac-6cjmp3 (test its newest commit; write that commit's id in the report). Made from the
+          live branch claude/focused-ride-wdxju1 at 8306ca6. NOT live yet. Push approvals to
+          claude/pensive-dirac-6cjmp3
+Changed:  Headings no longer switch to italic for their second half (the owner said it reads as AI-made). Home
+          hero "First Class, Door to Door." is all upright; the Escalade section's "A private lounge, curb to
+          curb." and "Room for up to six." too; the Stars heading's "Celeste Stars." is a block <span>, not <em>
+          (marketing/sections.py, marketing/stars_section.py, static/site.css; pages rebuilt). Two assertions
+          follow it (tests/test_images.py, tests/test_stars.py). No price, booking or email changes.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: e2e/golden/look/*.webp of the home page
+             (hero heading, Escalade section, Stars heading). Nothing else.
+          emails: none
+Steps:    1, 1b, 2, 4
 Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known:
              tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
              Any other failure is new: report it.
           step 4: 105 stories, 105 passed
-          D4: 14/14 checks passed
-Deploy:   no: already live. Do only D4 of step 5 (the live check, from the tested commit), after steps 1-4 whatever
-          they gave, and write "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line
+Deploy:   no (waiting for the owner)
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
