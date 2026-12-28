@@ -8,7 +8,7 @@ change from /admin for the rider to confirm on the trip page.
 
 Jordan's trip unless a story says otherwise: Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE, paid
 on Fri Nov 20. What each change costs comes from the site's own rule (fares.changed, ride_changes.price), and each
-story checks first that the change is of the kind it tells of (on us, costing more, giving money back, capped).
+story checks first that the change is of the kind it tells of (on us, costing more, giving money back).
 """
 from __future__ import annotations
 
@@ -445,10 +445,9 @@ def test_owner_proposes_a_change_the_rider_confirms(story):
 def test_owner_proposes_three_stops_and_a_new_drop_off(story):
     """The day before, Jordan calls: collect three colleagues on the way — in Fort Lee, Flushing and Midtown — and
     drop everyone at LaGuardia instead of JFK. The owner fills in all three stops, the most a ride can have (the
-    form offers no fourth), and the new drop-off. The proposal is priced the same way — what the changed ride costs
-    reserved new today, which caps the formula's price — emailed to Jordan, and waits on the trip page to be
-    confirmed; nothing changes until then."""
-    assert THREE_STOPS.detail["capped"] and THREE_STOPS.delta_cents > 0, "booking it new today caps the change"
+    form offers no fourth), and the new drop-off. The proposal is priced like a change of Jordan's own, emailed to
+    Jordan, and waits on the trip page to be confirmed; nothing changes until then."""
+    assert THREE_STOPS.delta_cents > 0, "three stops on the way to LaGuardia cost more than straight to JFK"
     jordan, b = _paid_trip(story)
     story.stage.at("2026-11-24T10:00")
     owner = story.owner()

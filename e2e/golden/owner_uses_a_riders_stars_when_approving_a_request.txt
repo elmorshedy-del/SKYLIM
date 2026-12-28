@@ -10,26 +10,26 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $290.00 all-in
-Paid:      $290.00 (card via Stripe)
+Price:     $245.00 all-in
+Paid:      $245.00 (card via Stripe)
 
 Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-1}
 
 Cancelling
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 If you cancel:
-  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($290.00)
+  by Tue Nov 24, 2026 at 6:30 AM ET: full refund ($245.00)
   after that: no refund
 
 To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
 {site}/trip/{trip-1}#cancel
 
 Celeste Stars
-This trip earns about 290 Stars ($14.50) once it is complete.
+This trip earns about 245 Stars ($12.25) once it is complete.
 See your Stars: {site}/stars/me?t={stars-link-1}
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
 ==== 2. owner_confirmed → owner@e2e.test
 Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
@@ -39,8 +39,8 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $290.00 all-in
-Paid:      $290.00
+Price:     $245.00 all-in
+Paid:      $245.00
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —
@@ -49,51 +49,25 @@ Check: —
 
 Nothing to approve: it is on your calendar. {site}/admin
 
-==== 3. en_route → jordan@e2e.test
-Subject: Your chauffeur is on the way — {ref-1}
-
-Hi Jordan,
-
-Ahmed has set off for your Wed Nov 25, 2026 at 6:30 AM ET pickup. Follow the car on your trip page: {site}/trip/{trip-1}
-
-Look for: 2021 Cadillac Escalade.
-
-— The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
-
-==== 4. arrived → jordan@e2e.test
-Subject: Your car is outside — {ref-1}
-
-Hi Jordan,
-
-Ahmed has arrived at 12 Prospect Ave, Hackensack, NJ.
-Look for: 2021 Cadillac Escalade.
-Your price includes 15 minutes of waiting.
-
-Trip page: {site}/trip/{trip-1}
-
-— The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
-
-==== 5. review_request → jordan@e2e.test
-Subject: Thank you — 790 Stars ($39.50) earned
+==== 3. review_request → jordan@e2e.test
+Subject: Thank you — 745 Stars ($37.25) earned
 
 Hi Jordan,
 
 Thank you for travelling with us — trip {ref-1}, Wed Nov 25, 2026 at 6:30 AM ET.
 
-This trip earned you 290 Stars ($14.50).
+This trip earned you 245 Stars ($12.25).
 Welcome to Celeste Stars: 500 Stars ($25) are on us after your first ride.
-Your balance: 790 Stars ($39.50). Status: Member (5% back).
-$1,210 more in rides over the next 12 months reaches Gold (6% back).
+Your balance: 745 Stars ($37.25). Status: Member (5% back).
+$1,255 more in rides over the next 12 months reaches Gold (6% back).
 Your Stars: {site}/stars/me?t={stars-link-2}
 
 If anything fell short, simply reply to this email. It comes straight to us.
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
-==== 6. request_received → jordan@e2e.test
+==== 4. request_received → jordan@e2e.test
 Subject: We received your request — {ref-2}
 
 Hi Jordan,
@@ -105,18 +79,18 @@ Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $290.00 all-in
+Price:     $245.00 all-in
 
-Next: we check the calendar for your trip — including the drive to you and back — and reply with a secure payment link, usually within a few hours. The time is reserved for you once you are approved and is confirmed when payment clears.
+Next: we check the calendar for your trip — including the drive to you and back — and reply with a secure payment link, usually within a few hours. The time is reserved for you once your trip is approved, and confirmed when payment clears.
 
 Your private trip page: {site}/trip/{trip-2}
 
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
-==== 7. owner_new_request → owner@e2e.test
+==== 5. owner_new_request → owner@e2e.test
 Subject: New request {ref-2} — Wed Dec 2, 2026 at 6:30 AM ET
 
 Reference: {ref-2}
@@ -124,7 +98,7 @@ Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $290.00 all-in
+Price:     $245.00 all-in
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —
@@ -133,7 +107,7 @@ Review flag: —
 
 Approve or decline: {site}/admin
 
-==== 8. payment_link → jordan@e2e.test
+==== 6. payment_link → jordan@e2e.test
 Subject: Your trip is approved — complete payment ({ref-2})
 
 Hi Jordan,
@@ -145,9 +119,9 @@ Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Fare:      $290.00 all-in
+Fare:      $245.00 all-in
 Stars:     −$35.00 (700 Celeste Stars)
-You pay:   $255.00
+You pay:   $210.00
 
 Pay securely with Stripe here: {site}/trip/{trip-2}
 
@@ -156,9 +130,9 @@ Your trip is confirmed the moment payment clears. If the hold lapses first, the 
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
-==== 9. confirmed → jordan@e2e.test
+==== 7. confirmed → jordan@e2e.test
 Subject: Confirmed: Wed Dec 2, 2026 at 6:30 AM ET — receipt {ref-2}
 
 Hi Jordan,
@@ -170,31 +144,31 @@ Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Fare:      $290.00 all-in
+Fare:      $245.00 all-in
 Stars:     −$35.00 (700 Celeste Stars)
-You pay:   $255.00
-Paid:      $255.00 (card via Stripe)
+You pay:   $210.00
+Paid:      $210.00 (card via Stripe)
 
 Your trip page shows your chauffeur, the car and plate, and — once your chauffeur sets off — the car's live position: {site}/trip/{trip-2}
 
 Cancelling
 Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded.
 If you cancel:
-  by Tue Dec 1, 2026 at 6:30 AM ET: full refund ($255.00)
+  by Tue Dec 1, 2026 at 6:30 AM ET: full refund ($210.00)
   after that: no refund
 
 To cancel, open your trip page and press "Cancel this trip". You can do it any time before pickup, and any refund is sent straight back to your original payment method:
 {site}/trip/{trip-2}#cancel
 
 Celeste Stars
-This trip earns about 255 Stars ($12.75) once it is complete.
-Your balance: 90 Stars ($4.50).
+This trip earns about 210 Stars ($10.50) once it is complete.
+Your balance: 45 Stars ($2.25).
 See your Stars: {site}/stars/me?t={stars-link-2}
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
-==== 10. owner_confirmed → owner@e2e.test
+==== 8. owner_confirmed → owner@e2e.test
 Subject: Confirmed and paid: {ref-2} — Wed Dec 2, 2026 at 6:30 AM ET
 
 Reference: {ref-2}
@@ -202,10 +176,10 @@ Pickup:    Wed Dec 2, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Fare:      $290.00 all-in
+Fare:      $245.00 all-in
 Stars:     −$35.00 (700 Celeste Stars)
-You pay:   $255.00
-Paid:      $255.00
+You pay:   $210.00
+Paid:      $210.00
 
 Rider: Jordan Ellis · +1 201 555 0147 · jordan@e2e.test
 Flight: —

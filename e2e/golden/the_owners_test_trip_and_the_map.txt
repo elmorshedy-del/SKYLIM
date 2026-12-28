@@ -25,35 +25,9 @@ To cancel, open your trip page and press "Cancel this trip". You can do it any t
 {site}/trip/{trip-1}#cancel
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
-==== 2. en_route → owner@e2e.test
-Subject: Your chauffeur is on the way — {ref-1}
-
-Hi Owner,
-
-Ahmed has set off for your Sun Nov 22, 2026 at 10:00 AM ET pickup. Follow the car on your trip page: {site}/trip/{trip-1}
-
-Look for: 2021 Cadillac Escalade.
-
-— The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
-
-==== 3. arrived → owner@e2e.test
-Subject: Your car is outside — {ref-1}
-
-Hi Owner,
-
-Ahmed has arrived at Test trip — no pickup.
-Look for: 2021 Cadillac Escalade.
-Your price includes 15 minutes of waiting.
-
-Trip page: {site}/trip/{trip-1}
-
-— The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
-
-==== 4. review_request → owner@e2e.test
+==== 2. review_request → owner@e2e.test
 Subject: How was your journey?
 
 Hi Owner,
@@ -63,4 +37,4 @@ Thank you for travelling with us — trip {ref-1}, Sun Nov 22, 2026 at 10:00 AM 
 If anything fell short, simply reply to this email. It comes straight to us.
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
