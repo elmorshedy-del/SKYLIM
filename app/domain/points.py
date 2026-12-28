@@ -24,13 +24,22 @@ import json
 import math
 from typing import Mapping, Optional
 
-from .catalog import STATES, Place
+from . import geo
+from .catalog import STATES, Catalog, Place
 
 PREFIX = "pt."
 KIND = "address"
 GROUP = "Exact address"
 MAX_LEN = 400                  # a code is about 130 characters; anything much longer isn't one of ours
 LABEL_LEN = 80
+
+# Where we drive: New Jersey, New York, Connecticut, and Philadelphia with its suburbs, this far from its centre
+WHERE = "New Jersey, New York, Connecticut and Philadelphia"
+PHILADELPHIA, PHILADELPHIA_MILES = (39.9526, -75.1652), 30
+# County names that aren't simply "<place code> County"
+COUNTIES = {("NY", "New York County"): "manhattan", ("NY", "Kings County"): "brooklyn",
+            ("NY", "Queens County"): "queens", ("NY", "Bronx County"): "bronx", ("NY", "Richmond County"): "staten",
+            ("NY", "Orange County"): "orange-ny", ("PA", "Philadelphia County"): "philadelphia"}
 
 # The Manhattan congestion zone: Manhattan south of 60th Street (the street runs about 29° off true north, so the
 # line is drawn through its west and east ends).
@@ -94,6 +103,28 @@ def fields(code: object) -> Optional[dict]:
             or not (math.isfinite(lat) and math.isfinite(lon)) or not (-90 <= lat <= 90 and -180 <= lon <= 180)):
         return None
     return {"lat": lat, "lon": lon, "state": state, "county": county[:40], "label": label[:LABEL_LEN]}
+
+
+def served(state: str, lat: float, lon: float) -> bool:
+    """Whether an address there is one we take online (the service area's edges aside: services/maps.py)."""
+    if state == "PA":
+        return geo.haversine_mi((lat, lon), PHILADELPHIA) <= PHILADELPHIA_MILES
+    return state in STATES
+
+
+def county_code(cat: Catalog, state: str, county: str, lat: float, lon: float) -> str:
+    """The catalog place an address's county is (data.PLACES), or the nearest area or city in its state."""
+    fixed = {code: cat.places[code] for code in cat.places}
+    code = COUNTIES.get((state, county))
+    if code is None and county:
+        guess = county.removesuffix(" County").strip().lower().replace(" ", "-")
+        if guess in fixed and fixed[guess].state == state and fixed[guess].kind in ("area", "city"):
+            code = guess
+    if code is None:
+        near = [p for p in fixed.values() if p.state == state and p.kind in ("area", "city")]
+        if near:
+            code = min(near, key=lambda p: geo.haversine_mi(p.point, (lat, lon))).code
+    return code or ""
 
 
 def in_cbd(lat: float, lon: float) -> bool:

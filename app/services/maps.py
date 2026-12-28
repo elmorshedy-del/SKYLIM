@@ -51,10 +51,6 @@ PRECISE = {"street_address", "premise", "subpremise", "establishment", "point_of
 WHOLE_AREA = {"administrative_area_level_2", "sublocality_level_1", "sublocality"}    # a county or a borough
 AIRPORT_TYPES = {"airport", "international_airport"}
 SNAP_MILES, SNAP_AIRPORT_MILES = 1.0, 4.0
-# Google's county names that aren't simply "<place code> County"
-COUNTIES = {("NY", "New York County"): "manhattan", ("NY", "Kings County"): "brooklyn",
-            ("NY", "Queens County"): "queens", ("NY", "Bronx County"): "bronx", ("NY", "Richmond County"): "staten",
-            ("NY", "Orange County"): "orange-ny", ("PA", "Philadelphia County"): "philadelphia"}
 
 
 class MapsError(Exception):
@@ -179,21 +175,6 @@ def _component(comps: list[dict], kind: str, short: bool = False) -> str:
     return ""
 
 
-def county_code(cat: Catalog, state: str, county: str, lat: float, lon: float) -> str:
-    """The catalog place an address's county is (data.PLACES), or the nearest area or city in its state."""
-    fixed = {code: cat.places[code] for code in cat.places}
-    code = COUNTIES.get((state, county))
-    if code is None and county:
-        guess = county.removesuffix(" County").strip().lower().replace(" ", "-")
-        if guess in fixed and fixed[guess].state == state and fixed[guess].kind in ("area", "city"):
-            code = guess
-    if code is None:
-        near = [p for p in fixed.values() if p.state == state and p.kind in ("area", "city")]
-        if near:
-            code = min(near, key=lambda p: geo.haversine_mi(p.point, (lat, lon))).code
-    return code or ""
-
-
 def _airport(cat: Catalog, lat: float, lon: float, types: set) -> Optional[Place]:
     """The catalog airport an address is at: within a mile of it, or within four when Google calls it an airport."""
     best = min((cat.places[c] for c in cat.places if cat.places[c].is_airport),
@@ -230,7 +211,7 @@ def resolve(cat: Catalog, place_id: str, session: str) -> dict:
     airport = _airport(cat, lat, lon, types)
     if airport:
         return {"code": airport.code, "label": airport.short, "address": address, "precise": False}
-    county = county_code(cat, state, _component(comps, "administrative_area_level_2"), lat, lon)
+    county = points.county_code(cat, state, _component(comps, "administrative_area_level_2"), lat, lon)
     if types & WHOLE_AREA and not types & PRECISE and county in cat.places:
         whole = cat.places[county]
         return {"code": whole.code, "label": whole.short, "address": "", "precise": False}
