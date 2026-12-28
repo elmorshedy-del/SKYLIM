@@ -118,8 +118,7 @@ def checkout_params(b: dict, *, expires_at: datetime, s: Settings) -> dict:
         }],
         "metadata": {"booking_id": str(b["id"]), "booking_ref": b["ref"]},
         "payment_intent_data": {"description": f"{data.BRAND['short']} trip {b['ref']}",
-                                # No receipt_email: Celeste's own confirmation is the receipt (notifications
-                                # "confirmed"); Stripe's template can't be laid out and would be a second email.
+                                "receipt_email": b["contact_email"],      # Stripe's receipt, always sent
                                 "statement_descriptor_suffix": b["ref"],  # the card statement names the trip
                                 "metadata": {"booking_id": str(b["id"]), "booking_ref": b["ref"]}},
         "customer_creation": "always",          # one record per client: receipts, repeat bookings, disputes
@@ -178,7 +177,7 @@ def change_checkout_params(b: dict, ch: dict, *, expires_at: datetime, s: Settin
         }],
         "metadata": meta,
         "payment_intent_data": {"description": f"{data.BRAND['short']} trip {b['ref']} — ride change",
-                                "statement_descriptor_suffix": b["ref"],     # the ride_changed email is the receipt
+                                "receipt_email": b["contact_email"], "statement_descriptor_suffix": b["ref"],
                                 "metadata": meta},
         "managed_payments": {"enabled": False},
         "custom_text": {"submit": {"message": "Your ride changes the moment this payment clears. If it can't be made "

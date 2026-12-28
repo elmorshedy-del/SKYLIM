@@ -54,7 +54,7 @@ the test request's `Approve:` line.
 
 ---
 
-## December 28, 2026: clients can pay online, and Celeste's email is the only receipt
+## December 28, 2026: clients can pay online, and get two emails: Celeste's confirmation and Stripe's receipt
 
 - **Online payment is on.** Render has the Stripe live key, the Postmark token, `EMAIL_FROM=reserve@celesteluxurylimo.com`,
   `PUBLIC_BASE_URL=https://celesteluxurylimo.com` (corrects the domain written below) and the owner's password. The
@@ -63,9 +63,11 @@ the test request's `Approve:` line.
   day, and the next confirmation was delivered.
 - **Slow page after paying:** the webhook for the old onrender.com address was still in Stripe; the site refused its
   copy, so Stripe held the page. The owner had it deleted. If `PUBLIC_BASE_URL` changes again, delete the old one.
-- **Stripe's receipt is no longer requested** (`receipt_email` removed, app/services/payments.py): the owner found its
-  template unprofessional, and Celeste's confirmation is the receipt. In Stripe, Settings > Customer emails, keep
-  "Successful payments" and "Refunds" off. To bring it back: revert e9b0555.
+- **Both emails stay** (the owner's choice): Celeste's confirmation and Stripe's receipt (`receipt_email`,
+  app/services/payments.py). Dropping Stripe's was tried and undone before it went live; to drop it later, apply
+  e9b0555 again and keep "Successful payments" off in Stripe > Settings > Customer emails.
+- **Possible junk-folder risk:** iCloud accepted the first confirmation but the owner didn't see it. The domain has no
+  DMARC record (`_dmarc.celesteluxurylimo.com`); DKIM and Return-Path are in place.
 - Still to do: `TEST_TRIP["enabled"] = False` once the owner has finished testing.
 
 ## December 28, 2026: payments switched on in the code (live: deploy dep-dcpb8f4s728c73blgc70, live check 14/14; Render settings still needed)
