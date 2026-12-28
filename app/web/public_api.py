@@ -17,7 +17,7 @@ from ..domain.catalog import get_catalog
 from ..domain.preferences import MODE_DEFAULTS, JourneyPreferences
 from ..domain.pricing import (BLOCKING, TIME_REASONS, QuoteInputError, TripRequest, decide_quote, explain,
                               parse_local_pickup)
-from ..errors import AppError, Invalid
+from ..errors import AppError, Invalid, NotFound
 from ..services import availability, bookings, maps, notifications, payments, policy, quotes, rewards
 from ..services.notifications import trip_url
 from .deps import clock, rate_limit
@@ -210,13 +210,13 @@ def _signed(*codes: Optional[str]) -> None:
             raise Invalid("Please choose the address again.", code="bad_address")
 
 
-@router.post("/places/suggest", dependencies=[rate_limit("places", 90)])
+@router.post("/places/suggest", dependencies=[rate_limit("places", 240)])
 def place_suggest(body: PlaceSearchIn) -> dict:
     """Addresses for what the rider has typed, and what to add when there are none (services/maps.py)."""
     return maps.suggest(get_catalog(), body.text, body.session)
 
 
-@router.get("/places/town", dependencies=[rate_limit("places", 90)])
+@router.get("/places/town", dependencies=[rate_limit("places", 240)])
 def place_town(name: str = Query(max_length=60), state: str = Query(pattern="^[A-Z]{2}$")) -> dict:
     """A town of the Pricing page's fare map as a place to quote, at the price the map shows: {"code", "label"}."""
     town = towns.find(get_catalog(), name, state, maps.signing_key())

@@ -1,4 +1,5 @@
-"""Exact addresses: Google's road miles and toll estimate for a route (app/services/maps.py), with Google faked."""
+"""Exact addresses with Google's key set (app/services/maps.py), Google faked: its road miles and toll estimate for a
+route, its address search, and the town list standing in when Google can't answer (tests/test_towns.py)."""
 from __future__ import annotations
 
 import math
@@ -7,7 +8,7 @@ from dataclasses import replace
 import pytest
 
 from app.config import get_settings
-from app.domain import points, rates
+from app.domain import points, rates, towns
 from app.domain.catalog import get_catalog
 from app.services import maps
 
@@ -127,3 +128,103 @@ def test_catalog_places_and_an_unreachable_google_keep_the_road_model(google):
     cat, how = maps.with_routes(CAT, [home, "jfk"])
     assert how == "model" and (home, "jfk") not in cat.params["road_miles"]
     assert rates.journey(cat, P[home], P["jfk"]) == rates.journey(CAT, P[home], P["jfk"])
+
+
+def test_a_town_keeps_the_fare_maps_price_with_google_on(google):
+    """A town, or an address found only by its town, is priced on the road model like the fare map, not on Google's
+    roads: one price for the town whether the key is set or not."""
+    town = towns.find(CAT, "Princeton", "NJ", maps.signing_key())["code"]
+    assert maps.with_routes(CAT, [town, "jfk"]) == (CAT, "") and not google["calls"]
+    cat, how = maps.with_routes(CAT, [town, princeton()])                    # a leg with an exact address is measured
+    assert how == "google" and len(google["calls"]) == 1
+
+
+# ------------------------------------------------------------------ the address search
+SESSION = "3f0c2c5e-7c55-4c3a-9a53-0f3d1c1f7a11"
+
+
+def prediction(place_id: str, main: str, secondary: str, *types: str) -> dict:
+    return {"placePrediction": {"placeId": place_id, "types": list(types), "structuredFormat": {
+        "mainText": {"text": main}, "secondaryText": {"text": secondary}}}}
+
+
+def place(address: str, lat: float, lon: float, *types: str, town: str = "", county: str = "", state: str = "NJ",
+          country: str = "US") -> dict:
+    parts = [("locality", town, town), ("administrative_area_level_2", county, county),
+             ("administrative_area_level_1", state, state), ("country", country, country)]
+    return {"formattedAddress": address, "location": {"latitude": lat, "longitude": lon}, "types": list(types),
+            "addressComponents": [{"longText": long, "shortText": short, "types": [kind]} for kind, long, short in parts
+                                  if long]}
+
+
+@pytest.fixture
+def details(google, monkeypatch):
+    """Place Details, faked: details["answer"] for any place, None while Google can't be reached."""
+    state = {"answer": None}
+    monkeypatch.setattr(maps, "_call", lambda method, url, fields, **kw: state["answer"])
+    return state
+
+
+def test_googles_addresses_come_after_our_own_airports_and_towns(google):
+    google["answer"] = {"suggestions": [
+        prediction("place-1", "Montclair", "NJ, USA", "locality", "political"),
+        prediction("place-2", "Essex County", "NJ, USA", "administrative_area_level_2", "political"),
+        prediction("place-3", "Montclair State University", "Normal Ave, Montclair, NJ", "point_of_interest"),
+        prediction("place-4", "Montclair Avenue", "Newark, NJ, USA", "route")]}
+    found = maps.suggest(CAT, "montclair", SESSION)
+    shown = [(s["main"], "id" in s) for s in found["suggestions"]]
+    # Google's own town and county are left out: a town is ours, priced as on the fare map, and a county is no place
+    assert shown[0] == ("Montclair, NJ", False) and found["suggestions"][0]["sure"]
+    assert shown[-2:] == [("Montclair State University", True), ("Montclair Avenue", True)]
+    assert found["note"] == "" and len(shown) <= towns.LIMIT
+    maps.forget()
+    google["answer"] = {"suggestions": [
+        prediction("place-5", "12 Prospect Avenue", "Montclair, NJ, USA", "street_address")]}
+    assert [s["main"] for s in maps.suggest(CAT, "12 Prospect Ave, Montclair", SESSION)["suggestions"]] == [
+        "12 Prospect Avenue"]                                                # the address itself, not only its town
+
+
+@pytest.mark.parametrize("answered", [None, {}, {"suggestions": []}])
+def test_the_town_list_answers_when_google_cant(google, answered):
+    google["answer"] = answered
+    assert maps.suggest(CAT, "12 Prospect Ave, Montclair", SESSION) == towns.search(
+        CAT, "12 Prospect Ave, Montclair", maps.signing_key())
+    assert maps.suggest(CAT, "12 Prospect Ave", SESSION)["note"] == towns.ADD_TOWN
+
+
+def test_a_chosen_address_is_its_own_point(details):
+    details["answer"] = place("12 Prospect Ave, Montclair, NJ 07042, USA", 40.8210, -74.2150, "street_address",
+                              town="Montclair", county="Essex County")
+    r = maps.resolve(CAT, "place-6", SESSION, "12 Prospect Avenue, Montclair, NJ, USA")
+    f = points.fields(r["code"])
+    assert (f["lat"], f["lon"], f["county"], f["town"]) == (40.8210, -74.2150, "essex", False)
+    assert r["precise"] and r["label"] == "Montclair, NJ" and r["address"] == "12 Prospect Ave, Montclair, NJ 07042"
+
+
+def test_a_terminal_is_its_airport_and_a_town_is_the_lists(details):
+    details["answer"] = place("JFK Terminal 4, Queens, NY 11430, USA", 40.6441, -73.7822, "point_of_interest",
+                              "establishment", town="Queens", county="Queens County", state="NY")
+    assert maps.resolve(CAT, "place-7", SESSION)["code"] == "jfk"
+    details["answer"] = place("Montclair, NJ, USA", 40.8259, -74.2090, "locality", "political", town="Montclair",
+                              county="Essex County")
+    maps.forget()
+    town = towns.find(CAT, "Montclair", "NJ", maps.signing_key())
+    assert maps.resolve(CAT, "place-8", SESSION)["code"] == town["code"]
+
+
+@pytest.mark.parametrize("answer", [
+    place("1 Main St, Boston, MA 02129, USA", 42.3730, -71.0630, "street_address", town="Boston", state="MA"),
+    place("1 Main St, Buffalo, NY 14203, USA", 42.8780, -78.8770, "street_address", town="Buffalo", state="NY"),
+    place("1 King St, Toronto, Canada", 43.6480, -79.3780, "street_address", town="Toronto", state="ON", country="CA")])
+def test_an_address_outside_the_area_is_refused_in_words(details, answer):
+    details["answer"] = answer
+    with pytest.raises(maps.MapsError, match="outside the area we reserve online"):
+        maps.resolve(CAT, "place-9", SESSION)
+
+
+def test_an_address_google_cant_look_up_is_taken_by_its_town(details):
+    r = maps.resolve(CAT, "place-10", SESSION, "12 Prospect Avenue, Montclair, NJ, USA")
+    assert r["label"] == "12 Prospect Avenue, Montclair, NJ" == r["address"] and not r["precise"]
+    assert points.fields(r["code"])["town"]
+    with pytest.raises(maps.MapsError, match="Please try again"):
+        maps.resolve(CAT, "place-10", SESSION, "")

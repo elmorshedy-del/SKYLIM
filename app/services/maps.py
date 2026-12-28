@@ -14,11 +14,11 @@ Google Maps Platform; without one, past the day's cap or when Google fails, by o
                                  rates.road_miles and rates.trip_tolls_cents
 
 Every call goes through the server with one key (GOOGLE_MAPS_API_KEY: never sent to the browser). Results are kept
-in memory — suggestions 10 minutes, places and routes 24 hours (Google allows coordinates to be kept up to 30 days) —
-and the calls a day are capped (MAPS_DAILY_LIMIT), so a bot can't run up the bill. A route with tolls is a dearer
-request (MAPS_TOLLS turns it off: the crossings are priced instead).
-Google's terms: show "powered by Google" with the suggestions (static/site.js does), and use the results with Google
-Maps services only.
+in memory (suggestions 10 minutes, places and routes 24 hours), and the calls a day are capped (MAPS_DAILY_LIMIT), so
+a bot can't run up the bill. A route with tolls is a dearer request (MAPS_TOLLS turns it off: the crossings are priced
+instead).
+Google's terms: "Google Maps" stands under its suggestions, in Google's style, and a line sets them apart from ours
+(static/site.js, site.css); the Privacy and Terms pages name Google while the key is set (app/web/site.py).
 """
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
 DETAIL_FIELDS = "id,formattedAddress,shortFormattedAddress,location,addressComponents,types"   # Essentials only
 SUGGEST_FIELDS = ("suggestions.placePrediction.placeId,suggestions.placePrediction.text,"
                   "suggestions.placePrediction.structuredFormat,suggestions.placePrediction.types")
-# New Jersey, New York City and its counties, Philadelphia and Connecticut, as one rectangle
-SERVICE_AREA = {"low": {"latitude": 38.85, "longitude": -75.85}, "high": {"latitude": 42.25, "longitude": -71.75}}
+SERVICE_AREA = {corner: dict(zip(("latitude", "longitude"), at))
+                for corner, at in (("low", points.SOUTH_WEST), ("high", points.NORTH_EAST))}
 TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 METERS_PER_MILE = 1609.344
 
@@ -145,19 +145,20 @@ def _call(method: str, url: str, fields: str, **kw) -> Optional[dict]:
 
 # ------------------------------------------------------------------ address search
 def suggest(cat: Catalog, text: str, session: str) -> dict:
-    """What the address box offers for the text so far: {"suggestions": [...], "note"}. Google's addresses, after any
-    airport or borough of the catalog the text names; the town list's (towns.search) when Google has none."""
+    """What the address box offers for the text so far: {"suggestions": [...], "note"}. The town list's (towns.search);
+    with Google, its airports, boroughs and towns as a whole, then Google's addresses and places."""
     own = towns.search(cat, text, signing_key())
     found = _google_suggest(text, session)
     if not found:
         return own
-    whole = [s for s in own["suggestions"] if not points.is_point(s["code"])
-             and (cat.places[s["code"]].is_airport or not s["address"])]
-    return {"suggestions": whole[:3] + found, "note": ""}
+    whole = [s for s in own["suggestions"] if not s["address"]
+             or not points.is_point(s["code"]) and cat.places[s["code"]].is_airport]
+    return {"suggestions": [*whole[:3], *found][:towns.LIMIT], "note": ""}
 
 
 def _google_suggest(text: str, session: str) -> list[dict]:
-    """Google's addresses and places for the text: [{"id", "main", "secondary"}], at most five."""
+    """Google's addresses and places for the text: [{"id", "main", "secondary"}], at most five. Its towns are left out:
+    ours are priced as on the fare map."""
     q = " ".join(text.split())[:120]
     if len(q) < 3 or not enabled():
         return []
@@ -172,7 +173,8 @@ def _google_suggest(text: str, session: str) -> list[dict]:
     out = []
     for s in j.get("suggestions", []):
         pp = s.get("placePrediction")
-        if not pp or not pp.get("placeId") or TOO_WIDE & set(pp.get("types") or []):
+        types = set((pp or {}).get("types") or [])
+        if not pp or not pp.get("placeId") or types & (TOWN | TOO_WIDE) and not types & PRECISE:
             continue
         fmt = pp.get("structuredFormat") or {}
         main = (fmt.get("mainText") or {}).get("text") or (pp.get("text") or {}).get("text", "")

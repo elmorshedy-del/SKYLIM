@@ -37,6 +37,7 @@ GROUP = "Address"
 MAX_LEN = 400                  # a code is about 130 characters; anything much longer isn't one of ours
 LABEL_LEN = 80
 
+SOUTH_WEST, NORTH_EAST = (38.85, -75.85), (42.25, -71.75)        # the area we serve lies between these two corners
 PHILADELPHIA, PHILADELPHIA_MILES = (39.9526, -75.1652), 30       # its suburbs: this far from its centre
 # County names that aren't simply "<place code> County"
 COUNTIES = {("NY", "New York County"): "manhattan", ("NY", "Kings County"): "brooklyn",
@@ -115,8 +116,10 @@ def is_exact(code: object) -> bool:
 
 
 def served(state: str, lat: float, lon: float) -> bool:
-    """Whether we drive there: New Jersey, New York, Connecticut, and Philadelphia with its suburbs (inside the area
-    services/maps.py searches)."""
+    """Whether we drive there: New Jersey, Connecticut, New York up to the Catskills, and Philadelphia with its
+    suburbs."""
+    if not (SOUTH_WEST[0] <= lat <= NORTH_EAST[0] and SOUTH_WEST[1] <= lon <= NORTH_EAST[1]):
+        return False
     if state == "PA":
         return geo.haversine_mi((lat, lon), PHILADELPHIA) <= PHILADELPHIA_MILES
     return state in STATES

@@ -12,8 +12,7 @@ US.txt            every ZIP code with its post office's town, county and point  
 cities500.json    towns and neighbourhoods with their centres and people            credits it)
 *_cousubs_*.txt   every town, borough and township                                  (US Census Bureau, public domain)
 
-Kept: what we serve (points.served) inside the area the address search covers (maps.SERVICE_AREA): New Jersey, New York,
-Connecticut, and Philadelphia with its suburbs. Left out: census names no one writes in an address ("Montville Center",
+Kept: where we drive (points.served). Left out: census names no one writes in an address ("Montville Center",
 "Mercerville-Hamilton Square"). Added by hand: PLACES, the neighbourhoods and landmarks riders name without a town.
 
 A town's point is, in this order: the fare map's (marketing/fare_map.py TOWNS), so an address in a town on the map is
@@ -36,10 +35,8 @@ sys.path.insert(0, str(ROOT))
 from app.domain.geo import haversine_mi  # noqa: E402
 from app.domain.points import served  # noqa: E402
 from app.domain.towns import FILE, KINDS, plain  # noqa: E402
-from app.services.maps import SERVICE_AREA  # noqa: E402
 from marketing.fare_map import TOWNS as MAP_TOWNS  # noqa: E402
 
-LOW, HIGH = SERVICE_AREA["low"], SERVICE_AREA["high"]
 SAME_TOWN_MILES = 9        # one name this near is one town; further apart, two of a name
 SHARED = 3                 # this many ZIP codes of a town on one spot: no point of their own
 TOWN_SIZE, PLACE_SIZE, MAP_SIZE = 10_000, 25_000, 100_000    # a town of unknown size, PLACES, the fare map's towns
@@ -81,11 +78,6 @@ PLACES = [   # name (a landmark: with its town), state, county, lat, lon
 ]
 
 
-def kept(state: str, lat: float, lon: float) -> bool:
-    return (LOW["latitude"] <= lat <= HIGH["latitude"] and LOW["longitude"] <= lon <= HIGH["longitude"]
-            and served(state, lat, lon))
-
-
 def spelled(name: str) -> str:
     return re.sub(r" On Hudson$", "-on-Hudson", RENAME.get(name, name))
 
@@ -93,7 +85,7 @@ def spelled(name: str) -> str:
 def zip_codes(folder: Path) -> list[dict]:
     with open(folder / "US.txt", encoding="utf-8") as fh:
         rows = [f for f in csv.reader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
-                if kept(f[4], float(f[9]), float(f[10]))]
+                if served(f[4], float(f[9]), float(f[10]))]
     return [{"zip": f[1], "name": spelled(f[2]), "state": f[4], "county": f[5].strip(),
              "at": (float(f[9]), float(f[10]))} for f in rows]
 
@@ -104,7 +96,7 @@ def centres(folder: Path) -> list[tuple]:
     rows = [(c["name"], c.get("admin1code", ""), (float(c["latitude"]), float(c["longitude"])), int(c["population"]))
             for c in (found.values() if isinstance(found, dict) else found) if c.get("countrycode") == "US"]
     return [(spelled(name), state, at, people) for name, state, at, people in rows
-            if name not in DROP and kept(state, *at)]
+            if name not in DROP and served(state, *at)]
 
 
 def municipalities(folder: Path) -> list[tuple]:
@@ -116,7 +108,7 @@ def municipalities(folder: Path) -> list[tuple]:
             first, _, last = f[3].rpartition(" ")
             name, township = (first, last == "township") if last in KINDS else (f[3], False)
             point = (float(f[9]), float(f[10]))
-            if name not in DROP and last != "Reservation" and kept(f[0], *point):
+            if name not in DROP and last != "Reservation" and served(f[0], *point):
                 out.append((name, township, f[0], f[1][:5], point))
     return out
 

@@ -21,7 +21,7 @@ import pytest
 import data
 import landing_pages
 from app.config import LOCAL_TZ
-from app.domain import points, pricing, rates
+from app.domain import points, pricing, rates, towns
 from app.domain.catalog import get_catalog
 from app.domain.rewards import dollars
 from app.services import rewards
@@ -117,9 +117,9 @@ def test_a_towns_fare_on_the_map_is_what_a_rider_there_is_quoted():
     address there, in its county); "On request" exactly where no quote books the journey online."""
     cat = get_catalog()
     doc = fare_map.map_data(DURING)
-    for st, towns in fare_map.TOWNS.items():
+    for st, listed in fare_map.TOWNS.items():
         pins = {p["name"]: p for p in doc["states"][st]["pins"]}
-        for name, lat, lon, area, *_ in towns:
+        for name, lat, lon, area, *_ in listed:
             here = points.encode(lat=lat, lon=lon, state=st, county=area, label=name, key=KEY)
             for to, (dest, *_) in fare_map.DEST.items():
                 shown, q = pins[name]["fares"][to], quote(cat, here, dest)
@@ -127,6 +127,30 @@ def test_a_towns_fare_on_the_map_is_what_a_rider_there_is_quoted():
                     assert not q.eligible and {"authority_arranged", "custom_route"} & set(q.reasons), (name, to)
                 else:
                     assert shown == [q.list_cents // 100, q.amount_cents // 100], (name, to, shown)
+
+
+def test_a_town_typed_in_the_address_box_costs_what_the_map_shows():
+    """The address box finds each town of the map by its name (without a word from the rider: `sure`), and by the map's
+    own link (towns.find), and quotes it at the map's price; so does a street in the town."""
+    cat = get_catalog()
+    doc = fare_map.map_data(DURING)
+    checked = 0
+    for st in fare_map.TOWNS:
+        for pin in doc["states"][st]["pins"]:
+            town = f"{pin['name']}, {st}"
+            match = towns.search(cat, town, KEY)["suggestions"][0]
+            assert match["sure"] and match["main"] == town
+            assert match["code"] == towns.find(cat, pin["name"], st, KEY)["code"]
+            street = towns.search(cat, f"12 Main St, {town}", KEY)["suggestions"][0]
+            assert street["code"] == match["code"] and street["address"] == f"12 Main St, {town}"
+            for to, (dest, *_) in fare_map.DEST.items():
+                q = quote(cat, match["code"], dest)
+                if pin["fares"][to] is None:
+                    assert not q.eligible, (town, to)
+                else:
+                    assert pin["fares"][to] == [q.list_cents // 100, q.amount_cents // 100], (town, to)
+                    checked += 1
+    assert checked >= 100
 
 
 # ------------------------------------------------------------------ one minimum, one licence rule

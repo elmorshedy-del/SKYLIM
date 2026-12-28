@@ -232,12 +232,14 @@
     function draw() {
       list.innerHTML = '';
       items.forEach(function (it, i) {
-        var li = make('li', '', list); li.id = id + '-' + i; li.setAttribute('role', 'option');
+        /* Google's matches stand apart from the site's own (its terms), and are credited below */
+        var li = make('li', it.id && i && !items[i - 1].id ? 'addr-google' : '', list);
+        li.id = id + '-' + i; li.setAttribute('role', 'option');
         make('b', '', li, it.main); if (it.secondary) make('small', '', li, it.secondary);
         li.addEventListener('click', function () { choose(i); });
       });
       if (note && (items.length || typed().length >= NOTE_FROM)) make('li', 'addr-note', list, note);
-      if (items.some(function (it) { return it.id; })) make('li', 'addr-by', list, 'Powered by Google');
+      if (items.some(function (it) { return it.id; })) make('li', 'addr-by', list, 'Google Maps').translate = false;
       open(list.children.length > 0);
     }
 
@@ -327,15 +329,18 @@
           address: (PAGE.terminals || {})[sel.value] ? o.textContent : '' };
         forget(); items = []; input.value = chosen.text; input.placeholder = HINT;
       },
+      type: function (text) {                                /* an address in a booking link */
+        sel.value = ''; box.show(); input.value = text.slice(0, input.maxLength); settle();
+      },
       ask: function (area) {                                 /* a journey from a county: where in it? */
         sel.value = ''; box.show(); input.placeholder = 'Address or town in ' + area;
       },
       town: function (name, state) {                         /* a town of the fare map, at the price it shows there */
-        sel.value = ''; box.show(); input.value = name + ', ' + state; waiting = true;
-        var mine = ++seq;
+        var text = name + ', ' + state, mine;
+        sel.value = ''; box.show(); input.value = text; waiting = true; mine = ++seq;
         api('GET', '/api/places/town?name=' + encodeURIComponent(name) + '&state=' + state).then(function (r) {
           if (mine === seq) set(r.code, r.label, '');
-        }).catch(function () { if (mine === seq) { waiting = false; settle(); } });
+        }).catch(function () { if (mine === seq) box.type(text); });
       },
       chosen: function () { return chosen.code && chosen.code === sel.value ? chosen : null; },
       waiting: function () { return waiting; },
@@ -346,12 +351,13 @@
     box.show();
   }
 
-  /* A place from a link: one of the list's, or a county to find the address in. */
+  /* A place from a link: one of the list's, a county to find the address in, or an address. */
   function preset(sel, code) {
     var box = BOX[sel.id], area = (PAGE.areas || []).indexOf(code) >= 0;
     sel.value = code || '';                                  /* "The Hamptons & East End, NY": the Hamptons */
     if (area) box.ask(sel.options[sel.selectedIndex].textContent.split(/[,(&]/)[0].trim().replace(/^The /, 'the '));
-    else box.show();
+    else if (sel.value || !code) box.show();
+    else box.type(code);
   }
   function placeText(sel) { var c = BOX[sel.id].chosen(); return c ? c.text : ''; }
   function placeAddress(sel) { var c = BOX[sel.id].chosen(); return c ? c.address : ''; }
