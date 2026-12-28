@@ -20,7 +20,7 @@ BRAND = {
     "tagline": "Luxury Limousine",            # set under the name in the logo (tools/make_brand.py)
     "descriptor": "Private chauffeur service",
     "website_domain": "celesteluxurylimo.com",  # public marketing and indexing
-    "domain": "celesteluxurylimousine.com",   # existing operational host gate; migrate with Stripe and email setup
+    "domain": "celesteluxurylimo.com",        # the booking host (PUBLIC_BASE_URL); owner, December 28, 2026
     "phone_display": "+1 (862) 425-8150",     # reservations line
     "phone_raw": "+18624258150",
     "email": "reserve@celesteluxurylimo.com",  # the reservations inbox
