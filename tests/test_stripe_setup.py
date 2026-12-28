@@ -125,12 +125,12 @@ def test_live_and_test_keys_keep_separate_secrets(auto):
     assert config.webhook_secret(auto) and not config.webhook_secret(live)
 
 
-def test_receipt_email_requested_from_stripe(settings):
+def test_stripe_sends_no_receipt_of_its_own(settings):
     from datetime import datetime, timezone
     b = {"id": 1, "ref": "CL-TEST7K", "contact_email": "client@test.example", "amount_cents": 31500,
          "pickup_at": datetime(2026, 11, 25, 15, tzinfo=timezone.utc)}
     params = payments.checkout_params(b, expires_at=datetime(2026, 11, 22, tzinfo=timezone.utc), s=settings)
-    assert params["payment_intent_data"]["receipt_email"] == "client@test.example"
+    assert "receipt_email" not in params["payment_intent_data"]      # Celeste's confirmation is the receipt
     assert params["payment_intent_data"]["statement_descriptor_suffix"] == "CL-TEST7K"
     assert params["customer_creation"] == "always"
     assert params["managed_payments"] == {"enabled": False}

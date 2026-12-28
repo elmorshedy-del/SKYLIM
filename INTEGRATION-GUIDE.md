@@ -71,7 +71,7 @@ production, after every required launch gate passes; staging accepts test keys o
 
 `data.TEST_TRIP["enabled"] = True` shows **Start a $1 test trip** in `/admin`. It books a real trip through the
 normal path on a hidden test calendar (never blocks a client), opens Stripe Checkout for $1, and confirms via
-the webhook like any booking. Pay it, check the trip page and Stripe's receipt, then **Cancel** it in `/admin`
+the webhook like any booking. Pay it, check the trip page and the confirmation email, then **Cancel** it in `/admin`
 to test the refund. Test trips never reach Google Analytics, Google Ads or the funnel. With a live key it needs
 `APP_ENV=production` (clients stay on requests until the launch gates pass). Set `enabled` to `False` when done;
 `/admin` reminds you while it is on.
