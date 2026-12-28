@@ -70,8 +70,8 @@ the test request's `Approve:` line.
   of the 27 emails 0.7 (5 is spam) because the white button text took its background from the cell around it, which
   reads as hidden text, and the request email 1.7 for that and "you are approved". The button now carries its own
   `background-color` and the sentence is reworded; all 27 score 0.0. That covers the content only: the domain is
-  weeks old, and it still has no DMARC record (`_dmarc.celesteluxurylimo.com`, only the owner can add it in
-  Cloudflare). SPF, DKIM and Return-Path are in place.
+  weeks old, and its reputation has to build. The owner added the DMARC record in Cloudflare the same day
+  (`_dmarc.celesteluxurylimo.com`, `v=DMARC1; p=none;`, seen in public DNS). SPF, DKIM and Return-Path are in place.
 - **The confirmation page says the emails were sent** (trip.html, `emailed_to` in app/web/trips.py): for a day after
   payment, where the confirmation and receipt went (address masked) and to check junk. It isn't shown if Postmark
   refused the email. Requests say the same on the trip page and in the booking window (static/site.js).
