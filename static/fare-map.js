@@ -520,7 +520,8 @@
       'stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
       '<p class="route">' + t.name + ' → ' + D.dest[to].label + '</p>' + (f ?
         '<p class="fare"><b>' + money(today(f)) + '</b>' + struck(f) + '</p><p class="inc">All-in: tolls and gratuity included.</p>' +
-        '<a class="go" href="#reserve" data-journey data-from="' + t.from + '" data-to="' + to + '">Reserve this ride</a>' :
+        '<a class="go" href="#reserve" data-journey data-from="' + t.from + '" data-to="' + to + '" data-town="' + t.name +
+          '" data-state="' + S.st + '">Reserve this ride</a>' :
         '<p class="fare"><b>On request</b></p><p class="inc">We arrange this journey personally. Tell us when you travel ' +
         'and we will confirm a price.</p><a class="go" href="#contact">Ask us about it</a>');
     closePop(); pop.hidden = false; pin.classList.add('open');

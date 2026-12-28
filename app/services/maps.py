@@ -1,10 +1,13 @@
-"""Exact addresses (Google Maps Platform): address search as the rider types, the chosen address's place, and the
-road distance and tolls between a pickup and a drop-off — so a quote is priced on the rider's own addresses, as Uber
-prices.
+"""Exact addresses: address search as the rider types, the chosen address's place, and the road distance and tolls
+between a pickup and a drop-off — so a quote is priced on the rider's own addresses, as Uber prices. With a key, by
+Google Maps Platform; without one, past the day's cap or when Google fails, by our own list of towns and ZIP codes
+(domain/towns.py), the road model (rates.road_miles) and the crossings.
 
-    suggest(text, session)       Places API (New) Autocomplete, United States, inside the service area
-    resolve(place_id, session)   Place Details (New), Essentials fields only -> a signed point code (domain/points.py),
-                                 or the catalog's code for an airport, a borough or a county as a whole
+    suggest(cat, text, session)  Places API (New) Autocomplete, United States, inside the service area; else the town
+                                 list, whose suggestions are places to quote already
+    resolve(cat, id, session,    Place Details (New), Essentials fields only -> a signed point code (domain/points.py);
+            text)                the catalog's code for an airport; the town list's for a town, a ZIP code or a borough
+                                 as a whole, so it costs what the fare map shows
     with_routes(cat, codes)      Routes API (Compute Routes, without live traffic): road miles and the toll estimate
                                  (E-ZPass) for each leg with an exact address, in the direction its crossings are
                                  paid, put in the catalog's params["road_miles"] and params["route_tolls"] for
@@ -13,8 +16,7 @@ prices.
 Every call goes through the server with one key (GOOGLE_MAPS_API_KEY: never sent to the browser). Results are kept
 in memory — suggestions 10 minutes, places and routes 24 hours (Google allows coordinates to be kept up to 30 days) —
 and the calls a day are capped (MAPS_DAILY_LIMIT), so a bot can't run up the bill. A route with tolls is a dearer
-request (MAPS_TOLLS turns it off: the crossings are priced instead). Without a key, past the cap or when Google fails,
-the site works as before: the place list, priced on the road model (rates.road_miles) and the crossings.
+request (MAPS_TOLLS turns it off: the crossings are priced instead).
 Google's terms: show "powered by Google" with the suggestions (static/site.js does), and use the results with Google
 Maps services only.
 """
@@ -25,12 +27,12 @@ import threading
 import time
 from dataclasses import replace
 from datetime import date
-from typing import Optional
+from typing import NoReturn, Optional
 
 import httpx
 
 from ..config import get_settings
-from ..domain import geo, points
+from ..domain import geo, points, towns
 from ..domain.catalog import Catalog, Place
 
 log = logging.getLogger("celeste.maps")
@@ -48,7 +50,8 @@ METERS_PER_MILE = 1609.344
 
 SUGGEST_TTL, PLACE_TTL, ROUTE_TTL = 600, 24 * 3600, 24 * 3600
 PRECISE = {"street_address", "premise", "subpremise", "establishment", "point_of_interest"}
-WHOLE_AREA = {"administrative_area_level_2", "sublocality_level_1", "sublocality"}    # a county or a borough
+TOWN = {"locality", "sublocality", "neighborhood", "administrative_area_level_3", "postal_code", "postal_town"}
+TOO_WIDE = {"administrative_area_level_1", "administrative_area_level_2", "country"}       # a state or a county
 AIRPORT_TYPES = {"airport", "international_airport"}
 SNAP_MILES, SNAP_AIRPORT_MILES = 1.0, 4.0
 
@@ -141,8 +144,20 @@ def _call(method: str, url: str, fields: str, **kw) -> Optional[dict]:
 
 
 # ------------------------------------------------------------------ address search
-def suggest(text: str, session: str) -> list[dict]:
-    """Addresses and places for what the rider has typed so far: [{"id", "main", "secondary"}], at most five."""
+def suggest(cat: Catalog, text: str, session: str) -> dict:
+    """What the address box offers for the text so far: {"suggestions": [...], "note"}. Google's addresses, after any
+    airport or borough of the catalog the text names; the town list's (towns.search) when Google has none."""
+    own = towns.search(cat, text, signing_key())
+    found = _google_suggest(text, session)
+    if not found:
+        return own
+    whole = [s for s in own["suggestions"] if not points.is_point(s["code"])
+             and (cat.places[s["code"]].is_airport or not s["address"])]
+    return {"suggestions": whole[:3] + found, "note": ""}
+
+
+def _google_suggest(text: str, session: str) -> list[dict]:
+    """Google's addresses and places for the text: [{"id", "main", "secondary"}], at most five."""
     q = " ".join(text.split())[:120]
     if len(q) < 3 or not enabled():
         return []
@@ -157,7 +172,7 @@ def suggest(text: str, session: str) -> list[dict]:
     out = []
     for s in j.get("suggestions", []):
         pp = s.get("placePrediction")
-        if not pp or not pp.get("placeId"):
+        if not pp or not pp.get("placeId") or TOO_WIDE & set(pp.get("types") or []):
             continue
         fmt = pp.get("structuredFormat") or {}
         main = (fmt.get("mainText") or {}).get("text") or (pp.get("text") or {}).get("text", "")
@@ -185,42 +200,59 @@ def _airport(cat: Catalog, lat: float, lon: float, types: set) -> Optional[Place
     return best if d <= SNAP_MILES or (types & AIRPORT_TYPES and d <= SNAP_AIRPORT_MILES) else None
 
 
-def resolve(cat: Catalog, place_id: str, session: str) -> dict:
-    """The place for a chosen suggestion: {"code", "label", "address", "precise"}. An airport is the catalog's
-    airport (its terminals, wait and airport amount); a borough or county as a whole is the catalog's place; any other
-    address is a signed point code. Raises MapsError for an address we can't serve."""
-    if not enabled():
-        raise MapsError("Address search is not available right now. Choose an area from the list.")
-    found = _places.get(place_id)
+def resolve(cat: Catalog, place_id: str, session: str, text: str = "") -> dict:
+    """The place for a chosen suggestion of Google's (`text`: as it was shown): {"code", "label", "address",
+    "precise"}. An airport is the catalog's airport (its terminals, wait and airport amount); a town, a ZIP code or a
+    borough as a whole is the town list's, as is an address Google can't look up now; any other address is a signed
+    point code. Raises MapsError for an address we can't serve."""
+    found = _details(place_id, session)
     if found is None:
-        found = _call("GET", DETAILS_URL.format(id=place_id), DETAIL_FIELDS, params={"sessionToken": session})
-        if found is None:
-            raise MapsError("We couldn't look up that address just now. Please try again, or choose an area.")
-        _places.put(place_id, found)
+        return _listed(cat, text) or _refuse("We couldn't look up that address just now. Please try again.")
     loc, comps = found.get("location") or {}, found.get("addressComponents") or []
     types = set(found.get("types") or [])
     try:
         lat, lon = float(loc["latitude"]), float(loc["longitude"])
     except (KeyError, TypeError, ValueError):
-        raise MapsError("We couldn't find that address on the map. Please try another.")
+        _refuse("We couldn't find that address on the map. Please try another.")
     state = _component(comps, "administrative_area_level_1", short=True)
-    if _component(comps, "country", short=True) != "US" or state not in ("NJ", "NY", "PA", "CT"):
-        raise MapsError("We drive in New Jersey, New York, Connecticut and Philadelphia. Please choose an address "
-                        "there.")
+    if _component(comps, "country", short=True) != "US" or not points.served(state, lat, lon):
+        _refuse(towns.FAR_AWAY)
     address = found.get("formattedAddress", "").removesuffix(", USA")
     airport = _airport(cat, lat, lon, types)
     if airport:
         return {"code": airport.code, "label": airport.short, "address": address, "precise": False}
+    if types & TOWN and not types & PRECISE:
+        listed = _listed(cat, address)
+        if listed:
+            return listed
     county = points.county_code(cat, state, _component(comps, "administrative_area_level_2"), lat, lon)
-    if types & WHOLE_AREA and not types & PRECISE and county in cat.places:
-        whole = cat.places[county]
-        return {"code": whole.code, "label": whole.short, "address": "", "precise": False}
     town = (_component(comps, "sublocality_level_1") or _component(comps, "locality")
             or _component(comps, "postal_town") or _component(comps, "administrative_area_level_3")
             or _component(comps, "neighborhood") or _component(comps, "administrative_area_level_2"))
     label = f"{town}, {state}" if town else address[:60] or state
     code = points.encode(lat=lat, lon=lon, state=state, county=county, label=label, key=signing_key())
     return {"code": code, "label": label, "address": address, "precise": bool(types & PRECISE)}
+
+
+def _refuse(message: str) -> NoReturn:
+    raise MapsError(message)
+
+
+def _details(place_id: str, session: str) -> Optional[dict]:
+    found = _places.get(place_id)
+    if found is None:
+        found = _call("GET", DETAILS_URL.format(id=place_id), DETAIL_FIELDS, params={"sessionToken": session})
+        if found is not None:
+            _places.put(place_id, found)
+    return found
+
+
+def _listed(cat: Catalog, text: str) -> Optional[dict]:
+    """The town list's place for a text that names one ("Montclair, NJ", "12 Prospect Ave, Montclair, NJ")."""
+    match = next(iter(towns.search(cat, text.removesuffix(", USA"), signing_key())["suggestions"]), None)
+    if not match or not match["sure"]:
+        return None
+    return {"code": match["code"], "label": match["main"], "address": match["address"], "precise": False}
 
 
 # ------------------------------------------------------------------ road distance and tolls
@@ -294,10 +326,10 @@ def route(a: Place, b: Place) -> Optional[dict]:
 def with_routes(cat: Catalog, codes) -> tuple[Catalog, str]:
     """The catalog with Google's road miles and toll estimate for every leg of this route (codes in turn; None
     skipped) that has an exact address, and how the legs with one were measured: "google", "model" (Google couldn't
-    be reached: the road model and the crossings) or "" (no exact address). Legs between catalog places keep the
-    published distances, the road model and the crossings, so the website's prices and quotes agree."""
+    be reached: the road model and the crossings) or "" (no exact address). Legs between catalog places and towns keep
+    the published distances, the road model and the crossings, so the website's prices and quotes agree."""
     codes = [c for c in codes if c]
-    legs = [(a, b) for a, b in zip(codes, codes[1:]) if a != b and (points.is_point(a) or points.is_point(b))]
+    legs = [(a, b) for a, b in zip(codes, codes[1:]) if a != b and (points.is_exact(a) or points.is_exact(b))]
     if not legs:
         return cat, ""
     miles, tolls, how = dict(cat.params.get("road_miles", {})), dict(cat.params.get("route_tolls") or {}), "google"

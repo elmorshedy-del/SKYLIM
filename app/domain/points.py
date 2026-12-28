@@ -1,10 +1,14 @@
-"""Exact addresses as places: a rider's own pickup or drop-off, priced like any place in data.PLACES.
+"""Addresses as places: a rider's own pickup or drop-off, priced like any place in data.PLACES.
 
-A rider who picks an address from the search box (Google Places, app/services/maps.py) gets a point code for it:
-what pricing needs to know about the address — where it is, its state, its county — in one string that the browser
-hands back with the quote, the pickup times and the reservation:
+A rider who picks an address from the address box gets a point code for it: what pricing needs to know about the
+address — where it is, its state, its county — in one string that the browser hands back with the quote, the pickup
+times and the reservation:
 
-    pt.<base64url JSON>.<base64url signature>       JSON: {"a": [lat, lon], "s": "NJ", "c": "essex", "t": "Montclair, NJ"}
+    pt.<base64url JSON>.<base64url signature>    JSON: {"a": [lat, lon], "s": "NJ", "c": "essex", "t": "Montclair, NJ"}
+
+The point is the address itself where Google finds it (app/services/maps.py), else its town's ("w": 1) or its ZIP
+code's (app/domain/towns.py). A town is priced as on the Pricing page's fare map: on the road model, never on Google's
+roads, so the map and the quote agree.
 
 The server signs what it resolved (HMAC-SHA256 with a key derived from SECRET_KEY), so a browser can't move a point or
 change its county; the signature is checked where a code comes in from outside (app/web/public_api.py, a ride change),
@@ -29,7 +33,7 @@ from .catalog import STATES, Catalog, Place
 
 PREFIX = "pt."
 KIND = "address"
-GROUP = "Exact address"
+GROUP = "Address"
 MAX_LEN = 400                  # a code is about 130 characters; anything much longer isn't one of ours
 LABEL_LEN = 80
 
@@ -65,12 +69,12 @@ def _sig(payload: str, key: bytes) -> str:
     return _b64e(hmac.new(key, payload.encode(), hashlib.sha256).digest()[:16])
 
 
-def encode(*, lat: float, lon: float, state: str, county: str, label: str, key: bytes) -> str:
-    """A signed point code for an address the server resolved."""
+def encode(*, lat: float, lon: float, state: str, county: str, label: str, key: bytes, town: bool = False) -> str:
+    """A signed point code for an address the server resolved, or for its town (or ZIP code)."""
     if state not in STATES:
         raise ValueError(f"no service in {state!r}")
     body = {"a": [round(float(lat), 5), round(float(lon), 5)], "s": state, "c": county or "",
-            "t": " ".join(label.split())[:LABEL_LEN]}
+            "t": " ".join(label.split())[:LABEL_LEN], **({"w": 1} if town else {})}
     payload = _b64e(json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode())
     return f"{PREFIX}{payload}.{_sig(payload, key)}"
 
@@ -84,8 +88,8 @@ def verify(code: object, key: bytes) -> bool:
 
 
 def fields(code: object) -> Optional[dict]:
-    """{lat, lon, state, county, label} of a point code, or None if it isn't one. Not checked: verify() first where a
-    code comes from outside."""
+    """{lat, lon, state, county, label, town} of a point code, or None if it isn't one. Not checked: verify() first
+    where a code comes from outside."""
     if not is_point(code) or len(code) > MAX_LEN:
         return None
     payload, _, sig = code[len(PREFIX):].rpartition(".")
@@ -100,7 +104,14 @@ def fields(code: object) -> Optional[dict]:
     if (state not in STATES or not isinstance(county, str) or not isinstance(label, str) or not label.strip()
             or not (math.isfinite(lat) and math.isfinite(lon)) or not (-90 <= lat <= 90 and -180 <= lon <= 180)):
         return None
-    return {"lat": lat, "lon": lon, "state": state, "county": county[:40], "label": label[:LABEL_LEN]}
+    return {"lat": lat, "lon": lon, "state": state, "county": county[:40], "label": label[:LABEL_LEN],
+            "town": body.get("w") == 1}
+
+
+def is_exact(code: object) -> bool:
+    """Whether the code stands for an address found on the map, not for its town."""
+    f = fields(code)
+    return bool(f) and not f["town"]
 
 
 def served(state: str, lat: float, lon: float) -> bool:

@@ -85,7 +85,6 @@
   }
   api('GET', '/api/config').then(function (c) {
     S.cfg = c;
-    if (c.address_search) addresses(c);
     /* the page has no address for the Stars link (/stars answers only while the programme is on): give it one */
     if (c.stars && c.stars.on) $$('[data-stars-link]').forEach(function (a) { a.href = '/stars'; a.hidden = false; });
   }).catch(function () {});
@@ -175,146 +174,191 @@
   }
   $$('.mt').forEach(function (t) { t.addEventListener('click', function () { setService(t.dataset.service); }); });
 
-  /* ====================================================== exact addresses */
-  /* With address search on (/api/config: address_search), Pickup and Destination take an address. What the rider
-     types is matched against the airports and boroughs, then by POST /api/places/suggest (Google, through the server:
-     the key never reaches the browser). The one chosen becomes a place to quote by POST /api/places/resolve: a signed
-     point for a street address, priced on its own road miles and tolls at its area's level (rates.area_level), or
-     the catalog's airport, borough or county. The area list stays in the page, hidden, holding the chosen place: the
-     times, the quote and the presets read it as before; it shows again if Google can't answer. */
-  var ADDR = { boxes: {}, picked: {} }, LOCAL = [];
+  /* ====================================================== the address box */
+  /* Pickup and Destination take an address, a town, a ZIP code or an airport. The server matches what is typed (POST
+     /api/places/suggest): with Google once its key is set, else in the site's own list of towns. A suggestion with a
+     code is a place to quote already; one of Google's gets its code when it is chosen (POST /api/places/resolve).
+     `sure` marks the one the text means: the box takes it without a tap when the rider moves on.
+     The area list stays in the page, hidden, holding the chosen place: the times, the quote and the presets read it.
+     It shows again only if the server can't search. */
+  var BOX = {};                                              /* the boxes, by the id of the list each stands for */
+  var HINT = 'Address, town or airport', CHOOSE = 'Choose a match from the list.';
+  var NOTE_FROM = 6;                                         /* letters typed before the list says what is missing */
+  var TOUCH = !!window.matchMedia && matchMedia('(pointer:coarse)').matches;
+
   function sessionToken() {
     if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) {
       var r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16);
     });
   }
-  function setPlace(sel, code, text, address) {
-    var opt = null;
-    showError('');
-    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === code) { opt = sel.options[i]; break; }
-    if (!opt) { opt = document.createElement('option'); opt.value = code; opt.textContent = text; sel.appendChild(opt); }
-    sel.value = code;
-    ADDR.picked[sel.id] = { code: code, text: text, address: address || '' };
-    var box = ADDR.boxes[sel.id]; if (box) box.input.value = text;
-    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  function make(tag, className, parent, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return parent.appendChild(el);
   }
-  function showPlace(sel) {                 /* the box shows what the list holds: a preset, a popular journey */
-    var box = sel && ADDR.boxes[sel.id]; if (!box) return;
-    var p = ADDR.picked[sel.id], o = sel.options[sel.selectedIndex];
-    box.input.value = p && p.code === sel.value ? p.text : (o && o.value ? o.textContent : '');
-  }
-  function pickedAddress(sel) { var p = sel && ADDR.picked[sel.id]; return p && p.code === sel.value ? p.address : ''; }
-  function focusPlace(sel) { var box = ADDR.boxes[sel.id]; (box && sel.hidden ? box.input : sel).focus(); }
-  function placeMissing(sel, plain) {
-    var box = ADDR.boxes[sel.id];
-    return box && sel.hidden && box.input.value.trim() ? 'Choose the address from the list as you type.' : plain;
-  }
-  function localMatches(text) {
-    var words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    return LOCAL.filter(function (p) {
-      var hay = (p.main + ' ' + p.short + ' ' + p.code).toLowerCase();
-      return words.every(function (w) { return hay.indexOf(w) >= 0; });
-    }).slice(0, 3);
-  }
-  function addressBox(sel, placeholder) {
-    var wrap = document.createElement('span'), input = document.createElement('input'), list = document.createElement('ul');
-    var id = sel.id + '-addr', box = { input: input, items: [], active: -1, seq: 0, timer: 0, session: sessionToken() };
-    wrap.className = 'addr';
-    input.type = 'text'; input.id = id; input.className = 'addr-in'; input.placeholder = placeholder;
-    input.setAttribute('autocomplete', 'off'); input.spellcheck = false; input.maxLength = 120;
-    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
-    input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-controls', id + '-list');
-    list.id = id + '-list'; list.className = 'addr-list'; list.setAttribute('role', 'listbox'); list.hidden = true;
-    wrap.appendChild(input); wrap.appendChild(list);
-    sel.parentNode.insertBefore(wrap, sel);
-    sel.hidden = true;
-    var label = sel.closest('label'); if (label) label.htmlFor = id;
-    ADDR.boxes[sel.id] = box;
-    showPlace(sel);
 
-    function close() {
-      list.hidden = true; box.active = -1;
-      input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+  function addressBox(sel) {
+    var id = sel.id + '-addr', holder = document.createDocumentFragment(), wrap = make('span', 'addr', holder);
+    var input = make('input', 'addr-in', wrap), list = make('ul', 'addr-list', wrap), says = make('span', 'addr-says', wrap);
+    var label = sel.closest('label'), session = sessionToken(), timer, seq = 0, active = -1;
+    var items = [], note = '', answered = '';                /* what the server found, and the text it was asked for */
+    var waiting = false, left = false;                       /* an answer is on its way; the rider has moved on */
+    var chosen = { code: '', text: '', address: '' };
+
+    input.type = 'text'; input.id = id; input.placeholder = HINT; input.maxLength = 120; input.spellcheck = false;
+    list.id = id + '-list'; list.hidden = true; says.id = id + '-says';
+    [['autocomplete', 'off'], ['autocapitalize', 'words'], ['enterkeyhint', 'next'], ['role', 'combobox'],
+      ['aria-label', label ? $('.field-l', label).textContent : ''], ['aria-autocomplete', 'list'],
+      ['aria-expanded', 'false'], ['aria-controls', list.id], ['aria-describedby', says.id + ' q-err']
+    ].forEach(function (a) { input.setAttribute(a[0], a[1]); });
+    list.setAttribute('role', 'listbox'); says.setAttribute('role', 'status');
+    sel.parentNode.insertBefore(holder, sel); sel.hidden = true;
+    if (label) label.htmlFor = id;
+
+    function typed() { return input.value.trim(); }
+    function say(text) { says.textContent = text; }
+    function open(on) {
+      list.hidden = !on; input.setAttribute('aria-expanded', String(on)); mark(-1);
+      /* on a phone the field moves to the top, so the list has the room above the keyboard */
+      if (on && TOUCH) (label || wrap).scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     function mark(i) {
-      box.active = i;
-      $$('li[role="option"]', list).forEach(function (li, j) { li.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
-      if (i >= 0) input.setAttribute('aria-activedescendant', id + '-o' + i);
+      active = i;
+      $$('[role="option"]', list).forEach(function (li, j) { li.setAttribute('aria-selected', String(j === i)); });
+      if (i >= 0) input.setAttribute('aria-activedescendant', id + '-' + i); else input.removeAttribute('aria-activedescendant');
     }
-    function render(items, note) {
-      box.items = items; box.active = -1; list.innerHTML = '';
+    function draw() {
+      list.innerHTML = '';
       items.forEach(function (it, i) {
-        var li = document.createElement('li'), b = document.createElement('b');
-        li.id = id + '-o' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
-        b.textContent = it.main; li.appendChild(b);
-        if (it.secondary) { var sm = document.createElement('small'); sm.textContent = it.secondary; li.appendChild(sm); }
-        li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
-        list.appendChild(li);
+        var li = make('li', '', list); li.id = id + '-' + i; li.setAttribute('role', 'option');
+        make('b', '', li, it.main); if (it.secondary) make('small', '', li, it.secondary);
+        li.addEventListener('click', function () { choose(i); });
       });
-      if (note) { var n = document.createElement('li'); n.className = 'addr-note'; n.textContent = note; list.appendChild(n); }
-      if (items.some(function (it) { return it.id; })) {
-        var by = document.createElement('li'); by.className = 'addr-by'; by.textContent = 'Powered by Google'; list.appendChild(by);
-      }
-      list.hidden = !items.length && !note;
-      input.setAttribute('aria-expanded', list.hidden ? 'false' : 'true');
+      if (note && (items.length || typed().length >= NOTE_FROM)) make('li', 'addr-note', list, note);
+      if (items.some(function (it) { return it.id; })) make('li', 'addr-by', list, 'Powered by Google');
+      open(list.children.length > 0);
     }
-    function fallBack(note) {               /* the area list, under the box, when Google can't answer */
-      close(); sel.hidden = false; showError(note);
+
+    function forget() {                                      /* the text has changed: a new question */
+      seq++; clearTimeout(timer); waiting = left = false; answered = ''; say('');
+    }
+    /* the place: chosen from the list, taken as sure, or set by a link */
+    function set(code, text, address) {
+      var opt = $$('option', sel).filter(function (o) { return o.value === code; })[0];
+      if (!opt) { opt = make('option', '', sel, text); opt.value = code; }
+      chosen = { code: code, text: text, address: address || '' };
+      sel.value = code; sel.hidden = true; input.value = text;
+      session = sessionToken();                              /* one Google session per place chosen */
+      forget(); items = []; open(false); showError('');
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
     }
     function choose(i) {
-      var it = box.items[i]; if (!it) return;
-      close();
-      if (it.code) { setPlace(sel, it.code, it.main, ''); return; }
-      var seq = ++box.seq;
-      input.value = it.main + (it.secondary ? ', ' + it.secondary : '');
-      api('POST', '/api/places/resolve', { id: it.id, session: box.session }).then(function (r) {
-        if (seq !== box.seq) return;
-        box.session = sessionToken();                 /* one Google session per address chosen */
-        setPlace(sel, r.code, r.address || r.label, r.address);
-        track('address_chosen', { precise: !!r.precise });
-      }).catch(function (e) { if (seq === box.seq) fallBack(e.message); });
+      var it = items[i]; if (!it) return;
+      if (it.code) {
+        set(it.code, it.address || it.main, it.address);
+        track('address_chosen', { precise: false });
+      } else {
+        var text = it.main + (it.secondary ? ', ' + it.secondary : ''), mine = ++seq;
+        input.value = text; open(false); waiting = true;
+        api('POST', '/api/places/resolve', { id: it.id, text: text, session: session }).then(function (r) {
+          if (mine !== seq) return;
+          set(r.code, r.address || r.label, r.address);
+          track('address_chosen', { precise: !!r.precise });
+        }).catch(function (e) { if (mine === seq) { waiting = false; items = []; note = e.message; answered = text; say(note); } });
+      }
+      if (TOUCH) input.blur();                               /* closes the keyboard */
     }
     function search() {
-      var text = input.value.trim(), seq = ++box.seq, local = localMatches(text);
-      render(local);
-      if (text.length < 3) return;
-      api('POST', '/api/places/suggest', { text: text, session: box.session }).then(function (r) {
-        if (seq !== box.seq) return;
-        var found = local.concat(r.suggestions.map(function (x) { return { id: x.id, main: x.main, secondary: x.secondary }; }));
-        if (found.length) render(found);
-        else if (text.length >= 5) fallBack('No address found. Try the street and town, or choose an area from the list.');
-      }).catch(function () {});
+      var text = typed(), mine = ++seq;
+      clearTimeout(timer); waiting = true;
+      api('POST', '/api/places/suggest', { text: text, session: session }).then(function (r) {
+        if (mine !== seq) return;
+        waiting = false; answered = text; items = r.suggestions; note = r.note;
+        if (left) settle(); else draw();
+      }).catch(function () {
+        if (mine !== seq) return;
+        waiting = false; open(false); sel.hidden = false;
+        say('We can’t look up addresses right now. Choose your area below.');
+      });
     }
+    /* the rider moves on (or presses Enter): the place the text means is taken, else the box says what to add */
+    function settle() {
+      left = true;
+      if (sel.value || waiting || !typed()) open(false);
+      else if (answered !== typed()) { open(false); search(); }
+      else if (items[0] && items[0].sure) choose(0);
+      else if (document.activeElement === input) draw();
+      else { open(false); say(note || CHOOSE); }
+    }
+
     input.addEventListener('input', function () {
-      if (sel.value) { sel.value = ''; delete ADDR.picked[sel.id]; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-      clearTimeout(box.timer); box.timer = setTimeout(search, 180);
+      forget();
+      if (sel.value) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (typed().length > 1) timer = setTimeout(search, 180); else { items = []; open(false); }
     });
+    input.addEventListener('focus', function () {
+      left = false;
+      if (sel.value) setTimeout(function () { if (document.activeElement === input) input.select(); }, 0);
+      else if (answered) draw();
+    });
+    input.addEventListener('blur', settle);
     input.addEventListener('keydown', function (e) {
-      var n = box.items.length;
-      if (e.key === 'ArrowDown' && n) {
+      var n = items.length, shown = !list.hidden && n;
+      if (e.key === 'ArrowDown' && n) { e.preventDefault(); if (!shown) open(true); mark((active + 1) % n); }
+      else if (e.key === 'ArrowUp' && shown) { e.preventDefault(); mark((active - 1 + n) % n); }
+      else if (e.key === 'Enter') {
         e.preventDefault();
-        if (list.hidden) { list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
-        mark((box.active + 1) % n);
-      } else if (e.key === 'ArrowUp' && n) { e.preventDefault(); mark((box.active - 1 + n) % n); }
-      else if (e.key === 'Enter' && !list.hidden && n) { e.preventDefault(); choose(box.active >= 0 ? box.active : 0); }
-      else if (e.key === 'Escape') close();
+        if (shown && (active >= 0 || (answered === typed() && !note))) choose(Math.max(active, 0)); else settle();
+      } else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); open(false); }
     });
-    input.addEventListener('blur', function () { setTimeout(close, 150); });
-    sel.addEventListener('change', function () {           /* chosen from the area list */
-      if (!sel.hidden) { showPlace(sel); if (sel.value) showError(''); }
-    });
+    /* a press in the list keeps the cursor in the box, and a tap there isn't one on the label around it */
+    list.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    list.addEventListener('click', function (e) { e.preventDefault(); });
+    sel.addEventListener('change', function () { if (!sel.hidden && sel.value) box.show(); });
+
+    var box = BOX[sel.id] = {
+      input: input,
+      show: function () {                                    /* what the list holds: a preset, or an area chosen there */
+        var o = sel.options[sel.selectedIndex];
+        /* an airline airport is an address; for a private one the reservation asks which terminal (FBO) */
+        chosen = { code: sel.value, text: sel.value ? o.textContent : '',
+          address: (PAGE.terminals || {})[sel.value] ? o.textContent : '' };
+        forget(); items = []; input.value = chosen.text; input.placeholder = HINT;
+      },
+      ask: function (area) {                                 /* a journey from a county: where in it? */
+        sel.value = ''; box.show(); input.placeholder = 'Address or town in ' + area;
+      },
+      town: function (name, state) {                         /* a town of the fare map, at the price it shows there */
+        sel.value = ''; box.show(); input.value = name + ', ' + state; waiting = true;
+        var mine = ++seq;
+        api('GET', '/api/places/town?name=' + encodeURIComponent(name) + '&state=' + state).then(function (r) {
+          if (mine === seq) set(r.code, r.label, '');
+        }).catch(function () { if (mine === seq) { waiting = false; settle(); } });
+      },
+      chosen: function () { return chosen.code && chosen.code === sel.value ? chosen : null; },
+      waiting: function () { return waiting; },
+      missing: function () {
+        return !sel.hidden || !typed() ? '' : waiting ? 'One moment, we are finding the address.' : note || CHOOSE;
+      }
+    };
+    box.show();
   }
-  function addresses(cfg) {
-    var from = $('#q-from'), to = $('#q-to');
-    if (!from || ADDR.boxes[from.id]) return;
-    LOCAL = Object.keys(cfg.places || {}).filter(function (k) {
-      var p = cfg.places[k];
-      return p.airport || (PAGE.airports || []).indexOf(k) >= 0 || p.group === 'New York City' || k === 'philadelphia';
-    }).map(function (k) { return { code: k, main: cfg.places[k].name, short: cfg.places[k].short, secondary: '' }; });
-    addressBox(from, 'Address, hotel or airport');
-    if (to) addressBox(to, 'Address, hotel or airport');
+
+  /* A place from a link: one of the list's, or a county to find the address in. */
+  function preset(sel, code) {
+    var box = BOX[sel.id], area = (PAGE.areas || []).indexOf(code) >= 0;
+    sel.value = code || '';                                  /* "The Hamptons & East End, NY": the Hamptons */
+    if (area) box.ask(sel.options[sel.selectedIndex].textContent.split(/[,(&]/)[0].trim().replace(/^The /, 'the '));
+    else box.show();
+  }
+  function placeText(sel) { var c = BOX[sel.id].chosen(); return c ? c.text : ''; }
+  function placeAddress(sel) { var c = BOX[sel.id].chosen(); return c ? c.address : ''; }
+  function askPlace(sel, plain) {                            /* the quote can't go without it: say so, and go there */
+    var box = BOX[sel.id];
+    showError(box.missing() || plain);
+    if (!box.waiting()) (sel.hidden ? box.input : sel).focus();
   }
 
   /* ================================================================ quote */
@@ -325,10 +369,8 @@
 
   function requestQuote() {
     var from = $('#q-from').value, to = $('#q-to').value;
-    if (!from) { showError(placeMissing($('#q-from'), 'Choose where we collect you.')); focusPlace($('#q-from')); return; }
-    if (S.service === 'transfer' && !to) {
-      showError(placeMissing($('#q-to'), 'Choose your destination.')); focusPlace($('#q-to')); return;
-    }
+    if (!from) { askPlace($('#q-from'), 'Choose where we collect you.'); return; }
+    if (S.service === 'transfer' && !to) { askPlace($('#q-to'), 'Choose your destination.'); return; }
     if (S.arranged) { showError(''); showArrange(true); return; }     /* no times online: send the details */
     if (!when.value) { showError('Choose a pickup time.'); ($('.slot', $('#q-slot-grid')) || dateIn).focus(); return; }
     showError('');
@@ -375,14 +417,18 @@
 
   if (form) {
     form.addEventListener('submit', function (e) { e.preventDefault(); requestQuote(); });
-    $('#r-edit').addEventListener('click', function () { result.hidden = true; form.hidden = false; focusPlace($('#q-from')); });
+    $('#r-edit').addEventListener('click', function () {
+      result.hidden = true; form.hidden = false;
+      if (!TOUCH) BOX['q-from'].input.focus();              /* on a phone the keyboard would cover the card */
+    });
     $('#r-book').addEventListener('click', function () {
       if (this.dataset.mode === 'bespoke') { showArrange(true); return; }
       openSheet();
     });
     var qs = new URLSearchParams(location.search);
-    if (qs.get('from')) $('#q-from').value = qs.get('from');
-    if (qs.get('to')) $('#q-to').value = qs.get('to');
+    addressBox($('#q-from')); addressBox($('#q-to'));
+    if (qs.get('from')) preset($('#q-from'), qs.get('from'));
+    if (qs.get('to')) preset($('#q-to'), qs.get('to'));
     if (qs.get('service') === 'hourly') setService('hourly');
   }
 
@@ -400,8 +446,8 @@
     var a = e.target.closest && e.target.closest('a.jr, a[data-journey]');
     if (!a) return;
     e.preventDefault(); setService('transfer');
-    $('#q-from').value = a.dataset.from; $('#q-to').value = a.dataset.to;
-    showPlace($('#q-from')); showPlace($('#q-to'));
+    preset($('#q-to'), a.dataset.to);
+    if (a.dataset.town) BOX['q-from'].town(a.dataset.town, a.dataset.state); else preset($('#q-from'), a.dataset.from);
     result.hidden = true; form.hidden = false; showArrange(false);
     openPanel('reserve');
     track(a.hasAttribute('data-journey') ? 'fare_map_journey_selected' : 'popular_journey_selected',
@@ -496,8 +542,8 @@
       pick.value = (halls || []).indexOf(kept) >= 0 ? kept : '';
       $('[data-terminal]', bform).hidden = !halls || halls.length < 2;
     }
-    prefill('pickup_address', pickedAddress($('#q-from')));
-    if (isTransfer) prefill('dropoff_address', pickedAddress($('#q-to')) || PAGE.places[S.trip.destination] || '');
+    prefill('pickup_address', placeAddress($('#q-from')));
+    if (isTransfer) prefill('dropoff_address', placeAddress($('#q-to')) || PAGE.places[S.trip.destination] || '');
     go(1);
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
     document.body.classList.add('sheet-open');
@@ -758,7 +804,6 @@
   /* ======================================================= arranged journeys */
   /* A journey we cannot reserve online is arranged personally, in the reservation panel in place of the card. */
   var arrange = $('#arrange'), bookingBox = $('#booking');
-  function chosen(sel) { return sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].textContent : ''; }
   function party(guests, bags, carry) { return 'Guests: ' + guests + ', large bags: ' + bags + ', carry-ons: ' + carry; }
   function showArrange(on) {
     if (!arrange) return;
@@ -766,7 +811,7 @@
       var day = new Date(dateIn.value + 'T12:00:00Z').toLocaleDateString('en-US',
         { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
       arrange.elements.message.value = (S.service === 'hourly'
-        ? chosen($('#q-from')) + ' · ' + $('#q-hours').value + ' hours' : chosen($('#q-from')) + ' → ' + chosen($('#q-to')))
+        ? placeText($('#q-from')) + ' · ' + $('#q-hours').value + ' hours' : placeText($('#q-from')) + ' → ' + placeText($('#q-to')))
         + '\n' + day + ', pickup time: \n'
         + party($('#q-pax').textContent, $('#q-bags').textContent, $('#q-carry').textContent);
       arrange.elements.topic.selectedIndex = 3;

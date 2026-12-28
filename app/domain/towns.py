@@ -10,8 +10,9 @@ town is kept as the address for the reservation. Google's address search takes o
 (app/services/maps.py), and this list answers whenever Google can't.
 
 Each suggestion carries the place to quote: a signed point code (domain/points.py), or the catalog's own place for an
-airport, a borough, Philadelphia, the Hamptons or a county by name, which keep the prices the pages show. `sure` marks
-the one the text means; the box takes it without a tap when the rider moves on.
+airport, a borough or Philadelphia, which keep the prices the pages show. A county, Long Island or the Hamptons is too
+wide to price: its towns are offered instead. `sure` marks the one the text means; the box takes it without a tap when
+the rider moves on.
 
 The towns, their centres and ZIP codes: app/domain/towns.tsv, written by tools/make_towns.py.
 """
@@ -30,9 +31,10 @@ from .catalog import Catalog
 
 FILE = Path(__file__).resolve().parent / "towns.tsv"
 LIMIT = 5                         # suggestions shown
-NOTE_FROM = 6                     # letters typed before the box says what is missing
 CLOSE_FROM, CLOSE = 5, 0.84       # letters before a misspelled name is guessed, and how alike the two must be
 MUCH_LIKELIER = 10                # "Greenwich" is Connecticut's, not New Jersey's hamlet, without asking
+AREA_FROM = 4                     # letters typed before a region is offered by its towns ("hamp")
+LARGE = 30_000                    # a town of this size is meant before the county of the same name ("Union")
 ADD_TOWN = "Add the town or ZIP code."
 FAR_AWAY = "That is outside the area we reserve online. Please contact us to arrange it."
 
@@ -61,8 +63,11 @@ PART_OF_NAME = {*KINDS, *"north south east west upper lower old new the of near 
 CITIES = {"manhattan": "manhattan", "new york": "manhattan", "new york city": "manhattan", "nyc": "manhattan",
           "ny": "manhattan", "midtown": "manhattan", "midtown manhattan": "manhattan", "brooklyn": "brooklyn",
           "queens": "queens", "bronx": "bronx", "the bronx": "bronx", "staten island": "staten",
-          "philadelphia": "philadelphia", "philly": "philadelphia", "hamptons": "hamptons", "the hamptons": "hamptons"}
-POSTAL = {"manhattan": "New York", "bronx": "Bronx", "staten": "Staten Island", "hamptons": "The Hamptons"}
+          "philadelphia": "philadelphia", "philly": "philadelphia"}
+POSTAL = {"manhattan": "New York", "bronx": "Bronx", "staten": "Staten Island"}
+# regions by the names people write, and the catalog's areas in them; the counties add their own names (_areas)
+REGIONS = {**dict.fromkeys(("hamptons", "the hamptons", "hampton", "east end"), ("hamptons",)),
+           "long island": ("nassau", "suffolk"), "hudson valley": ("orange-ny", "dutchess", "ulster")}
 BOROUGHS = {"New York": "manhattan", "Kings": "brooklyn", "Queens": "queens", "Bronx": "bronx", "Richmond": "staten"}
 ALSO = {"ues": "upper east side", "uws": "upper west side", "fidi": "financial district", "lic": "long island city"}
 AIRPORTS = {     # code: (names that are the airport by themselves, names that are once "airport" follows)
@@ -99,6 +104,7 @@ class Found:
     place: str = ""
     zip: str = ""
     full: bool = False       # its whole name (or its ZIP code) is typed, not only the beginning
+    of_area: bool = False    # one of the towns of the county or region typed
 
 
 @dataclass(frozen=True)
@@ -213,21 +219,31 @@ def _close(phrase: str) -> tuple[Town, ...]:
 
 
 # ------------------------------------------------------------------ reading the text
-def _whole(cat: Catalog) -> dict[str, str]:
-    """The catalog's places by the names people write: CITIES, and its counties ("bergen county")."""
-    counties = {plain(re.split(r"[(,]", p.name)[0]): c for c, p in cat.places.items() if p.kind == "area"}
-    return CITIES | {name: code for name, code in counties.items() if name.endswith(" county")}
+def _areas(cat: Catalog) -> dict[str, tuple[Town, ...]]:
+    """The towns to offer for a county or a region typed by name ("bergen county", "bergen", "the hamptons"): those the
+    catalog lists for it (data.PLACES "towns")."""
+    def town(name: str, area) -> list[Town]:
+        same = [t for t in _named(plain(name)) if t.state == area.state]
+        return [min(same, key=lambda t: geo.haversine_mi((t.lat, t.lon), area.point))] if same else []
+
+    return {name: tuple(t for c in codes for listed in cat.places[c].towns for t in town(listed, cat.places[c]))
+            for name, codes in {**_counties(cat), **REGIONS}.items()}
+
+
+def _counties(cat: Catalog) -> dict[str, tuple[str]]:
+    names = {plain(re.split(r"[(,]", p.name)[0]): (c,) for c, p in cat.places.items() if p.kind == "area"}
+    return {n: c for name, c in names.items() if name.endswith(" county") for n in (name, name.removesuffix(" county"))}
 
 
 def read(cat: Catalog, text: str) -> list[Found]:
     """What an address typed so far can mean, the whole names in it before names being typed."""
-    words, whole = _words(text), _whole(cat)
+    words, areas = _words(text), _areas(cat)
     words = words[:-n] if (n := _ends_with(words, COUNTRY)) else words
     # a ZIP code (or ZIP+4) at the end; fewer digits after a place are one being typed
     code, last = "", text[words[-1].start:words[-1].end] if words else ""
     if re.fullmatch(r"\d{5}(-\d{0,4})?", last):
         code, words = last[:5], words[:-1]
-    elif re.fullmatch(r"\d{1,4}", last) and any(_ends_with(words[:-1], known) for known in (STATES, whole, _names())):
+    elif re.fullmatch(r"\d{1,4}", last) and any(_ends_with(words[:-1], known) for known in (STATES, CITIES, _names())):
         words = words[:-1]
     n = _ends_with(words, STATES)
     state, rest = (STATES[_phrase(words[-n:])], words[:-n]) if n else ("", words)
@@ -239,11 +255,13 @@ def read(cat: Catalog, text: str) -> list[Found]:
     airport = _airport(text, rest)
     if airport:
         return [airport]
-    ends = _ends(cat, text, rest, state, whole)
+    ends = _ends(cat, text, rest, state, areas)
+    if ends is None:
+        return []
     if state == "NY" and not ends:                            # "350 5th Ave, New York": the city, not the state
         ends = [replace(f, full=any(w.plain[0].isdigit() for w in rest) or not rest)
-                for f in _ends(cat, text, words, "", whole)]
-    begun = _typing(cat, text, rest, state, whole, whole_text=bool(ends))
+                for f in _ends(cat, text, words, "", areas) or ()]
+    begun = _typing(cat, text, rest, state, areas, whole_text=bool(ends))
     if ends and ends[0].street:                               # "cape liberty": the cruise port, or a street in Liberty
         return begun + ends
     return ends + [f for f in begun if replace(f, full=True) not in ends] or _guess(text, rest, state)
@@ -260,18 +278,25 @@ def _airport(text: str, words: list[Word]) -> Optional[Found]:
     return None
 
 
-def _ends(cat: Catalog, text: str, words: list[Word], state: str, whole: dict[str, str]) -> list[Found]:
-    """The towns, or the place of the catalog, whose whole name the words end with."""
+def _ends(cat: Catalog, text: str, words: list[Word], state: str,
+          areas: dict[str, tuple[Town, ...]]) -> Optional[list[Found]]:
+    """The towns, or the place of the catalog, whose whole name the words end with. For a county or a region, its towns
+    to choose from; None for a street in one ("12 Main St, Bergen County"), which doesn't say where."""
     for n in (5, 4, 3, 2, 1):
         name, street = _phrase(words[-n:]), _street(text, words, n) if len(words) >= n else None
         if street is None:
             continue
-        code = whole.get(name)
-        if code and state in ("", cat.places[code].state) and (name in CITIES or not street):
+        code = CITIES.get(name)
+        if code and state in ("", cat.places[code].state):
             return [_in_borough(text, words[:-n], code) or Found(street, place=code, full=True)]
         same = [Found(street, t, full=True) for t in _named(name) if state in ("", t.state)]
-        if same:
-            return same
+        within = [Found(town=t, of_area=True) for t in areas.get(name, ()) if state in ("", t.state)]
+        if within and not state and not any(f.town.size >= LARGE for f in same):    # "Essex": the county, or in CT
+            same = [replace(f, full=False) for f in same]
+        if within and not street:
+            return within + same if name in REGIONS else same + within
+        if same or within:
+            return same or None
     return []
 
 
@@ -285,20 +310,21 @@ def _in_borough(text: str, words: list[Word], borough: str) -> Optional[Found]:
     return None
 
 
-def _typing(cat: Catalog, text: str, words: list[Word], state: str, whole: dict[str, str], *,
+def _typing(cat: Catalog, text: str, words: list[Word], state: str, areas: dict[str, tuple[Town, ...]], *,
             whole_text: bool) -> list[Found]:
     """Names being typed: the whole text ("short h"), else what follows a comma or a street ("12 Prospect Ave mont").
-    Airports first, then cities, towns and counties."""
+    Airports first, then cities and towns; for a county or a region its towns ("bergen c", "hampt")."""
     for name, street in _tails(text, words):
         if whole_text and street:
             break
         begun = {code: None for n, code in AIRPORT_NAMES.items() if n.startswith(name) and not street and not state}
         cities = {code: None for n, code in CITIES.items() if n.startswith(name)}
-        counties = {code: None for n, code in whole.items() if n.startswith(name) and n not in CITIES and not street}
         found = ([Found(place=c) for c in begun]
                  + [Found(street, place=c) for c in cities if state in ("", cat.places[c].state)]
-                 + [Found(street, t) for t in _begin(name) if state in ("", t.state)]
-                 + [Found(place=c) for c in counties if state in ("", cat.places[c].state)])
+                 + [Found(street, t) for t in _begin(name) if state in ("", t.state)])
+        area = next((n for n in areas if n.startswith(name) and (n in REGIONS or not found)), None)
+        if area and len(name) >= AREA_FROM and not street:
+            found = [Found(town=t, of_area=True) for t in areas[area] if state in ("", t.state)] + found
         if found:
             return found
     return []
@@ -355,14 +381,16 @@ def _suggestion(cat: Catalog, f: Found, key: bytes) -> tuple[str, str, str, str]
     if f.town:
         t = f.town
         county, name = points.county_code(cat, t.state, f"{t.county} County", t.lat, t.lon), f"{t.name}, {t.state}"
-        code = f.place or points.encode(lat=t.lat, lon=t.lon, state=t.state, county=county, label=name, key=key)
+        code = f.place or points.encode(lat=t.lat, lon=t.lon, state=t.state, county=county, label=name, key=key,
+                                        town=True)
         main = (f"{f.street}, " if f.street else "") + name + (f" {f.zip}" if f.zip else "")
         home = cat.places.get(county)
         return (code, main, home.short if home and home.nyc else f"{t.county} County",
                 main if f.street or "," in t.name else "")
     p = cat.places[f.place]
-    if p.is_airport:
-        return p.code, p.name, f.street or "Airport", f"{p.name}, {f.street}" if f.street else p.name
+    if p.is_airport:       # at a private one, the terminal (FBO) is asked for with the reservation
+        name = p.name if p.kind == "airport" else ""
+        return p.code, p.name, f.street or "Airport", f"{p.name}, {f.street}" if f.street else name
     if not f.street:
         return p.code, p.name, "New York, NY" if p.code == "manhattan" else "", ""
     address = f"{f.street}, {POSTAL.get(p.code, p.short)}, {p.state}"
@@ -371,7 +399,7 @@ def _suggestion(cat: Catalog, f: Found, key: bytes) -> tuple[str, str, str, str]
 
 def search(cat: Catalog, text: str, key: bytes) -> dict:
     """The places a rider can mean by what is typed so far, ready for the address box and the quote (at most LIMIT), and
-    what to say when there are none: {"suggestions": [{"code", "main", "secondary", "address", "sure"}], "note"}."""
+    what to say when none is meant: {"suggestions": [{"code", "main", "secondary", "address", "sure"}], "note"}."""
     text = " ".join(text.split())
     found = read(cat, text)
     full = [f for f in found if f.full]
@@ -383,7 +411,8 @@ def search(cat: Catalog, text: str, key: bytes) -> dict:
         code, main, secondary, address = _suggestion(cat, f, key)
         out.setdefault((code, main), {"code": code, "main": main[:120], "secondary": secondary[:120],
                                       "address": address[:200], "sure": sure and i == 0})
-    return {"suggestions": list(out.values())[:LIMIT], "note": "" if found else _missing(text)}
+    which = not full and (not found or any(f.of_area for f in found))            # no match, or only a county's towns
+    return {"suggestions": list(out.values())[:LIMIT], "note": _missing(text) if which else ""}
 
 
 def _missing(text: str) -> str:
@@ -393,7 +422,7 @@ def _missing(text: str) -> str:
     words = words[:-n] if (n := _ends_with(words, STATES)) else words
     if end.group(2) or end.group(1) in OTHER_STATES | {"PA"} or _ends_with(words, FAR):
         return FAR_AWAY
-    return ADD_TOWN if len(text) >= NOTE_FROM else ""
+    return ADD_TOWN
 
 
 def find(cat: Catalog, name: str, state: str, key: bytes) -> Optional[dict]:

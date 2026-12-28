@@ -6,13 +6,13 @@ import uuid
 from datetime import date, datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import data
 from ..config import LOCAL_TZ, get_settings, payments_live
 from ..db import tx
-from ..domain import points
+from ..domain import points, towns
 from ..domain.catalog import get_catalog
 from ..domain.preferences import MODE_DEFAULTS, JourneyPreferences
 from ..domain.pricing import (BLOCKING, TIME_REASONS, QuoteInputError, TripRequest, decide_quote, explain,
@@ -94,6 +94,7 @@ class PlaceSearchIn(Strict):
 
 class PlaceResolveIn(Strict):
     id: str = Field(min_length=8, max_length=300, pattern=r"^[A-Za-z0-9_-]+$")
+    text: str = Field(default="", max_length=250)       # the suggestion as shown: its town stands in if Google fails
     session: str = Field(pattern=SESSION)
 
 
@@ -202,8 +203,8 @@ def public_config() -> dict:
 
 
 def _signed(*codes: Optional[str]) -> None:
-    """An exact address's point code must be one this server signed (maps.resolve): a browser can't move a point or
-    change its county. Catalog codes are checked by the quote rules (unknown place)."""
+    """An address's point code must be one this server signed (maps.suggest, maps.resolve): a browser can't move a
+    point or change its county. Catalog codes are checked by the quote rules (unknown place)."""
     for code in codes:
         if points.is_point(code) and not points.verify(code, maps.signing_key()):
             raise Invalid("Please choose the address again.", code="bad_address")
@@ -211,15 +212,24 @@ def _signed(*codes: Optional[str]) -> None:
 
 @router.post("/places/suggest", dependencies=[rate_limit("places", 90)])
 def place_suggest(body: PlaceSearchIn) -> dict:
-    """Addresses for what the rider has typed (Google, through the server: the key never reaches the browser)."""
-    return {"suggestions": maps.suggest(body.text, body.session)}
+    """Addresses for what the rider has typed, and what to add when there are none (services/maps.py)."""
+    return maps.suggest(get_catalog(), body.text, body.session)
+
+
+@router.get("/places/town", dependencies=[rate_limit("places", 90)])
+def place_town(name: str = Query(max_length=60), state: str = Query(pattern="^[A-Z]{2}$")) -> dict:
+    """A town of the Pricing page's fare map as a place to quote, at the price the map shows: {"code", "label"}."""
+    town = towns.find(get_catalog(), name, state, maps.signing_key())
+    if town is None:
+        raise NotFound("We don't know that town.")
+    return town
 
 
 @router.post("/places/resolve", dependencies=[rate_limit("places_resolve", 30)])
 def place_resolve(body: PlaceResolveIn) -> dict:
-    """The chosen suggestion as a place to quote: a signed point code, or the catalog's airport, borough or county."""
+    """A chosen suggestion of Google's as a place to quote: a signed point code, or the catalog's airport or borough."""
     try:
-        return maps.resolve(get_catalog(), body.id, body.session)
+        return maps.resolve(get_catalog(), body.id, body.session, body.text)
     except maps.MapsError as e:
         raise Invalid(str(e), code="bad_address")
 
