@@ -36,6 +36,23 @@ TIMELINE = [Status.REQUESTED, Status.PAYMENT_PENDING, Status.CONFIRMED, Status.E
             Status.IN_VEHICLE, Status.COMPLETED]
 
 
+EMAILED_NOTE_FOR = timedelta(hours=24)
+
+
+def _emailed_to(conn, b: dict, confirmed_at: Optional[datetime], now: datetime) -> Optional[str]:
+    """Where the confirmation went, for the note on a newly confirmed trip's page: the first letter and the domain,
+    since anyone with the trip link can read the page. None a day later, and None if the email service refused the
+    email, so the page never says one was sent that wasn't."""
+    if not confirmed_at or now - confirmed_at > EMAILED_NOTE_FOR:
+        return None
+    mail = conn.execute("""SELECT to_email FROM outbox WHERE booking_id = %s AND kind = 'confirmed'
+                           AND status NOT IN ('failed', 'manual', 'withdrawn')""", (b["id"],)).fetchone()
+    if not mail:
+        return None
+    name, _, domain = mail["to_email"].partition("@")
+    return f"{name[:1]}•••@{domain}"
+
+
 def _view(conn, b: dict, now: datetime) -> dict:
     s = get_settings()
     status = Status(b["status"])
@@ -59,6 +76,7 @@ def _view(conn, b: dict, now: datetime) -> dict:
     return {
         "ref": b["ref"], "status": status.value, "status_label": label_for(status, instant=b["instant"]),
         "instant": b["instant"],
+        "emailed_to": _emailed_to(conn, b, reached.get(status.value), now) if status == Status.CONFIRMED else None,
         # why we cancelled or couldn't take the trip, as the owner wrote it (a rider's own reason isn't repeated)
         "our_reason": b["cancel_reason"] if ended_by and ended_by["actor"] == "admin" else None,
         "pickup_at": b["pickup_at"].isoformat(), "pickup_address": b["pickup_address"],

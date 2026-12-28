@@ -42,8 +42,10 @@
     white-space: nowrap; }
   .credit { color: #067846; }
   .total td { border-top: 1px solid #101219; padding-top: 12px; font-size: 16px; font-weight: 700; }
-  .btn { background: #101219; }
-  .btn a { display: inline-block; padding: 15px 30px; font-family: Manrope, Arial, sans-serif;
+  .btn { background-color: #101219; }
+  /* the link carries the button's colour itself, as background-color: without it spam filters read the white text as
+     hidden (SpamAssassin's HTML_FONT_LOW_CONTRAST) */
+  .btn a { display: inline-block; background-color: #101219; padding: 15px 30px; font-family: Manrope, Arial, sans-serif;
     font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: #FFFFFF; text-decoration: none; }
   .link { color: #101219; text-decoration: underline; text-decoration-color: #81838A; }
   .foot { font-size: 12px; line-height: 1.6; color: #505258; }

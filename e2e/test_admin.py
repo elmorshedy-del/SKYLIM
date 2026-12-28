@@ -232,7 +232,8 @@ def test_owner_test_trip(story):
     assert owner.cancel(b, refund="full") == f"{b['ref']} cancelled. $1.00 refund sent to Stripe."
     assert [r["amount"] for r in story.stripe.refunds] == [100]
     story.tick()
-    assert story.mail.of("refunded", OWNER_EMAIL), "the owner sees the refund email too"
+    story.mail.one("cancelled", OWNER_EMAIL).says("A refund of $1.00")
+    assert not story.mail.of("refunded"), "one email per cancellation"
 
 
 # ---------------------------------------------------------------------------------------------- the vehicle

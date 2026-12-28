@@ -10,14 +10,14 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $290.00 all-in
+Price:     $245.00 all-in
 
 Finish securely with Stripe from your trip page: {site}/trip/{trip-1}
 
 Your confirmation arrives by email the moment payment clears. If you've changed your mind, there's nothing to do: the time is released when the hold ends, and nothing is charged.
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
 ==== 2. expired → jordan@e2e.test
 Subject: Your hold has lapsed — {ref-1}
@@ -31,7 +31,7 @@ Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
 From:      12 Prospect Ave, Hackensack NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
-Price:     $290.00 all-in
+Price:     $245.00 all-in
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com

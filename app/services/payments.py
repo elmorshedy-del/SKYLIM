@@ -30,7 +30,7 @@ from ..db import tx
 from ..domain.status import HOLDS_CALENDAR, Status
 from ..errors import Conflict, Forbidden, Unavailable
 from ..security import trip_token
-from . import analytics, bookings, notifications, policy, rewards
+from . import analytics, bookings, money, notifications, policy, rewards
 
 log = logging.getLogger("celeste.payments")
 STRIPE_MIN_SESSION = timedelta(minutes=31)      # Stripe minimum is 30 minutes; keep a margin
@@ -392,6 +392,11 @@ def _unwanted_payment(conn, pay: dict, session: dict, b: dict, now: datetime) ->
     return "paid_flagged_for_review"
 
 
+def _refund_email(payment_id, refunded_cents: int) -> str:
+    """The key of a 'Refund issued' email: one per payment and total refunded, however often Stripe reports it."""
+    return f"refunded:{payment_id}:{refunded_cents}"
+
+
 def _charge_refunded(conn, charge: dict, now: datetime) -> str:
     pay = conn.execute("SELECT * FROM payments WHERE payment_intent_id = %s FOR UPDATE",
                        (charge.get("payment_intent"),)).fetchone()
@@ -405,7 +410,7 @@ def _charge_refunded(conn, charge: dict, now: datetime) -> str:
         conn.execute("UPDATE payments SET refunded_cents = %s, updated_at = %s WHERE id = %s",
                      (refunded, now, pay["id"]))
         bookings.log_event(conn, b["id"], "stripe", None, None, f"second payment refunded: {refunded} cents")
-        notifications.enqueue(conn, "refunded", b, dedupe=f"refunded:{pay['id']}:{refunded}",
+        notifications.enqueue(conn, "refunded", b, dedupe=_refund_email(pay["id"], refunded),
                               refund_cents=refunded - pay["refunded_cents"], stars_returned=0)
         return "refund_recorded"
     status = "refunded" if refunded >= pay["amount_cents"] else "partially_refunded"
@@ -417,7 +422,7 @@ def _charge_refunded(conn, charge: dict, now: datetime) -> str:
         _flag(conn, b["id"], "refunded_outside_cancellation",
               "refund issued while trip still active — cancel it in admin if the trip is off", now)
     back = rewards.settle(conn, b, now=now, actor="stripe")     # Stars follow the money
-    notifications.enqueue(conn, "refunded", b, dedupe=f"refunded:{pay['id']}:{refunded}",
+    notifications.enqueue(conn, "refunded", b, dedupe=_refund_email(pay["id"], refunded),
                           refund_cents=refunded - pay["refunded_cents"], stars_returned=back["returned"])
     analytics.enqueue_refund(conn, b, pay["id"], refunded, refunded - pay["refunded_cents"])
     return "refund_recorded"
@@ -454,9 +459,16 @@ def settle_cancellation(outcome: dict, *, now: datetime | None = None) -> bool:
         close_checkouts(outcome["booking_id"])
     if not outcome["refund_due"]:
         return True
+    with tx() as conn:                     # each payment's total once its part is back, as Stripe will report it
+        totals = {pid: money.given_back(conn, pid) + cents for pid, cents in outcome["refunds"]}
     ok = all([refund(pid, cents) for pid, cents in outcome["refunds"]])     # every part is sent, even after a failure
     with tx() as conn:
         bookings.cancellation_emails(conn, outcome, now=now or datetime.now(timezone.utc), refund_failed=not ok)
+        if ok:                             # that email gave the refund: "Refund issued" would only repeat it
+            b = bookings.get(conn, outcome["booking_id"])
+            for pid, cents in outcome["refunds"]:
+                notifications.already_told(conn, "refunded", b, dedupe=_refund_email(pid, totals[pid]),
+                                           refund_cents=cents, stars_returned=0)
     return ok
 
 

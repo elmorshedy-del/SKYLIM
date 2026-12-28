@@ -20,7 +20,7 @@
 
 {% if notice == 'returned' and trip.status == 'payment_pending' %}
   <div class="notice ok" role="status">Thank you. Stripe is confirming your payment — this page updates by itself
-    within a minute. You'll also get a receipt by email.</div>
+    within a minute. We'll then email your confirmation and receipt.</div>
 {% elif change_notice == 'returned' and trip.changes and trip.changes.pending %}
   <div class="notice ok" role="status" id="change-returned">Thank you. Stripe is confirming your payment — your ride
     updates here by itself in a moment, and a confirmation is on its way to your inbox.</div>
@@ -32,6 +32,17 @@
 {% elif notice == 'cancelled' and trip.status == 'payment_pending' %}
   <div class="notice">Payment wasn't completed. Your car is still held{% if trip.hold_until %} until
     <span data-local-time="{{ trip.hold_until }}"></span>{% endif %} — you can try again below.</div>
+{% endif %}
+{% if trip.status == 'confirmed' and trip.emailed_to and not change_notice and not pay_error %}
+  <div class="notice ok" role="status" id="emailed">
+    <p><b>Thank you. Your reservation is confirmed.</b></p>
+    <p>A confirmation email and your receipt have been sent to <b style="white-space:nowrap">{{ trip.emailed_to }}</b>.
+      Please allow a few minutes for delivery. If they don't appear in your inbox, please check your spam or junk
+      folder and mark the message as “Not Junk” so you receive your trip updates.</p>
+    <p class="small muted" style="margin-bottom:0">For assistance, call
+      <a href="tel:{{ brand.phone_raw }}">{{ brand.phone_display }}</a> or email
+      <a href="mailto:{{ brand.email }}">{{ brand.email }}</a>.</p>
+  </div>
 {% endif %}
 {% if trip.our_reason %}
   <div class="notice" role="status">{% if trip.status == 'declined' %}We're sorry — we can't take this trip{% else %}We're
@@ -70,7 +81,8 @@
 {% elif trip.status == 'requested' %}
 <section class="card flat">
   <p><b>We have your request.</b> The calendar is checked for the drive to you, your trip and
-  the drive back. You'll get a secure payment link by email once approved — nothing is charged before then.</p>
+  the drive back. You'll get a secure payment link by email once approved — nothing is charged before then.
+  If you don't see our email, please check your spam or junk folder.</p>
 </section>
 {% endif %}
 

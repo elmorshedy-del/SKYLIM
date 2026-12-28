@@ -768,8 +768,8 @@ EMAILS = {
         "heading": "Request Received",
         "body": "Hi {first_name},\n\nThank you. Your trip request is in, and no payment has been taken.\n\n{summary}\n\n"
                 "Next: we check the calendar for your trip — including the drive to you and back — and reply with a "
-                "secure payment link, usually within a few hours. The time is reserved for you once you are approved "
-                "and is confirmed when payment clears.\n\nYour private trip page: {trip_url}\n\n{policy}" + _SIGN,
+                "secure payment link, usually within a few hours. The time is reserved for you once your trip is "
+                "approved, and confirmed when payment clears.\n\nYour private trip page: {trip_url}\n\n{policy}" + _SIGN,
     },
     "payment_link": {
         "subject": "Your trip is approved — complete payment ({ref})",

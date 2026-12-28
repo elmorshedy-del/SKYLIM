@@ -147,8 +147,7 @@ def test_rider_adds_a_stop_out_of_the_way_and_pays_the_difference(story):
     story.tick()
     assert _payments(story, b) == [(FARE, FARE, False), (EXTRA, EXTRA, True)]
     story.mail.one("cancelled").says(f"A refund of {money(WITH_FLUSHING)} (your full fare) is on its way")
-    assert sorted(m.text.split("A refund of ")[1].split(" ")[0] for m in story.mail.of("refunded")) == \
-        sorted([money(FARE), money(EXTRA)])
+    assert not story.mail.of("refunded"), "one email gives the whole refund, whichever payments it goes back to"
 
 
 def test_rider_backs_out_of_paying_then_pays_from_the_trip_page(story):

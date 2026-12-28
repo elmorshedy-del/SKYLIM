@@ -23,9 +23,9 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/smooth-map (test its newest commit; write that commit's id in the report). Already live: the
+Branch:   claude/email-delivery (test its newest commit; write that commit's id in the report). Already live: the
           main session deploys it on the owner's word, December 28, 2026 (the deploy id is on the report's Step 5
-          line once known: docs/PRICE-CHANGES.md, "payments switched on"). Push approvals to claude/smooth-map
+          line once known: docs/PRICE-CHANGES.md, "payments switched on"). Push approvals to claude/email-delivery
 Changed:  1. Payments switched on in the code (the owner confirmed each item): data.OPERATIONS["authority_confirmed"],
              data.PRICING["approved"], data.POLICY["approved"], data.VEHICLE["capacity_tested"] are True. Prices
              are firm (no "estimate" message, no "confirmed before payment"), the Pricing page carries the
@@ -39,6 +39,10 @@ Changed:  1. Payments switched on in the code (the owner confirmed each item): d
              is merged (tests/test_insurance_section.py).
           5. The emails' type follows the website's (_layout.html; tests/test_brand.py::
              test_emails_are_set_in_the_sites_type). The owner's admin-emails pictures change with it.
+          6. A trip just paid for says on its page that the confirmation and receipt were emailed, and to check junk;
+             requests say so too. A refunded cancellation sends one email, not two (no "refunded" email after
+             "cancelled" unless the refund was late). The email buttons carry their own background colour. The
+             emails in e2e/golden for bookings, requests, cancellations, changes and the owner's page are updated.
           Tests that assumed unapproved prices may now fail: if a test asserts "estimate", fix nothing; report it
           with its output.
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
@@ -48,7 +52,9 @@ Expect:   step 2: 373 tests plus those of tests/test_insurance_section.py; the 3
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on), and possibly tests
              that assumed estimate prices: report every other failure with its output.
-          step 4: 105 stories; report any failure with its output.
+          step 4: 105 stories; 1 known failure, there before this change: e2e/test_changes.py::
+             test_owner_proposes_three_stops_and_a_new_drop_off ("booking it new today caps the change": it expects
+             the older, higher prices). Report any other failure with its output.
           D4: 14/14 checks passed
 Deploy:   no: already live. Do only D4 of step 5, after steps 1-4 whatever they gave, and write
           "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line

@@ -25,7 +25,8 @@ def _request(story, rider=None, **journey):
     b = story.booking()
     assert done["heading"] == "Request Received"
     assert done["text"] == (f"Reference {b['ref']}. We are confirming the details and will email you shortly — "
-                            "no payment has been taken.")
+                            "no payment has been taken. If you don’t see our email, please check your spam or junk "
+                            "folder.")
     assert b["status"] == "requested" and not b["instant"] and cents(price) == b["amount_cents"]
     jordan.win.snap("request-sent")
     story.tick()
@@ -34,7 +35,7 @@ def _request(story, rider=None, **journey):
     story.mail.one("owner_new_request").says(b["ref"], JORDAN.phone, "Review flag: —")
     jordan.open(done["trip_url"])
     assert jordan.status() == "Request Received"
-    jordan.sees("We have your request.")
+    jordan.sees("We have your request.", "If you don't see our email, please check your spam or junk folder.")
     return owner, jordan, b
 
 

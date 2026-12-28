@@ -25,7 +25,7 @@ To cancel, open your trip page and press "Cancel this trip". You can do it any t
 {site}/trip/{trip-1}#cancel
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com
 
 ==== 2. cancelled → owner@e2e.test
 Subject: Cancelled: {ref-1}
@@ -44,21 +44,4 @@ Price:     $1.00 all-in
 A refund of $1.00 (your full fare) is on its way to your original payment method. It usually appears within 5–10 business days.
 
 — The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
-
-==== 3. refunded → owner@e2e.test
-Subject: Refund issued — {ref-1}
-
-Hi Owner,
-
-A refund of $1.00 has been issued to your card. It usually appears within 5–10 business days.
-
-Reference: {ref-1}
-Pickup:    Sun Nov 22, 2026 at 10:00 AM ET
-From:      Test trip — no pickup
-To:        Test trip — no drop-off
-Guests:    1
-Price:     $1.00 all-in
-
-— The Celeste Luxury Limo team
-+1 (862) 425-8150 · reserve@celesteluxurylimousine.com
++1 (862) 425-8150 · reserve@celesteluxurylimo.com

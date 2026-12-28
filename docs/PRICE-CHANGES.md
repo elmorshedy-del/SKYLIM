@@ -66,8 +66,18 @@ the test request's `Approve:` line.
 - **Both emails stay** (the owner's choice): Celeste's confirmation and Stripe's receipt (`receipt_email`,
   app/services/payments.py). Dropping Stripe's was tried and undone before it went live; to drop it later, apply
   e9b0555 again and keep "Successful payments" off in Stripe > Settings > Customer emails.
-- **Possible junk-folder risk:** iCloud accepted the first confirmation but the owner didn't see it. The domain has no
-  DMARC record (`_dmarc.celesteluxurylimo.com`); DKIM and Return-Path are in place.
+- **Junk folder:** iCloud accepted the first confirmation but the owner didn't see it at first. SpamAssassin scored 18
+  of the 27 emails 0.7 (5 is spam) because the white button text took its background from the cell around it, which
+  reads as hidden text, and the request email 1.7 for that and "you are approved". The button now carries its own
+  `background-color` and the sentence is reworded; all 27 score 0.0. That covers the content only: the domain is
+  weeks old, and it still has no DMARC record (`_dmarc.celesteluxurylimo.com`, only the owner can add it in
+  Cloudflare). SPF, DKIM and Return-Path are in place.
+- **The confirmation page says the emails were sent** (trip.html, `emailed_to` in app/web/trips.py): for a day after
+  payment, where the confirmation and receipt went (address masked) and to check junk. It isn't shown if Postmark
+  refused the email. Requests say the same on the trip page and in the booking window (static/site.js).
+- **One email per cancellation:** "Refund issued" repeated what the cancellation email had just said, so
+  `payments.settle_cancellation` marks it `withdrawn` ("said in another email"). It is still sent when the refund goes
+  through later than the cancellation, and for refunds without one.
 - **Emails come from "Celeste Luxury Limo"**: Render's `EMAIL_FROM` is `Celeste Luxury Limo <reserve@celesteluxurylimo.com>`.
   With the bare address Postmark filled in the name on its sender record, the owner's own.
 - **Emails are set in the website's type** (app/templates/email/_layout.html, shared by all 27): the headings use the

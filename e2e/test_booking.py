@@ -28,6 +28,7 @@ def test_reserve_and_pay(story):
     assert story.booking()["status"] == "confirmed"
     assert "Confirmed" in jordan.status()
     assert jordan.row("All-in price") == money(b["amount_cents"])
+    jordan.sees("Thank you. Your reservation is confirmed.", "please check your spam or junk folder")
     story.tick()
     story.mail.expect(("confirmed", JORDAN.email), ("owner_confirmed", OWNER_EMAIL))
     receipt = story.mail.one("confirmed")

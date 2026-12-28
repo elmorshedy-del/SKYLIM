@@ -34,6 +34,12 @@ def refundable(conn: psycopg.Connection, booking_id) -> list[dict]:
     return [{"id": r["id"], "remaining": int(r["remaining"])} for r in rows if r["remaining"] > 0]
 
 
+def given_back(conn: psycopg.Connection, payment_id) -> int:
+    """What a payment has given back so far, a change refund Stripe hasn't reported yet included (as refundable)."""
+    return int(conn.execute("SELECT GREATEST(refunded_cents, change_refund_cents) AS given FROM payments "
+                            "WHERE id = %s", (payment_id,)).fetchone()["given"])
+
+
 def allocate(conn: psycopg.Connection, booking_id, cents: int) -> list[tuple]:
     """Split a refund across the booking's payments, newest first, each within what it can give back. Returns
     [(payment_id, cents)], or raises ValueError if the payments can't cover it."""

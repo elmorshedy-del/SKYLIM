@@ -10,6 +10,8 @@ from urllib.parse import unquote
 
 import pytest
 
+import data
+
 from app import config
 from app.db import tx
 from app.domain.cancellation import CancellationPolicy, PolicyError, span
@@ -274,7 +276,8 @@ def test_editor_explains_unusable_windows_and_keeps_what_was_typed(admin, form, 
         assert not policy.owner_saved(conn)
 
 
-def test_saving_the_terms_approves_them_for_launch(admin, settings):
+def test_saving_the_terms_approves_them_for_launch(admin, settings, monkeypatch):
+    monkeypatch.setitem(data.POLICY, "approved", False)          # the owner approved them on December 28, 2026
     def gate():
         return {name: ok for name, ok, _ in config.launch_gates(settings)}["Cancellation policy approved"]
     assert not gate()

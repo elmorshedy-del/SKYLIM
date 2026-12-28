@@ -681,7 +681,7 @@
       $('#done-h').textContent = r.instant ? 'Reserved — Payment Pending' : 'Request Received';
       $('#done-text').textContent = r.instant
         ? 'Reference ' + r.ref + '. Your time is held — complete payment from your trip page to confirm.'
-        : 'Reference ' + r.ref + '. We are confirming the details and will email you shortly — no payment has been taken.';
+        : 'Reference ' + r.ref + '. We are confirming the details and will email you shortly — no payment has been taken. If you don\u2019t see our email, please check your spam or junk folder.';
       $('#done-link').href = r.trip_url;
       go(4);
     }).catch(function (e) {

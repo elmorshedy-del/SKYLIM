@@ -375,6 +375,14 @@ def enqueue(conn: psycopg.Connection, kind: str, booking: dict, *, dedupe: str |
     )
 
 
+def already_told(conn: psycopg.Connection, kind: str, booking: dict, *, dedupe: str, **extra) -> None:
+    """Record a message as not needed because another email has just said the same, so that it isn't sent when its
+    turn comes, or is taken back if it is already waiting."""
+    enqueue(conn, kind, booking, dedupe=dedupe, **extra)
+    conn.execute("""UPDATE outbox SET status = 'withdrawn', last_error = 'said in another email'
+                    WHERE dedupe_key = %s AND status = 'pending'""", (dedupe,))
+
+
 def enqueue_customer(conn: psycopg.Connection, kind: str, customer: dict, *, dedupe: str,
                      send_after: datetime | None = None, now: datetime | None = None, **extra) -> None:
     """Queue a Celeste Stars message to a rider, not tied to one trip. `now` stamps it with the caller's clock

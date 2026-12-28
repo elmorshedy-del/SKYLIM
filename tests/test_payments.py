@@ -5,8 +5,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import time
 import uuid
+from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +18,7 @@ from app.domain.status import Status
 from app.errors import Conflict, Forbidden
 from app.security import trip_token
 from app.services import bookings, payments
+from app.web import trips
 from tests.helpers import approve, later, request
 
 SECRET = "whsec_test_secret"
@@ -287,9 +291,48 @@ def test_customer_cancel_refund_recorded_once(now, gw):
     assert payments.handle_event(*signed(refund_event), now=now) == "refund_already_recorded"
     with tx() as conn:
         pay = conn.execute("SELECT status, refunded_cents FROM payments").fetchone()
-        mails = conn.execute("SELECT count(*) AS n FROM outbox WHERE kind = 'refunded'").fetchone()["n"]
-    assert pay["status"] == "refunded" and pay["refunded_cents"] == b["amount_cents"] and mails == 1
+    assert pay["status"] == "refunded" and pay["refunded_cents"] == b["amount_cents"]
+    assert refund_emails(b["id"]) == ["withdrawn"], "the cancellation email gave the refund; one email says it"
     assert status_of(b["id"])["status"] == Status.CANCELLED
+
+
+def refund_emails(booking_id) -> list[str]:
+    """Where each 'Refund issued' email of a booking stands, oldest first."""
+    with tx() as conn:
+        return [r["status"] for r in conn.execute("SELECT status FROM outbox WHERE booking_id = %s AND "
+                "kind = 'refunded' ORDER BY created_at, id", (booking_id,)).fetchall()]
+
+
+def _cancel_paid(now, gw):
+    b, _, _ = approved_booking(now, gw)
+    payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=now)
+    with tx() as conn:
+        _, outcome = bookings.cancel(conn, b["id"], actor="customer", reason="plans changed", now=now)
+    return b, outcome
+
+
+def test_one_email_when_stripe_reports_the_refund_first(now, gw, monkeypatch):
+    """Stripe's message can arrive before the cancellation email is written: the refund email waiting is taken back."""
+    b, outcome = _cancel_paid(now, gw)
+    refund = payments.refund
+    def refund_and_hear_at_once(pid, cents, **kw):
+        ok = refund(pid, cents, **kw)
+        assert payments.handle_event(*signed(refund_event(b, cents)), now=now) == "refund_recorded"
+        assert refund_emails(b["id"]) == ["pending"]
+        return ok
+    monkeypatch.setattr(payments, "refund", refund_and_hear_at_once)
+    assert payments.settle_cancellation(outcome, now=now)
+    assert mail_kinds(b["id"]) == {"cancelled", "owner_cancelled"} and refund_emails(b["id"]) == ["withdrawn"]
+
+
+def test_a_refund_sent_later_still_has_its_own_email(now, gw, monkeypatch):
+    """The cancellation email promised an email once the refund has gone, so that one is sent."""
+    b, outcome = _cancel_paid(now, gw)
+    monkeypatch.setattr(payments, "refund", lambda *a, **k: False)
+    assert not payments.settle_cancellation(outcome, now=now)
+    assert "is being arranged" in mail_text(b["id"], "cancelled") and refund_emails(b["id"]) == []
+    assert payments.handle_event(*signed(refund_event(b, b["amount_cents"])), now=now) == "refund_recorded"
+    assert refund_emails(b["id"]) == ["pending"]
 
 
 def test_a_refund_stripe_refuses_is_flagged_and_the_emails_say_so(now, gw):
@@ -323,3 +366,31 @@ def test_trip_token_is_stable_and_hashed(now, gw):
     with tx() as conn:
         assert bookings.by_token(conn, token)["id"] == b["id"]
         assert token not in json.dumps(conn.execute("SELECT * FROM bookings").fetchone(), default=str)
+
+
+def test_the_trip_page_says_where_the_confirmation_went(now, gw, client):
+    """Once paid, the page says the confirmation and receipt were emailed, and to check junk, for a day. The address
+    is masked, as anyone with the link can read the page. If the email service refused the email, the page doesn't
+    claim it was sent."""
+    b, token, _ = approved_booking(now, gw)
+    note = "A confirmation email and your receipt have been sent to"
+    assert note not in client.get(f"/trip/{token}").text
+    payments.handle_event(*signed(session_event("cs_test_1", status_of(b["id"]))), now=now)
+    email = status_of(b["id"])["contact_email"]
+    page = client.get(f"/trip/{token}").text
+    assert note in page and "check your spam or junk" in page
+    assert f"{email[0]}•••@{email.split('@')[1]}" in page and email not in page
+    assert note not in client.get(f"/trip/{token}?change=returned").text, "after a ride change its own note stands"
+    with tx() as conn:
+        row = conn.execute("SELECT * FROM bookings WHERE id = %s", (b["id"],)).fetchone()
+        assert trips._emailed_to(conn, row, now, now + timedelta(hours=23))
+        assert trips._emailed_to(conn, row, now, now + timedelta(hours=25)) is None
+        conn.execute("UPDATE outbox SET status = 'failed' WHERE booking_id = %s AND kind = 'confirmed'", (b["id"],))
+    assert note not in client.get(f"/trip/{token}").text
+
+
+def test_buttons_in_emails_do_not_read_as_hidden_text():
+    """White text whose own element has no background-color counts as hidden with spam filters."""
+    layout = (Path(__file__).parent.parent / "app" / "templates" / "email" / "_layout.html").read_text()
+    link = re.search(r"\.btn a \{([^}]*)\}", layout).group(1)
+    assert "color: #FFFFFF" in link and "background-color: #101219;" in link
