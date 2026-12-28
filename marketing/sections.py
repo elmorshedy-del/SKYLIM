@@ -436,6 +436,22 @@ def fares() -> str:
   </div>"""
 
 
+def insurance() -> str:
+    """Customer-facing summary of standard TLC for-hire insurance minimums."""
+    policy = data.INSURANCE
+    cards = "".join(
+        f'<li><h3>{e(limit)}</h3><p>{e(label)}</p></li>'
+        for limit, label in policy["limits"]
+    )
+    return f"""
+<section class="sec" id="insurance" aria-labelledby="insurance-h">
+  {head("Travel with peace of mind", "insurance-h", "Commercially Insured.", centered=True)}
+  <p class="lede" style="max-width:52ch;margin:0 auto 32px;text-align:center">The Celeste Escalade is covered by commercial for-hire insurance. New York City TLC sets these minimums for black cars carrying 1–7 passengers.</p>
+  <ul class="pillars row">{cards}</ul>
+  <p class="fine">Coverage is subject to policy terms, conditions and exclusions. <a href="{e(policy['source'], quote=True)}">View NYC TLC insurance requirements.</a></p>
+</section>"""
+
+
 def secure() -> str:
     """Book with confidence: how payment is protected, in the words clients know from checkout pages."""
     p = data.PAYMENT

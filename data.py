@@ -97,6 +97,19 @@ VEHICLE = {
     "capacity_tested": True,                  # December 28, 2026: the owner confirmed the luggage guide in the car
 }
 
+# NYC TLC black-car insurance minimums for 1–7 passengers.
+# The owner confirmed a black-car SUV with standard minimum commercial coverage on Dec 28, 2026.
+# These are regulatory minimums, not a promise of payment in any individual claim.
+INSURANCE = {
+    "source": "https://www.nyc.gov/site/tlc/vehicles/get-a-for-hire-vehicle-license.page",
+    "limits": [
+        ("$100,000", "Bodily injury liability per person"),
+        ("$300,000", "Bodily injury liability per occurrence"),
+        ("$100,000", "Personal Injury Protection (PIP) per person"),
+        ("$10,000", "Property damage liability per occurrence"),
+    ],
+}
+
 DRIVER = {"code": "ahmed", "display_name": "Ahmed"}     # first chauffeur; name shown to confirmed riders
 
 # Everything on board, grouped the way executives think about a ride. Only available=True is shown.
