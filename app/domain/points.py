@@ -33,9 +33,7 @@ GROUP = "Exact address"
 MAX_LEN = 400                  # a code is about 130 characters; anything much longer isn't one of ours
 LABEL_LEN = 80
 
-# Where we drive: New Jersey, New York, Connecticut, and Philadelphia with its suburbs, this far from its centre
-WHERE = "New Jersey, New York, Connecticut and Philadelphia"
-PHILADELPHIA, PHILADELPHIA_MILES = (39.9526, -75.1652), 30
+PHILADELPHIA, PHILADELPHIA_MILES = (39.9526, -75.1652), 30       # its suburbs: this far from its centre
 # County names that aren't simply "<place code> County"
 COUNTIES = {("NY", "New York County"): "manhattan", ("NY", "Kings County"): "brooklyn",
             ("NY", "Queens County"): "queens", ("NY", "Bronx County"): "bronx", ("NY", "Richmond County"): "staten",
@@ -106,7 +104,8 @@ def fields(code: object) -> Optional[dict]:
 
 
 def served(state: str, lat: float, lon: float) -> bool:
-    """Whether an address there is one we take online (the service area's edges aside: services/maps.py)."""
+    """Whether we drive there: New Jersey, New York, Connecticut, and Philadelphia with its suburbs (inside the area
+    services/maps.py searches)."""
     if state == "PA":
         return geo.haversine_mi((lat, lon), PHILADELPHIA) <= PHILADELPHIA_MILES
     return state in STATES
