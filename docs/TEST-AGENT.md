@@ -35,12 +35,15 @@ Changed:  1. Payments switched on in the code (the owner confirmed each item): d
           2. The fare map moves smoothly between states (commit 89264b7, live December 18).
           3. Still untested and in this branch: the live commits d5f6885 (clients pay the formula's price) and
              cb1cd39 (the new reservations inbox).
+          4. Stripe's receipt email is no longer requested (e9b0555; tests/test_stripe_setup.py::
+             test_stripe_sends_no_receipt_of_its_own), the booking domain is celesteluxurylimo.com (929c573), and the
+             insurance section from the live branch is merged (tests/test_insurance_section.py).
           Tests that assumed unapproved prices may now fail: if a test asserts "estimate", fix nothing; report it
           with its output.
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
           emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt.
 Steps:    1, 1b, 2, 4, and D4 of step 5
-Expect:   step 2: 373 tests; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
+Expect:   step 2: 373 tests plus those of tests/test_insurance_section.py; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on), and possibly tests
              that assumed estimate prices: report every other failure with its output.

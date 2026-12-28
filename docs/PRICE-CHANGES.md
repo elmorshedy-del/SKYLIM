@@ -54,6 +54,20 @@ the test request's `Approve:` line.
 
 ---
 
+## December 28, 2026: clients can pay online, and Celeste's email is the only receipt
+
+- **Online payment is on.** Render has the Stripe live key, the Postmark token, `EMAIL_FROM=reserve@celesteluxurylimo.com`,
+  `PUBLIC_BASE_URL=https://celesteluxurylimo.com` (corrects the domain written below) and the owner's password. The
+  owner's $1 tests proved booking, paying, the return to the trip page, cancelling and refunding.
+- **Postmark** refused every email until it approved the account (error 412, "pending approval"); approved the same
+  day, and the next confirmation was delivered.
+- **Slow page after paying:** the webhook for the old onrender.com address was still in Stripe; the site refused its
+  copy, so Stripe held the page. The owner had it deleted. If `PUBLIC_BASE_URL` changes again, delete the old one.
+- **Stripe's receipt is no longer requested** (`receipt_email` removed, app/services/payments.py): the owner found its
+  template unprofessional, and Celeste's confirmation is the receipt. In Stripe, Settings > Customer emails, keep
+  "Successful payments" and "Refunds" off. To bring it back: revert e9b0555.
+- Still to do: `TEST_TRIP["enabled"] = False` once the owner has finished testing.
+
 ## December 28, 2026: payments switched on in the code (live: deploy dep-dcpb8f4s728c73blgc70, live check 14/14; Render settings still needed)
 
 **Why:** the owner asked for direct payment and confirmed, in writing in the session:
