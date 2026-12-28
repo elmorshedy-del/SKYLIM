@@ -36,7 +36,9 @@ OPERATIONS = {
     # class, and — for into_nyc trips from New Jersey — the base's interstate (FMCSA) authority; for
     # nj_intrastate, the NJ municipal limousine licence; for interstate, FMCSA interstate authority.
     # December 17, 2026: the owner confirmed holding the NJ limousine licence and FMCSA interstate authority (USDOT/MC).
-    "authority_confirmed": False,
+    # December 28, 2026: the owner confirmed the NYC TLC vehicle and driver licences, the base affiliation and the
+    # insurance, and asked for payments to be switched on (docs/PRICE-CHANGES.md, "Payments switched on").
+    "authority_confirmed": True,
     "home_base": "essex",                     # place code the car starts and ends its day — CONFIRM
     "hours_label": "Reservations 24/7",
     # Pickup times offered in the booking form, like appointment slots (New York time).
@@ -92,7 +94,7 @@ VEHICLE = {
         ("4 Guests", "4 large + 4 carry-ons", "Part of the third row folded"),
         ("Up to 3 Guests", "6 large + 4 carry-ons", "Third row folded"),
     ],
-    "capacity_tested": False,                 # set True after a real loading test confirms the guide
+    "capacity_tested": True,                  # December 28, 2026: the owner confirmed the luggage guide in the car
 }
 
 DRIVER = {"code": "ahmed", "display_name": "Ahmed"}     # first chauffeur; name shown to confirmed riders
@@ -118,7 +120,7 @@ AMENITIES = {
 # version, and every booking keeps the windows it was sold with. These are the terms until the first save.
 POLICY = {
     "version": "2026-12-default",             # bump if the default tiers below change
-    "approved": False,                        # or approve by saving the policy in /admin (a launch gate)
+    "approved": True,                         # December 28, 2026: the owner approved 24 h full refund, none after
     "refund_tiers": [(24, 100)],              # (cancel at least N hours before pickup, % refunded); later: nothing
     "wait_included_min": 15,
 }
@@ -343,7 +345,7 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # price or a discount". The code that turns these numbers into the price a client sees: app/domain/pricing.py
 # (journey_fare, hourly_fare, decide_quote); the pages get it through marketing/prices.py.
 PRICING = {
-    "approved": False,                    # owner flips to True; until then prices are "estimates"
+    "approved": True,                     # December 28, 2026: the owner approved today's prices as final
     "version": "2026-12-17-formula-is-today",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,

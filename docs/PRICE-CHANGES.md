@@ -54,6 +54,26 @@ the test request's `Approve:` line.
 
 ---
 
+## December 28, 2026: payments switched on in the code (live; Render settings still needed)
+
+**Why:** the owner asked for direct payment and confirmed, in writing in the session:
+- the NYC TLC vehicle and driver licences, the base affiliation and the insurance (with the NJ limousine licence and
+  the USDOT/MC authority confirmed on December 17): `OPERATIONS["authority_confirmed"] = True`;
+- today's prices as final (Connecticut kept at today's level, option 1): `PRICING["approved"] = True`. Pages no
+  longer say "estimates, confirmed before payment"; a quote is "firm";
+- the cancellation policy, a full refund up to 24 hours before pickup and none after: `POLICY["approved"] = True`
+  (a save in /admin → Cancellation & Refunds still versions it as before);
+- the luggage guide, checked in the car: `VEHICLE["capacity_tested"] = True`.
+
+**Still needed before a client can pay (Render → Environment; the owner, since they hold secrets):**
+`PAYMENTS_ENABLED=true`, `STRIPE_SECRET_KEY` (live key), `LEGAL_PAGES_APPROVED=true`, `POSTMARK_SERVER_TOKEN` and
+`EMAIL_FROM`, `PUBLIC_BASE_URL=https://celesteluxurylimousine.com` (the booking domain, connected to the service),
+`ADMIN_PASSWORD_HASH`, `SECRET_KEY`. /admin lists what is still missing. Until then a reservation stays a request
+the owner approves, as before. The $1 owner test trip (`TEST_TRIP["enabled"]`) stays on until one real $1 test
+payment has passed, then goes off.
+
+**To undo:** set any of the four back to False (or revert the commit "Switch on payments in the code").
+
 ## December 17, 2026: clients pay the formula's price, the regular price above it (live)
 
 Branch `claude/higher-regular-price`, from the live commit `a909e78` (Newark priced from every state). **Live** since

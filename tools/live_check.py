@@ -55,8 +55,8 @@ stars = cfg.get("stars") or {}
 check("Celeste Stars, using Stars and referrals are on",
       stars.get("on") is True and stars.get("spend") is True and stars.get("referrals") is True,
       str({k: stars.get(k) for k in ("on", "spend", "referrals")}))
-check("payments still off, pricing still unapproved",
-      cfg.get("payments_live") is False and cfg.get("pricing_approved") is False,
+check("prices approved by the owner (payments follow once Render's payment settings are in)",
+      cfg.get("pricing_approved") is True,
       f"payments_live={cfg.get('payments_live')} pricing_approved={cfg.get('pricing_approved')}")
 
 # Prices: the ones this checkout computes (see the docstring), so these follow data.PRICING on their own

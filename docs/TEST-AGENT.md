@@ -23,33 +23,31 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/smooth-map (test its newest commit; write that commit's id in the report). Made from the live
-          branch claude/focused-ride-wdxju1 at 7c0495c. Already live: the owner said yes on December 18, 2026
-          (Render deploy dep-dcimc2u1egvs739impsg, commit 89264b7; the main session's live check passed 14 of 14,
-          and on the live page the biggest one-frame height change on a phone is 16 px, was 121). Push approvals
-          to claude/smooth-map
-Changed:  The Pricing page's fare map moves smoothly from one state to another (static/fare-map.js chooseState,
-          static/fare-map.css; pages rebuilt). Before, on phones the map's height snapped in one frame (121 px) and
-          the page under it jumped; the old towns vanished at once; the chosen state's shadow was redrawn every
-          frame (a stutter); and the labels were worked out in the move's last frame (a pause of up to 0.3 s).
-          Now the height eases with the picture, the old towns fade out, the chosen state's colour fades across
-          (its shadow is a copy under it, hidden while the map moves), and the labels are placed once the move has
-          ended. No price changes. Also untested so far and in this branch: the live commits d5f6885 (clients
-          pay the formula's price) and cb1cd39 (the new reservations inbox): see docs/PRICE-CHANGES.md, December 17.
-Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp (the new
-             inbox address and the December 17 prices; the map's chosen state may differ by a pixel at its edge).
-          emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt (the
-             new inbox address in every email's footer and sender; prices, refunds, credits and Stars too).
+Branch:   claude/smooth-map (test its newest commit; write that commit's id in the report). Already live: the
+          main session deploys it on the owner's word, December 28, 2026 (the deploy id is on the report's Step 5
+          line once known: docs/PRICE-CHANGES.md, "payments switched on"). Push approvals to claude/smooth-map
+Changed:  1. Payments switched on in the code (the owner confirmed each item): data.OPERATIONS["authority_confirmed"],
+             data.PRICING["approved"], data.POLICY["approved"], data.VEHICLE["capacity_tested"] are True. Prices
+             are firm (no "estimate" message, no "confirmed before payment"), the Pricing page carries the
+             search-engine Service data, pricing.md says "approved". Payment itself still waits on Render's
+             settings (PAYMENTS_ENABLED, the Stripe live key...), so payments_live stays false and reservations
+             stay requests. tools/live_check.py now expects pricing_approved true.
+          2. The fare map moves smoothly between states (commit 89264b7, live December 18).
+          3. Still untested and in this branch: the live commits d5f6885 (clients pay the formula's price) and
+             cb1cd39 (the new reservations inbox).
+          Tests that assumed unapproved prices may now fail: if a test asserts "estimate", fix nothing; report it
+          with its output.
+Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
+          emails: E2E_UPDATE=emails, target: none (the whole suite). May change: any e2e/golden/<story>.txt.
 Steps:    1, 1b, 2, 4, and D4 of step 5
-Expect:   step 2: 373 tests, 370 passed and 3 failed. The 3 failures are known:
-             tests/test_seo.py::test_a_capital_follows_every_ampersand,
+Expect:   step 2: 373 tests; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
-             tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on.
-             Any other failure is new: report it.
-          step 4: 105 stories, 105 passed
+             tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on), and possibly tests
+             that assumed estimate prices: report every other failure with its output.
+          step 4: 105 stories; report any failure with its output.
           D4: 14/14 checks passed
-Deploy:   no: already live. Do only D4 of step 5 (the live check, from the tested commit), after steps 1-4 whatever
-          they gave, and write "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line
+Deploy:   no: already live. Do only D4 of step 5, after steps 1-4 whatever they gave, and write
+          "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line
 ```
 
 ## 1. Set up (once per fresh machine, about 3 minutes)
