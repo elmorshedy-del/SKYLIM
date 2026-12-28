@@ -68,6 +68,11 @@ the test request's `Approve:` line.
   e9b0555 again and keep "Successful payments" off in Stripe > Settings > Customer emails.
 - **Possible junk-folder risk:** iCloud accepted the first confirmation but the owner didn't see it. The domain has no
   DMARC record (`_dmarc.celesteluxurylimo.com`); DKIM and Return-Path are in place.
+- **Emails come from "Celeste Luxury Limo"**: Render's `EMAIL_FROM` is `Celeste Luxury Limo <reserve@celesteluxurylimo.com>`.
+  With the bare address Postmark filled in the name on its sender record, the owner's own.
+- **Emails are set in the website's type** (app/templates/email/_layout.html, shared by all 27): the headings use the
+  settings of the site's "booking confirmed" heading, with the cut of Bodoni Moda whose hairlines show, and the text
+  uses the site's font lists. tests/test_brand.py::test_emails_are_set_in_the_sites_type keeps them together.
 - Still to do: `TEST_TRIP["enabled"] = False` once the owner has finished testing.
 
 ## December 28, 2026: payments switched on in the code (live: deploy dep-dcpb8f4s728c73blgc70, live check 14/14; Render settings still needed)

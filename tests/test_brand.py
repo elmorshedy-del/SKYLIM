@@ -176,3 +176,23 @@ def test_serif_type_is_set_in_cuts_whose_hairlines_show():
                 after = [body[font.end():]] + [b for later, b in rules[i + 1:] if s in later]
                 sizes = [int(n) for b in after for n in re.findall(r'font-variation-settings:\s*"opsz" (\d+)', b)]
                 assert sizes and sizes[-1] <= 18, f"{name}: {s} has no optical size after its font shorthand"
+
+
+def test_emails_are_set_in_the_sites_type():
+    """Every email extends one layout. Its headings carry the site's "booking confirmed" settings (.done h3), cut of
+    Bodoni Moda included, and its text the site's own font lists (static/tokens.css), with no fonts of its own."""
+    folder = STATIC.parent / "app" / "templates" / "email"
+    layout = (folder / "_layout.html").read_text()
+    tokens = (STATIC / "tokens.css").read_text()
+    flat = lambda v: re.sub(r"\s*,\s*", ",", v.strip())
+    ff, serif = (flat(re.search(rf"--{n}:([^;]+);", tokens).group(1)) for n in ("ff", "serif"))
+    done = re.search(r"\.done h3\{[^}]*font:(\d+)[^}]*letter-spacing:-?(\.\d+)em", (STATIC / "site.css").read_text())
+    rule = re.search(r"\.serif \{([^}]*)\}", layout).group(1)
+    assert flat(re.search(r"font-family:([^;]+);", rule).group(1)) == serif
+    assert f"font-weight: {done.group(1)};" in rule and f"letter-spacing: -0{done.group(2)}em;" in rule
+    assert "font-optical-sizing: none;" in rule and 'font-variation-settings: "opsz" 12;' in rule
+    used = {flat(f) for f in re.findall(r"font-family:([^;]+);", re.sub(r"@font-face \{[^}]*\}", "", layout))}
+    assert used == {ff, serif}
+    for page in folder.glob("*.html"):
+        if page.name != "_layout.html":
+            assert '{% extends "_layout.html" %}' in page.read_text() and "font-family" not in page.read_text(), page.name

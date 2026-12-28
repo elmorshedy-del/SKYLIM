@@ -10,7 +10,9 @@
 {#- The site's own tokens (static/tokens.css), written out because email has no CSS variables. css_inline
     copies these rules onto each element when the email is sent; the <style> block stays for the mail apps that
     read it (the web fonts and the phone layout below). Apple Mail loads the brand fonts; others fall back to
-    Didot / Georgia and Helvetica / Arial, chosen to keep the same shapes. #}
+    Georgia and Arial, as the site does. Headings are set like the site's "booking confirmed" heading (.done h3 in
+    static/site.css), with the same fixed cut of Bodoni Moda: left to itself the font picks a display cut whose
+    hairlines all but vanish (site.css, hairlines). Every email uses this file; change type here only. #}
 <style>
   @font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 400 900;
     src: url('{{ base }}/static/fonts/bodoni-moda-latin-standard-normal.woff2') format('woff2'); }
@@ -22,13 +24,13 @@
   .page { background: #F5F6F7; }
   .card { background: #FFFFFF; }
   .px { padding-left: 44px; padding-right: 44px; }
-  .sans { font-family: Manrope, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #101219; }
-  .serif { font-family: 'Bodoni Moda', Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif; color: #101219;
-    font-weight: 500; }
-  .kicker { font-family: Manrope, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px;
-    font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #565960; }
-  .h1 { font-size: 34px; line-height: 1.15; margin: 0; }
-  .h2 { font-size: 21px; line-height: 1.25; margin: 0; }
+  .sans { font-family: Manrope, Arial, sans-serif; color: #101219; }
+  .serif { font-family: 'Bodoni Moda', Georgia, serif; color: #101219; font-weight: 460; letter-spacing: -0.035em;
+    font-optical-sizing: none; font-variation-settings: "opsz" 12; }
+  .kicker { font-family: Manrope, Arial, sans-serif; font-size: 11px;
+    font-weight: 640; letter-spacing: 0.19em; text-transform: uppercase; color: #565960; }
+  .h1 { font-size: 34px; line-height: 1.1; margin: 0; }
+  .h2 { font-size: 22px; line-height: 1.12; margin: 0; }
   .p { font-size: 15px; line-height: 1.6; margin: 0; color: #101219; }
   .muted { color: #505258; }
   .small { font-size: 13px; line-height: 1.55; }
@@ -41,8 +43,8 @@
   .credit { color: #067846; }
   .total td { border-top: 1px solid #101219; padding-top: 12px; font-size: 16px; font-weight: 700; }
   .btn { background: #101219; }
-  .btn a { display: inline-block; padding: 15px 30px; font-family: Manrope, 'Helvetica Neue', Helvetica, Arial,
-    sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: #FFFFFF; text-decoration: none; }
+  .btn a { display: inline-block; padding: 15px 30px; font-family: Manrope, Arial, sans-serif;
+    font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: #FFFFFF; text-decoration: none; }
   .link { color: #101219; text-decoration: underline; text-decoration-color: #81838A; }
   .foot { font-size: 12px; line-height: 1.6; color: #505258; }
   @media (max-width: 620px) {

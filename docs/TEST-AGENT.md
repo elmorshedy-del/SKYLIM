@@ -37,6 +37,8 @@ Changed:  1. Payments switched on in the code (the owner confirmed each item): d
              cb1cd39 (the new reservations inbox).
           4. The booking domain is celesteluxurylimo.com (929c573), and the insurance section from the live branch
              is merged (tests/test_insurance_section.py).
+          5. The emails' type follows the website's (_layout.html; tests/test_brand.py::
+             test_emails_are_set_in_the_sites_type). The owner's admin-emails pictures change with it.
           Tests that assumed unapproved prices may now fail: if a test asserts "estimate", fix nothing; report it
           with its output.
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
