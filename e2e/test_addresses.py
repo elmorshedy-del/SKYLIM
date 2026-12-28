@@ -3,11 +3,15 @@ site finds the town in it (app/domain/towns.py; with Google's key, Google finds 
 prices from there. The other stories type into it too (actors.Rider.address)."""
 from __future__ import annotations
 
+import contextlib
 import json
+from dataclasses import replace
 
 from playwright.sync_api import expect
 
-from e2e.fares import listed, money, quoted, shown
+from app.domain import points, rates
+from app.services import maps
+from e2e.fares import CAT, KEY, listed, money, offered, quoted, shown
 from e2e.stage import HOME, JORDAN, SAM
 
 ASK = "Add the town or ZIP code."
@@ -163,6 +167,95 @@ def test_journeys_that_name_a_county_and_a_town_of_the_price_map(story):
     expect(p.locator("#q-to")).to_have_value("manhattan")
     jordan.open("/?from=bergen&to=jfk")
     expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address or town in Bergen County")
+
+
+# A hotel as Google knows it (its search, the place itself, and the road from there to JFK).
+HOTEL = {"name": "The Palisade House Hotel", "street": "100 Main Street", "town": "Fort Lee",
+         "lat": 40.8509, "lon": -73.9701, "miles": 21.4, "tolls": 2149}
+HOTEL_ADDRESS = "100 Main Street, Fort Lee, NJ 07024"
+
+
+@contextlib.contextmanager
+def _google(stage):
+    """The site with a Google key, and Google simulated: it finds the hotel, and measures any road. Setting "answers"
+    to False is Google out of reach (or the day's limit used up). "calls" keeps what it was asked."""
+    google = {"answers": True, "calls": []}
+
+    def call(method, url, fields, **asked):
+        google["calls"].append(url)
+        if not google["answers"]:
+            return None
+        if url == maps.AUTOCOMPLETE_URL:
+            found = "palisade house" in asked["json"]["input"].lower()
+            return {"suggestions": [{"placePrediction": {
+                "placeId": "the-hotel", "types": ["lodging", "point_of_interest", "establishment"], "structuredFormat": {
+                    "mainText": {"text": HOTEL["name"]},
+                    "secondaryText": {"text": f"{HOTEL['street']}, {HOTEL['town']}, NJ, USA"}}}}] if found else []}
+        if url == maps.ROUTES_URL:
+            return {"routes": [{"distanceMeters": round(HOTEL["miles"] * maps.METERS_PER_MILE), "duration": "2700s",
+                                "travelAdvisory": {"tollInfo": {"estimatedPrice": [
+                                    {"currencyCode": "USD", "units": str(HOTEL["tolls"] // 100),
+                                     "nanos": HOTEL["tolls"] % 100 * 10_000_000}]}}}]}
+        part = lambda text, short, kind: {"longText": text, "shortText": short, "types": [kind]}       # noqa: E731
+        return {"formattedAddress": f"{HOTEL_ADDRESS}, USA", "types": ["lodging", "point_of_interest", "establishment"],
+                "location": {"latitude": HOTEL["lat"], "longitude": HOTEL["lon"]},
+                "addressComponents": [part(HOTEL["town"], HOTEL["town"], "locality"),
+                                      part("Bergen County", "Bergen County", "administrative_area_level_2"),
+                                      part("New Jersey", "NJ", "administrative_area_level_1"),
+                                      part("United States", "US", "country")]}
+
+    real = maps._call
+    with stage.settings(GOOGLE_MAPS_API_KEY="simulated"):
+        maps.forget()
+        maps._call = call
+        try:
+            yield google
+        finally:
+            maps._call = real
+            maps.forget()
+
+
+def _hotel_fare() -> int:
+    """What the card asks from the hotel's door to JFK: the formula on Google's miles and tolls."""
+    door = points.encode(lat=HOTEL["lat"], lon=HOTEL["lon"], state="NJ", county="bergen", label="Fort Lee, NJ", key=KEY)
+    measured = replace(CAT, params={**CAT.params,
+                                    "road_miles": {**CAT.params.get("road_miles", {}), (door, "jfk"): HOTEL["miles"]},
+                                    "route_tolls": {(door, "jfk"): HOTEL["tolls"]}})
+    return offered(rates.regular_cents(measured, rates.journey(measured, CAT.places[door], CAT.places["jfk"]).cents))
+
+
+def test_an_address_found_by_google(story):
+    """The owner has added the Google key. Jordan types a hotel's name, which the site's own list doesn't know: Google
+    finds it, credited under the list, and choosing it fills in the full address, priced on the road from its door.
+    Then Google stops answering, and the site's own towns serve the next address, so nothing is lost but the
+    completion of street names."""
+    with _google(story.stage) as google:
+        jordan = story.rider()
+        p = jordan.page
+        jordan.open_card()
+        _type(jordan, "from", "palisade house hot")
+        expect(_matches(jordan, "from")).to_have_count(1)
+        expect(_matches(jordan, "from")).to_contain_text(HOTEL["name"])
+        expect(p.locator(".addr-by").locator("visible=true")).to_have_text("Google Maps")
+        jordan.win.snap("found-by-google")
+        _matches(jordan, "from").click()
+        expect(p.locator("#q-from-addr")).to_have_value(HOTEL_ADDRESS)
+        jordan.address("to", "jfk")
+        assert _price(jordan) == shown(_hotel_fare()), "the price is the hotel's own, not the middle of its county"
+        assert maps.ROUTES_URL in google["calls"]
+        expect(p.locator("#r-route")).to_contain_text("Fort Lee, NJ")
+        p.click("#r-book")
+        expect(p.locator("#book-form [name=pickup_address]")).to_have_value(HOTEL_ADDRESS)
+        p.click("#book .x")
+
+        google["answers"] = False
+        jordan.open_card("/pricing")
+        _type(jordan, "from", "12 prospect ave, montc")
+        expect(_matches(jordan, "from").first).to_contain_text("12 Prospect Ave, Montclair, NJ")
+        expect(p.locator(".addr-by").locator("visible=true")).to_have_count(0)
+        _matches(jordan, "from").first.click()
+        jordan.address("to", "jfk")
+        assert _price(jordan) == shown(quoted("Montclair, NJ", "jfk"))
 
 
 def test_the_area_list_stands_in_when_addresses_cant_be_looked_up(story):

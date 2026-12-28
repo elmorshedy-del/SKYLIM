@@ -27,6 +27,7 @@ New York and moves only when a story says time passes.
 
 | File | What it plays |
 |---|---|
+| `test_addresses.py` | The address box: an address typed on a phone, all the way to the receipt; places that need a choice or their town; a terminal typed with the airport; pages that name a county and a town of the price map; the area list when the lookup is down |
 | `test_booking.py` | Reserving and paying on desktop and phone, hourly hire, a flight, every cabin choice and going Back in the booking window, a declined card, coming back from Stripe unpaid and the reminder, a hold lapsing without payment, a payment arriving after the hold lapsed, the calendar file |
 | `test_requests.py` | Requests the owner approves (at the price or a new one), declines, never-paid approvals, released holds, instant booking paused and resumed |
 | `test_cancelling.py` | Cancelling by the rider and by the owner, full, part and no refunds, a deadline passing while the page is open, a refund Stripe refuses |

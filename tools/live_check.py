@@ -1,4 +1,4 @@
-"""After a deploy: does the live site serve the new code? Read-only GETs: no bookings, quotes or emails.
+"""After a deploy: does the live site serve the new code? It only reads: no bookings, quotes or emails.
 
     python3 tools/live_check.py            # prints PASS/FAIL per check, then "N/N checks passed"; exit 0 when all pass
 
@@ -16,6 +16,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -32,6 +33,17 @@ def get(path):
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as err:          # a 404 or 500 is a failed check, not a crash
         return err.code, err.read().decode("utf-8", "replace")
+
+
+def ask(path, body):
+    """A question the pages ask with a POST (an address to look up): nothing is kept."""
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode(), headers={
+        "User-Agent": "deploy-check", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as err:
+        return err.code, {}
 
 
 def text(html):
@@ -117,6 +129,11 @@ check("terms answer", status == 200)
 # ride changes and the airport meeting point (#59), the owner's Emails section (#44)
 check("booking window offers the airport meeting point and terminal",
       'name="pickup_style"' in home and 'name="terminal" aria-label="Terminal"' in home)
+# the address box
+status, found = ask("/api/places/suggest", {"text": "12 prospect ave, montclair", "session": str(uuid.uuid4())})
+first = (found.get("suggestions") or [{}])[0]
+check("a typed address is found", status == 200 and first.get("main", "").startswith("12 Prospect Ave"),
+      f"{status} {first.get('main')} {first.get('secondary')}")
 _, faq = get("/faq")
 check("FAQ answers 'Can I change my ride after booking?'", "Can I change my ride after booking?" in text(faq))
 req = urllib.request.Request(BASE + "/admin/emails", headers={"User-Agent": "deploy-check"})

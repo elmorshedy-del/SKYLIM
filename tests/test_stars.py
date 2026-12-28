@@ -401,7 +401,8 @@ def test_a_refund_after_the_ride_takes_back_what_it_earned(gw):
     b = ride(gw)
     earned = paid(b) // 100
     assert stripe_refund(b, paid(b) // 2) == "refund_recorded"
-    assert balance() == earned - StarsTerms.share(earned, paid(b) // 2, paid(b)) + 500
+    kept = StarsTerms.share(earned, paid(b) - paid(b) // 2, paid(b))      # half a Star stays with the rider
+    assert balance() == kept + 500
     assert stripe_refund(b, paid(b)) == "refund_recorded"                 # a full refund: welcome too
     assert balance() == 0
     kinds = [(r["kind"], (r["meta"] or {}).get("of")) for r in ledger()]

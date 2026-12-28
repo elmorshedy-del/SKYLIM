@@ -104,10 +104,12 @@ tags are injected at serve time with validated IDs and Consent Mode v2 defaults.
 
 ## 6a. Exact addresses (Google Maps Platform)
 
-With a key, the reservation card's Pickup and Destination take an address as the rider types (suggestions
-"powered by Google"), and every quote is priced on the rider's own addresses: Google's road miles and its toll
-estimate for the route, at the level of Uber's prices read around the address (`data.PRICING["tested_trips"]`).
-Without a key the card shows the area list and prices on each area's point, as before.
+The reservation card's Pickup and Destination take an address, a town, a ZIP code or an airport with or without
+Google. **Without a key** the site finds the town or ZIP code in what the rider types (its own list of every town in
+New Jersey, New York's service area and Connecticut: `app/domain/towns.tsv`) and prices the journey from that town.
+**With a key** Google completes street addresses as the rider types, and each quote is priced on the exact address:
+Google's road miles and its toll estimate for the route. A town alone costs the same either way, and the site's own
+list answers whenever Google can't.
 
 1. In Google Cloud (console.cloud.google.com), in a project with billing on, enable **Places API (New)** and
    **Routes API**.
@@ -117,8 +119,8 @@ Without a key the card shows the area list and prices on each area's point, as b
    can't run up the bill) and `MAPS_TOLLS=false` (prices the crossings instead of Google's toll estimate, a cheaper
    request).
 
-Check: `/api/config` answers `"address_search": true`, and typing an address in the reservation card lists
-suggestions.
+Check: `/api/config` answers `"address_search": true`, and typing the start of a street address in the reservation
+card lists full addresses with "Google Maps" under them. The Terms and Privacy pages name Google by themselves.
 
 ## 7. Daily operation (`/admin`, phone-friendly)
 

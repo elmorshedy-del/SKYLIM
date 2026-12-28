@@ -21,6 +21,9 @@ app/
     geo.py, rates.py    drive-time model and the price: the road-mile formula at its area's level (Uber's typical
                         price nearby) plus the journey's tolls; no cost floor (shared with tools/rate_model.py)
     pricing.py          quote decisions: price, eligibility, authority class, capacity, service window
+    points.py           an address as a place to price: signed by the server, inside the area served
+    towns.py, towns.tsv the town, ZIP code or airport in what a rider types (GeoNames and Census Bureau lists,
+                        made by tools/make_towns.py)
     cancellation.py     refund windows → the refund for a cancellation, and every sentence about it
     rewards.py          Celeste Stars rules: Stars per $1 by level, how many may be used, the friend's
                         discount, the referrer's caps, expiry, and every sentence riders read about them
@@ -32,13 +35,13 @@ app/
     rewards (Celeste Stars: switches, settings in force, the ledger, the Stars side of each booking event) ·
     email_templates (every email: its wording, placeholders and the owner's saved versions) ·
     notifications (the facts each email fills in, the outbox, sending) · email_html (the designed copy) ·
-    tracking · analytics · insights · flags
+    tracking · analytics · insights · flags · maps (Google's address search and routes, once its key is set)
   web/                  thin HTTP layer: public_api · trips · admin · admin_stars · admin_emails · stars ·
                         integrations · site · deps
   templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars); email/ holds the two
                         designs every email is drawn in (message.html, and confirmed.html for the receipt)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (340 tests, incl. SEO, logo, type, photograph and email guardrails)
+tests/                  pytest against real PostgreSQL (509 tests, incl. SEO, logo, type, photograph and email guardrails)
 tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
                         (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
@@ -61,6 +64,9 @@ docs/TEST-AGENT.md      how a test agent checks a change, the same way every tim
 | A reminder to pay reaches only riders who haven't paid | `outbox.send_after`, withdrawn on payment, cancellation or expiry (`notifications.withdraw`) |
 | No email held up by an email outage arrives after its links stopped working | `notifications.STALE_ONCE_ENDED`, withdrawn when a trip ends (cancelled, declined, lapsed, completed) or its rider is in the car |
 | The browser never sets a price | Request models reject unknown fields; amount comes from the stored quote |
+| An address priced is one the server looked up | its code carries the point, county and wording under the server's signature (`points.code`); a changed one is refused (`tests/test_towns.py`) |
+| A town typed in the address box costs what the price map shows, with or without Google | both take the town's point from `towns.py` (`tests/test_one_price.py` types every town of the map) |
+| A rider can always say where they are going | Google can't answer → the site's own towns; the server can't → the area list shows again (`static/site.js`, `e2e/test_addresses.py`) |
 | A journey costs the same at any day or time | `rates.journey` takes no time (no traffic, no surge); only the launch offer depends on the date (`rates.introductory`) |
 | Offers don't add up | the friend's welcome counts what the launch offer already took off the regular price (`StarsTerms.referral_discount`); a valid code is kept even when it takes nothing off, so the referrer still earns |
 | Payment confirmed only by a verified, matching, first-seen Stripe event | `services/payments.py`, `stripe_events` primary key |
@@ -166,5 +172,9 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   There is no cost floor. After a change, `python3 tools/rate_model.py --write` shows every route before and after;
   `tests/test_pricing_benchmark.py` keeps the rules.
 - **Corporate accounts** (later): `inquiries.kind = 'corporate'` exists; add an `accounts` table and invoicing.
-- **Exact addresses**: `app/services/maps.py` (Google Places and Routes, through the server) and the
-  reservation card's address box (`static/site.js`); another provider would go behind the same functions.
+- **The address box**: `static/site.js` asks `POST /api/places/suggest` as the rider types. `app/domain/towns.py`
+  reads the text (street, town, ZIP code, airport, terminal) and answers from the site's own list; with Google's key,
+  `app/services/maps.py` adds street addresses and measures the route, and another provider would go behind the same
+  functions. A suggestion marked `sure` is taken when the rider moves on; one that isn't waits to be chosen. A town
+  missing or misplaced: correct the source lists or the exceptions in `tools/make_towns.py`, run it, and commit
+  `towns.tsv`.

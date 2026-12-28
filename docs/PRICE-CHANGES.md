@@ -54,6 +54,25 @@ the test request's `Approve:` line.
 
 ---
 
+## December 28, 2026: riders type an address instead of choosing a county
+
+- **What a rider sees:** Pickup and Destination are now a box that takes an address, a town, a ZIP code or an airport
+  ("12 Prospect Ave, Montclair", "10583", "soho", "JFK terminal 4"). Before, they were a list of counties and
+  airports. A street without its town is asked for the town; a name two places share is a choice; a place outside the
+  area served says so, with the phone number.
+- **The formula did not change**, only the point it starts from: the rider's own town instead of the middle of the
+  county. So a town costs exactly what the price map on the Pricing page shows, which wasn't always so before: for
+  JFK, Montclair is $290 (Essex County was $300), Hackensack $245 and Toms River $695 (the same as their counties).
+- **No Google key is needed.** The site knows every town and ZIP code it serves (`app/domain/towns.tsv`, 2,507 names
+  and 2,326 ZIP codes, from GeoNames and the Census Bureau). With `GOOGLE_MAPS_API_KEY` set, Google completes street
+  addresses and the quote is measured from the exact door (INTEGRATION-GUIDE.md, 6a).
+- Links and pages that name a county ("Bergen County to JFK") still show that county's price; the reservation then
+  asks for the address or town, offers the county's own towns, and prices from the one chosen.
+- The address typed is carried into the reservation, and a terminal typed with an airport is chosen there already.
+- If the lookup is ever down, the old list of areas shows by itself.
+- **To undo:** revert the merge of `claude/address-box` on the live branch and deploy. Nothing in the database changes
+  with it; reservations already made keep their addresses.
+
 ## December 28, 2026: clients can pay online, and get two emails: Celeste's confirmation and Stripe's receipt
 
 - **Online payment is on.** Render has the Stripe live key, the Postmark token, `EMAIL_FROM=reserve@celesteluxurylimo.com`,

@@ -35,8 +35,8 @@ BLANK_TILE = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==")
 
 DESKTOP = {"viewport": {"width": 1280, "height": 900}, "device_scale_factor": 1}
-# Requests that only ask the site something (a price, the free times) and change nothing a person sees.
-ASKS_ONLY = ("/api/quotes", "/api/slots")
+# Requests that only ask the site something (a price, the free times, an address) and change nothing a person sees.
+ASKS_ONLY = ("/api/quotes", "/api/slots", "/api/places/")
 CONTROLS = ("a[href],button,summary,select,input[type=checkbox],input[type=radio],input[type=submit],"
             "[role=button],[role=tab]")
 
