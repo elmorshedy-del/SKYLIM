@@ -26,7 +26,7 @@ def _says(rider, end: str, text: str) -> None:
 
 def _matches(rider, end: str):
     """The list under the box while it is open: the matches to choose from."""
-    return rider.page.locator(f"#q-{end}-addr-list:not([hidden]) li[role=option]")
+    return rider.page.locator(f"#q-{end}-addr-list li").locator("visible=true")
 
 
 def _price(rider, date: str = "2026-11-25", local: str = "2026-11-25T14:00") -> str:
@@ -48,7 +48,7 @@ def test_an_address_typed_on_a_phone(story):
     expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address, town or airport")
     expect(p.locator("#q-from")).to_be_hidden()                       # the old list of areas is only a fallback
     _type(sam, "from", "12 prospect ave")
-    expect(p.locator("#q-from-addr-list .addr-note")).to_have_text(ASK)
+    expect(p.locator(".addr-note").locator("visible=true")).to_have_text(ASK)
     p.locator("#q-to-addr").tap()                                     # the note never covers the next box
     _says(sam, "from", ASK)
     p.fill("#q-from-addr", "")
@@ -117,6 +117,23 @@ def test_places_that_need_a_choice(story):
     box.press("Tab")
     _says(jordan, "from", "That is outside the area we reserve online. Please contact us to arrange it.")
     assert not story.stage.all("SELECT 1 FROM quotes"), "nothing was priced"
+
+
+def test_a_terminal_typed_with_the_airport(story):
+    """Jordan lands at JFK's Terminal 4 and types it with the airport, on the way to SoHo. The reservation opens with the
+    terminal already chosen; a terminal Jordan changes there stays changed, and only the street in SoHo is missing."""
+    jordan = story.rider()
+    form, terminal = jordan.page.locator("#book-form"), jordan.page.locator("#book-form select[name=terminal]")
+    jordan.choose(origin="jfk terminal 4", destination="soho", local="2026-11-25T14:00")
+    jordan.page.click("#r-book")
+    expect(terminal).to_have_value("Terminal 4")
+    expect(form.locator("[name=pickup_address]")).to_have_value("JFK International, Terminal 4")
+    expect(form.locator("[name=dropoff_address]")).to_have_value("")
+    jordan.win.snap("the-terminal-is-chosen")
+    terminal.select_option("Terminal 8")
+    jordan.page.click("#book .x")
+    jordan.page.click("#r-book")
+    expect(terminal).to_have_value("Terminal 8")
 
 
 def test_journeys_that_name_a_county_and_a_town_of_the_price_map(story):

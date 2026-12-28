@@ -201,32 +201,34 @@
 
   function addressBox(sel) {
     var id = sel.id + '-addr', holder = document.createDocumentFragment(), wrap = make('span', 'addr', holder);
-    var input = make('input', 'addr-in', wrap), list = make('ul', 'addr-list', wrap), says = make('span', 'addr-says', wrap);
+    var input = make('input', 'addr-in', wrap), panel = make('div', 'addr-panel', wrap), list = make('ul', '', panel);
+    var lacks = make('p', 'addr-note', panel), credit = make('p', 'addr-by', panel, 'Google Maps');
+    var says = make('span', 'addr-says', wrap);
     var label = sel.closest('label'), session = sessionToken(), timer, seq = 0, active = -1;
     var items = [], note = '', answered = '';                /* what the server found, and the text it was asked for */
     var waiting = false, left = false;                       /* an answer is on its way; the rider has moved on */
     var chosen = { code: '', text: '', address: '' };
 
     input.type = 'text'; input.id = id; input.placeholder = HINT; input.maxLength = 120; input.spellcheck = false;
-    list.id = id + '-list'; list.hidden = true; says.id = id + '-says';
+    list.id = id + '-list'; panel.hidden = true; says.id = id + '-says'; credit.translate = false;
     [['autocomplete', 'off'], ['autocapitalize', 'words'], ['enterkeyhint', 'next'], ['role', 'combobox'],
       ['aria-label', label ? $('.field-l', label).textContent : ''], ['aria-autocomplete', 'list'],
       ['aria-expanded', 'false'], ['aria-controls', list.id], ['aria-describedby', says.id + ' q-err']
     ].forEach(function (a) { input.setAttribute(a[0], a[1]); });
-    list.setAttribute('role', 'listbox'); says.setAttribute('role', 'status');
+    list.setAttribute('role', 'listbox'); lacks.setAttribute('role', 'status'); says.setAttribute('role', 'status');
     sel.parentNode.insertBefore(holder, sel); sel.hidden = true;
     if (label) label.htmlFor = id;
 
     function typed() { return input.value.trim(); }
     function say(text) { says.textContent = text; }
     function open(on) {
-      list.hidden = !on; input.setAttribute('aria-expanded', String(on)); mark(-1);
+      panel.hidden = !on; input.setAttribute('aria-expanded', String(on && items.length > 0)); mark(-1);
       /* on a phone the field moves to the top, so the list has the room above the keyboard */
       if (on && TOUCH) (label || wrap).scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     function mark(i) {
       active = i;
-      $$('[role="option"]', list).forEach(function (li, j) { li.setAttribute('aria-selected', String(j === i)); });
+      $$('li', list).forEach(function (li, j) { li.setAttribute('aria-selected', String(j === i)); });
       if (i >= 0) input.setAttribute('aria-activedescendant', id + '-' + i); else input.removeAttribute('aria-activedescendant');
     }
     function draw() {
@@ -238,9 +240,10 @@
         make('b', '', li, it.main); if (it.secondary) make('small', '', li, it.secondary);
         li.addEventListener('click', function () { choose(i); });
       });
-      if (note && (items.length || typed().length >= NOTE_FROM)) make('li', 'addr-note', list, note);
-      if (items.some(function (it) { return it.id; })) make('li', 'addr-by', list, 'Google Maps').translate = false;
-      open(list.children.length > 0);
+      list.hidden = !items.length;
+      lacks.textContent = items.length || typed().length >= NOTE_FROM ? note : '';
+      credit.hidden = !items.some(function (it) { return it.id; });
+      open(items.length > 0 || !!lacks.textContent);
     }
 
     function forget() {                                      /* the text has changed: a new question */
@@ -307,17 +310,17 @@
     });
     input.addEventListener('blur', settle);
     input.addEventListener('keydown', function (e) {
-      var n = items.length, shown = !list.hidden && n;
+      var n = items.length, shown = !panel.hidden && n;
       if (e.key === 'ArrowDown' && n) { e.preventDefault(); if (!shown) open(true); mark((active + 1) % n); }
       else if (e.key === 'ArrowUp' && shown) { e.preventDefault(); mark((active - 1 + n) % n); }
       else if (e.key === 'Enter') {
         e.preventDefault();
         if (shown && (active >= 0 || (answered === typed() && !note))) choose(Math.max(active, 0)); else settle();
-      } else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); open(false); }
+      } else if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); open(false); }
     });
     /* a press in the list keeps the cursor in the box, and a tap there isn't one on the label around it */
-    list.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    list.addEventListener('click', function (e) { e.preventDefault(); });
+    panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    panel.addEventListener('click', function (e) { e.preventDefault(); });
     sel.addEventListener('change', function () { if (!sel.hidden && sel.value) box.show(); });
 
     var box = BOX[sel.id] = {
@@ -546,6 +549,9 @@
         var o = document.createElement('option'); o.value = o.textContent = name; pick.appendChild(o);
       });
       pick.value = (halls || []).indexOf(kept) >= 0 ? kept : '';
+      prefill('terminal', (halls || []).filter(function (h) {      /* typed with the airport: "JFK Terminal 4" */
+        return (placeAddress($('#q-from')) + ',').indexOf(h + ',') >= 0;
+      })[0]);
       $('[data-terminal]', bform).hidden = !halls || halls.length < 2;
     }
     prefill('pickup_address', placeAddress($('#q-from')));
