@@ -54,7 +54,7 @@ the test request's `Approve:` line.
 
 ---
 
-## December 28, 2026: payments switched on in the code (live; Render settings still needed)
+## December 28, 2026: payments switched on in the code (live: deploy dep-dcpb8f4s728c73blgc70, live check 14/14; Render settings still needed)
 
 **Why:** the owner asked for direct payment and confirmed, in writing in the session:
 - the NYC TLC vehicle and driver licences, the base affiliation and the insurance (with the NJ limousine licence and
