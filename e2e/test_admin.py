@@ -2,7 +2,7 @@
 refund terms while a rider is booking, the $1 test trip, vehicle details, the wording of the site's emails, email
 the site could not send, a journey the site arranges personally, and the Google Ads conversions download.
 
-Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE,
+Unless a story says otherwise, Jordan's trip is Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE,
 and the stories start on Fri Nov 20 at 10:00 AM ET.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from playwright.sync_api import expect
 
 from e2e.actors import Rider
 from e2e.fares import FARE, money, part
-from e2e.stage import JORDAN, OWNER_EMAIL, SAM, Person
+from e2e.stage import HOME, JORDAN, OWNER_EMAIL, SAM, Person
 
 USUAL_TERMS = "Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded."
 TWO_STEP_TERMS = ("Cancel up to 48 hours before pickup for a full refund, or up to 24 hours before for a 50% refund. "
@@ -76,12 +76,12 @@ def test_owner_blocks_time_and_removes_it(story):
     owner.win.snap("time-blocked")
     jordan = story.rider()
     jordan.open_card()
-    times = jordan.plan(origin="bergen", destination="jfk", date="2026-11-25")
+    times = jordan.plan(origin=HOME, destination="jfk", date="2026-11-25")
     assert "2026-11-25T06:30" not in times and "2026-11-25T12:00" in times, times
     assert owner.block("2026-11-25T10:00", "2026-11-25T09:00") == "The block must end after it starts."
     assert owner.remove_block() == "Block removed."
     jordan.open_card()
-    assert "2026-11-25T06:30" in jordan.plan(origin="bergen", destination="jfk", date="2026-11-25")
+    assert "2026-11-25T06:30" in jordan.plan(origin=HOME, destination="jfk", date="2026-11-25")
     _paid_trip(story, jordan)
     assert owner.block("2026-11-25T06:00", "2026-11-25T07:00") == \
         "That time overlaps a reservation — move or cancel the trip first."
@@ -320,7 +320,7 @@ def test_email_service_down_all_day_goes_to_the_owner(story):
 
 # ---------------------------------------------------------------------------------------------- arranged journeys
 def test_a_journey_we_arrange_personally(story):
-    """A trip no licence switched on covers is one the site doesn't take online: here Bergen County to Newark Airport
+    """A trip no licence switched on covers is one the site doesn't take online: here Hackensack to Newark Airport
     while no New Jersey licence is switched on (both ends are in New Jersey; the story switches it off, whatever
     data.OPERATIONS says). The card says it is arranged by request and asks for the details. The 'Arrange This
     Journey' form sends them to the owner, who gets an email to answer and sees the request under 'Custom Requests'
@@ -328,7 +328,7 @@ def test_a_journey_we_arrange_personally(story):
     with story.stage.licences(nj_intrastate=False):
         jordan = story.rider()
         jordan.open_card()
-        assert jordan.plan(origin="bergen", destination="ewr", date="2026-11-25") == []
+        assert jordan.plan(origin=HOME, destination="ewr", date="2026-11-25") == []
         assert jordan.slots_message() == ("We arrange journeys on this route by request. Send the details and we will "
                                           "confirm availability and price personally.")
         jordan.win.snap("arranged-by-request")
@@ -340,17 +340,17 @@ def test_a_journey_we_arrange_personally(story):
         expect(f).to_be_visible()
         expect(p.locator("#booking")).to_be_hidden()
         details = f.locator("[name=message]")
-        assert details.input_value() == ("Bergen County → Newark Liberty International (EWR)\n"
+        assert details.input_value() == (f"{HOME} → Newark Liberty International (EWR)\n"
                                          "Wed, Nov 25, pickup time: \nGuests: 2, large bags: 2, carry-ons: 0"), \
             details.input_value()
         jordan.win.snap("arrange-prefilled")
         f.locator("#arrange-back").click()                     # back to the card, and in again
         expect(p.locator("#booking")).to_be_visible()
         assert go.inner_text() == "Arrange this journey"
-        p.select_option("#q-to", "manhattan")                  # a trip taken online: times, and the button reserves
+        jordan.address("to", "manhattan")                      # a trip taken online: times, and the button reserves
         expect(p.locator("#q-slot-grid .slot").first).to_be_visible()
         assert go.inner_text() == "Reserve"
-        p.select_option("#q-to", "ewr")
+        jordan.address("to", "ewr")
         expect(go).to_have_text("Arrange this journey")
         go.click()
         expect(f).to_be_visible()
@@ -364,7 +364,7 @@ def test_a_journey_we_arrange_personally(story):
         f.locator("[name=name]").fill(JORDAN.name)
         f.locator("[name=email]").fill(JORDAN.email)
         f.locator("[name=phone]").fill(JORDAN.phone)
-        details.fill("Bergen County to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
+        details.fill("Hackensack to Newark Airport, Wed Nov 25 at 6:30 AM, two guests.")
         with p.expect_response(lambda r: r.url.endswith("/api/inquiries")):
             f.locator("button[type=submit]").click()
         # The page writes its thanks once it has read the answer, a moment after the answer arrives: wait for the words.
@@ -373,7 +373,7 @@ def test_a_journey_we_arrange_personally(story):
         story.tick()
         note = story.mail.one("inquiry", OWNER_EMAIL)
         assert note.shown_subject == f"New custom quote from {JORDAN.email}"
-        note.says(JORDAN.name, JORDAN.email, JORDAN.phone, "A long-distance journey", "Bergen County to Newark Airport")
+        note.says(JORDAN.name, JORDAN.email, JORDAN.phone, "A long-distance journey", "Hackensack to Newark Airport")
         assert note.reply_to == JORDAN.email, "the email says 'Reply directly to the rider': pressing Reply does that"
         owner = story.owner()
         requests = owner.section("Custom Requests")

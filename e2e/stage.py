@@ -36,7 +36,7 @@ from app.main import app, sweep_once
 from app.services import notifications, payments, policy, rewards
 from app.web import deps, site
 
-from .cast import (JORDAN, JORDAN_NEW, JORDAN_WORK, OWNER_EMAIL, PEOPLE, PRIYA, SAM,  # noqa: F401  (re-exported)
+from .cast import (HOME, JORDAN, JORDAN_NEW, JORDAN_WORK, OWNER_EMAIL, PEOPLE, PRIYA, SAM,  # noqa: F401  (re-exported)
                    Person, free_port)
 from .ledger import Ledger, Recorder
 from .mailbox import Mailbox

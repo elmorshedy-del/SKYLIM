@@ -1,13 +1,13 @@
 """The day of the trip: the owner's buttons from setting off to the end of the ride, the rider's email at each
 step, the live map fed by the car's tracker, sharing the car's location, and what can't be done mid-trip.
 
-Jordan's trip: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, paid. The chauffeur is Ahmed, the car the
+Jordan's trip: Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, paid. The chauffeur is Ahmed, the car the
 2021 Cadillac Escalade.
 """
 from __future__ import annotations
 
 import data
-from e2e.stage import JORDAN, SAM
+from e2e.stage import HOME, JORDAN, SAM
 
 HACKENSACK = (40.8859, -74.0435)
 ON_THE_WAY = (40.8700, -74.0300)
@@ -64,7 +64,7 @@ def test_trip_day_from_setting_off_to_drop_off(story):
     story.stage.report_position(*HACKENSACK, speed_knots=0)
     assert owner.advance(b, "I’ve arrived") == f"{b['ref']}: arrived."
     story.tick()
-    story.mail.one("arrived").says("Ahmed has arrived at 12 Prospect Ave, Hackensack NJ.",
+    story.mail.one("arrived").says(f"Ahmed has arrived at {HOME}.",
                                    "Look for: Black 2021 Cadillac Escalade, plate CLX 2026.",
                                    f"Your price includes {data.POLICY['wait_included_min']} minutes of waiting.")
     jordan.wait_for_status("Chauffeur Has Arrived")

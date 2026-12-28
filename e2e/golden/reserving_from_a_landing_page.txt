@@ -7,7 +7,7 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 2:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        Newark Terminal C
 Guests:    2 · 2 large bags
 Price:     $150.00 all-in
@@ -32,7 +32,7 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 2:00 PM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 2:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        Newark Terminal C
 Guests:    2 · 2 large bags
 Price:     $150.00 all-in

@@ -7,7 +7,7 @@ Thank you for asking us to drive you. We will look at the day and reply within t
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in
@@ -22,7 +22,7 @@ Subject: New request {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in
@@ -43,7 +43,7 @@ Thank you. Your trip request is in, and no payment has been taken.
 
 Reference: {ref-2}
 Pickup:    Tue Nov 24, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in
@@ -62,7 +62,7 @@ Subject: New request {ref-2} — Tue Nov 24, 2026 at 6:30 AM ET
 
 Reference: {ref-2}
 Pickup:    Tue Nov 24, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in

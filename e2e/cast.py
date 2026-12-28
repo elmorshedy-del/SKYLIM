@@ -23,6 +23,7 @@ SAM = Person("Sam Rivera", "sam@e2e.test", "+1 973 555 0182")
 PRIYA = Person("Priya Shah", "priya@e2e.test", "+1 917 555 0123")
 JORDAN_WORK = Person("Jordan Ellis", "jordan.ellis@work.e2e.test", "+1 201 555 0147")   # Jordan's work email
 JORDAN_NEW = Person("Jordan Ellis", "jordan.e@e2e.test", "+1 201 555 0147")             # the address Jordan moves to
+HOME = "12 Prospect Ave, Hackensack, NJ"          # where Jordan is collected, as typed in the address box
 OWNER_EMAIL = "owner@e2e.test"
 ADMIN_PASSWORD = "owner's e2e password"
 PEOPLE = (JORDAN, SAM, PRIYA)                      # the riders the explorers choose from

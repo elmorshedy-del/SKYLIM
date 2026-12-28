@@ -7,7 +7,7 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 12:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        As directed (hourly)
 Booked:    6 hours
 Guests:    2 · 2 large bags
@@ -33,7 +33,7 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 12:00 PM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 12:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        As directed (hourly)
 Booked:    6 hours
 Guests:    2 · 2 large bags
@@ -64,7 +64,7 @@ Subject: Your car is outside — {ref-1}
 
 Hi Jordan,
 
-Ahmed has arrived at 12 Prospect Ave, Hackensack NJ.
+Ahmed has arrived at 12 Prospect Ave, Hackensack, NJ.
 Look for: 2021 Cadillac Escalade.
 Your price includes 15 minutes of waiting.
 

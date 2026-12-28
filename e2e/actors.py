@@ -12,9 +12,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import expect
 
 from .browser import Window
-from .stage import Person
-
-PICKUP = "12 Prospect Ave, Hackensack NJ"
+from .stage import HOME, Person
 
 
 class Rider:
@@ -40,16 +38,24 @@ class Rider:
             stepper.locator(f".step-b[data-step='{1 if n > have else -1}']").click()
         raise AssertionError(f"couldn't set {output} to {n}")
 
+    def address(self, end: str, typed: str) -> None:
+        """Type the pickup ("from") or the destination ("to") and move on: the box takes the place the text names."""
+        box = self.page.locator(f"#q-{end}-addr")
+        box.fill(typed)
+        box.press("Tab")
+        expect(self.page.locator(f"#q-{end}")).not_to_have_value("")
+
     def plan(self, *, origin: str, destination: str | None, date: str, guests: int = 2, bags: int = 2,
              carry_ons: int = 0, hourly: int | None = None) -> list[str]:
-        """Fill in the journey; returns the pickup times offered (local, e.g. 2026-11-25T06:30)."""
+        """Fill in the journey, its ends as typed ("12 Prospect Ave, Hackensack, NJ", "jfk"); returns the pickup times
+        offered (local, e.g. 2026-11-25T06:30)."""
         p = self.page
         if hourly:
             p.click("#reserve-sheet .mt[data-service='hourly']")
             p.select_option("#q-hours", str(hourly))
-        p.select_option("#q-from", origin)
+        self.address("from", origin)
         if destination:
-            p.select_option("#q-to", destination)
+            self.address("to", destination)
         self._count("#q-pax", guests)
         self._count("#q-bags", bags)
         self._count("#q-carry", carry_ons)
@@ -78,10 +84,11 @@ class Rider:
         self.win.look()
         return self.page.inner_text("#r-price")
 
-    def details(self, *, pickup: str = PICKUP, dropoff: str | None = None, flight: str | None = None,
+    def details(self, *, pickup: str | None = None, dropoff: str | None = None, flight: str | None = None,
                 notes: str | None = None, meeting: str | None = None, terminal: str | None = None) -> None:
-        """Press Reserve, then fill in step 1, Your Details (at an airport pickup, where to meet: `meeting` is
-        "meet" or "curbside", `terminal` one of the airport's terminals)."""
+        """Press Reserve, then fill in step 1, Your Details. An address typed on the card is there already: `pickup` and
+        `dropoff` are typed over it. (At an airport pickup, where to meet: `meeting` is "meet" or "curbside",
+        `terminal` one of the airport's terminals.)"""
         p = self.page
         p.click("#r-book")
         expect(p.locator("#book")).to_have_attribute("open", "")
@@ -89,7 +96,8 @@ class Rider:
         # The window puts the cursor in its first box a moment after it opens; a person can't type sooner, but a
         # test can — and what it typed in the meantime would land wherever the cursor jumped to.
         expect(f.locator("[name=pickup_address]")).to_be_focused()
-        f.locator("[name=pickup_address]").fill(pickup)
+        if pickup or not f.locator("[name=pickup_address]").input_value():
+            f.locator("[name=pickup_address]").fill(pickup or HOME)
         if dropoff is not None and f.locator("[name=dropoff_address]").is_visible():
             f.locator("[name=dropoff_address]").fill(dropoff)
         if flight and f.locator("[name=flight_number]").is_visible():
@@ -213,7 +221,7 @@ class Rider:
         self.win.look()
         return p.inner_text("#ref-msg") if p.is_visible("#ref-msg") else ""
 
-    def choose(self, *, origin="bergen", destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
+    def choose(self, *, origin=HOME, destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
                guests=2, bags=2, carry_ons=0, hourly=None, path="/") -> str:
         """Open the card, plan the journey and pick the time. Returns the price shown."""
         self.open_card(path)
@@ -223,8 +231,8 @@ class Rider:
                                   f"message: {self.slots_message()!r}; answer: {self.last_slots}")
         return self.pick(local)
 
-    def reserve(self, *, origin="bergen", destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
-                guests=2, bags=2, carry_ons=0, pickup=PICKUP, dropoff="JFK Terminal 4", hourly=None, flight=None,
+    def reserve(self, *, origin=HOME, destination="jfk", date="2026-11-25", local="2026-11-25T06:30",
+                guests=2, bags=2, carry_ons=0, pickup=None, dropoff="JFK Terminal 4", hourly=None, flight=None,
                 notes=None, mode=None, remember=False, path="/", meeting=None, terminal=None) -> str:
         """The whole card, start to finish, with the usual answers. Returns the price that was shown."""
         price = self.choose(origin=origin, destination=destination, date=date, local=local, guests=guests,

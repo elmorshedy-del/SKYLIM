@@ -7,7 +7,7 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $290.00 all-in
@@ -32,7 +32,7 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $290.00 all-in
@@ -54,7 +54,7 @@ Your trip has been cancelled.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $290.00 all-in
@@ -69,7 +69,7 @@ Subject: Rider cancelled {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $290.00 all-in
@@ -89,7 +89,7 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-2}
 Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 8
 Guests:    2 · 2 large bags
 Price:     $230.00 all-in
@@ -114,7 +114,7 @@ Subject: Confirmed and paid: {ref-2} — Wed Nov 25, 2026 at 9:00 AM ET
 
 Reference: {ref-2}
 Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 8
 Guests:    2 · 2 large bags
 Price:     $230.00 all-in
@@ -136,7 +136,7 @@ A refund of $290.00 has been issued to your card. It usually appears within 5–
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $290.00 all-in
@@ -153,7 +153,7 @@ Your trip has been cancelled.
 
 Reference: {ref-2}
 Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 8
 Guests:    2 · 2 large bags
 Price:     $230.00 all-in
@@ -172,7 +172,7 @@ A refund of $230.00 has been issued to your card. It usually appears within 5–
 
 Reference: {ref-2}
 Pickup:    Wed Nov 25, 2026 at 9:00 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 8
 Guests:    2 · 2 large bags
 Price:     $230.00 all-in

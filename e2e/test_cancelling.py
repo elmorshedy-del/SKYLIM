@@ -1,7 +1,7 @@
 """Cancelling: by the rider from the trip page and by the owner from /admin. Every refund the terms allow, a
 deadline passing while the page is open, a refund Stripe refuses, and a payment made after the hold was cancelled.
 
-Jordan's trip in every story: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE, booked Fri Nov 20
+Jordan's trip in every story: Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE, booked Fri Nov 20
 under the usual terms (a full refund until 24 hours before pickup, nothing after) unless the story sets others first.
 """
 from __future__ import annotations

@@ -7,7 +7,7 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in
@@ -32,7 +32,7 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:30 AM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in
@@ -59,7 +59,7 @@ Nothing changes until you confirm it on your trip page, by Wed Nov 25, 2026 at 6
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
 Price:     $245.00 all-in
@@ -78,7 +78,7 @@ The fare is now $260.00 (was $245.00). You paid the difference of $15.00.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 Stop:      41-17 Main St, Flushing
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags
@@ -97,7 +97,7 @@ Fare: $245.00 → $260.00. Paid $15.00 more.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:30 AM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 Stop:      41-17 Main St, Flushing
 To:        JFK Terminal 4
 Guests:    2 · 2 large bags

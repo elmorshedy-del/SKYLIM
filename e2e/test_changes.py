@@ -6,7 +6,7 @@ changes: a change that costs more is paid through Stripe and made when Stripe co
 difference back at once, and one nearby stop is on us. Closer to pickup the rider calls, and the owner proposes the
 change from /admin for the rider to confirm on the trip page.
 
-Jordan's trip unless a story says otherwise: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE, paid
+Jordan's trip unless a story says otherwise: Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE, paid
 on Fri Nov 20. What each change costs comes from the site's own rule (fares.changed, ride_changes.price), and each
 story checks first that the change is of the kind it tells of (on us, costing more, giving money back, capped).
 """
@@ -15,19 +15,19 @@ from __future__ import annotations
 from playwright.sync_api import expect
 
 from e2e.fares import FARE, changed, hourly, money, more_time, quoted, ride
-from e2e.stage import JORDAN, OWNER_EMAIL
+from e2e.stage import HOME, JORDAN, OWNER_EMAIL
 
 FORT_LEE = ("bergen", "1 Bridge Plaza, Fort Lee")          # on the way: the courtesy stop
 FLUSHING = ("queens", "41-17 Main St, Flushing")            # out of the way: it costs more
 MIDTOWN = ("manhattan", "350 Fifth Ave, New York")
-TRIP = ride("bergen", "jfk")                                # Jordan's trip, as booked at FARE
-FLUSHED = changed(FARE, TRIP, ride("bergen", "jfk", "queens"))                     # a stop in Flushing
+TRIP = ride(HOME, "jfk")                                    # Jordan's trip, as booked at FARE
+FLUSHED = changed(FARE, TRIP, ride(HOME, "jfk", "queens"))                         # a stop in Flushing
 EXTRA, WITH_FLUSHING = FLUSHED.delta_cents, FLUSHED.new_cents
-TO_LGA = changed(FARE, TRIP, ride("bergen", "lga"))                                # the drop-off at LaGuardia
+TO_LGA = changed(FARE, TRIP, ride(HOME, "lga"))                                    # the drop-off at LaGuardia
 BACK, AT_LGA = -TO_LGA.delta_cents, TO_LGA.new_cents
-BACK_ON_ITSELF = changed(FARE, TRIP, ride("bergen", "jfk", "queens", "bergen"))    # Flushing, then Fort Lee
-ON_THE_WAY = changed(FARE, TRIP, ride("bergen", "jfk", "bergen", "queens"))        # Fort Lee, then Flushing
-THREE_STOPS = changed(FARE, TRIP, ride("bergen", "lga", "bergen", "queens", "manhattan"))
+BACK_ON_ITSELF = changed(FARE, TRIP, ride(HOME, "jfk", "queens", "bergen"))        # Flushing, then Fort Lee
+ON_THE_WAY = changed(FARE, TRIP, ride(HOME, "jfk", "bergen", "queens"))            # Fort Lee, then Flushing
+THREE_STOPS = changed(FARE, TRIP, ride(HOME, "lga", "bergen", "queens", "manhattan"))
 THREE_HOURS = hourly(3)                                     # three hours in Manhattan, as booked
 HALF_HOUR = more_time(THREE_HOURS, 3, 0.5)
 FROM_JFK = quoted("jfk", "manhattan")
@@ -183,7 +183,7 @@ def test_rider_changes_the_drop_off_and_gets_the_difference_back(story):
     """Jordan's flight moves to LaGuardia, nearer than JFK: the card offers the change with the difference back.
     Jordan waits too long and the price lapses (it is held five minutes); looking again and confirming changes the
     ride at once, and Stripe refunds exactly the difference to the card that paid."""
-    assert BACK > 0, "LaGuardia is nearer from Bergen County than JFK: money comes back"
+    assert BACK > 0, "LaGuardia is nearer from Hackensack than JFK: money comes back"
     jordan, b = _paid_trip(story)
     story.stage.at("2026-11-22T10:00")
     jordan.open_change(story.stage.trip_url(b))

@@ -7,7 +7,7 @@ You're confirmed. This email is your receipt.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        As directed (hourly)
 Booked:    3 hours
 Guests:    2
@@ -33,7 +33,7 @@ Subject: Confirmed and paid: {ref-1} — Wed Nov 25, 2026 at 6:00 PM ET
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        As directed (hourly)
 Booked:    3 hours
 Guests:    2
@@ -58,7 +58,7 @@ The fare is now $525.00 (was $450.00). You paid the difference of $75.00.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        As directed (hourly)
 Booked:    3.5 hours
 Guests:    2
@@ -77,7 +77,7 @@ Fare: $450.00 → $525.00. Paid $75.00 more.
 
 Reference: {ref-1}
 Pickup:    Wed Nov 25, 2026 at 6:00 PM ET
-From:      12 Prospect Ave, Hackensack NJ
+From:      12 Prospect Ave, Hackensack, NJ
 To:        As directed (hourly)
 Booked:    3.5 hours
 Guests:    2

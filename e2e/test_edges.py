@@ -2,7 +2,7 @@
 not confirm a trip (forged, from the wrong account, for the wrong amount, sent twice), broken and altered links,
 mistakes on the card, bots, and the owner pressing a button on a page that is out of date.
 
-Unless a story says otherwise, Jordan's trip is Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE,
+Unless a story says otherwise, Jordan's trip is Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, at fares.FARE,
 and the stories start on Fri Nov 20 at 10:00 AM ET.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ import stripe
 from playwright.sync_api import expect
 
 from e2e.fares import FARE, money, shown
-from e2e.stage import JORDAN, OWNER_EMAIL, SAM
+from e2e.stage import HOME, JORDAN, OWNER_EMAIL, SAM
 
 
 def _to_review(rider, **journey):
@@ -176,12 +176,12 @@ def test_the_card_asks_for_what_is_missing(story):
     reserve, says = p.locator("#quote-form button[type=submit]"), p.locator("#q-err")
     reserve.click()
     expect(says).to_have_text("Choose where we collect you.")
-    expect(p.locator("#q-from")).to_be_focused()
-    p.select_option("#q-from", "bergen")
+    expect(p.locator("#q-from-addr")).to_be_focused()
+    jordan.address("from", HOME)
     reserve.click()
     expect(says).to_have_text("Choose your destination.")
-    expect(p.locator("#q-to")).to_be_focused()
-    assert "2026-11-25T06:30" in jordan.plan(origin="bergen", destination="jfk", date="2026-11-25")
+    expect(p.locator("#q-to-addr")).to_be_focused()
+    assert "2026-11-25T06:30" in jordan.plan(origin=HOME, destination="jfk", date="2026-11-25")
     reserve.click()
     expect(says).to_have_text("Choose a pickup time.")
     expect(p.locator("#q-slot-grid .slot").first).to_be_focused()
@@ -191,8 +191,9 @@ def test_the_card_asks_for_what_is_missing(story):
 
     p.click("#r-edit")
     expect(p.locator("#quote-result")).to_be_hidden()
-    expect(p.locator("#q-from")).to_be_focused()
-    assert (p.input_value("#q-from"), p.input_value("#q-to")) == ("bergen", "jfk"), "the journey is kept"
+    expect(p.locator("#q-from-addr")).to_be_focused()
+    assert (p.input_value("#q-from-addr"), p.input_value("#q-to-addr")) == (HOME, "JFK International"), \
+        "the journey is kept"
     reserve.click()
     expect(p.locator("#quote-result")).to_be_visible()
     expect(p.locator("#r-price")).to_have_text(price)
@@ -216,7 +217,6 @@ def test_mistakes_on_the_card(story):
     assert p.locator("#book-form .bad").count() >= 3
     jordan.win.snap("details-missing")
     f = p.locator("#book-form")
-    f.locator("[name=pickup_address]").fill("12 Prospect Ave, Hackensack NJ")
     f.locator("[name=name]").fill(JORDAN.name)
     f.locator("[name=email]").fill(JORDAN.email)
     f.locator("[name=phone]").fill("555 0147")
@@ -232,7 +232,7 @@ def test_mistakes_on_the_card(story):
     assert jordan.booking_error() == "Please accept the terms to continue."
     review = jordan.text("#book-review")
     jordan.win.snap("review-step", full=True)
-    assert "12 Prospect Ave, Hackensack NJ" in review and JORDAN.name in review
+    assert HOME in review and JORDAN.name in review
     cabin = re.search(r"Cabin\s*\n?\s*(.+)", review)
     assert cabin and cabin.group(1).strip() == "Quiet · Comfortable", \
         f"skipped, the cabin is read back as the Cabin step names its defaults: {review}"

@@ -1,0 +1,166 @@
+"""The address box: Pickup and Destination take an address, a town, a ZIP code or an airport, as a rider types it. The
+site finds the town in it (app/domain/towns.py; with Google's key, Google finds the address: tests/test_maps.py) and
+prices from there. The other stories type into it too (actors.Rider.address)."""
+from __future__ import annotations
+
+import json
+
+from playwright.sync_api import expect
+
+from e2e.fares import listed, money, quoted, shown
+from e2e.stage import HOME, JORDAN, SAM
+
+ASK = "Add the town or ZIP code."
+
+
+def _type(rider, end: str, text: str) -> None:
+    """Type in the box key by key, as a person does, without moving on."""
+    rider.page.locator(f"#q-{end}-addr").click()
+    rider.page.keyboard.type(text, delay=15)
+
+
+def _says(rider, end: str, text: str) -> None:
+    """The line under the box."""
+    expect(rider.page.locator(f"#q-{end}-addr-says")).to_have_text(text)
+
+
+def _matches(rider, end: str):
+    """The list under the box while it is open: the matches to choose from."""
+    return rider.page.locator(f"#q-{end}-addr-list:not([hidden]) li[role=option]")
+
+
+def _price(rider, date: str = "2026-11-25", local: str = "2026-11-25T14:00") -> str:
+    """With the journey filled in: the day, a time, and the price the card then shows."""
+    p = rider.page
+    p.fill("#q-date", date)
+    p.dispatch_event("#q-date", "change")
+    return rider.pick(local)
+
+
+def test_an_address_typed_on_a_phone(story):
+    """Sam types their street on a phone. Without a town the card can't tell where it is, and says what to add. As the
+    town is typed the list offers it, and a tap takes the address; 'JFK terminal 4' is taken by itself when Sam moves
+    on. The price is Montclair's, and both addresses are already in the reservation, so nothing is typed twice: the
+    trip and the receipt carry them as chosen."""
+    sam = story.rider(SAM, device="phone")
+    p = sam.page
+    sam.open_card()
+    expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address, town or airport")
+    expect(p.locator("#q-from")).to_be_hidden()                       # the old list of areas is only a fallback
+    _type(sam, "from", "12 prospect ave")
+    expect(p.locator("#q-from-addr-list .addr-note")).to_have_text(ASK)
+    p.locator("#q-to-addr").tap()                                     # the note never covers the next box
+    _says(sam, "from", ASK)
+    p.fill("#q-from-addr", "")
+    _type(sam, "from", "12 prospect ave, mont")
+    expect(_matches(sam, "from").first).to_contain_text("12 Prospect Ave, Montclair, NJ")
+    sam.win.snap("typing-an-address")
+    _matches(sam, "from").first.tap()
+    expect(p.locator("#q-from-addr")).to_have_value("12 Prospect Ave, Montclair, NJ")
+    expect(_matches(sam, "from")).to_have_count(0)
+    sam.address("to", "JFK terminal 4")
+    expect(p.locator("#q-to-addr")).to_have_value("JFK International, Terminal 4")
+    fare = quoted("Montclair, NJ", "jfk")
+    assert _price(sam) == shown(fare)
+    assert p.inner_text("#r-was") == shown(listed("Montclair, NJ", "jfk"))
+    sam.win.snap("priced-from-the-address")
+    sam.details()
+    form = p.locator("#book-form")
+    assert (form.locator("[name=pickup_address]").input_value(), form.locator("[name=dropoff_address]").input_value()) \
+        == ("12 Prospect Ave, Montclair, NJ", "JFK International, Terminal 4")
+    sam.cabin()
+    sam.review()
+    sam.send()
+    assert sam.on_stripe()["amount"] == money(fare)
+    sam.pay()
+    b = story.booking()
+    assert b["pickup_address"] == "12 Prospect Ave, Montclair, NJ" and b["amount_cents"] == fare
+    story.tick()
+    story.mail.one("confirmed", SAM.email).says("12 Prospect Ave, Montclair, NJ", "JFK International, Terminal 4")
+
+
+def test_places_that_need_a_choice(story):
+    """Typing on a computer. 'Newark' is a city and an airport, so the box asks which: the arrow keys and Enter choose.
+    'Fairfield' is a town in two states: moving on without choosing says so. A county is no place to be collected: the
+    box offers its towns and takes none by itself. Reserve pressed at once after typing waits for the answer; a letter
+    changed in a chosen address asks again; and somewhere the car doesn't go is said plainly."""
+    jordan = story.rider()
+    p, says = jordan.page, jordan.page.locator("#q-err")
+    reserve, box, code = p.locator("#quote-form button[type=submit]"), p.locator("#q-from-addr"), p.locator("#q-from")
+    jordan.open_card()
+    _type(jordan, "from", "newark")
+    expect(_matches(jordan, "from").nth(1)).to_contain_text("Newark Liberty International (EWR)")
+    box.press("ArrowDown")
+    box.press("ArrowDown")
+    jordan.win.snap("newark-the-city-or-the-airport")
+    box.press("Enter")
+    expect(code).to_have_value("ewr")
+    box.fill("fairfield")
+    box.press("Tab")
+    _says(jordan, "from", "Choose a match from the list.")
+    expect(code).to_have_value("")
+    box.fill("bergen county")
+    expect(_matches(jordan, "from").first).to_contain_text("Hackensack, NJ")
+    box.press("Enter")
+    reserve.click()
+    expect(says).to_have_text(ASK)
+    expect(code).to_have_value("")
+    box.fill(HOME)
+    reserve.click()                                                   # before the answer is there
+    expect(box).to_have_value(HOME)
+    expect(code).not_to_have_value("")
+    expect(says).to_be_hidden()
+    box.press("End")
+    box.press("Backspace")
+    expect(code).to_have_value("")
+    box.fill("1 Main St, Boston, MA")
+    box.press("Tab")
+    _says(jordan, "from", "That is outside the area we reserve online. Please contact us to arrange it.")
+    assert not story.stage.all("SELECT 1 FROM quotes"), "nothing was priced"
+
+
+def test_journeys_that_name_a_county_and_a_town_of_the_price_map(story):
+    """A popular journey on the Pricing page starts in a county: the card opens with the airport filled in and asks where
+    in the county. A town chosen on the price map is filled in, and costs what the map says; its street is asked for with
+    the reservation. A link that names an airport opens on it, and one that names a county asks where in it."""
+    jordan = story.rider()
+    p = jordan.page
+    jordan.open("/pricing")
+    p.locator("a.jr[data-from='bergen'][data-to='jfk']").first.click()
+    expect(p.locator("#q-to-addr")).to_have_value("JFK International")
+    expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address or town in Bergen County")
+    expect(p.locator("#q-from")).to_have_value("")
+    jordan.open("/pricing")
+    p.locator("#pm-list button", has_text="Princeton").first.click()
+    link = p.locator("#pm-pop a.go[data-town=Princeton]").first
+    fare = p.locator("#pm-pop .fare b").first.inner_text()
+    jordan.win.snap("a-town-of-the-price-map")
+    link.click()
+    expect(p.locator("#q-from-addr")).to_have_value("Princeton, NJ")
+    destination = p.locator("#q-to").input_value()
+    assert _price(jordan) == fare == shown(quoted("Princeton, NJ", destination))
+    p.click("#r-book")
+    expect(p.locator("#book-form [name=pickup_address]")).to_have_value("")
+    jordan.open("/?from=teb&to=manhattan")
+    expect(p.locator("#q-from")).to_have_value("teb")
+    expect(p.locator("#q-to")).to_have_value("manhattan")
+    jordan.open("/?from=bergen&to=jfk")
+    expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address or town in Bergen County")
+
+
+def test_the_area_list_stands_in_when_addresses_cant_be_looked_up(story):
+    """The address search stops answering while Jordan types. The card says so and shows the list of areas instead;
+    Jordan chooses one and is quoted its price."""
+    jordan = story.rider()
+    p = jordan.page
+    p.route("**/api/places/suggest", lambda r: r.fulfill(status=503, content_type="application/json",
+                                                         body=json.dumps({"error": {"message": "down"}})))
+    jordan.open_card()
+    with jordan.win.expecting(503):
+        for end, typed, area in (("from", "Hackensack", "bergen"), ("to", "JFK", "jfk")):
+            p.fill(f"#q-{end}-addr", typed)
+            _says(jordan, end, "We can’t look up addresses right now. Choose your area below.")
+            jordan.win.look()
+            p.select_option(f"#q-{end}", area)
+    jordan.win.snap("the-area-list-instead")
+    assert _price(jordan) == shown(quoted("bergen", "jfk"))

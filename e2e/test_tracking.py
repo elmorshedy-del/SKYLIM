@@ -5,7 +5,7 @@ the car's own tracker (forwarded by a Traccar server) — which reports are kept
 the rider's trip page, the link a rider shares with someone meeting the car from the day it is made to the end of
 the trip, and what is kept or deleted afterwards. test_trip_day.py tells the trip day itself.
 
-Jordan's trip: Bergen County to JFK, Wed Nov 25 2026 at 6:30 AM ET, paid. Sam is meeting the car.
+Jordan's trip: Hackensack to JFK, Wed Nov 25 2026 at 6:30 AM ET, paid. Sam is meeting the car.
 """
 from __future__ import annotations
 

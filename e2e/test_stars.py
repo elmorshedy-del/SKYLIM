@@ -3,12 +3,12 @@ with the emailed code (and a wrong or worn-out code), a friend's referral, Stars
 the owner adjusting a balance, and Stars expiring after a year without a ride, with the reminder a month before.
 
 Each Star is worth 5¢. A Member earns 1 Star per $1 paid and the first completed ride adds 500, so Jordan's first ride
-(Bergen County to JFK at fares.FARE, Wed Nov 25 2026) leaves BALANCE Stars. Stars go towards a fare in steps of 100, up
+(Hackensack to JFK at fares.FARE, Wed Nov 25 2026) leaves BALANCE Stars. Stars go towards a fare in steps of 100, up
 to half of it: on a second trip at the same fare Jordan can use USED of them. The amounts are the site's own (its prices
 and Stars rules, through e2e/fares.py); a story that needs a fare of a certain kind checks it at its start.
 
-A friend's welcome doesn't add to the introductory offer: on Hudson County to Manhattan it takes off what it adds beyond
-the offer; on Ocean County to JFK the offer already takes off at least as much, so it adds nothing.
+A friend's welcome doesn't add to the introductory offer: on Jersey City to Manhattan it takes off what it adds beyond
+the offer; on Toms River to JFK the offer already takes off at least as much, so it adds nothing.
 """
 from __future__ import annotations
 
@@ -63,9 +63,9 @@ def _code(story, email=JORDAN.email, after=0) -> str:
     return re.search(r"Your code is (\d{6})", story.mail.wait_for("stars_code", email, after=after).text).group(1)
 
 
-def _to_review(rider, dropoff="JFK Terminal 4", pickup=None, **journey):
+def _to_review(rider, dropoff="JFK Terminal 4", **journey):
     rider.choose(**{**SECOND_TRIP, **journey})
-    rider.details(dropoff=dropoff, **({"pickup": pickup} if pickup else {}))
+    rider.details(dropoff=dropoff)
     rider.cabin()
 
 
@@ -74,14 +74,12 @@ def _uses(stars: int) -> re.Pattern:
     return re.compile(rf"^Use {stars:,} Stars")
 
 
-HUDSON_TO_MANHATTAN = {"origin": "hudson", "destination": "manhattan", "pickup": "30 Hudson St, Jersey City",
-                       "dropoff": "200 Park Ave, New York"}
-H_LIST, H_FARE = listed("hudson", "manhattan"), quoted("hudson", "manhattan")    # its regular price; with the offer
+HUDSON_ST, HOOPER_AVE = "30 Hudson St, Jersey City, NJ", "1201 Hooper Ave, Toms River, NJ"
+JERSEY_CITY_TO_MANHATTAN = {"origin": HUDSON_ST, "destination": "manhattan", "dropoff": "200 Park Ave, New York"}
+H_LIST, H_FARE = listed(HUDSON_ST, "manhattan"), quoted(HUDSON_ST, "manhattan")    # its regular price; with the offer
 WELCOME = STARS.referral_discount(H_FARE, list_cents=H_LIST)      # what a friend's welcome takes off beyond the offer
 H_PAID = H_FARE - WELCOME
-OCEAN_TO_JFK = {"origin": "ocean", "destination": "jfk", "pickup": "1201 Hooper Ave, Toms River NJ",
-                "dropoff": "JFK Terminal 4"}
-O_LIST, O_FARE = listed("ocean", "jfk"), quoted("ocean", "jfk")
+O_LIST, O_FARE = listed(HOOPER_AVE, "jfk"), quoted(HOOPER_AVE, "jfk")
 
 
 def test_the_home_page_introduces_stars_while_the_programme_is_on(story):
@@ -237,17 +235,17 @@ def test_wrong_code_then_too_many_tries(story):
 
 
 def test_referral_gives_a_friend_15_percent_off_the_regular_price_and_the_referrer_stars(story):
-    """Jordan's thank-you email carries a referral link. Sam, new to the site, opens it and reserves Hudson County to
+    """Jordan's thank-you email carries a referral link. Sam, new to the site, opens it and reserves Jersey City to
     Manhattan, which the introductory offer already takes 10% off. Offers don't add up: the friend's welcome is 15% of
     the regular price, so it takes off only what that adds beyond the offer, and Stripe asks for the rest. When Sam's
     ride is completed Jordan earns 1 Star per $1 Sam paid and is emailed about it."""
-    assert H_FARE < H_LIST and WELCOME, "Hudson County to Manhattan: an offer, and a welcome that takes off more"
+    assert H_FARE < H_LIST and WELCOME, "Jersey City to Manhattan: an offer, and a welcome that takes off more"
     owner = _stars_on(story)
     _first_ride(story, owner)
     link = re.search(r"https?://\S+/\?ref=([A-Z0-9-]+)", story.mail.one("review_request").text)
     sam = story.rider(SAM)
     sam.open(link.group(0))
-    _to_review(sam, **HUDSON_TO_MANHATTAN)
+    _to_review(sam, **JERSEY_CITY_TO_MANHATTAN)
     expect(sam.page.locator("#ref-msg")).to_be_visible()
     assert sam.page.inner_text("#ref-msg") == (f"A friend’s welcome with code {link.group(1)}: {shown(WELCOME)} off "
                                                "your first ride.")
@@ -266,18 +264,18 @@ def test_referral_gives_a_friend_15_percent_off_the_regular_price_and_the_referr
 
 
 def test_a_referral_where_the_offer_already_takes_more_adds_nothing_but_still_earns(story):
-    """Sam opens Jordan's link and reserves Ocean County to JFK, where the introductory offer already takes off at least
+    """Sam opens Jordan's link and reserves Toms River to JFK, where the introductory offer already takes off at least
     as much as a friend's welcome would (15% of the regular price, at most $50): the card says the code is valid but
     takes nothing more off, Sam pays the offer price, and the code still counts: when Sam's ride is completed Jordan
     earns 1 Star per $1 Sam paid."""
     assert O_FARE < O_LIST and not STARS.referral_discount(O_FARE, list_cents=O_LIST), \
-        "Ocean County to JFK: an offer that takes off at least as much as a friend's welcome"
+        "Toms River to JFK: an offer that takes off at least as much as a friend's welcome"
     owner = _stars_on(story)
     _first_ride(story, owner)
     link = re.search(r"https?://\S+/\?ref=([A-Z0-9-]+)", story.mail.one("review_request").text)
     sam = story.rider(SAM)
     sam.open(link.group(0))
-    _to_review(sam, **OCEAN_TO_JFK)
+    _to_review(sam, origin=HOOPER_AVE)
     expect(sam.page.locator("#ref-msg")).to_be_visible()
     assert sam.page.inner_text("#ref-msg") == (
         f"Code {link.group(1)} is valid, but the offer on this fare already takes off at least as much as a friend's "
@@ -361,17 +359,18 @@ def test_owner_changes_the_stars_rules(story):
     fare, from 1,000 at a time, and no longer below the minimum fare. Preview shows what riders would read, without
     saving; a word typed where a number belongs is pointed out, keeping what was typed; Save puts the rules in force as
     a new version, and saving them again changes nothing. The Stars page then says 1,000, and Jordan's first ride earns
-    its Stars and 1,000 more. A longer trip (Essex County to JFK) can take some of them: a fifth of its fare is worth
+    its Stars and 1,000 more. A longer trip (Montclair to JFK) can take some of them: a fifth of its fare is worth
     more than 1,000 Stars. A short one (Manhattan to Newark) can't: above the minimum fare there is less room than
     1,000 Stars are worth. Once the owner lets Stars pay up to half a fare and go below the minimum fare again, the
     same short trip takes them."""
     strict = stars_rules(welcome_stars=1000, spend_max_percent=20, spend_min_stars=1000, spend_below_min_fare=False)
     relaxed = stars_rules(welcome_stars=1000, spend_max_percent=50, spend_min_stars=1000, spend_below_min_fare=True)
     balance = strict.earned(FARE, strict.tiers[0]) + strict.welcome_stars        # after Jordan's first ride
-    longer, short = quoted("essex", "jfk"), quoted("manhattan", "ewr")
+    from_montclair = "50 Church St, Montclair, NJ"
+    longer, short = quoted(from_montclair, "jfk"), quoted("manhattan", "ewr")
     minimum = shown(strict.min_fare_cents)
     takes, then = strict.usable(balance, longer), relaxed.usable(balance, short)
-    assert takes, "Essex County to JFK: a fifth of the fare is worth more than 1,000 Stars"
+    assert takes, "Montclair to JFK: a fifth of the fare is worth more than 1,000 Stars"
     assert short - strict.min_fare_cents < strict.value_cents(1000) and then, \
         "Manhattan to Newark: less room above the minimum fare than 1,000 Stars are worth, but half the fare has room"
     owner = _stars_on(story)
@@ -406,7 +405,7 @@ def test_owner_changes_the_stars_rules(story):
     _first_ride(story, owner, jordan)
     assert _balance(story) == balance
     assert story.mail.one("review_request").shown_subject == f"Thank you — {strict.label(balance)} earned"
-    _to_review(jordan, origin="essex", pickup="50 Church St, Montclair NJ")
+    _to_review(jordan, origin=from_montclair)
     sent = len(story.mail.messages)
     jordan.use_stars()
     jordan.enter_code(_code(story, after=sent))
@@ -443,9 +442,9 @@ def test_owner_changes_the_stars_rules(story):
 def test_a_typed_referral_code_and_the_owner_switching_it_off(story):
     """Sam was told Jordan's referral code rather than sent the link, and types it under 'Have a referral code?'.
     A made-up code is refused, and so is Jordan's own code on Jordan's reservation, each with the reason. While
-    the owner has switched Jordan's code off it gives Sam nothing; switched on again, Sam's first ride (Hudson County
+    the owner has switched Jordan's code off it gives Sam nothing; switched on again, Sam's first ride (Jersey City
     to Manhattan, which the introductory offer takes 10% off) costs 15% less than the regular price."""
-    assert H_FARE < H_LIST and WELCOME, "Hudson County to Manhattan: an offer, and a welcome that takes off more"
+    assert H_FARE < H_LIST and WELCOME, "Jersey City to Manhattan: an offer, and a welcome that takes off more"
     owner = _stars_on(story)
     jordan, _ = _first_ride(story, owner)
     code = re.search(r"https?://\S+/\?ref=([A-Z0-9-]+)", story.mail.one("review_request").text).group(1)
@@ -453,7 +452,7 @@ def test_a_typed_referral_code_and_the_owner_switching_it_off(story):
     jordan.page.click("#ref-box summary")
     assert jordan.apply_referral(code) == "A referral code is for friends: it can't be used on your own reservation."
     sam = story.rider(SAM)
-    _to_review(sam, **HUDSON_TO_MANHATTAN)
+    _to_review(sam, **JERSEY_CITY_TO_MANHATTAN)
     sam.page.click("#ref-box summary")
     made_up = sam.apply_referral("NOTACODE")
     assert made_up in ("That referral code isn't active.", "That referral code isn't one we recognise."), made_up

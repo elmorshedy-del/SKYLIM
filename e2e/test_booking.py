@@ -7,11 +7,11 @@ from playwright.sync_api import expect
 
 from app.services.notifications import money
 from e2e.fares import FARE, listed, quoted, shown
-from e2e.stage import JORDAN, OWNER_EMAIL, SAM, cents
+from e2e.stage import HOME, JORDAN, OWNER_EMAIL, SAM, cents
 
 
 def test_reserve_and_pay(story):
-    """Jordan reserves Bergen County to JFK for Wednesday Nov 25 at 6:30 AM and pays on Stripe's page.
+    """Jordan reserves Hackensack to JFK for Wednesday Nov 25 at 6:30 AM and pays on Stripe's page.
     Stripe asks for exactly the price the card showed, the trip page says Confirmed, Jordan gets the receipt
     and the owner gets the new-trip email. Nothing else is sent: the reminder to finish paying is withdrawn."""
     jordan = story.rider()
@@ -50,7 +50,7 @@ def test_reserving_from_a_landing_page(story):
     jordan.open_card("/airport-transfers/jfk")
     assert (p.input_value("#q-from"), p.input_value("#q-to")) == ("", "jfk")
     assert jordan.slots_message() == "Choose your journey and date to see available pickup times."
-    assert "2026-11-25T06:30" in jordan.plan(origin="bergen", destination=None, date="2026-11-25")
+    assert "2026-11-25T06:30" in jordan.plan(origin=HOME, destination=None, date="2026-11-25")
     jordan.open_card("/nyc-chauffeur-service")
     assert (p.input_value("#q-from"), p.input_value("#q-to")) == ("manhattan", "ewr")
     expect(p.locator("#q-slot-grid .slot").first).to_be_visible()    # for the day already in the card
@@ -69,8 +69,8 @@ def test_reserving_from_a_landing_page(story):
 
 def test_the_introductory_offer_on_every_journey(story):
     """The card shows the launch offer on every journey booked online: 10% off the regular price (rounded down to
-    $5, so never less than 10%), with the regular price beside it — Hudson County to Manhattan, Manhattan to Newark
-    Airport and Bergen County to JFK alike. There is no cost floor for it to stop at."""
+    $5, so never less than 10%), with the regular price beside it — Jersey City to Manhattan, Manhattan to Newark
+    Airport and Hackensack to JFK alike. There is no cost floor for it to stop at."""
     jordan = story.rider()
     p = jordan.page
 
@@ -79,8 +79,8 @@ def test_the_introductory_offer_on_every_journey(story):
         offer = p.inner_text("#r-offer") if p.is_visible("#r-offer") else ""
         return price, p.inner_text("#r-was"), offer
 
-    for origin, destination, local in (("hudson", "manhattan", "2026-11-25T14:00"),
-                                       ("manhattan", "ewr", "2026-11-25T14:00"), ("bergen", "jfk", "2026-11-25T06:30")):
+    for origin, destination, local in (("30 Hudson St, Jersey City", "manhattan", "2026-11-25T14:00"),
+                                       ("manhattan", "ewr", "2026-11-25T14:00"), (HOME, "jfk", "2026-11-25T06:30")):
         regular = listed(origin, destination)
         assert quoted(origin, destination) <= regular * 0.9, "the offer takes at least 10% off"
         assert card(origin, destination, local) == (
@@ -396,5 +396,5 @@ def test_calendar_file(story):
     ics = jordan.calendar()
     assert "DTSTART:20261125T113000Z" in ics            # 6:30 AM in New York
     assert f"UID:{b['ref']}@" in ics and "TRIGGER:-PT60M" in ics
-    assert "12 Prospect Ave\\, Hackensack NJ" in ics
+    assert "12 Prospect Ave\\, Hackensack\\, NJ" in ics
     assert story.stage.trip_url(b).split("/trip/")[1][:20] in ics.replace("\r\n ", "")
