@@ -639,7 +639,7 @@ def test_pages_and_terms_follow_the_switches_and_the_settings(client, admin):
     assert 'class="stars-photo"' in page.text and "/static/images/stars.webp" in page.text   # the draft's photo
     terms_page = client.get("/terms").text
     assert 'id="stars"' in terms_page and "500 Stars ($25)" in terms_page and "30 days' notice" in terms_page
-    limits = "on a fare that already has one, it takes off only what"  # what StarsTerms.referral_discount does is
+    limits = "Referral discounts are not added to existing promotions."  # what StarsTerms.referral_discount does is
     assert limits in page.text and limits in terms_page                # written wherever riders read the offer
     assert client.get("/api/config").json()["stars"]["spend"] is True
     switch(rewards.REFERRALS_ON, on=False)
