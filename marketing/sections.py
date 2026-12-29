@@ -504,7 +504,7 @@ def realtime() -> str:
     <ul class="ticks">
       <li>Send a location-only link to someone meeting you</li>
       <li>Add the pickup to your calendar in one tap</li>
-      <li>Location is visible only during your journey, then deleted</li>
+      <li>Vehicle location is shown only during active service</li>
     </ul>
   </div>
   <figure class="phone" aria-label="Example of a trip page">
@@ -554,8 +554,8 @@ def faq_items(items: list[tuple[str, str]]) -> str:
 
 
 def anything_else() -> str:
-    """The line under the questions (HTML)."""
-    return f'Anything else? <a href="mailto:{e(data.BRAND["email"])}">{e(data.BRAND["email"])}</a>'
+    """The contact prompt on the FAQ page (HTML)."""
+    return f'Need help with your reservation? <a href="mailto:{e(data.BRAND["email"])}">{e(data.BRAND["email"])}</a>'
 
 
 def faq(items: list[tuple[str, str]], heading: str = "Before You Reserve.") -> str:
