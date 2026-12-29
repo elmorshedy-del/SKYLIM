@@ -678,6 +678,7 @@ def test_the_home_page_shows_the_program_only_while_it_is_on(client):
     assert "expire after 12 months" in section and 'href="/stars"' in section
     img = re.search(r'<img [^>]*data-slot="stars"[^>]*>', section).group()
     assert 'loading="lazy"' in img and 'width="1320" height="1024"' in img
+    assert section.index('id="stars-h"') < section.index('class="stars-art"') < section.index('class="stars-tx"')
     assert 'id="referrals"' not in page
 
     everything_on()
