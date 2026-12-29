@@ -387,7 +387,7 @@ def test_reserve_and_contact_open_over_the_page(pages):
 
 def test_pricing_and_faq_are_pages_of_their_own(pages):
     """The menu opens Pricing and the FAQ as pages (/pricing, /faq), from every page: the home page no longer
-    repeats them. Pricing shows the hourly rate and every popular journey, with payment and cancellation; the FAQ
+    repeats them. Pricing shows the hourly rate and interactive fare map, with payment and cancellation; the FAQ
     every question. A landing page keeps its own route prices and questions; its menu opens the pages too."""
     for path, (p, d) in pages.items():
         header = re.search(r'<header class="nav".*?</header>', d.html, re.S).group(0)
@@ -403,7 +403,7 @@ def test_pricing_and_faq_are_pages_of_their_own(pages):
     pricing = pages["/pricing"][1]
     assert pricing.h1s == ["Know Your Fare Before You Book."]
     assert pricing.html.count('class="hourly-card"') == 1 and 'id="secure"' in pricing.html
-    assert pricing.html.count('class="jr"') == len(data.POPULAR_JOURNEYS)
+    assert 'class="journeys"' not in pricing.html and 'id="fares-by-town"' in pricing.html
     faq = pages["/faq"][1]
     assert faq.h1s == ["Before You Reserve."]
     assert re.findall(r"<summary>(.*?)</summary>", faq.html) == [escape(seo.fill(q)) for q, _ in data.FAQS]
