@@ -11,11 +11,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import NamedTuple, Optional, Union
 
+import data
 from app.domain import pricing, rates
 from app.domain.catalog import Place, get_catalog
 from app.domain.pricing import Fare
 
-__all__ = ["Copy", "Fare", "now", "journey", "hourly", "hourly_words", "offer", "money", "offer_line", "offer_sentence"]
+__all__ = ["Copy", "Fare", "now", "journey", "hourly", "hourly_words", "airport_from", "offer", "money", "offer_line",
+           "offer_sentence"]
 
 
 class Copy(NamedTuple):
@@ -55,6 +57,13 @@ def hourly_words(at: Optional[datetime] = None) -> str:
         return f"{money(fare.cents)} per hour"
     ends = datetime.fromisoformat(fare.offer["ends"])
     return f"{money(fare.cents)} per hour until {ends:%B} {ends.day}, {ends.year} (regularly {money(fare.list_cents)})"
+
+
+def airport_from(at: Optional[datetime] = None) -> Optional[Fare]:
+    """The lowest fare among the popular airport journeys (data.POPULAR_JOURNEYS), for "Airport rides from $150"."""
+    places = get_catalog().places
+    fares = [journey(a, b, at) for a, b in data.POPULAR_JOURNEYS if places[a].is_airport or places[b].is_airport]
+    return min((f for f in fares if f), key=lambda f: f.cents, default=None)
 
 
 def offer(at: Optional[datetime] = None) -> Optional[dict]:

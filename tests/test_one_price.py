@@ -249,6 +249,19 @@ def test_a_pages_answers_quote_the_prices_its_list_shows(monkeypatch, at):
     assert quoted
 
 
+@pytest.mark.parametrize("at", [DURING, AFTER], ids=["offer-time", "after-the-offer"])
+def test_the_home_page_opens_with_the_lowest_airport_fare(monkeypatch, at):
+    """"Airport rides from $150", beside the hero's button, is the lowest of the popular airport journeys: today's price
+    while the introductory offer runs, with the regular one ready for site.js to put back, and the regular one after."""
+    monkeypatch.setattr(prices, "now", lambda: at)
+    places = get_catalog().places
+    fares = [prices.journey(a, b) for a, b in data.POPULAR_JOURNEYS if places[a].is_airport or places[b].is_airport]
+    line = re.search(r'<span class="hero-from">(.*?)</span>', site.render(), re.S).group(1)
+    assert line.endswith(f"Airport rides from {prices.money(min(f.cents for f in fares))}")
+    later = f'data-later="Airport rides from {prices.money(min(f.list_cents for f in fares))}"'
+    assert (later in line) == bool(prices.offer())
+
+
 def test_a_discount_changed_in_data_pricing_changes_everywhere(owner_sets):
     """The owner makes the introductory offer 20% off, then switches it off, in data.PRICING alone: every price a page
     shows and every quote follow; with no offer running no price is struck through and no page mentions one."""

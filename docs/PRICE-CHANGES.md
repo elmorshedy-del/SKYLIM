@@ -64,6 +64,8 @@ the test request's `Approve:` line.
 - The same words go to search engines (the FAQ's structured data), so what Google quotes matches the page. They are
   refreshed by a deploy: deploy once after January 31, 2027. `pricing.md` and the rates in the structured data still
   give the regular price.
+- The home page opens with "Airport rides from $150": the lowest of the popular airport journeys
+  (`prices.airport_from`), going back to the regular price in the same way.
 - In code: `seo.priced` gives a sentence as it reads now and once the offer has ended; `{offer_line}` is worded for
   copy at today's prices, and is added by itself to an answer that quotes one. Tests: tests/test_one_price.py.
 - **To undo:** revert the commit "A page's text quotes the price its list shows", then deploy.

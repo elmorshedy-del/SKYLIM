@@ -113,6 +113,8 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .eyebrow::before{content:"";display:inline-block;vertical-align:middle;width:23px;height:1px;margin-right:11px;
   background:currentColor;opacity:.8}
 .hero .lede{max-width:340px;margin:27px 0 0;font-size:15px;line-height:1.55;letter-spacing:.015em;color:var(--on-night)}
+.hero-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:24px 0 0}
+.hero-from{font-size:13px;letter-spacing:.015em;color:var(--on-night)}
 .hero-visual{position:relative;isolation:isolate;overflow:hidden;background:var(--g900)}
 .hero-visual::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
   background:linear-gradient(0deg,#0c141c60 0,transparent 18%)}
@@ -145,7 +147,8 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   .hero h1 br{display:none}
   .eyebrow{margin-bottom:13px;font-size:9px}
   .eyebrow::before{width:17px;margin-right:8px}
-  .hero .lede{max-width:none;margin-top:10px;font-size:13px;line-height:1.45}
+  .hero .lede{max-width:none;margin-top:12px;font-size:15px;line-height:1.5}
+  .hero-go{margin-top:16px}
   .caption{display:none}
   .motion{top:11px;right:11px}
 }

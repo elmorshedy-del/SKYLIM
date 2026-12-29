@@ -225,10 +225,20 @@ def hero() -> str:
 <section class="hero frame paused" aria-labelledby="hero-h">
   <div class="hero-copy">
     <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br><em>Door&nbsp;to&nbsp;Door.</em></h1>
-    <p class="lede">At Celeste, every pickup is a Cadillac Escalade outfitted with captain’s chairs, fast Wi-Fi, first-class cabin amenities, and live ride tracking. Dialed-in for executives, roomy enough for the whole family, and priced so you don’t need an expense account to book one.</p>
+    <p class="lede">A Cadillac Escalade and a chauffeur who follows your flight. Tolls, parking and gratuity are in the price. <span class="nw">The quote is the receipt.</span></p>
+    <div class="hero-go"><a class="btn btn-line" href="#reserve" data-track="hero_price">See your price</a>{_airport_from()}</div>
   </div>
   <div class="hero-visual">{slides}</div>
 </section>"""
+
+
+def _airport_from() -> str:
+    """"Airport rides from $150" beside the hero's button; '' if none is priced instantly."""
+    fare = prices.airport_from()
+    if not fare:
+        return ""
+    now, later = (f"Airport rides from {_money(c)}" for c in (fare.cents, fare.list_cents))
+    return f'<span class="hero-from">{copy_html(prices.Copy(now, later, fare.offer["ends"] if fare.offer else ""))}</span>'
 
 
 def services() -> str:
