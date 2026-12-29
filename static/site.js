@@ -1051,8 +1051,8 @@
     if (!reduce) {
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-      }, { rootMargin: '0px 0px -8% 0px' });
-      $$('.sec .h2, .svc-cards li, .svc-more li, .pillars li, .steps li, .gallery, .fit-cards, .split-art, .phone, .journeys li, .hourly-card')
+      }, { rootMargin: '0px 0px -5% 0px', threshold: 0.03 });
+      $$('.sec .h2, .cabin-head .h2, .svc-cards li, .svc-more li, .pillars li, .steps li, .gallery, .fit-cards, .split-art, .phone, .journeys li, .hourly-card, .stars-art, .stars-intro, .stars-metrics li, .stars-ref h2')
         .forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
 
       /* The footer's logo plays its motion once, when most of it is in view (motion: marketing/brand.py).
