@@ -139,10 +139,10 @@ def _pricing(page: dict) -> str:
 <section class="hero-page frame page-top" id="pricing" aria-labelledby="hero-h">
   {_crumbs(page)}
   <div class="hero-page-in">
-    <div><p class="kicker">{e(page['eyebrow'])}</p><h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1></div>
-    <p class="lede">{sections.fares_note()}</p>
+    <div><p class="kicker">{e(page['eyebrow'])}</p><h1 id="hero-h" class="h1-page">{e(page['h1'])}</h1>
+      <p class="lede" style="margin-top:18px">{sections.fares_note()}</p></div>
+    {sections.fares()}
   </div>
-  {sections.fares()}
 </section>{fare_map.section(seo.TODAY.replace("-", ""))}{sections.secure()}"""
 
 
