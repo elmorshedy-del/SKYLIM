@@ -47,6 +47,15 @@ description: The method for Google Ads for Celeste Luxury Limo - what to adverti
   WHERE p.status IN ('paid', 'partially_refunded') AND NOT b.is_test AND b.attribution->>'utm_source' = 'google'
   GROUP BY 1;
   ```
+- **Before there are bookings, read the price lookups.** The website keeps every price a visitor asks for with the ad they
+  came from, so even a small test shows interest: how many people looked, for what, how far ahead, at what price. Leave the
+  places out: they can be a client's address.
+
+  ```sql
+  SELECT service, hours, amount_cents / 100 AS price, availability, count(DISTINCT session_id) AS visitors,
+         round(avg(extract(epoch FROM pickup_at - created_at) / 86400)::numeric, 1) AS days_ahead
+  FROM quotes WHERE attribution->>'utm_campaign' = 'quick50' GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+  ```
 - **Trust the tracking first.** Clicks but no visits, or bookings with no click ID: mend that before judging an ad.
 - **`terms`** sorts what people typed. Read "a word we don't know" yourself; never block something that has booked.
 - **`verdict`** says stop, wait, keep or grow. Follow it. Give `--left` when the real bookings are known.
