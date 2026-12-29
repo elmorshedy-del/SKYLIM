@@ -99,8 +99,8 @@ def _offers(pairs) -> list[dict]:
 
 
 def _rates_node(url: str) -> dict:
-    """The Pricing page's rates: the popular journeys and the hourly rate."""
-    offers = _offers(data.POPULAR_JOURNEYS)
+    """The Pricing page's visible fixed hourly rate; route fares are browsed on the map."""
+    offers = []
     offers.append({"@type": "Offer", "name": "Chauffeur by the hour",
                    "priceSpecification": {"@type": "UnitPriceSpecification",
                                           "price": f"{hourly_price().list_cents / 100:.2f}",
