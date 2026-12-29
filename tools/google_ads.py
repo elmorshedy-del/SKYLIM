@@ -341,6 +341,8 @@ def paste_sheet(plan: dict) -> str:
     for camp in plan["campaigns"]:
         g = camp["ad_groups"][0]
         link = f'{plan["site"]}{g["path"]}?utm_source=google&utm_medium=cpc&utm_campaign={plan["id"]}'
+        if all(ride[0] == "hours" for ride in g["rides"]):       # the form then opens on By the hour (static/site.js)
+            link += "&service=hourly"
         blocks_ = [("Settings", [f'Name: {camp["name"]}', f'Total budget: ${camp["total_budget"]}, {plan["start"]} to {plan["end"]}',
                                  f'Bidding: clicks, highest bid ${camp["click_limit"]:.2f}', "Networks: Google Search only",
                                  "AI Max: off", "Locations: " + ", ".join(camp["locations"])]),
