@@ -1,0 +1,10 @@
+{
+  "about": "What a ride costs before advertising. ASSUMED, December 29, 2026: nobody has confirmed the chauffeur, car or booking figures. This repository is public: put real figures in ads/costs.local.json (same names, never committed), which wins over this file. card_* is Stripe's published US price for online cards.",
+  "chauffeur_per_hour": 30,
+  "car_per_mile": 0.45,
+  "city_miles_per_hour": 10,
+  "home_miles": 3,
+  "card_percent": 2.9,
+  "card_fixed": 0.30,
+  "clicks_that_book": 0.03
+}

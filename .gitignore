@@ -9,3 +9,6 @@ __pycache__/
 # end-to-end run: report and downloaded test files
 reports/
 .e2e-cache/
+
+# the owner's real costs: this repository is public (tools/google_ads.py reads it over ads/costs.json)
+ads/costs.local.json

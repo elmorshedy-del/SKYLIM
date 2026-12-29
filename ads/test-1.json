@@ -1,0 +1,949 @@
+{
+ "about": "The first test of Google Ads. The plan in words: ads/README.md. Volumes are searches a month in the whole United States and average click prices, from Semrush, December 29, 2026; null: not measured. {tokens} are filled from data.py by tools/google_ads.py.",
+ "id": "test1",
+ "name": "Google Ads test 1",
+ "start": "2027-01-04",
+ "end": "2027-01-31",
+ "site": "https://celesteluxurylimo.com",
+ "campaigns": [
+  {
+   "id": "nyc",
+   "name": "Test 1 - NYC by the hour",
+   "daily_budget": 18,
+   "locations": [
+    "United States"
+   ],
+   "why_here": "Every search names New York, so where the person sits doesn't matter: assistants and travellers plan ahead from anywhere, which suits a car that needs notice.",
+   "negatives": [
+    {
+     "why": "an airport transfer: from the city it leaves nothing after costs",
+     "words": [
+      "airport",
+      "jfk",
+      "laguardia",
+      "lga",
+      "newark",
+      "ewr",
+      "teterboro",
+      "airport transfer"
+     ]
+    }
+   ],
+   "sitelinks": [
+    {
+     "text": "See Every Price",
+     "path": "/pricing",
+     "descriptions": [
+      "By the hour or by the journey.",
+      "Tolls and gratuity in every price."
+     ]
+    },
+    {
+     "text": "Your Questions Answered",
+     "path": "/faq",
+     "descriptions": [
+      "Luggage, waiting, changes, payment.",
+      "Short answers before you reserve."
+     ]
+    },
+    {
+     "text": "Cancellation Terms",
+     "path": "/terms",
+     "descriptions": [
+      "Free up to {cancel_hours} hours before pickup.",
+      "Refunds go back to your card."
+     ]
+    },
+    {
+     "text": "From New Jersey",
+     "path": "/nj-limo-service",
+     "descriptions": [
+      "Every county, priced online.",
+      "To Manhattan, JFK and LaGuardia."
+     ]
+    }
+   ],
+   "callouts": [
+    "Onboard Wi-Fi",
+    "Fast Phone Charging",
+    "Up to {seats} Guests",
+    "Live Trip Sharing"
+   ],
+   "ad_groups": [
+    {
+     "name": "Chauffeur NYC",
+     "path": "/nyc-chauffeur-service",
+     "rides": [
+      [
+       "hours",
+       3
+      ]
+     ],
+     "display_path": [
+      "Chauffeur",
+      "By-the-Hour"
+     ],
+     "keywords": [
+      {
+       "text": "chauffeur service nyc",
+       "volume": 1600,
+       "cpc": 6.65
+      },
+      {
+       "text": "chauffeur service new york",
+       "volume": 880,
+       "cpc": 4.11
+      },
+      {
+       "text": "chauffeur service new york city",
+       "volume": 70,
+       "cpc": 4.93
+      },
+      {
+       "text": "chauffeur nyc",
+       "volume": 210,
+       "cpc": 2.92
+      },
+      {
+       "text": "private chauffeur nyc",
+       "volume": 110,
+       "cpc": 2.33
+      },
+      {
+       "text": "private chauffeur new york",
+       "volume": 140,
+       "cpc": 2.33
+      }
+     ],
+     "headlines": [
+      "NYC Chauffeur by the Hour",
+      "{hourly} an Hour, All-In",
+      "{hourly_min} Hours, {hourly_total} All-In",
+      "Your Chauffeur Waits for You",
+      "Cadillac Escalade, Every Time",
+      "Your Office Between Meetings",
+      "Gratuity Already Included",
+      "Private Chauffeur in New York",
+      "Roadshows, Dinners, Long Days",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead",
+      "{name}"
+     ],
+     "descriptions": [
+      "A chauffeur and a Cadillac Escalade that stay with you from one meeting to the next.",
+      "{hourly} an hour, {hourly_min}-hour minimum. Gratuity, tolls and congestion charges are in the price.",
+      "Add a stop or move a meeting within your hours. The price does not change.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    },
+    {
+     "name": "Driver by the hour NYC",
+     "path": "/nyc-chauffeur-service",
+     "rides": [
+      [
+       "hours",
+       3
+      ]
+     ],
+     "display_path": [
+      "Private-Driver",
+      "By-the-Hour"
+     ],
+     "keywords": [
+      {
+       "text": "private driver nyc",
+       "volume": 210,
+       "cpc": 2.33
+      },
+      {
+       "text": "personal driver nyc",
+       "volume": 140,
+       "cpc": 1.8
+      },
+      {
+       "text": "hourly car service nyc",
+       "volume": 90,
+       "cpc": 5.41
+      },
+      {
+       "text": "hourly car service new york",
+       "volume": 20,
+       "cpc": 3.28
+      },
+      {
+       "text": "car service by the hour nyc",
+       "volume": 20,
+       "cpc": null
+      },
+      {
+       "text": "hire a driver nyc",
+       "volume": 20,
+       "cpc": 2.71
+      },
+      {
+       "text": "car and driver nyc",
+       "volume": 20,
+       "cpc": null
+      },
+      {
+       "text": "hourly limo service nyc",
+       "volume": 20,
+       "cpc": 8.52
+      }
+     ],
+     "headlines": [
+      "Private Driver in NYC, Hourly",
+      "Car and Driver by the Hour",
+      "{hourly} an Hour, All-In",
+      "{hourly_min}-Hour Minimum, {hourly_total}",
+      "One Driver, All Day if Needed",
+      "Cadillac Escalade, Every Time",
+      "Captain's Chairs and Wi-Fi",
+      "Gratuity Already Included",
+      "Meetings, Dinners, Shows",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead",
+      "{name}"
+     ],
+     "descriptions": [
+      "Your driver waits nearby between stops, in a Cadillac Escalade for up to {seats} guests.",
+      "{hourly} an hour, {hourly_min}-hour minimum. Gratuity, tolls and congestion charges are in the price.",
+      "Plans change. Add a stop within your hours and the price stays the same.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nj",
+   "name": "Test 1 - NJ to JFK and LaGuardia",
+   "daily_budget": 12,
+   "locations": [
+    "Bergen County, New Jersey, United States",
+    "Essex County, New Jersey, United States",
+    "Hudson County, New Jersey, United States",
+    "Middlesex County, New Jersey, United States",
+    "Morris County, New Jersey, United States",
+    "Passaic County, New Jersey, United States",
+    "Somerset County, New Jersey, United States",
+    "Union County, New Jersey, United States"
+   ],
+   "why_here": "\"car service to jfk\" doesn't say where the ride starts. Shown only to people in these counties, it means New Jersey to JFK, a ride that pays; the same words typed in Manhattan mean one that doesn't.",
+   "sitelinks": [
+    {
+     "text": "See Every Price",
+     "path": "/pricing",
+     "descriptions": [
+      "A map of prices, town by town.",
+      "Tolls and gratuity in every price."
+     ]
+    },
+    {
+     "text": "JFK From New Jersey",
+     "path": "/airport-transfers/jfk",
+     "descriptions": [
+      "Every terminal, one price.",
+      "From {bergen>jfk} from Bergen County."
+     ]
+    },
+    {
+     "text": "LaGuardia Transfers",
+     "path": "/airport-transfers/laguardia",
+     "descriptions": [
+      "Both crossings in the price.",
+      "From {bergen>lga} from Bergen County."
+     ]
+    },
+    {
+     "text": "Your Questions Answered",
+     "path": "/faq",
+     "descriptions": [
+      "Luggage, waiting, changes, payment.",
+      "Short answers before you reserve."
+     ]
+    }
+   ],
+   "callouts": [
+    "Airport Parking Included",
+    "Up to {seats} Guests",
+    "Child Seat on Request",
+    "Live Trip Sharing"
+   ],
+   "ad_groups": [
+    {
+     "name": "JFK from New Jersey",
+     "path": "/airport-transfers/jfk",
+     "rides": [
+      [
+       "bergen",
+       "jfk"
+      ],
+      [
+       "essex",
+       "jfk"
+      ],
+      [
+       "hudson",
+       "jfk"
+      ],
+      [
+       "middlesex",
+       "jfk"
+      ],
+      [
+       "morris",
+       "jfk"
+      ],
+      [
+       "passaic",
+       "jfk"
+      ],
+      [
+       "somerset",
+       "jfk"
+      ],
+      [
+       "union",
+       "jfk"
+      ]
+     ],
+     "display_path": [
+      "JFK",
+      "New-Jersey"
+     ],
+     "keywords": [
+      {
+       "text": "car service to jfk",
+       "volume": 1300,
+       "cpc": 3.07
+      },
+      {
+       "text": "jfk car service",
+       "volume": 880,
+       "cpc": 3.14
+      },
+      {
+       "text": "jfk airport car service",
+       "volume": 590,
+       "cpc": 4.74
+      },
+      {
+       "text": "car service to jfk airport",
+       "volume": 590,
+       "cpc": 3.95
+      },
+      {
+       "text": "limo service to jfk",
+       "volume": 260,
+       "cpc": 3.55
+      },
+      {
+       "text": "jfk limo service",
+       "volume": 210,
+       "cpc": 4.32
+      },
+      {
+       "text": "limo to jfk",
+       "volume": 140,
+       "cpc": 3.17
+      },
+      {
+       "text": "car service to jfk from nj",
+       "volume": 110,
+       "cpc": 2.23
+      },
+      {
+       "text": "car service nj to jfk",
+       "volume": 50,
+       "cpc": 3.8
+      }
+     ],
+     "negatives": [
+      {
+       "why": "starts or ends in the city, where a ride leaves too little to pay for a click",
+       "words": [
+        "manhattan",
+        "midtown",
+        "brooklyn",
+        "queens",
+        "bronx",
+        "staten island",
+        "long island",
+        "nyc",
+        "new york city",
+        "connecticut",
+        "westchester"
+       ]
+      }
+     ],
+     "headlines": [
+      "New Jersey to JFK Car Service",
+      "NJ to JFK From {bergen>jfk}, All-In",
+      "Tolls and Gratuity Included",
+      "Cadillac Escalade, Every Time",
+      "One Fixed Price, No Surge",
+      "Met in Arrivals at JFK",
+      "We Follow Your Flight",
+      "{airport_wait} Minutes Waiting Included",
+      "Captain's Chairs and Wi-Fi",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead",
+      "{name}"
+     ],
+     "descriptions": [
+      "From your New Jersey door to any JFK terminal in a Cadillac Escalade, bags carried.",
+      "Tolls, airport parking and gratuity are in the price. What you confirm is what you pay.",
+      "Landing at JFK? Your chauffeur follows the flight and waits in arrivals to take you home.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    },
+    {
+     "name": "LaGuardia from New Jersey",
+     "path": "/airport-transfers/laguardia",
+     "rides": [
+      [
+       "bergen",
+       "lga"
+      ],
+      [
+       "essex",
+       "lga"
+      ],
+      [
+       "hudson",
+       "lga"
+      ],
+      [
+       "middlesex",
+       "lga"
+      ],
+      [
+       "morris",
+       "lga"
+      ],
+      [
+       "passaic",
+       "lga"
+      ],
+      [
+       "somerset",
+       "lga"
+      ],
+      [
+       "union",
+       "lga"
+      ]
+     ],
+     "display_path": [
+      "LaGuardia",
+      "New-Jersey"
+     ],
+     "keywords": [
+      {
+       "text": "laguardia car service",
+       "volume": 480,
+       "cpc": 4.08
+      },
+      {
+       "text": "laguardia airport car service",
+       "volume": 480,
+       "cpc": 5.96
+      },
+      {
+       "text": "car service to lga",
+       "volume": 260,
+       "cpc": 4.14
+      },
+      {
+       "text": "car service to laguardia",
+       "volume": 210,
+       "cpc": 4.14
+      },
+      {
+       "text": "car service to laguardia airport",
+       "volume": 170,
+       "cpc": 4.14
+      },
+      {
+       "text": "car service from nj to laguardia",
+       "volume": 20,
+       "cpc": 3.56
+      }
+     ],
+     "negatives": [
+      {
+       "why": "starts or ends in the city, where a ride leaves too little to pay for a click",
+       "words": [
+        "manhattan",
+        "midtown",
+        "brooklyn",
+        "queens",
+        "bronx",
+        "staten island",
+        "long island",
+        "nyc",
+        "new york city",
+        "connecticut",
+        "westchester"
+       ]
+      }
+     ],
+     "headlines": [
+      "NJ to LaGuardia Car Service",
+      "NJ to LaGuardia From {bergen>lga}",
+      "Both Crossings in the Price",
+      "Tolls and Gratuity Included",
+      "Cadillac Escalade, Every Time",
+      "One Fixed Price, No Surge",
+      "Met Inside at LaGuardia",
+      "We Follow Your Flight",
+      "{airport_wait} Minutes Waiting Included",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead",
+      "{name}"
+     ],
+     "descriptions": [
+      "From your New Jersey door to LaGuardia in a Cadillac Escalade, bags carried.",
+      "Both crossings, airport parking and gratuity are in the price. No surge at any hour.",
+      "Landing at LaGuardia? Your chauffeur follows the flight and meets you near baggage claim.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    },
+    {
+     "name": "New Jersey chauffeur",
+     "path": "/nj-limo-service",
+     "rides": [
+      [
+       "essex",
+       "manhattan"
+      ],
+      [
+       "morris",
+       "manhattan"
+      ],
+      [
+       "bergen",
+       "manhattan"
+      ],
+      [
+       "essex",
+       "jfk"
+      ],
+      [
+       "bergen",
+       "lga"
+      ],
+      [
+       "essex",
+       "ewr"
+      ],
+      [
+       "morris",
+       "ewr"
+      ]
+     ],
+     "display_path": [
+      "New-Jersey",
+      "Limo-Service"
+     ],
+     "keywords": [
+      {
+       "text": "limo service nj",
+       "volume": 390,
+       "cpc": 2.56
+      },
+      {
+       "text": "nj limo service",
+       "volume": 210,
+       "cpc": 2.55
+      },
+      {
+       "text": "limo service in nj",
+       "volume": 170,
+       "cpc": 2.56
+      },
+      {
+       "text": "airport limo service nj",
+       "volume": 210,
+       "cpc": null
+      },
+      {
+       "text": "airport car service nj",
+       "volume": 170,
+       "cpc": 2.11
+      },
+      {
+       "text": "nj airport car service",
+       "volume": 140,
+       "cpc": 3.71
+      },
+      {
+       "text": "black car service nj",
+       "volume": 140,
+       "cpc": 2.95
+      },
+      {
+       "text": "chauffeur service nj",
+       "volume": 90,
+       "cpc": 3.68
+      },
+      {
+       "text": "private car service nj",
+       "volume": 70,
+       "cpc": 2.65
+      },
+      {
+       "text": "executive car service nj",
+       "volume": 50,
+       "cpc": null
+      },
+      {
+       "text": "limo service bergen county",
+       "volume": 140,
+       "cpc": 2.88
+      },
+      {
+       "text": "bergen county limo service",
+       "volume": 70,
+       "cpc": 2.7
+      },
+      {
+       "text": "bergen county car service",
+       "volume": 90,
+       "cpc": 2.48
+      },
+      {
+       "text": "car service morristown nj",
+       "volume": 70,
+       "cpc": 4.7
+      },
+      {
+       "text": "car service summit nj",
+       "volume": 30,
+       "cpc": 6.1
+      },
+      {
+       "text": "car service short hills nj",
+       "volume": 20,
+       "cpc": 4.12
+      }
+     ],
+     "headlines": [
+      "New Jersey Limo Service",
+      "NJ Limo Service, Not a Stretch",
+      "Cadillac Escalade, Every Time",
+      "Essex County to JFK {essex>jfk}",
+      "Bergen to LaGuardia {bergen>lga}",
+      "Tolls and Gratuity Included",
+      "One Fixed Price, No Surge",
+      "A Chauffeur at Your NJ Door",
+      "Captain's Chairs and Wi-Fi",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead",
+      "{name}"
+     ],
+     "descriptions": [
+      "A Cadillac Escalade and a chauffeur from your New Jersey door to the airport or the city.",
+      "Tolls, congestion charges and gratuity included. What you confirm is what you pay.",
+      "Type your address and see your exact price before you reserve.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    },
+    {
+     "name": "Newark from New Jersey",
+     "status": "Paused",
+     "path": "/nj-limo-service",
+     "rides": [
+      [
+       "bergen",
+       "ewr"
+      ],
+      [
+       "essex",
+       "ewr"
+      ],
+      [
+       "hudson",
+       "ewr"
+      ],
+      [
+       "middlesex",
+       "ewr"
+      ],
+      [
+       "morris",
+       "ewr"
+      ],
+      [
+       "passaic",
+       "ewr"
+      ],
+      [
+       "somerset",
+       "ewr"
+      ],
+      [
+       "union",
+       "ewr"
+      ]
+     ],
+     "display_path": [
+      "Newark-Airport",
+      "New-Jersey"
+     ],
+     "why_paused": "The most searched, the least left per ride, and well served by cheaper cars. Switch it on only if the campaign can't spend its budget without it (ads/README.md, day 10).",
+     "keywords": [
+      {
+       "text": "car service to newark airport",
+       "volume": 1000,
+       "cpc": 2.85
+      },
+      {
+       "text": "newark airport car service",
+       "volume": 590,
+       "cpc": 6.17
+      },
+      {
+       "text": "car service to ewr",
+       "volume": 590,
+       "cpc": 4.9
+      },
+      {
+       "text": "limo service to newark airport",
+       "volume": 390,
+       "cpc": 5.66
+      },
+      {
+       "text": "limo to newark airport",
+       "volume": 320,
+       "cpc": 3.19
+      },
+      {
+       "text": "car service to newark airport from nj",
+       "volume": 170,
+       "cpc": 2.85
+      },
+      {
+       "text": "car service nj to newark airport",
+       "volume": 70,
+       "cpc": 2.85
+      }
+     ],
+     "negatives": [
+      {
+       "why": "starts or ends in the city, where a ride leaves too little to pay for a click",
+       "words": [
+        "manhattan",
+        "midtown",
+        "brooklyn",
+        "queens",
+        "bronx",
+        "staten island",
+        "long island",
+        "nyc",
+        "new york city",
+        "connecticut",
+        "westchester"
+       ]
+      }
+     ],
+     "headlines": [
+      "NJ to Newark Airport by Limo",
+      "Car Service to Newark Airport",
+      "Morris County to EWR {morris>ewr}",
+      "Cadillac Escalade, Every Time",
+      "Tolls and Gratuity Included",
+      "One Fixed Price, No Surge",
+      "We Follow Your Flight",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead",
+      "{name}"
+     ],
+     "descriptions": [
+      "From your New Jersey door to Terminal A, B or C in a Cadillac Escalade, bags carried.",
+      "Tolls, airport parking and gratuity are in the price. No surge at any hour.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    }
+   ]
+  }
+ ],
+ "negatives": [
+  {
+   "why": "looking for work, not a ride",
+   "words": [
+    "job",
+    "jobs",
+    "hiring",
+    "salary",
+    "career",
+    "careers",
+    "employment",
+    "driver wanted",
+    "cdl",
+    "license",
+    "licence",
+    "training",
+    "school",
+    "how to become",
+    "become a"
+   ]
+  },
+  {
+   "why": "renting or buying a car",
+   "words": [
+    "car rental",
+    "rental car",
+    "rental cars",
+    "rent a car",
+    "escalade rental",
+    "suv rental",
+    "self drive",
+    "for sale",
+    "lease",
+    "leasing",
+    "dealer",
+    "dealership",
+    "used",
+    "turo"
+   ]
+  },
+  {
+   "why": "a car we don't have",
+   "words": [
+    "party bus",
+    "stretch",
+    "hummer",
+    "bus",
+    "buses",
+    "shuttle",
+    "shuttles",
+    "sprinter",
+    "minibus",
+    "helicopter",
+    "motorcycle",
+    "wheelchair",
+    "rolls royce",
+    "prom"
+   ]
+  },
+  {
+   "why": "wants the lowest price",
+   "words": [
+    "cheap",
+    "cheapest",
+    "affordable",
+    "inexpensive",
+    "low cost",
+    "budget",
+    "discount",
+    "discounts",
+    "coupon",
+    "coupons",
+    "promo code",
+    "free"
+   ]
+  },
+  {
+   "why": "a taxi or a ride app",
+   "words": [
+    "uber",
+    "lyft",
+    "taxi",
+    "taxis",
+    "cab",
+    "cabs"
+   ]
+  },
+  {
+   "why": "wants a car at once: we need 8 hours",
+   "words": [
+    "now",
+    "right now",
+    "asap",
+    "same day",
+    "last minute",
+    "tonight",
+    "today",
+    "immediate"
+   ]
+  },
+  {
+   "why": "another company by name",
+   "words": [
+    "blacklane",
+    "carmel",
+    "dial 7",
+    "dial7",
+    "allstate",
+    "ridelux",
+    "empirecls",
+    "empire cls",
+    "bostoncoach",
+    "wheely",
+    "go airlink",
+    "supershuttle"
+   ]
+  },
+  {
+   "why": "car repair: \"car service\" means two things",
+   "words": [
+    "repair",
+    "repairs",
+    "mechanic",
+    "oil change",
+    "inspection",
+    "maintenance",
+    "tire",
+    "tires",
+    "brake",
+    "service center",
+    "car wash",
+    "detailing"
+   ]
+  },
+  {
+   "why": "trains, parking and information",
+   "words": [
+    "train",
+    "subway",
+    "airtrain",
+    "nj transit",
+    "parking",
+    "directions",
+    "map",
+    "reddit",
+    "how much to tip",
+    "phone number",
+    "insurance",
+    "software"
+   ]
+  }
+ ],
+ "compare": [
+  [
+   "manhattan",
+   "ewr"
+  ],
+  [
+   "ewr",
+   "manhattan"
+  ],
+  [
+   "manhattan",
+   "jfk"
+  ],
+  [
+   "manhattan",
+   "lga"
+  ],
+  [
+   "teb",
+   "manhattan"
+  ],
+  [
+   "manhattan",
+   "philadelphia"
+  ]
+ ]
+}

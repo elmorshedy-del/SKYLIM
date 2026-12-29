@@ -1,0 +1,395 @@
+Campaign,Campaign Type,Networks,Campaign Daily Budget,Bid Strategy Type,End Date,Campaign Status,EU political ads,AI Max,Text customization,Final URL expansion,Final URL suffix,Location,Ad Group,Max CPC,Ad Group Status,Keyword,Criterion Type,Headline 1,Headline 2,Headline 3,Headline 4,Headline 5,Headline 6,Headline 7,Headline 8,Headline 9,Headline 10,Headline 11,Headline 12,Headline 13,Headline 14,Headline 15,Description 1,Description 2,Description 3,Description 4,Path 1,Path 2,Final URL,Link Text,Description Line 1,Description Line 2,Callout text,Status
+Test 1 - NYC by the hour,Search,Google Search,18.00,Manual CPC,2027-01-31,Paused,Doesn't have EU political ads,Disabled,Disabled,Disabled,utm_source=google&utm_medium=cpc&utm_campaign=test1-nyc&utm_content={adgroupid}&utm_term={keyword},,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,United States,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,job,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,jobs,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,hiring,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,salary,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,career,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,careers,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,employment,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,driver wanted,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,cdl,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,license,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,licence,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,training,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,school,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,how to become,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,become a,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,car rental,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,rental car,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,rental cars,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,rent a car,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,escalade rental,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,suv rental,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,self drive,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,for sale,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,lease,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,leasing,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,dealer,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,dealership,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,used,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,turo,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,party bus,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,stretch,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,hummer,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,bus,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,buses,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,shuttle,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,shuttles,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,sprinter,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,minibus,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,helicopter,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,motorcycle,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,wheelchair,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,rolls royce,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,prom,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,cheap,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,cheapest,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,affordable,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,inexpensive,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,low cost,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,budget,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,discount,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,discounts,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,coupon,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,coupons,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,promo code,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,free,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,uber,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,lyft,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,taxi,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,taxis,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,cab,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,cabs,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,now,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,right now,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,asap,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,same day,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,last minute,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,tonight,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,today,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,immediate,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,blacklane,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,carmel,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,dial 7,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,dial7,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,allstate,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,ridelux,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,empirecls,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,empire cls,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,bostoncoach,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,wheely,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,go airlink,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,supershuttle,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,repair,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,repairs,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,mechanic,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,oil change,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,inspection,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,maintenance,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,tire,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,tires,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,brake,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,service center,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,car wash,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,detailing,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,train,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,subway,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,airtrain,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,nj transit,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,parking,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,directions,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,map,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,reddit,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,how much to tip,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,phone number,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,insurance,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,software,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,airport,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,jfk,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,laguardia,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,lga,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,newark,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,ewr,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,teterboro,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,airport transfer,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/pricing,See Every Price,By the hour or by the journey.,Tolls and gratuity in every price.,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/faq,Your Questions Answered,"Luggage, waiting, changes, payment.",Short answers before you reserve.,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/terms,Cancellation Terms,Free up to 24 hours before pickup.,Refunds go back to your card.,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/nj-limo-service,From New Jersey,"Every county, priced online.","To Manhattan, JFK and LaGuardia.",,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Onboard Wi-Fi,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Fast Phone Charging,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Up to 6 Guests,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Live Trip Sharing,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,6.70,Enabled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur service nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur service nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur service new york,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur service new york,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur service new york city,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur service new york city,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,chauffeur nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,private chauffeur nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,private chauffeur nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,private chauffeur new york,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,private chauffeur new york,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Chauffeur NYC,,,,,NYC Chauffeur by the Hour,"$150 an Hour, All-In","3 Hours, $450 All-In",Your Chauffeur Waits for You,"Cadillac Escalade, Every Time",Your Office Between Meetings,Gratuity Already Included,Private Chauffeur in New York,"Roadshows, Dinners, Long Days","See Your Price, Reserve Online",Please Book 8 Hours Ahead,Celeste Luxury Limo,,,,A chauffeur and a Cadillac Escalade that stay with you from one meeting to the next.,"$150 an hour, 3-hour minimum. Gratuity, tolls and congestion charges are in the price.",Add a stop or move a meeting within your hours. The price does not change.,Reserve online at least 8 hours ahead. Cancel free up to 24 hours before pickup.,Chauffeur,By-the-Hour,https://celesteluxurylimo.com/nyc-chauffeur-service,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,6.70,Enabled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,private driver nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,private driver nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,personal driver nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,personal driver nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hourly car service nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hourly car service nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hourly car service new york,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hourly car service new york,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,car service by the hour nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,car service by the hour nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hire a driver nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hire a driver nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,car and driver nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,car and driver nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hourly limo service nyc,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,hourly limo service nyc,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NYC by the hour,,,,,,,,,,,,,Driver by the hour NYC,,,,,"Private Driver in NYC, Hourly",Car and Driver by the Hour,"$150 an Hour, All-In","3-Hour Minimum, $450","One Driver, All Day if Needed","Cadillac Escalade, Every Time",Captain's Chairs and Wi-Fi,Gratuity Already Included,"Meetings, Dinners, Shows","See Your Price, Reserve Online",Please Book 8 Hours Ahead,Celeste Luxury Limo,,,,"Your driver waits nearby between stops, in a Cadillac Escalade for up to 6 guests.","$150 an hour, 3-hour minimum. Gratuity, tolls and congestion charges are in the price.",Plans change. Add a stop within your hours and the price stays the same.,Reserve online at least 8 hours ahead. Cancel free up to 24 hours before pickup.,Private-Driver,By-the-Hour,https://celesteluxurylimo.com/nyc-chauffeur-service,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,Search,Google Search,12.00,Manual CPC,2027-01-31,Paused,Doesn't have EU political ads,Disabled,Disabled,Disabled,utm_source=google&utm_medium=cpc&utm_campaign=test1-nj&utm_content={adgroupid}&utm_term={keyword},,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Bergen County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Essex County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Hudson County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Middlesex County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Morris County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Passaic County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Somerset County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,"Union County, New Jersey, United States",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,job,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,jobs,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,hiring,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,salary,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,career,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,careers,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,employment,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,driver wanted,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,cdl,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,license,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,licence,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,training,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,school,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,how to become,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,become a,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,car rental,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,rental car,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,rental cars,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,rent a car,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,escalade rental,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,suv rental,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,self drive,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,for sale,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,lease,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,leasing,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,dealer,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,dealership,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,used,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,turo,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,party bus,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,stretch,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,hummer,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,bus,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,buses,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,shuttle,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,shuttles,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,sprinter,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,minibus,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,helicopter,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,motorcycle,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,wheelchair,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,rolls royce,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,prom,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,cheap,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,cheapest,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,affordable,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,inexpensive,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,low cost,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,budget,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,discount,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,discounts,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,coupon,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,coupons,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,promo code,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,free,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,uber,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,lyft,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,taxi,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,taxis,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,cab,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,cabs,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,now,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,right now,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,asap,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,same day,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,last minute,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,tonight,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,today,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,immediate,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,blacklane,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,carmel,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,dial 7,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,dial7,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,allstate,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,ridelux,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,empirecls,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,empire cls,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,bostoncoach,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,wheely,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,go airlink,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,supershuttle,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,repair,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,repairs,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,mechanic,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,oil change,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,inspection,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,maintenance,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,tire,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,tires,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,brake,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,service center,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,car wash,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,detailing,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,train,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,subway,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,airtrain,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,nj transit,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,parking,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,directions,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,map,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,reddit,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,how much to tip,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,phone number,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,insurance,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,software,Campaign Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/pricing,See Every Price,"A map of prices, town by town.",Tolls and gratuity in every price.,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/airport-transfers/jfk,JFK From New Jersey,"Every terminal, one price.",From $245 from Bergen County.,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/airport-transfers/laguardia,LaGuardia Transfers,Both crossings in the price.,From $210 from Bergen County.,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,https://celesteluxurylimo.com/faq,Your Questions Answered,"Luggage, waiting, changes, payment.",Short answers before you reserve.,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Airport Parking Included,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Up to 6 Guests,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Child Seat on Request,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Live Trip Sharing,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,3.20,Enabled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service to jfk,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service to jfk,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,jfk car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,jfk car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,jfk airport car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,jfk airport car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service to jfk airport,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service to jfk airport,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,limo service to jfk,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,limo service to jfk,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,jfk limo service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,jfk limo service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,limo to jfk,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,limo to jfk,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service to jfk from nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service to jfk from nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service nj to jfk,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,car service nj to jfk,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,manhattan,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,midtown,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,brooklyn,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,queens,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,bronx,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,staten island,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,long island,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,nyc,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,new york city,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,connecticut,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,westchester,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,JFK from New Jersey,,,,,New Jersey to JFK Car Service,"NJ to JFK From $245, All-In",Tolls and Gratuity Included,"Cadillac Escalade, Every Time","One Fixed Price, No Surge",Met in Arrivals at JFK,We Follow Your Flight,45 Minutes Waiting Included,Captain's Chairs and Wi-Fi,"See Your Price, Reserve Online",Please Book 8 Hours Ahead,Celeste Luxury Limo,,,,"From your New Jersey door to any JFK terminal in a Cadillac Escalade, bags carried.","Tolls, airport parking and gratuity are in the price. What you confirm is what you pay.",Landing at JFK? Your chauffeur follows the flight and waits in arrivals to take you home.,Reserve online at least 8 hours ahead. Cancel free up to 24 hours before pickup.,JFK,New-Jersey,https://celesteluxurylimo.com/airport-transfers/jfk,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,3.40,Enabled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,laguardia car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,laguardia car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,laguardia airport car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,laguardia airport car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service to lga,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service to lga,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service to laguardia,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service to laguardia,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service to laguardia airport,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service to laguardia airport,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service from nj to laguardia,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,car service from nj to laguardia,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,manhattan,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,midtown,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,brooklyn,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,queens,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,bronx,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,staten island,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,long island,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,nyc,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,new york city,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,connecticut,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,westchester,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,LaGuardia from New Jersey,,,,,NJ to LaGuardia Car Service,NJ to LaGuardia From $210,Both Crossings in the Price,Tolls and Gratuity Included,"Cadillac Escalade, Every Time","One Fixed Price, No Surge",Met Inside at LaGuardia,We Follow Your Flight,45 Minutes Waiting Included,"See Your Price, Reserve Online",Please Book 8 Hours Ahead,Celeste Luxury Limo,,,,"From your New Jersey door to LaGuardia in a Cadillac Escalade, bags carried.","Both crossings, airport parking and gratuity are in the price. No surge at any hour.",Landing at LaGuardia? Your chauffeur follows the flight and meets you near baggage claim.,Reserve online at least 8 hours ahead. Cancel free up to 24 hours before pickup.,LaGuardia,New-Jersey,https://celesteluxurylimo.com/airport-transfers/laguardia,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,2.10,Enabled,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,limo service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,limo service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,nj limo service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,nj limo service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,limo service in nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,limo service in nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,airport limo service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,airport limo service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,airport car service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,airport car service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,nj airport car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,nj airport car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,black car service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,black car service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,chauffeur service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,chauffeur service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,private car service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,private car service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,executive car service nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,executive car service nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,limo service bergen county,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,limo service bergen county,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,bergen county limo service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,bergen county limo service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,bergen county car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,bergen county car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,car service morristown nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,car service morristown nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,car service summit nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,car service summit nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,car service short hills nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,car service short hills nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,New Jersey chauffeur,,,,,New Jersey Limo Service,"NJ Limo Service, Not a Stretch","Cadillac Escalade, Every Time",Essex County to JFK $300,Bergen to LaGuardia $210,Tolls and Gratuity Included,"One Fixed Price, No Surge",A Chauffeur at Your NJ Door,Captain's Chairs and Wi-Fi,"See Your Price, Reserve Online",Please Book 8 Hours Ahead,Celeste Luxury Limo,,,,A Cadillac Escalade and a chauffeur from your New Jersey door to the airport or the city.,"Tolls, congestion charges and gratuity included. What you confirm is what you pay.",Type your address and see your exact price before you reserve.,Reserve online at least 8 hours ahead. Cancel free up to 24 hours before pickup.,New-Jersey,Limo-Service,https://celesteluxurylimo.com/nj-limo-service,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,2.20,Paused,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service to newark airport,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service to newark airport,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,newark airport car service,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,newark airport car service,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service to ewr,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service to ewr,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,limo service to newark airport,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,limo service to newark airport,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,limo to newark airport,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,limo to newark airport,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service to newark airport from nj,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service to newark airport from nj,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service nj to newark airport,Exact,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,car service nj to newark airport,Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,Enabled
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,manhattan,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,midtown,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,brooklyn,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,queens,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,bronx,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,staten island,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,long island,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,nyc,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,new york city,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,connecticut,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,westchester,Negative Phrase,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Test 1 - NJ to JFK and LaGuardia,,,,,,,,,,,,,Newark from New Jersey,,,,,NJ to Newark Airport by Limo,Car Service to Newark Airport,Morris County to EWR $175,"Cadillac Escalade, Every Time",Tolls and Gratuity Included,"One Fixed Price, No Surge",We Follow Your Flight,"See Your Price, Reserve Online",Please Book 8 Hours Ahead,Celeste Luxury Limo,,,,,,"From your New Jersey door to Terminal A, B or C in a Cadillac Escalade, bags carried.","Tolls, airport parking and gratuity are in the price. No surge at any hour.",Reserve online at least 8 hours ahead. Cancel free up to 24 hours before pickup.,,Newark-Airport,New-Jersey,https://celesteluxurylimo.com/nj-limo-service,,,,,Enabled

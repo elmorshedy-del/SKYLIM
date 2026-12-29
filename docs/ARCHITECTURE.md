@@ -47,6 +47,8 @@ tools/rate_model.py     the prices for owner review: rules, before and after on 
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
 tools/make_images.py    renders the share image, logo and icons from the logo → static/*.png, favicon.ico
 tools/live_check.py     after a deploy: read-only checks that the live site serves the new code
+tools/google_ads.py     the Google Ads in ads/: what a ride leaves, checks on every word and price, the import file, reports
+                        (used by the google-ads agent, .claude/agents/google-ads.md; the plan: ads/README.md)
 docs/TEST-AGENT.md      how a test agent checks a change, the same way every time, and deploys it once green
 ```
 
