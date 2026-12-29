@@ -57,22 +57,22 @@ def emails(booking_id) -> dict[str, dict]:
 def test_default_terms_are_worded_the_same_everywhere():
     p = policy.default()
     assert p.pairs() == [[24, 100]]
-    assert p.summary() == "Cancel up to 24 hours before pickup for a full refund. Later cancellations are not refunded."
-    assert p.headline() == "Free cancellation up to 24 hours before pickup" and p.title() == "Free Cancellation"
+    assert p.summary() == "Cancel at least 24 hours before pickup for a full refund. Cancellations after that deadline are non-refundable."
+    assert p.headline() == "Free cancellation until 24 hours before pickup" and p.title() == "Free Cancellation"
     assert p.details() == p.summary() + " " + p.how_to_cancel()
     assert "link in your confirmation email" in p.how_to_cancel()
 
 
 def test_wording_follows_the_windows():
     assert terms((48, 100), (24, 50)).summary() == (
-        "Cancel up to 48 hours before pickup for a full refund, or up to 24 hours before for a 50% refund. "
-        "Later cancellations are not refunded.")
+        "Cancel at least 48 hours before pickup for a full refund, or at least 24 hours before for a 50% refund. "
+        "Cancellations after that deadline are non-refundable.")
     assert terms((168, 100), (0, 25)).summary() == (
-        "Cancel up to 7 days before pickup for a full refund. Later cancellations are refunded 25%.")
+        "Cancel at least 7 days before pickup for a full refund. Cancellations after that deadline are eligible for a 25% refund.")
     assert terms((0, 100)).summary() == "Cancel any time before pickup for a full refund."
     assert terms((0, 100)).headline() == "Free cancellation until pickup"
     half = terms((72, 50))
-    assert half.headline() == "50% refundable up to 72 hours before pickup" and half.title() == "Cancellation Terms"
+    assert half.headline() == "50% refundable until 72 hours before pickup" and half.title() == "Cancellation Terms"
     assert terms().summary() == "Reservations are non-refundable once paid."
     assert terms().headline() == "Non-refundable once paid"
     assert [span(h) for h in (1, 24, 72, 96, 168, 720)] == [
@@ -249,7 +249,7 @@ def test_owner_previews_then_saves_new_refund_windows(admin):
     form = {"hours_0": "48", "percent_0": "100", "hours_1": "24", "percent_1": "50%", "action": "preview"}
     preview = admin.post("/admin/policy", data=form)
     assert preview.status_code == 200 and "Preview: riders will read" in preview.text
-    assert "or up to 24 hours before for a 50% refund" in preview.text and "Not saved yet." in preview.text
+    assert "or at least 24 hours before for a 50% refund" in preview.text and "Not saved yet." in preview.text
     with tx() as conn:
         assert not policy.owner_saved(conn)
     saved = admin.post("/admin/policy", data={**form, "action": "save"}, follow_redirects=False)
