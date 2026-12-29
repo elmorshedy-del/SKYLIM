@@ -423,17 +423,14 @@ def fares_note() -> str:
 
 
 def fares() -> str:
-    """The hourly rate beside the popular journeys, each tappable for its live price: the Pricing page's fares."""
+    """The unique hourly fare and reservation action for the Pricing page."""
     hour = prices.hourly()
-    return f"""<div class="pricing-in">
-    <div class="hourly-card">
+    return f"""<div class="hourly-card">
       <p class="kicker">By the hour</p>
       <p class="hourly-price num"{_offer_attr(hour.offer)}>{_offer_price(hour)}<span>/hour</span></p>
       <p>All-inclusive, {P['hourly_min_hours']}-hour minimum. Your chauffeur stays with you between appointments.</p>
       <a class="btn btn-dark" href="#reserve" data-service="hourly" data-track="hourly_cta">Reserve by the hour</a>
-    </div>
-    <ul class="journeys">{journey_items(data.POPULAR_JOURNEYS)}</ul>
-  </div>"""
+    </div>"""
 
 
 def insurance() -> str:
