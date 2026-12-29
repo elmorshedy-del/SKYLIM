@@ -180,35 +180,34 @@ STARS = {
     # shows a question only while spending or referrals are switched on.
     "faqs": [
         {"q": "What are Celeste Stars?",
-         "a": "Our thank-you for riding with us. You earn {earn_rate} for every $1 you pay ({percent_back} back), and "
-              "each Star is worth {star_value}, so your balance always reads in dollars. There is no account or "
-              "password: your Stars belong to the email you book with."},
+         "a": "Celeste Stars is our rewards program. Earn {earn_rate} for every $1 spent ({percent_back} back). "
+              "Each Star is worth {star_value} toward a future fare, and your balance also shows its dollar value. No separate account or "
+              "password is required; Stars are linked to your booking email address."},
         {"q": "How do I earn them?",
-         "a": "Stars are added once your ride is complete, on what you actually paid, after any Stars, discounts or "
-              "refunds. Your first completed ride adds a welcome {welcome}. Riders who travel more earn more: "
+         "a": "Stars are earned after a completed, paid ride, based on the amount you paid after any Stars, discounts or "
+              "refunds. Your first completed ride earns a welcome bonus of {welcome}. Higher membership tiers earn more: "
               "{tiers}, based on what you paid in the last {status_months} months."},
         {"q": "How do I use them?", "when": "spend",
-         "a": "Once you have {spend_min}, choose “Use my Stars” when you reserve. They go towards your fare in steps "
-              "of {spend_step}, up to {spend_max_percent} of a fare, and you see the dollars taken off and the new "
-              "total before you pay."},
+         "a": "Once your balance reaches {spend_min}, select “Use my Stars” when booking. Redeem Stars in increments "
+              "of {spend_step}, up to {spend_max_percent} of the fare. The discount and revised "
+              "total are shown before you pay."},
         {"q": "Why am I asked for a code?", "when": "spend",
-         "a": "To keep your Stars yours. The first time you use them on a new phone or computer, we email a 6-digit "
-              "code to the address you book with. Opening the Stars link in any of our emails does the same."},
+         "a": "For your security, we verify your email address before you redeem Stars on a new device. We send a six-digit "
+              "code to your booking email address. You can also verify using the Stars link in our emails."},
         {"q": "What happens to my Stars if I cancel?",
-         "a": "Stars follow the money. If your trip is refunded in full, every Star you used comes back; a partial "
-              "refund brings back the same share. A trip cancelled before payment returns them all."},
+         "a": "If you receive a full refund, all Stars redeemed for that ride are restored. A partial "
+              "refund restores a proportional amount. If you cancel before paying, all redeemed Stars are restored. If no refund is due, redeemed Stars are not restored."},
         {"q": "Do Stars expire?",
-         "a": "Only after {expiry_months} months without a completed ride, and we email you {reminder_days} days "
-              "before. Any completed ride keeps your whole balance."},
+         "a": "Stars expire after {expiry_months} months without a completed ride. We email a reminder {reminder_days} days "
+              "before expiration. Any completed ride resets the expiration period for your full balance."},
         {"q": "How do referrals work?", "when": "referrals",
-         "a": "Share your link from My Stars. A friend new to {brand} gets {friend_percent} off their first ride, up "
-              "to {friend_max}. You earn {referrer_rate} for every $1 they pay in their first {referrer_months} "
-              "months, up to {referrer_cap_friend} per friend and {referrer_cap_year} a year."},
+         "a": "Share your link from My Stars. A new {brand} customer receives up to {friend_percent} off their first ride (maximum {friend_max}). You earn {referrer_rate} for every $1 they pay during their first {referrer_months} "
+              "months, up to {referrer_cap_friend} per friend and {referrer_cap_year} per year. Referral rewards are subject to the program terms."},
         {"q": "Can I swap Stars for cash or give them to someone?",
-         "a": "Stars have no cash value and can't be sold or transferred. A family sharing one email shares one "
-              "balance, and if you book with both a work and a personal email, ask us and we'll combine them."},
+         "a": "Stars have no cash value and cannot be sold or transferred. Bookings made under one email address share one "
+              "balance. If you use both a work and personal email address, contact us to request that your balances be combined."},
         {"q": "Who collects the Stars when someone books for me?",
-         "a": "The Stars go to the email on the booking."},
+         "a": "Stars are credited to the email address associated with the booking."},
     ],
 }
 
@@ -670,7 +669,7 @@ PAYMENT = {
 # ------------------------------------------------------------------- voice
 VOICE = {
     "mantra": "No surprises.",                   # internal test for every decision
-    "tagline": "Travel Beautifully. Arrive Composed.",
+    "tagline": "Time Well Traveled.",
     "tagline_alternatives": ["Set before you sit.", "Your time, attended to."],
     "promise": "What You Can Expect on Every Ride.",
     "tone": "Five-star hospitality: composed, precise, warm, discreet. Short sentences. No exclamation marks. "
@@ -714,43 +713,57 @@ INCLUDED = [
 # The FAQ page (/faq): what a guest actually asks before reserving, in the order they ask it, each answered once —
 # no two answers repeat a fact (tested). Figures in braces are filled from the rates at build time (seo.fill).
 FAQS = [
-    ("Where do you operate?",
-     "Across New Jersey, New York City, Westchester, Long Island, Fairfield County and Philadelphia — including "
-     "Newark, JFK, LaGuardia, Teterboro, Morristown and Westchester airports. For anything further, ask; we "
-     "arrange long-distance journeys regularly."),
-    ("What does the price include?",
-     "Tolls, congestion charges, airport parking and gratuity. Every journey has one fixed price for your route, "
-     "with no surge, and the price you confirm is the price you pay."),
-    ("What vehicle will arrive?",
-     "A Cadillac Escalade, not a stretch limousine, with second-row captain's chairs, a panoramic sunroof and "
-     "onboard Wi-Fi, for up to six guests."),
-    ("How much luggage fits?",
-     "With all six seats in use, 2 large checked bags and 3 carry-ons. With four guests, part of the third row "
-     "folds for 4 large bags and 4 carry-ons; with up to three, it folds for 6 large bags and 4 carry-ons. The "
-     "booking form shows you instantly whether your luggage fits."),
-    ("Is a child seat available?",
-     "Yes, on request at no charge. Tell us the child's age and weight when you reserve and we will confirm the fit."),
-    ("Can I keep the car for the day?",
-     "Yes. Book by the hour and your chauffeur stays with you between meetings — plans can change on the day. "
-     "There is a {hourly_min}-hour minimum."),
-    ("What if my flight is delayed?",
-     "We follow your flight number — or tail number, for private flights — so a delay moves your pickup with it "
-     "whenever the calendar allows. {airport_wait} minutes of waiting are included at every airport pickup."),
-    ("How will I find my chauffeur?",
-     "At the airport, your chauffeur waits inside near baggage claim, or at the curb if you prefer, or at your FBO. "
-     "For every pickup, your private trip page shows their name, the vehicle and its plate — and, once they set "
-     "off, where the car is."),
-    ("How quickly is my reservation confirmed?",
-     "The moment payment clears: we only offer times we can keep, and your confirmation arrives by email straight "
-     "away. Journeys we arrange personally are confirmed by us, typically within the hour."),
-    ("Is it safe to pay online?",
-     "Yes. Stripe processes your payment and emails your receipt; Celeste never sees or stores your card number. "
-     "Your details are used only for your journey, and trip links are private and expire."),
-    ("Can I change my ride after booking?",
-     "Yes, up to {change_notice} before pickup, on your private trip page: add or remove stops, change the drop-off, add "
-     "time by the hour, or choose where we meet you. You see the new total before anything changes, and pay or get "
-     "back only the difference; one nearby stop is on us. To change the pickup time, call us."),
+    ("Where does Celeste operate?",
+     "We serve New Jersey, New York City, Westchester, Long Island, Fairfield County and Philadelphia, including "
+     "major commercial and private airports. Contact us to arrange a journey outside our usual service area."),
+    ("How do I make a reservation?",
+     "Select Reserve, enter your trip details and choose an available pickup time. Trips with an online fare can be "
+     "reserved and paid for online. If a trip requires individual arrangements, submit a request and we will confirm availability "
+     "and send you a quote or secure payment link."),
+    ("What is included in my fare?",
+     "Your quoted fare includes tolls, applicable congestion charges, airport parking and gratuity. "
+     "There is no surge pricing. Your confirmed fare applies to the booked itinerary."),
+    ("What vehicle will I travel in?",
+     "Every Celeste ride is in a Cadillac Escalade with individual second-row captain’s chairs, a panoramic sunroof, "
+     "high-speed Wi-Fi and complimentary refreshments. The vehicle seats up to six passengers."),
+    ("How much luggage can I bring?",
+     "For five or six passengers: 2 large suitcases and 3 carry-ons. For four: 4 large suitcases and 4 carry-ons. "
+     "For up to three: 6 large suitcases and 4 carry-ons. Specify your luggage count in the reservation form to confirm capacity."),
+    ("Are child seats available?",
+     "Yes, on request at no additional charge. Include your child's age and weight when booking so we can confirm "
+     "that a suitable seat is available."),
+    ("Can I reserve a chauffeur by the hour?",
+     "Yes. Your chauffeur remains at your disposal between appointments, stops or events. Hourly reservations "
+     "have a {hourly_min}-hour minimum."),
+    ("What happens if my flight is delayed?",
+     "We monitor your flight using the flight number or, for private aviation, the tail number. We adjust your "
+     "pickup time when availability permits. Airport pickups include {airport_wait} minutes of complimentary waiting time."),
+    ("How do I meet my chauffeur?",
+     "At commercial airports, choose meet-and-greet near baggage claim or curbside pickup. For private flights, "
+     "we meet you at your FBO or planeside where permitted. Your private trip page shows your chauffeur’s name, "
+     "vehicle details and license plate."),
+    ("Can I track my trip and share it with someone?",
+     "Yes. Follow your chauffeur’s arrival and trip status in real time from your private trip page. "
+     "You can also create a location-only link to share with someone meeting you."),
+    ("When is my booking confirmed?",
+     "Your reservation is confirmed after successful payment. Your confirmation and receipt are emailed to you, "
+     "with a link to manage your trip. For trips arranged individually, we first confirm availability and send a payment link."),
+    ("How can I pay for my reservation?",
+     "Payments are processed through Stripe’s secure payment gateway using industry-standard encryption. "
+     "Pay by credit or debit card, Apple Pay or Google Pay, or choose installments with Klarna. "
+     "Klarna’s eligibility criteria and terms apply."),
+    ("Can I change my reservation?",
+     "You can make eligible itinerary changes through your private trip page at least {change_notice} before pickup. "
+     "Add or remove stops, change your destination, extend hourly service or update meeting arrangements. "
+     "Review the revised fare before confirming; only the difference is charged or refunded. One nearby stop is "
+     "complimentary. To change your pickup time, contact us directly."),
     ("What is your cancellation policy?", "{cancellation}"),   # worded from the policy in force (/admin)
+    ("How do Celeste Stars work?",
+     "Celeste Stars is our rewards program. Earn Stars on completed, paid trips and use them toward future fares "
+     "under the program terms. Your rewards are linked to the email address you use to book."),
+    ("Is Celeste insured?",
+     "The Celeste Escalade carries commercial for-hire insurance. Coverage is subject to the policy’s terms, "
+     "conditions and exclusions."),
 ]
 
 # Only real, attributable reviews, published with the client's permission. None yet.
