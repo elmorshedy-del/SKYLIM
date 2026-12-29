@@ -1,7 +1,7 @@
 """Celeste Stars on the home page: the program and, apart from it, referrals (the owner's design draft,
 docs/design-drafts/celeste-stars-and-referrals).
 
-Built pages carry a placeholder (page.STARS_SLOT) after The Celeste Standard; the server puts this section in its
+Built pages carry a placeholder (page.STARS_SLOT) after Payment and Cancellation; the server puts this section in its
 place on every request (app/web/site.py), from the Stars settings in force, so the home page follows the owner's
 switches in /admin: nothing while the program is off, no word about using Stars at reservation while spending is
 off, and no referral band while referrals are off. Every figure comes from the settings, none is written here.

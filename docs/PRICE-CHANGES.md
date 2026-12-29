@@ -54,6 +54,22 @@ the test request's `Approve:` line.
 
 ---
 
+## December 29, 2026: a page's text quotes the price its list shows
+
+- **No price changed.** The airport and New Jersey pages listed today's price ($150, regular $170 struck through) and
+  then answered "From $170 one way" further down, because copy quoted the regular price so that it would still be true
+  after the introductory offer. A rider read two prices for one ride. The answers now quote today's, end with
+  "Introductory rate: 10% off our regular prices until January 31, 2027.", and go back to the regular price by
+  themselves when the offer ends, as the lists do (`data-later`, static/site.js).
+- The same words go to search engines (the FAQ's structured data), so what Google quotes matches the page. They are
+  refreshed by a deploy: deploy once after January 31, 2027. `pricing.md` and the rates in the structured data still
+  give the regular price.
+- The home page opens with "Airport rides from $150": the lowest of the popular airport journeys
+  (`prices.airport_from`), going back to the regular price in the same way.
+- In code: `seo.priced` gives a sentence as it reads now and once the offer has ended; `{offer_line}` is worded for
+  copy at today's prices, and is added by itself to an answer that quotes one. Tests: tests/test_one_price.py.
+- **To undo:** revert the commit "A page's text quotes the price its list shows", then deploy.
+
 ## December 29, 2026: the New York City page says today's hourly price in its text
 
 - **No price changed.** `/nyc-chauffeur-service` wrote only the regular rate in its sentences ("$170 per hour") while

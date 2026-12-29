@@ -32,6 +32,14 @@ def _to(anchor: str, local: frozenset) -> str:
 _money = prices.money
 
 
+def copy_html(copy: prices.Copy) -> str:
+    """Words that quote a price, as HTML: today's, marked with the regular ones site.js puts back when the launch
+    offer ends."""
+    if not copy.ends:
+        return e(copy.now)
+    return f'<span data-offer-ends="{e(copy.ends)}" data-later="{e(copy.later)}">{e(copy.now)}</span>'
+
+
 def head(kicker: str, h2_id: str, h2: str, aside: str = "", *, centered: bool = False) -> str:
     """A section's opening: kicker over heading, and optionally a short passage (HTML) set to the right."""
     side = f'<div class="sec-aside">{aside}</div>' if aside else ""
@@ -217,10 +225,20 @@ def hero() -> str:
 <section class="hero frame paused" aria-labelledby="hero-h">
   <div class="hero-copy">
     <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br><em>Door&nbsp;to&nbsp;Door.</em></h1>
-    <p class="lede">At Celeste, every pickup is a Cadillac Escalade outfitted with captain’s chairs, fast Wi-Fi, first-class cabin amenities, and live ride tracking. Dialed-in for executives, roomy enough for the whole family, and priced so you don’t need an expense account to book one.</p>
+    <p class="lede">A Cadillac Escalade and a chauffeur who follows your flight. Tolls, parking and gratuity are in the price. <span class="nw">The quote is the receipt.</span></p>
+    <div class="hero-go"><a class="btn btn-line" href="#reserve" data-track="hero_price">See your price</a>{_airport_from()}</div>
   </div>
   <div class="hero-visual">{slides}</div>
 </section>"""
+
+
+def _airport_from() -> str:
+    """"Airport rides from $150" beside the hero's button; '' if none is priced instantly."""
+    fare = prices.airport_from()
+    if not fare:
+        return ""
+    now, later = (f"Airport rides from {_money(c)}" for c in (fare.cents, fare.list_cents))
+    return f'<span class="hero-from">{copy_html(prices.Copy(now, later, fare.offer["ends"] if fare.offer else ""))}</span>'
 
 
 def services() -> str:
@@ -367,7 +385,7 @@ ESTIMATE_NOTE = ("" if P["approved"] else
 
 # The introductory offer on built pages. Pages are generated ahead of time, so every offer price carries its
 # end date (data-offer-ends) and site.js puts the regular price back once it has passed, even before the
-# next build. Text copy always quotes regular prices. Every price here is marketing/prices.py's.
+# next build; words that quote a price do the same (copy_html). Every price here is marketing/prices.py's.
 def _offer_price(fare: prices.Fare) -> str:
     if not fare.offer:
         return f'<b class="num">{_money(fare.list_cents)}</b>'
@@ -549,9 +567,12 @@ def arrange_form() -> str:
     </form>"""
 
 
-def faq_items(items: list[tuple[str, str]]) -> str:
+def faq_items(items: list[tuple[str, str | prices.Copy]]) -> str:
     """Questions that open to their answers, the first one open."""
-    return "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{policy_text.answer(a)}</p>'
+    def answer(a: str | prices.Copy) -> str:
+        return copy_html(a) if isinstance(a, prices.Copy) and a.ends else \
+            policy_text.answer(a.now if isinstance(a, prices.Copy) else a)
+    return "".join(f'<details{" open" if i == 0 else ""}><summary>{e(q)}</summary><p>{answer(a)}</p>'
                    '</details>' for i, (q, a) in enumerate(items))
 
 
@@ -560,7 +581,7 @@ def anything_else() -> str:
     return f'Anything else? <a href="mailto:{e(data.BRAND["email"])}">{e(data.BRAND["email"])}</a>'
 
 
-def faq(items: list[tuple[str, str]], heading: str = "Before You Reserve.") -> str:
+def faq(items: list[tuple[str, str | prices.Copy]], heading: str = "Before You Reserve.") -> str:
     """A landing page's own questions. The site's questions (data.FAQS) are the FAQ page."""
     return f"""
 <section class="sec questions" id="faq" aria-labelledby="faq-h">

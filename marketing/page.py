@@ -68,8 +68,9 @@ def render() -> str:
     body = "".join([
         sections.header(),
         '<main id="main">',
-        sections.hero(), sections.services(), sections.escalade_showcase(), STARS_SLOT,
-        sections.insurance(), sections.secure(), sections.realtime(), sections.closing(),
+        # what a first-time rider needs to know before the rewards: where the car is, that it is insured, how to cancel
+        sections.hero(), sections.services(), sections.escalade_showcase(), sections.realtime(),
+        sections.insurance(), sections.secure(), STARS_SLOT, sections.closing(),
         "</main>",
         sections.footer(),
         sections.reserve_dialog(sections.HOME_POINTS), sections.contact_dialog(),

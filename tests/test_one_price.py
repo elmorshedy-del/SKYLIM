@@ -14,6 +14,7 @@ import json
 import re
 from dataclasses import replace
 from datetime import datetime, timedelta
+from html import escape, unescape
 from pathlib import Path
 
 import pytest
@@ -194,8 +195,8 @@ def test_a_route_no_licence_covers_is_on_request_everywhere(licences):
 # ------------------------------------------------------------------ change data.PRICING, every page follows
 def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
     """The owner raises the minimum fare to $400 and the hourly rate to $175, in data.PRICING alone: a quote, the
-    Pricing page, its fare map, pricing.md and the prices in the copy all follow. The copy and pricing.md quote the
-    regular price: for $175 an hour while the offer runs, $195 (rates.regular_cents)."""
+    Pricing page, its fare map, pricing.md and the prices in the copy all follow. pricing.md quotes the regular
+    price, as seo.fill does: for $175 an hour while the offer runs, $195 (rates.regular_cents)."""
     owner_sets("tariff", "minimum_cents", 40_000)
     owner_sets("hourly_cents", 17_500)
     cat = get_catalog()
@@ -213,6 +214,52 @@ def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
     assert seo.fill(f"{{{a}>{b}}}") == prices.money(prices.journey(a, b).list_cents)
     html = site.render_menu(PRICING_PAGE)
     assert prices.money(prices.hourly().list_cents) in html and prices.money(regular_hour) in html
+
+
+@pytest.mark.parametrize("at", [DURING, AFTER], ids=["offer-time", "after-the-offer"])
+def test_a_pages_answers_quote_the_prices_its_list_shows(monkeypatch, at):
+    """A price in a landing page's answer is the one its list shows: today's while the introductory offer runs, saying
+    what the offer is, with the regular one ready for site.js to put back when it ends; the regular one alone after it.
+    Search engines are given the same words. (The Newark page once listed $150 and answered "From $170 one way".)"""
+    monkeypatch.setattr(prices, "now", lambda: at)
+    offer, dollars_in, quoted = prices.offer(), re.compile(r"\$\d{1,3}(?:,\d{3})*"), 0
+    for p in landing_pages.PAGES:
+        html = site.render_landing(p)
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))["@graph"]
+        given = {q["name"]: q["acceptedAnswer"]["text"] for n in graph if n["@type"] == "FAQPage" for q in n["mainEntity"]}
+        for q, a in p["faqs"]:
+            fares = [prices.journey(*t) for t in TOKEN.findall(a)] + [prices.hourly()] * a.count("{hourly}")
+            by_the_hour = "{hourly_today}" in a                          # names the offer itself (prices.hourly_words)
+            if not fares and not by_the_hour:
+                continue
+            answer = html.split(f"<summary>{escape(seo.fill(q))}</summary><p>", 1)[1].split("</p>", 1)[0]
+            words, later = unescape(re.sub(r"<[^>]+>", "", answer)), re.search(r'data-later="([^"]*)"', answer)
+            if by_the_hour:
+                assert not fares and prices.hourly_words() in words, (p["path"], q)
+                assert prices.hourly_words(AFTER) in (unescape(later.group(1)) if offer else words), (p["path"], q)
+                continue
+            assert sorted(dollars_in.findall(words)) == sorted(prices.money(f.cents) for f in fares), (p["path"], q)
+            assert words == given[seo.fill(q)], (p["path"], q)
+            if offer:
+                assert words.count(prices.offer_line()) == 1, (p["path"], q)
+                assert sorted(dollars_in.findall(later.group(1))) == sorted(prices.money(f.list_cents) for f in fares)
+            else:
+                assert later is None and "off our regular prices" not in words, (p["path"], q)
+            quoted += 1
+    assert quoted
+
+
+@pytest.mark.parametrize("at", [DURING, AFTER], ids=["offer-time", "after-the-offer"])
+def test_the_home_page_opens_with_the_lowest_airport_fare(monkeypatch, at):
+    """"Airport rides from $150", beside the hero's button, is the lowest of the popular airport journeys: today's price
+    while the introductory offer runs, with the regular one ready for site.js to put back, and the regular one after."""
+    monkeypatch.setattr(prices, "now", lambda: at)
+    places = get_catalog().places
+    fares = [prices.journey(a, b) for a, b in data.POPULAR_JOURNEYS if places[a].is_airport or places[b].is_airport]
+    line = re.search(r'<span class="hero-from">(.*?)</span>', site.render(), re.S).group(1)
+    assert line.endswith(f"Airport rides from {prices.money(min(f.cents for f in fares))}")
+    later = f'data-later="Airport rides from {prices.money(min(f.list_cents for f in fares))}"'
+    assert (later in line) == bool(prices.offer())
 
 
 def test_a_discount_changed_in_data_pricing_changes_everywhere(owner_sets):

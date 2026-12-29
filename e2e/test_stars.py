@@ -84,7 +84,7 @@ O_LIST, O_FARE = listed(HOOPER_AVE, "jfk"), quoted(HOOPER_AVE, "jfk")
 
 def test_the_home_page_introduces_stars_while_the_programme_is_on(story):
     """The home page says nothing about Stars while the programme is off. Once the owner switches it on, a section
-    after The Celeste Standard introduces it: the welcome credit and the share back in Stars, with 'How Stars work'
+    after Payment and Cancellation introduces it: the welcome credit and the share back in Stars, with 'How Stars work'
     opening to how they are earned, used and kept and a link to the whole programme; and, apart from it, referrals:
     what a friend gets and what the rider earns, with 'Referral limits' and a link to My Stars. With spending and
     referrals off the welcome is counted in Stars, not dollars, and the referral band goes; with the programme off,

@@ -113,6 +113,8 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .eyebrow::before{content:"";display:inline-block;vertical-align:middle;width:23px;height:1px;margin-right:11px;
   background:currentColor;opacity:.8}
 .hero .lede{max-width:340px;margin:27px 0 0;font-size:15px;line-height:1.55;letter-spacing:.015em;color:var(--on-night)}
+.hero-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:24px 0 0}
+.hero-from{font-size:13px;letter-spacing:.015em;color:var(--on-night)}
 .hero-visual{position:relative;isolation:isolate;overflow:hidden;background:var(--g900)}
 .hero-visual::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
   background:linear-gradient(0deg,#0c141c60 0,transparent 18%)}
@@ -145,7 +147,8 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
   .hero h1 br{display:none}
   .eyebrow{margin-bottom:13px;font-size:9px}
   .eyebrow::before{width:17px;margin-right:8px}
-  .hero .lede{max-width:none;margin-top:10px;font-size:13px;line-height:1.45}
+  .hero .lede{max-width:none;margin-top:12px;font-size:15px;line-height:1.5}
+  .hero-go{margin-top:16px}
   .caption{display:none}
   .motion{top:11px;right:11px}
 }
@@ -409,6 +412,34 @@ legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .escalade-fit-type thead th{font-size:1.3674cqw;font-weight:500}
 .escalade-fit-type tbody th{font-weight:500}
 .escalade-fit-type th:first-child,.escalade-fit-type td:first-child{text-align:left}
+/* The artwork's type shrinks with it: 11 px at its full 724 px, 6 px on a phone. Below that width the same photographs
+   and words, in the same order, are stacked instead, in the site's own type at a size that can be read. */
+@media (max-width:723px){
+  .escalade-editorial-original{aspect-ratio:auto;display:grid;font-family:var(--ff)}
+  .escalade-hires{position:relative;top:0;height:auto}
+  .escalade-hires-cabin,.escalade-hires-exterior{aspect-ratio:724/447}
+  .escalade-hires-cargo{aspect-ratio:724/406}
+  .escalade-hires-cabin{order:1}
+  .escalade-cabin-type{order:2}
+  .escalade-hires-exterior{order:3}
+  .escalade-fit-type{order:4}
+  .escalade-hires-cargo{order:5}
+  .escalade-hires figcaption{padding:14px 21px 24px;gap:9px;font-size:10px;letter-spacing:.14em}
+  .escalade-hires figcaption::before{width:17px}
+  .escalade-editorial-original .escalade-copy-grid{position:static;grid-template-columns:minmax(0,1fr);gap:22px;
+    height:auto;padding:28px 21px 32px;background:#101319}
+  .escalade-fit-type>div{padding-top:0}
+  .escalade-editorial-original h3,.escalade-editorial-original .escalade-fit-type h3{margin:0 0 12px;
+    font:465 clamp(28px,7.8vw,36px)/1.08 var(--serif);font-variation-settings:"opsz" 12;letter-spacing:-.03em;
+    text-wrap:balance}
+  .escalade-editorial-original p,.escalade-editorial-original dl{max-width:none;font-size:15px;line-height:1.6}
+  .escalade-editorial-original .escalade-fit-note{margin-top:12px;font-size:14px}
+  .escalade-editorial-original dl>div{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;min-height:0;padding:14px 0}
+  .escalade-reference-reserve{gap:5px;margin-top:16px;font-size:15px;text-underline-offset:4px}
+  .escalade-fit-type table{font-size:15px;line-height:1.4}
+  .escalade-fit-type th,.escalade-fit-type td{padding:11px 0}
+  .escalade-fit-type thead th{font-size:13px}
+}
 
 /* A single cabin still and the cargo example under What Fits. */
 .cabin-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:var(--pos,50% 50%)}

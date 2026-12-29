@@ -652,7 +652,7 @@ def test_pages_and_terms_follow_the_switches_and_the_settings(client, admin):
 
 
 def test_the_home_page_shows_the_program_only_while_it_is_on(client):
-    """The built home page holds a placeholder after The Celeste Standard; each request fills it from the switches
+    """The built home page holds a placeholder after Payment and Cancellation; each request fills it from the switches
     and settings in force (marketing/stars_section.py): nothing while the program is off, no word of using Stars or
     of their dollar value while spending is off, no referral band while referrals are off."""
     def home() -> str:
@@ -669,7 +669,7 @@ def test_the_home_page_shows_the_program_only_while_it_is_on(client):
 
     switch()                                     # the program alone: earning, no spending, no referrals
     page = home()
-    assert page.index('id="standard"') < page.index('id="stars"') < page.index('id="how"')
+    assert page.index('id="realtime"') < page.index('id="insurance"') < page.index('id="secure"') < page.index('id="stars"')
     section = part(page, r'<section class="sec stars-home" id="stars"')
     assert "Introducing</span> <em>Celeste Stars.</em>" in section and "500</strong>" in section
     assert "Welcome Stars" in section and "Welcome Credit" not in section and "$25" not in section
