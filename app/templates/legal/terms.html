@@ -1,67 +1,43 @@
 {% extends "legal/_layout.html" %}
 {% block policy %}
-<h2>The Service</h2>
-<p>{{ brand.name }} provides pre-arranged, chauffeured trips by professional chauffeurs in premium SUVs. Trips are
-reserved in advance; we do not offer street hails or on-demand rides.</p>
-<h2>How a Booking Works</h2>
+<p>These Terms of Service apply to private chauffeur reservations with {{ brand.name }} (Celeste).</p>
+<h2>Reservations and Service</h2>
+<p>Celeste provides pre-arranged private chauffeur transportation in a Cadillac Escalade. All trips must be reserved in advance; we do not accept street hails or on-demand pickups.</p>
 <ol>
-  <li>You choose a pickup time our website shows as available, and pay the price shown through Stripe.</li>
-  <li>The time is held for you while you pay. Your trip is confirmed when payment succeeds, and we email your
-    confirmation with a link to your private trip page.</li>
-  <li>When online payment is not available, a reservation is a request: we check availability and email you a
-    secure payment link, and the trip is confirmed when payment succeeds.</li>
+  <li>Choose your trip details, an available pickup time and the quoted fare.</li>
+  <li>Complete payment through Stripe's secure checkout. Your selected time is held while you complete payment. Once payment is confirmed, we email your booking confirmation, receipt and private trip-page link.</li>
+  <li>Trips requiring individual arrangements are subject to availability confirmation. We will send you a quote and secure payment link; your reservation is confirmed upon successful payment.</li>
 </ol>
-<h2>Price</h2>
-<p>The price is all-in: tolls, congestion charges, gratuity and up to {{ policy.wait_included_min }} minutes of waiting at
-pickup are included. If we change the price of a request before you pay, the reason is shown to you and you decide
-whether to pay.</p>
+<h2>Fares and Payment</h2>
+<p>Your quoted fare includes applicable tolls, congestion charges, airport parking and gratuity. Complimentary waiting time is {{ policy.wait_included_min }} minutes for standard pickups and {{ policy.airport_wait_min }} minutes for airport pickups.</p>
+<p>If the fare for an individually arranged trip changes before payment, we will explain the revised amount for your approval. Payments are processed through Stripe. Installment payments through Klarna are subject to Klarna's eligibility criteria and terms.</p>
+<h2>Changes to a Reservation</h2>
+<p>Eligible itinerary changes can be made through your private trip page at least {% if policy.change_notice_min % 60 == 0 %}{{ policy.change_notice_min // 60 }} hours{% else %}{{ policy.change_notice_min }} minutes{% endif %} before pickup. Changes are subject to availability; any revised fare is shown before you confirm, and only the difference is charged or refunded. One nearby stop per ride is complimentary. Contact us directly to change your pickup time or request a change after the online deadline.</p>
 <h2>Cancellation and Refunds</h2>
-<p>{{ policy.summary }} {{ policy.how_to_cancel }} The refund depends on when you cancel, under the terms in force when
-you booked; they are shown before you pay and in your confirmation email, and later changes don't affect your trip.
-If we have to cancel, you are refunded in full.</p>
+<p>{{ policy.summary }} {{ policy.how_to_cancel }}</p>
+<p>The cancellation terms applicable to your reservation are displayed before payment and in your confirmation email. Subsequent policy changes do not affect an existing booking. If Celeste cancels your reservation, you will receive a full refund.</p>
 <h2>Passengers, Luggage and Child Seats</h2>
-<p>Tell us the true number of riders and large bags. A child seat is available on request; we confirm it suits your
-child before your trip, and refund you in full if we can't provide one that does. If your luggage is more than our
-guide shows, we call to confirm how it fits, and refund you in full if it can't. We may decline or end a trip if it
-cannot be carried out safely or lawfully.</p>
-<h2>Conduct and Safety</h2>
-<p>Seat belts are required. The chauffeur may refuse to carry anyone who endangers safety, damages the vehicle, or breaks the law.</p>
+<p>Provide the correct number of passengers and luggage items when booking. If your luggage exceeds the published capacity, we will contact you to confirm whether it can be accommodated. If it cannot, you will receive a full refund.</p>
+<p>Child seats are available on request at no additional charge. Please supply your child's age and weight when booking. We will confirm that a suitable seat can be provided; if it cannot, you will receive a full refund. We may decline or end a trip if it cannot be conducted safely or lawfully.</p>
+<h2>Passenger Conduct and Safety</h2>
+<p>All passengers must wear seat belts. Your chauffeur may refuse transportation to anyone whose conduct endangers safety, damages the vehicle or violates the law.</p>
 {% if stars %}{% set st = stars.terms %}
-<h2 id="stars">{{ st.name }}</h2>
-<p>{{ st.name }} is our thank-you programme, under these rules ({% if st.version == 'default' %}launch version{% else %}version {{ st.version }}{% endif %}). There is nothing to join:
-Stars belong to the email a trip is booked with, including when you book for someone else.</p>
+<h2 id="stars">{{ st.name }} Rewards Program</h2>
+<p>{{ st.name }} is our rewards program, governed by the following terms ({% if st.version == 'default' %}launch version{% else %}version {{ st.version }}{% endif %}). No separate account is required. Stars are credited to the email address associated with the reservation, including when you book for another passenger.</p>
 <ul>
-  <li><b>Earning.</b> A trip earns Stars once it is completed and paid, on what was actually paid after any Stars,
-    discounts and refunds; cancelled or unpaid trips earn none. Your level depends on what you paid for completed
-    trips in the last {{ st.status_window_months }} months:
+  <li><b>Earning Stars.</b> Stars are awarded after a completed, paid trip based on the actual amount paid, after Stars, discounts and refunds. Canceled or unpaid trips do not earn Stars. Your membership level is based on eligible spending during the preceding {{ st.status_window_months }} months:
     <ul>{% for line in st.tier_lines() %}<li>{{ line }}</li>{% endfor %}</ul>
-    {% if st.welcome_stars %}Your first completed ride adds a one-time welcome {{ st.label(st.welcome_stars) }}.{% endif %}</li>
-  <li><b>Value.</b> Each Star is worth {{ st.star_value_cents }}¢ towards a fare with us. Stars have no cash value
-    and can't be sold, transferred or exchanged for money.</li>
-  {% if stars.sw.spend %}<li><b>Using Stars.</b> {{ st.spending_line() }} We first confirm the email is yours with a
-    link or a 6-digit code sent to it, and you always pay part of the fare by card.</li>{% endif %}
-  {% if stars.sw.referrals %}<li><b>Referrals.</b> {{ st.referral_line() }} {{ st.referral_limits() }} A friend is
-    new if no earlier trip was booked with their email or phone. Referral Stars are added after the friend's trip is
-    completed and paid, up to {{ st.label(st.referrer_cap_per_year) }} a year from all friends, and are taken back if
-    that trip is refunded. You can't refer yourself, and we may switch off a referral code that is shared publicly or
-    misused.</li>{% endif %}
-  <li><b>Refunds.</b> Stars follow the money. When a trip is refunded in full or in part, Stars used on it come back
-    in the same share, and Stars earned on it are taken back in the same share. A trip cancelled before payment
-    returns all its Stars; one cancelled too late for a refund keeps them used.</li>
-  <li><b>Expiry.</b> {{ st.expiry_line() }}</li>
-  <li><b>Fairness.</b> Our own test trips never earn Stars. We may correct a balance that is wrong and remove Stars
-    gained by misuse. We may change these rules or end the programme with {{ stars.notice_days }} days' notice on
-    this page.</li>
+    {% if st.welcome_stars %}Your first completed ride earns a one-time welcome bonus of {{ st.label(st.welcome_stars) }}.{% endif %}</li>
+  <li><b>Value.</b> Each Star is worth {{ st.star_value_cents }}¢ toward a Celeste fare. Stars have no cash value and cannot be sold, transferred or exchanged for money.</li>
+  {% if stars.sw.spend %}<li><b>Redeeming Stars.</b> {{ st.spending_line() }} Your email address must be verified using a link or six-digit code. A portion of the fare must be paid using an accepted payment method.</li>{% endif %}
+  {% if stars.sw.referrals %}<li><b>Referrals.</b> {{ st.referral_line() }} {{ st.referral_limits() }} A referred customer is considered new if neither their email address nor phone number has been used for a previous booking. Referral Stars are credited after the referred customer's eligible trip is completed and paid, up to {{ st.label(st.referrer_cap_per_year) }} per year across all referred customers, and reversed if the trip is refunded. Self-referrals are not permitted. We may deactivate referral codes that are shared publicly or misused.</li>{% endif %}
+  <li><b>Refunds and cancellations.</b> A full or partial refund restores redeemed Stars and reverses earned Stars in the same proportion as the refund. Cancellations before payment restore all redeemed Stars. If a cancellation is not eligible for a refund, redeemed Stars are not restored.</li>
+  <li><b>Expiration.</b> {{ st.expiry_line() }}</li>
+  <li><b>Program administration.</b> Test trips do not earn Stars. We may correct inaccurate balances or remove Stars obtained through misuse. We may amend or discontinue the program with {{ stars.notice_days }} days' notice on this page.</li>
 </ul>
 {% endif %}
-<h2>Liability</h2>
-<p>We are not responsible for delays caused by events outside our reasonable control, such as severe weather, road closures or
-incidents. Nothing in these terms limits rights you have under applicable consumer law.</p>
-<h2>Maps and Place Names</h2>
-<p>{% if google_maps %}Address suggestions in our booking form come from Google Maps. Your use of them is subject to
-<a href="https://maps.google.com/help/terms_maps/">Google's Terms of Service</a> and
-<a href="https://policies.google.com/privacy">Privacy Policy</a>. {% endif %}The towns and ZIP codes our booking form
-finds are adapted from <a href="https://www.geonames.org/">GeoNames</a>, under the
-<a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 License</a>, and from the U.S.
-Census Bureau.</p>
+<h2>Delays and Liability</h2>
+<p>Celeste is not responsible for delays caused by circumstances beyond our reasonable control, including severe weather, road closures or incidents. Nothing in these terms limits your rights under applicable consumer law.</p>
+<h2>Maps and Address Information</h2>
+<p>{% if google_maps %}Address suggestions in our reservation form are provided by Google Maps and are subject to <a href="https://maps.google.com/help/terms_maps/">Google’s Terms of Service</a> and <a href="https://policies.google.com/privacy">Privacy Policy</a>. {% endif %}Town and ZIP code data used in the reservation form are adapted from <a href="https://www.geonames.org/">GeoNames</a> under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 License</a>, and from the U.S. Census Bureau.</p>
 {% endblock %}
