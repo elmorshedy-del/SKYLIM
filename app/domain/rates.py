@@ -57,7 +57,7 @@ class Estimate:
 
 
 def _leg(cat: Catalog, a: Place, b: Place, crossing: float = 0) -> tuple[float, float]:
-    return geo.leg(a.point, b.point, cat.params, crossing)
+    return geo.leg(way(cat, a, b, minutes=True), cat.params, crossing)
 
 
 def up5(cents: float) -> int:
@@ -143,15 +143,25 @@ def road_miles(cat: Catalog, a: Place, b: Place) -> float:
     for key in ((a.code, b.code), (b.code, a.code)):
         if key in known:
             return float(known[key])
-    # places whose roads north all funnel through one corridor (the Jersey Shore around Raritan Bay); an exact
-    # address there goes the same way as its county
-    via = p.get("road_via", {})
-    for here, there in ((a, b), (b, a)):
-        key = here.code if here.code in via else here.county
-        if key in via and there.lat > via[key][0]:
-            w = tuple(via[key])
-            return _road(p, here.point, w) + _road(p, w, there.point)
-    return _road(p, a.point, b.point)
+    points = way(cat, a, b)
+    return sum(_road(p, x, y) for x, y in zip(points, points[1:]))
+
+
+def way(cat: Catalog, a: Place, b: Place, *, minutes: bool = False) -> tuple[tuple[float, float], ...]:
+    """The points a drive from a to b is measured through, for its miles (or its minutes): the two ends and, where
+    the roads go around water, the place they all pass (PRICING["road_via"]). An exact address goes the way its
+    county does."""
+    def among(place: Place, codes) -> bool:
+        return place.code in codes or place.county in codes
+
+    for rule in cat.params.get("road_via", ()):
+        if minutes and rule.get("miles_only"):
+            continue
+        for here, there in ((a, b), (b, a)):
+            if among(here, rule["from"]) and (among(there, rule["to"]) if "to" in rule
+                                              else there.lat > rule["north_of"]):
+                return a.point, tuple(rule["through"]), b.point
+    return a.point, b.point
 
 
 def _road(p, x: tuple[float, float], y: tuple[float, float]) -> float:

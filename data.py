@@ -447,9 +447,20 @@ PRICING = {
     # — urban trips wind more than highway runs. Refitted December 2026 on 84 measured road routes (OpenStreetMap
     # routing, from 21 New Jersey towns to EWR, PHL, Penn Station and JFK): 6% from the road distance on average.
     "road_factor": 1.18, "road_factor_near": 0.6, "road_factor_scale_mi": 15,
-    # Jersey Shore: every road north goes around Raritan and Lower New York Bay, through the Garden State
-    # Parkway / Turnpike corridor at Woodbridge (Driscoll Bridge), so distances are measured through it.
-    "road_via": {code: (40.52, -74.30) for code in ("monmouth", "ocean", "atlantic", "cape-may")},
+    # Where the roads go around water, a drive is measured through the place they all pass, either way round: from
+    # these areas to those named ("to"), or to anywhere north of a latitude ("north_of").
+    "road_via": (
+        # The Jersey Shore: every road north goes around Raritan and Lower New York Bay, through the Garden State
+        # Parkway / Turnpike corridor at Woodbridge (Driscoll Bridge). Miles only: its drive times match the road
+        # measured straight, and which of its journeys are priced online was settled on them.
+        {"from": ("monmouth", "ocean", "atlantic", "cape-may"), "north_of": 40.52, "through": (40.52, -74.30),
+         "miles_only": True},
+        # Long Island: no bridge crosses the Sound, so Connecticut, Westchester and the Hudson Valley are reached
+        # over the Throgs Neck Bridge.
+        {"from": ("nassau", "suffolk", "hamptons"),
+         "to": ("hpn", "westchester", "putnam", "dutchess", "rockland", "orange-ny", "ulster",
+                "fairfield", "new-haven", "litchfield"), "through": (40.80, -73.79)},
+    ),
     "road_miles": {
         ("manhattan", "jfk"): 17.7, ("manhattan", "lga"): 10.1, ("manhattan", "ewr"): 16.4,
         ("manhattan", "nassau"): 22, ("nassau", "jfk"): 20, ("nassau", "lga"): 22,
