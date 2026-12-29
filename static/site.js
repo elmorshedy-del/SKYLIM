@@ -100,6 +100,7 @@
   $$('[data-offer-ends]').forEach(function (el) {
     if (Date.now() <= Date.parse(el.getAttribute('data-offer-ends'))) return;
     if (el.hasAttribute('data-offer-note')) { el.hidden = true; return; }
+    if (el.hasAttribute('data-later')) { el.textContent = el.getAttribute('data-later'); return; }   // words that quote a price
     $$('[data-offer]', el).forEach(function (b) { b.parentNode.removeChild(b); });
     $$('s[data-regular]', el).forEach(function (s) {
       var b = document.createElement('b'); b.className = s.className; b.textContent = s.textContent;

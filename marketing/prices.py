@@ -9,13 +9,21 @@ module adds only what pages need around those figures: the moment they are built
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Optional, Union
+from typing import NamedTuple, Optional, Union
 
 from app.domain import pricing, rates
 from app.domain.catalog import Place, get_catalog
 from app.domain.pricing import Fare
 
-__all__ = ["Fare", "now", "journey", "hourly", "hourly_words", "offer", "money", "offer_line", "offer_sentence"]
+__all__ = ["Copy", "Fare", "now", "journey", "hourly", "hourly_words", "offer", "money", "offer_line", "offer_sentence"]
+
+
+class Copy(NamedTuple):
+    """Words that quote a price: as they read while the launch offer runs, and once it has ended (static/site.js puts
+    `later` in their place then, even before the next deploy). ends is '' when they read the same either way."""
+    now: str
+    later: str
+    ends: str = ""
 
 
 def now() -> datetime:
@@ -59,19 +67,19 @@ def money(cents: int) -> str:
     return f"${cents / 100:,.0f}"
 
 
+def _offer_words(offer: dict) -> str:
+    ends = datetime.fromisoformat(offer["ends"])
+    return f'{offer["label"]}: {offer["percent_off"]}% off our regular prices until {ends:%B} {ends.day}, {ends.year}'
+
+
 def offer_line(at: Optional[datetime] = None) -> str:
-    """The launch offer in a sentence, for copy that quotes regular prices: "Our introductory rate takes 10% off these
+    """The launch offer in a sentence, for copy that quotes today's prices: "Introductory rate: 10% off our regular
     prices until January 31, 2027." '' when none runs."""
     o = offer(at)
-    if not o:
-        return ""
-    ends = datetime.fromisoformat(o["ends"])
-    return f'Our introductory rate takes {o["percent_off"]}% off these prices until {ends:%B} {ends.day}, {ends.year}.'
+    return f"{_offer_words(o)}." if o else ""
 
 
 def offer_sentence(offer: dict) -> str:
     """What the offer is (plain text), said once on every page that strikes a regular price through: "Introductory
     rate: 10% off our regular prices until January 31, 2027 — regular prices shown struck through." """
-    ends = datetime.fromisoformat(offer["ends"])
-    return (f'{offer["label"]}: {offer["percent_off"]}% off our regular prices until {ends:%B} {ends.day}, {ends.year}'
-            f' — regular prices shown struck through.')
+    return f"{_offer_words(offer)} — regular prices shown struck through."

@@ -7,10 +7,12 @@ holds only the words on each page and the searches it answers.
 
 Price tokens are filled from the live cost model at build time, so copy can never
 drift from what the booking engine charges:
-    {ewr>manhattan}   "from" price for that journey ("a price on request" if not instantly priced)
-    {hourly}          hourly rate          {hourly_min}  minimum hours
+    {ewr>manhattan}   "from" price for that journey ("a price on request" if not instantly priced): today's, and the
+                      regular one once the introductory offer ends (seo.priced)
+    {hourly}          hourly rate, likewise          {hourly_min}  minimum hours
     {hourly_today}    "$150 per hour until January 31, 2027 (regularly $170)"; the rate alone with no offer running
-    {offer_line}      the introductory offer in a sentence, after regular prices; nothing with no offer running
+    {offer_line}      the introductory offer in a sentence; nothing with no offer running. An answer that quotes a price
+                      ends with it by itself
     {airport_wait}    minutes of waiting included at airport pickups
 
 Rules (tested in tests/test_seo.py):

@@ -13,18 +13,25 @@ import data
 import landing_pages
 from . import booking, fare_map, sections, seo
 from .icons import icon
+from .prices import Copy
 
 # Sections present on every landing page (in-page links); others link to the home page.
 LOCAL_IDS = frozenset({"cabin"})
 
 
 def _t(text: str) -> str:
-    """Copy with live prices filled, HTML-escaped."""
-    return e(seo.fill(text))
+    """Copy with live prices filled (today's, back to the regular ones once the offer ends), as HTML."""
+    return sections.copy_html(seo.priced(text))
+
+
+def answers(page: dict) -> list[tuple[str, Copy]]:
+    """The page's questions with their answers, a price in one explained by the launch offer while it runs."""
+    return [(seo.fill(q), seo.priced(a, explain=True)) for q, a in page["faqs"]]
 
 
 def faqs(page: dict) -> list[tuple[str, str]]:
-    return [(seo.fill(q), seo.fill(a)) for q, a in page["faqs"]]
+    """The same questions and answers in plain words, for the structured data."""
+    return [(q, a.now) for q, a in answers(page)]
 
 
 def _crumbs(page: dict) -> str:
@@ -117,7 +124,7 @@ def body(page: dict) -> str:
         sections.header(LOCAL_IDS, page["path"]),
         '<main id="main">',
         hero(page), airports(page), routes(page), sections.secure(), prose(page), steps(page), sections.cabin(),
-        sections.faq(faqs(page)), related(page), sections.closing(),
+        sections.faq(answers(page)), related(page), sections.closing(),
         "</main>",
         sections.footer(LOCAL_IDS),
         sections.reserve_dialog([_t(p) for p in page["points"]], page["preset"]), sections.contact_dialog(),

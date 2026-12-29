@@ -15,13 +15,14 @@ import json
 import re
 from html import escape as e
 from pathlib import Path
+from typing import Optional
 
 import data
 import landing_pages
 from app.domain.catalog import get_catalog
 
-from . import policy_text
-from .prices import hourly as hourly_price, hourly_words, journey as journey_price, money, offer_line
+from . import policy_text, prices
+from .prices import Copy, hourly as hourly_price, hourly_words, journey as journey_price, money, offer_line
 
 ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
@@ -36,25 +37,45 @@ STATES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut", "PA": "Penn
 
 
 # ------------------------------------------------------------------ prices in copy
-# Prices come from marketing/prices.py (journey_price, money), the one place every page gets them from. Copy always
-# quotes the regular price (Fare.list_cents). The launch offer is shown beside struck-through prices, and in words,
-# with its last day, where copy says {hourly_today} or {offer_line}.
-def fill(text: str) -> str:
-    """Replace price tokens in copy with live figures (see landing_pages.py)."""
+# Prices come from marketing/prices.py (journey_price, money), the one place every page gets them from. What a page says
+# in words quotes the price its list shows, today's (priced). fill() given no moment quotes the regular price
+# (Fare.list_cents), as pricing.md and the rates for search engines do.
+QUOTES_A_PRICE = re.compile(r"\{(?:[a-z-]+>[a-z-]+|hourly)\}")
+
+
+def fill(text: str, at: Optional[datetime.datetime] = None) -> str:
+    """Replace price tokens in copy with live figures (see landing_pages.py): the regular prices or, given a moment,
+    the ones a client pays then."""
+    def cents(fare: prices.Fare) -> int:
+        return fare.cents if at else fare.list_cents
+
     def journey(m: re.Match) -> str:
-        fare = journey_price(m.group(1), m.group(2))
-        return money(fare.list_cents) if fare else "a price on request"
+        fare = journey_price(m.group(1), m.group(2), at)
+        return money(cents(fare)) if fare else "a price on request"
     text = re.sub(r"\{([a-z-]+)>([a-z-]+)\}", journey, text)
     p = data.PRICING
     notice = data.RIDE_CHANGES["notice_minutes"]
     words = {60: "one hour", 120: "two hours", 180: "three hours", 240: "four hours"}.get(notice, f"{notice} minutes")
-    return (text.replace("{hourly_today}", hourly_words())
-                .replace(" {offer_line}", f" {offer_line()}".rstrip())
-                .replace("{hourly}", money(hourly_price().list_cents))
+    return (text.replace("{hourly_today}", hourly_words(at))
+                .replace(" {offer_line}", f" {offer_line(at)}".rstrip())
+                .replace("{hourly}", money(cents(hourly_price(at))))
                 .replace("{change_notice}", words)
                 .replace("{hourly_min}", str(p["hourly_min_hours"]))
                 .replace("{airport_wait}", str(p["airport_wait_min"]))
                 .replace("{cancellation}", policy_text.DEFAULT.details()))   # swapped for the policy in force
+
+
+def priced(text: str, *, explain: bool = False) -> Copy:
+    """Copy as a page says it: at today's prices, the ones its list shows, and as it reads once the launch offer ends.
+    (The Newark page once listed $150 and answered "From $170" further down.) `explain` ends copy that quotes a price
+    with what the offer is, unless it says so already: an answer is also given to search engines on its own."""
+    if explain and QUOTES_A_PRICE.search(text) and "{offer_line}" not in text:
+        text += " {offer_line}"
+    today, offer = fill(text, prices.now()), prices.offer()
+    if not offer:
+        return Copy(today, today)
+    later = fill(text, datetime.datetime.fromisoformat(offer["ends"]) + datetime.timedelta(seconds=1))
+    return Copy(today, later, "" if later == today else offer["ends"])
 
 
 def page_title(page: dict) -> str:
