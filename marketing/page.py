@@ -1,6 +1,7 @@
 """Assembles complete documents: the home page and the search landing pages."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -12,7 +13,7 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 ANALYTICS_SLOT = "<!--ANALYTICS-->"   # replaced at serve time (app/web/site.py) from environment settings
 STARS_SLOT = "<!--STARS-->"           # replaced at serve time with the Celeste Stars section (marketing/stars_section.py)
 
-ASSET_VERSION = seo.TODAY.replace("-", "")   # cache-busts site.js on each build
+ASSET_VERSION = hashlib.sha256((STATIC / "site.js").read_bytes()).hexdigest()[:12]  # content-based cache bust
 
 
 def page_config() -> str:
