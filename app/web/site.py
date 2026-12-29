@@ -181,7 +181,9 @@ def legal(request: Request, page: str):
     return TEMPLATES.TemplateResponse(request, f"legal/{page}.html", {
         "title": LEGAL[page], "approved": get_settings().legal_pages_approved,
         "policy": {"version": terms.version, "summary": terms.summary(), "how_to_cancel": terms.how_to_cancel(),
-                   "wait_included_min": data.POLICY["wait_included_min"]},
+                   "wait_included_min": data.POLICY["wait_included_min"],
+                   "airport_wait_min": data.PRICING["airport_wait_min"],
+                   "change_notice_min": data.RIDE_CHANGES["notice_minutes"]},
         "google_maps": maps.enabled(),       # what a rider types as an address goes to Google only then
         # the programme's terms appear only while it is switched on, worded from the settings in force
         "stars": {"terms": stars, "sw": sw, "notice_days": data.STARS["notice_days"]} if sw.on else None})

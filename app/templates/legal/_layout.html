@@ -5,7 +5,7 @@
 {% if not approved %}<div class="banner">Draft — this policy is being finalised and may change before launch.</div>{% endif %}
 <article class="legal">
   <h1>{{ title }}</h1>
-  <p class="muted small">{{ brand.name }} · policy version {{ policy.version }}</p>
+  <p class="muted small">{{ brand.name }}{% if title == "Terms of Service" %} · Cancellation policy version {{ policy.version }}{% endif %}</p>
   {% block policy %}{% endblock %}
   <p class="muted small" style="margin-top:28px">Questions: <a href="mailto:{{ brand.email }}">{{ brand.email }}</a> · {{ brand.phone_display }}</p>
 </article>

@@ -46,7 +46,7 @@ AIRPORTS = {
          ("manhattan", "ewr")),
         ("jfk", "/airport-transfers/jfk", "Every terminal. The region's main international gateway.",
          ("bergen", "jfk")),
-        ("lga", "/airport-transfers/laguardia", "Terminals A, B and C. Mostly domestic, closest to Midtown.",
+        ("lga", "/airport-transfers/laguardia", "Terminals B and C. Mostly domestic, closest to Midtown.",
          ("bergen", "lga")),
         ("teb", "/airport-transfers/teterboro", "Private aviation, about twelve miles from Midtown.",
          ("teb", "manhattan")),
@@ -99,7 +99,7 @@ NEWARK = {
     "lede": "Your chauffeur follows your flight, waits in the arrivals hall at Terminal A, B or C and carries your "
             "bags to a Cadillac Escalade. Manhattan, Brooklyn or anywhere in New York City, with the tunnel, "
             "the congestion charge and gratuity already in the price.",
-    "points": ["{airport_wait} minutes of waiting included", "Flight followed, early or late",
+    "points": ["{airport_wait} minutes of waiting included", "Flight monitoring",
                "Up to 6 guests and their luggage"],
     "preset": ("ewr", ""),
     "routes": [("ewr", "manhattan"), ("manhattan", "ewr"), ("ewr", "brooklyn"), ("brooklyn", "ewr"),
@@ -129,8 +129,7 @@ NEWARK = {
     "faqs": [
         ("How much is a car service from Newark Airport to Manhattan?",
          "From {ewr>manhattan} one way, all-inclusive: tolls, Manhattan's congestion charge, airport parking and "
-         "gratuity. Manhattan to Newark is from {manhattan>ewr}. The form above shows the exact price for your "
-         "address and time before you pay."),
+         "gratuity. Manhattan to Newark is from {manhattan>ewr}. Check your fare and pickup time before confirming your reservation."),
         ("How long will my chauffeur wait if my flight is late?",
          "{airport_wait} minutes of waiting are included at the airport. Because we follow your flight number, a "
          "delay moves your pickup with it whenever the calendar allows, and your trip page always shows the "
@@ -168,7 +167,7 @@ JFK = {
     "lede": "From a Midtown lobby, a Brooklyn brownstone or a house in Bergen County to any JFK terminal, and back. "
             "It can be the longest airport journey in the region, so the cabin matters: captain's chairs, Wi-Fi "
             "and quiet for calls, with every toll and the gratuity in the price.",
-    "points": ["Every JFK terminal", "Flight followed on arrival", "{airport_wait} minutes of waiting included"],
+    "points": ["Every JFK terminal", "Flight monitoring", "{airport_wait} minutes of waiting included"],
     "preset": ("", "jfk"),
     "routes": [("manhattan", "jfk"), ("jfk", "manhattan"), ("brooklyn", "jfk"), ("nassau", "jfk"),
                ("bergen", "jfk"), ("hudson", "jfk"), ("essex", "jfk"), ("westchester", "jfk")],
@@ -194,7 +193,7 @@ JFK = {
     "faqs": [
         ("How much is a car service from Manhattan to JFK?",
          "From {manhattan>jfk} one way, all-inclusive: tolls, airport parking and gratuity. JFK to Manhattan is "
-         "from {jfk>manhattan}. The form above prices your exact address and time."),
+         "from {jfk>manhattan}. Use the reservation form to check the fare and availability for your journey."),
         ("How much is a car service from New Jersey to JFK?",
          "From {hudson>jfk} from Hudson County and {bergen>jfk} from Bergen County, one way and all-inclusive."),
         ("Which JFK terminals do you serve?",
@@ -216,7 +215,7 @@ LAGUARDIA = {
     "link": "LaGuardia Airport car service",
     "title": "LaGuardia Airport Car Service — Manhattan and NJ",
     "description": "LaGuardia Airport car service in a Cadillac Escalade, to and from Manhattan, Brooklyn and New "
-                   "Jersey. Met inside Terminal A, B or C; tolls and gratuity included.",
+                   "Jersey. Meet-and-greet at Terminals B and C; tolls and gratuity included.",
     "primary": "laguardia airport car service",
     "serves": ["lga"],
     "searches": [("car service nyc laguardia airport", 1900), ("car service from laguardia airport", 1600),
@@ -225,7 +224,7 @@ LAGUARDIA = {
     "h1": "LaGuardia Airport Car Service, From the City or New Jersey.",
     "lede": "The closest airport to Midtown, and the most unpredictable to reach. We plan the route and the "
             "timing, follow your flight, and meet you inside — with both crossings and the gratuity in the price.",
-    "points": ["Terminals A, B and C", "Flight followed on arrival", "{airport_wait} minutes of waiting included"],
+    "points": ["Terminals B and C", "Flight monitoring", "{airport_wait} minutes of waiting included"],
     "preset": ("", "lga"),
     "routes": [("manhattan", "lga"), ("lga", "manhattan"), ("brooklyn", "lga"), ("hudson", "lga"),
                ("bergen", "lga"), ("essex", "lga"), ("fairfield", "lga"), ("lga", "bergen")],
@@ -241,7 +240,7 @@ LAGUARDIA = {
     "steps_h2": "How Your LaGuardia Pickup Works.",
     "steps": [
         ("We Follow Your Flight", "Add your flight number; your pickup is timed to your actual landing."),
-        ("Met Inside", "Your chauffeur waits in the arrivals area of Terminal A, B or C, near baggage "
+        ("Met Inside", "Your chauffeur waits in the arrivals area of Terminal B or C, near baggage "
                        "claim."),
         ("Bags Handled", "Every bag carried to the car."),
         ("Home Across the River", "Both crossings and the gratuity are already in your price."),
@@ -249,7 +248,7 @@ LAGUARDIA = {
     "faqs": [
         ("How much is a car service from LaGuardia to New Jersey?",
          "From {lga>hudson} to Hudson County and {lga>bergen} to Bergen County, one way and all-inclusive. New "
-         "Jersey to LaGuardia is from {hudson>lga}. The form above prices your exact address."),
+         "Jersey to LaGuardia is from {hudson>lga}. Use the reservation form to check your fare."),
         ("Where do you meet me at LaGuardia?",
          "In the arrivals area of your terminal, near baggage claim. Your trip page shows your chauffeur's name, "
          "the vehicle and its plate, and when they are in position."),
@@ -414,7 +413,7 @@ NEW_JERSEY = {
          "all-inclusive."),
         ("How much is a limo from North Jersey to Manhattan?",
          "From {hudson>manhattan} from Hudson County and {bergen>manhattan} from Bergen County, one way and "
-         "all-inclusive. The form above prices your exact address."),
+         "all-inclusive. Use the reservation form to check your fare."),
         ("Do you offer stretch limousines or party buses?",
          "No. Every journey is in a Cadillac Escalade for up to six guests. For a larger party, ask — we will tell "
          "you honestly whether we can help."),

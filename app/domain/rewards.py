@@ -349,8 +349,8 @@ class StarsTerms:
         """One line per level, as riders read them."""
         out = []
         for t in self.tiers:
-            reach = "everyone starts here" if t.min_spend_cents == 0 else (
-                f"{dollars(t.min_spend_cents)}+ paid in the last {self.status_window_months} months")
+            reach = "starting membership level" if t.min_spend_cents == 0 else (
+                f"{dollars(t.min_spend_cents)}+ in eligible spending over {self.status_window_months} months")
             line = (f"{t.name}: {reach}. {self._rate(t.stars_per_dollar)} per $1 "
                     f"({self.percent_back(t)} back).")
             out.append(line + (f" {t.perks}" if t.perks else ""))
@@ -366,23 +366,22 @@ class StarsTerms:
                 if self.welcome_stars else "No welcome bonus.")
 
     def spending_line(self) -> str:
-        cap = (f" Stars can pay up to {self.spend_max_percent}% of a fare." if self.spend_max_percent else "")
-        floor = (f" They never bring a fare below our {dollars(self.min_fare_cents)} minimum."
+        cap = (f" Redeem Stars for up to {self.spend_max_percent}% of the fare." if self.spend_max_percent else "")
+        floor = (f" The minimum fare after redemption is {dollars(self.min_fare_cents)}."
                  if not self.spend_below_min_fare and self.min_fare_cents else "")
-        return (f"Use them from {self.label(self.spend_min_stars)}, in steps of {self.label(self.spend_step_stars)}, "
-                f"when you reserve.{cap}{floor}")
+        return (f"Redeem Stars at booking once your balance reaches {self.label(self.spend_min_stars)}, "
+                f"in increments of {self.label(self.spend_step_stars)}.{cap}{floor}")
 
     def referral_line(self) -> str:
-        friend = f"up to {self.friend_percent}% off their first ride, at most {dollars(self.friend_max_cents)}"
+        friend = f"up to {self.friend_percent}% off their first ride (maximum {dollars(self.friend_max_cents)})"
         mine = (f"you earn {self._rate(self.referrer_stars_per_dollar)} for every $1 they pay in their first "
                 f"{self.referrer_months} months, up to {self.label(self.referrer_cap_per_friend)} per friend")
-        return f"Share your link: a friend new to {self.name.split()[0]} gets {friend}, and {mine}."
+        return f"Share your referral link with a new {self.name.split()[0]} customer to give them {friend}; {mine}."
 
     def referral_limits(self) -> str:
         """What a friend's welcome never does, in the words riders read wherever the offer is explained."""
-        return ("It doesn't add to other offers: on a fare that already has one, it takes off only what it adds "
-                "beyond it, so on some journeys it is smaller, or nothing; the reservation card shows it before you "
-                "pay.")
+        return ("Referral discounts are not added to existing promotions. If a promotion already applies, only the "
+                "additional value of the referral discount is applied, if any. Your final discount is shown before payment.")
 
     def expiry_line(self) -> str:
         return (f"Stars expire after {self.expiry_months} months without a completed ride; we email you "

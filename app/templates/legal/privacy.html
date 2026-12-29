@@ -1,27 +1,23 @@
 {% extends "legal/_layout.html" %}
 {% block policy %}
-<h2>What We Collect</h2>
+<p>This Privacy Policy explains how {{ brand.name }} (Celeste) collects, uses and protects information when you visit our website, make a reservation or use our services.</p>
+<h2>Information We Collect</h2>
 <ul>
-  <li><b>Booking details:</b> your name, email, mobile number, pickup and drop-off addresses, trip time, party size,
-  flight number if you give one, notes and cabin preferences (including child-seat details if you ask for one).</li>
-  <li><b>Payment:</b> handled entirely by Stripe. We receive confirmation that you paid and the amount; we never see or
-  store your card number.</li>
-  <li><b>Location during your trip:</b> the chauffeur's phone or the car reports its position while your trip is under way.
-  We do not collect your location.</li>
-  <li><b>Website usage:</b> pages visited and counts of steps in the booking form. Google Analytics uses cookies to measure site usage. We do not send it booking contact details or pickup and drop-off addresses.</li>
+  <li><b>Reservations:</b> name, email address, mobile number, pickup and drop-off details, trip date and time, passenger and luggage details, flight or tail number, booking notes and cabin preferences, including child-seat requirements when provided.</li>
+  <li><b>Payments:</b> payment card information is entered through Stripe’s secure checkout. We receive payment confirmation, transaction details and refund status; Stripe processes the payment under its <a href="https://stripe.com/privacy">Privacy Policy</a>.</li>
+  <li><b>Location:</b> the chauffeur’s device or vehicle reports its location while the chauffeur is en route or the trip is underway. Trip tracking does not use GPS location from your personal device.</li>
+  <li><b>Celeste Stars:</b> when you use our rewards or referral features, we retain your booking email address, rewards balance, eligible transactions and referral information to administer the program.</li>
+  <li><b>Website activity:</b> Google Analytics measures page visits, device and browser information, reservation steps and, when configured, transaction and refund events such as a booking reference, service type and amount. We do not send Google Analytics booking contact details or pickup and drop-off addresses.</li>
 </ul>
-<h2>How We Use It</h2>
-<p>Only to run your trip, contact you about it, keep required business records and improve the service. We do not sell or
-rent your information, and we do not send marketing unless you ask.</p>
-<h2>Location and Trip Links</h2>
-<p>Your trip page is private to anyone holding its link. The car's position is shown only while your trip is in progress and is
-deleted when the trip ends. A share link you create shows only the car's position and status, and stops working when the trip ends.</p>
-<h2>Who We Share It With</h2>
-<p>Service providers that help us run the business — Stripe (payments), our email provider, and our hosting and database
-providers — under their own privacy and security terms. We may disclose information if the law requires it.</p>
-{% if google_maps %}<p>When you type an address in our booking form, we send what you type to Google Maps to find the
-address and measure the route, under <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</p>{% endif %}
-<h2>Keeping and Deleting It</h2>
-<p>Booking and payment records are kept as long as tax and business rules require. You can ask us to access, correct or delete
-your information by emailing us.</p>
+<h2>How We Use Your Information</h2>
+<p>We use information to arrange and deliver your trips, process payments and refunds, communicate about reservations, provide tracking and rewards, maintain business records and understand how to improve our service. We do not sell or rent your information or send marketing communications unless you request them.</p>
+<h2>Trip Tracking and Shared Links</h2>
+<p>Your private trip page is accessible to anyone who has its link. Keep the link secure. The vehicle’s location is visible only during active service. We do not display route history, and location records are removed after service ends. A location-only link you choose to share displays the vehicle’s location and trip status, not your contact details or itinerary, and expires automatically or when the trip ends.</p>
+<h2>Cookies and Analytics</h2>
+<p>Our website uses cookies for essential functions and Google Analytics to measure site usage and improve the reservation experience. You can manage cookies through your browser settings and use the <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out browser add-on</a>. See <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> for information about its data practices.</p>
+<h2>Service Providers and Disclosures</h2>
+<p>We share information as needed with service providers that support our operations, including Stripe, our email, hosting and database providers, and Google Analytics. These providers process data under their applicable privacy and security terms. We may disclose information when required by law.</p>
+{% if google_maps %}<p>When address search is enabled, the reservation form sends address searches and route information to Google Maps to suggest addresses and calculate route distances and tolls. Google Maps information is processed under <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a>.</p>{% endif %}
+<h2>Data Retention and Your Choices</h2>
+<p>We retain booking, payment and rewards records as needed to provide services and maintain required business and tax records. You may request access to, correction of, or deletion of your personal information by contacting us, subject to applicable legal and recordkeeping requirements.</p>
 {% endblock %}
