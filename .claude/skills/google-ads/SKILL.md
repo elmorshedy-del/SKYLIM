@@ -7,7 +7,8 @@ description: The method for Google Ads for Celeste Luxury Limo - what to adverti
 
 | Where | What |
 |---|---|
-| `ads/README.md`, `ads/LAUNCH.md` | the current test in plain words; how the owner puts it in Google |
+| `ads/quick-50.json`, `ads/out/quick50-paste.md` | **the test that comes first:** $50 in all, pasted in by hand. Give the tool `--plan ads/quick-50.json` |
+| `ads/README.md`, `ads/LAUNCH.md` | the bigger test in plain words; how the owner puts it in Google |
 | `ads/test-1.json` | the test itself: the only place ads, keywords and blocked searches are changed |
 | `ads/costs.json` | what a ride costs (assumed); the owner's real figures go in `ads/costs.local.json`, never committed: the repository is public |
 | `tools/google_ads.py` | `costs`, `check`, `build`, `terms`, `verdict`: run it, don't do its sums by hand |

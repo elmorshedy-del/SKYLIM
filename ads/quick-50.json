@@ -1,0 +1,261 @@
+{
+ "about": "The quick $50 try: one campaign, one ad, typed into ads.google.com by hand from ads/out/quick50-paste.md. A total budget is a limit Google can't pass; Google Ads Editor can't import one for Search yet, so there is no import file. The bigger test, for later, is test-1.json.",
+ "id": "quick50",
+ "name": "Quick $50 try",
+ "start": "2027-01-04",
+ "end": "2027-01-17",
+ "site": "https://celesteluxurylimo.com",
+ "campaigns": [
+  {
+   "id": "nyc",
+   "name": "Quick 50 - NYC by the hour",
+   "total_budget": 50,
+   "click_limit": 4,
+   "locations": [
+    "United States"
+   ],
+   "negatives": [
+    {
+     "why": "an airport transfer: from the city it leaves nothing after costs",
+     "words": [
+      "airport",
+      "jfk",
+      "laguardia",
+      "lga",
+      "newark",
+      "ewr",
+      "teterboro",
+      "airport transfer"
+     ]
+    }
+   ],
+   "sitelinks": [],
+   "callouts": [],
+   "ad_groups": [
+    {
+     "name": "Chauffeur by the hour",
+     "path": "/nyc-chauffeur-service",
+     "rides": [
+      [
+       "hours",
+       3
+      ]
+     ],
+     "display_path": [
+      "Chauffeur",
+      "By-the-Hour"
+     ],
+     "keywords": [
+      {
+       "text": "chauffeur nyc",
+       "volume": 210,
+       "cpc": 2.92
+      },
+      {
+       "text": "nyc chauffeur",
+       "volume": 90,
+       "cpc": 2.73
+      },
+      {
+       "text": "private chauffeur nyc",
+       "volume": 110,
+       "cpc": 2.33
+      },
+      {
+       "text": "private chauffeur new york",
+       "volume": 140,
+       "cpc": 2.33
+      },
+      {
+       "text": "private driver nyc",
+       "volume": 210,
+       "cpc": 2.33
+      },
+      {
+       "text": "personal driver nyc",
+       "volume": 140,
+       "cpc": 1.8
+      },
+      {
+       "text": "chauffeur service new york",
+       "volume": 880,
+       "cpc": 4.11
+      },
+      {
+       "text": "hourly car service new york",
+       "volume": 20,
+       "cpc": 3.28
+      }
+     ],
+     "headlines": [
+      "NYC Chauffeur by the Hour",
+      "{hourly} an Hour, All-In",
+      "{hourly_min} Hours, {hourly_total} All-In",
+      "Private Driver in NYC, Hourly",
+      "Cadillac Escalade, Every Time",
+      "Gratuity Already Included",
+      "See Your Price, Reserve Online",
+      "Please Book {notice} Hours Ahead"
+     ],
+     "descriptions": [
+      "A chauffeur and a Cadillac Escalade that stay with you from one meeting to the next.",
+      "{hourly} an hour, {hourly_min}-hour minimum. Gratuity, tolls and congestion charges are in the price.",
+      "Reserve online at least {notice} hours ahead. Cancel free up to {cancel_hours} hours before pickup."
+     ]
+    }
+   ]
+  }
+ ],
+ "negatives": [
+  {
+   "why": "looking for work, not a ride",
+   "words": [
+    "job",
+    "jobs",
+    "hiring",
+    "salary",
+    "career",
+    "careers",
+    "employment",
+    "driver wanted",
+    "cdl",
+    "license",
+    "licence",
+    "training",
+    "school",
+    "how to become",
+    "become a"
+   ]
+  },
+  {
+   "why": "renting or buying a car",
+   "words": [
+    "car rental",
+    "rental car",
+    "rental cars",
+    "rent a car",
+    "escalade rental",
+    "suv rental",
+    "self drive",
+    "for sale",
+    "lease",
+    "leasing",
+    "dealer",
+    "dealership",
+    "used",
+    "turo"
+   ]
+  },
+  {
+   "why": "a car we don't have",
+   "words": [
+    "party bus",
+    "stretch",
+    "hummer",
+    "bus",
+    "buses",
+    "shuttle",
+    "shuttles",
+    "sprinter",
+    "minibus",
+    "helicopter",
+    "motorcycle",
+    "wheelchair",
+    "rolls royce",
+    "prom"
+   ]
+  },
+  {
+   "why": "wants the lowest price",
+   "words": [
+    "cheap",
+    "cheapest",
+    "affordable",
+    "inexpensive",
+    "low cost",
+    "budget",
+    "discount",
+    "discounts",
+    "coupon",
+    "coupons",
+    "promo code",
+    "free"
+   ]
+  },
+  {
+   "why": "a taxi or a ride app",
+   "words": [
+    "uber",
+    "lyft",
+    "taxi",
+    "taxis",
+    "cab",
+    "cabs"
+   ]
+  },
+  {
+   "why": "wants a car at once: we need 8 hours",
+   "words": [
+    "now",
+    "right now",
+    "asap",
+    "same day",
+    "last minute",
+    "tonight",
+    "today",
+    "immediate"
+   ]
+  },
+  {
+   "why": "another company by name",
+   "words": [
+    "blacklane",
+    "carmel",
+    "dial 7",
+    "dial7",
+    "allstate",
+    "ridelux",
+    "empirecls",
+    "empire cls",
+    "bostoncoach",
+    "wheely",
+    "go airlink",
+    "supershuttle"
+   ]
+  },
+  {
+   "why": "car repair: \"car service\" means two things",
+   "words": [
+    "repair",
+    "repairs",
+    "mechanic",
+    "oil change",
+    "inspection",
+    "maintenance",
+    "tire",
+    "tires",
+    "brake",
+    "service center",
+    "car wash",
+    "detailing"
+   ]
+  },
+  {
+   "why": "trains, parking and information",
+   "words": [
+    "train",
+    "subway",
+    "airtrain",
+    "nj transit",
+    "parking",
+    "directions",
+    "map",
+    "reddit",
+    "how much to tip",
+    "phone number",
+    "insurance",
+    "software"
+   ]
+  }
+ ]
+}

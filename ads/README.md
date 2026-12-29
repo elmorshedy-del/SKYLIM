@@ -1,4 +1,13 @@
-# Google Ads test 1
+# Google Ads
+
+**Start here: the quick $50 try.** One campaign, chauffeur by the hour in New York, January 4 to 17, 2027. It is typed into
+ads.google.com by hand from [`out/quick50-paste.md`](out/quick50-paste.md), with a total budget of $50 that Google can't pass.
+About 15 clicks: enough to see the real price of a click and what people type, too few to judge bookings by. The most likely
+result is no booking at all. Its settings are in [`quick-50.json`](quick-50.json).
+
+Everything below is the bigger test, for after that, if the $50 looks promising. If it starts later, its dates move with it.
+
+# Test 1
 
 The first, small test of Google Ads. Written December 29, 2026. Nothing is running: there is no ad account yet, and every
 campaign arrives in Google switched off.

@@ -24,6 +24,13 @@ def test_the_test_campaign_has_nothing_wrong():
     assert ads.check(PLAN)[0] == []
 
 
+def test_the_fifty_dollar_try_is_right_and_can_never_cost_more():
+    quick = json.loads((ads.ROOT / "ads" / "quick-50.json").read_text())
+    assert ads.check(quick)[0] == []
+    assert [ads.budget_of(quick, c) for c in quick["campaigns"]] == [50]
+    assert "Total budget: $50" in ads.paste_sheet(quick) and "{" not in ads.paste_sheet(quick)
+
+
 @pytest.mark.parametrize("headline, says", [
     ("A Chauffeur in New York From the Airport", "30 allowed"),
     ("Cheap NYC Chauffeur", "never says"),
@@ -75,6 +82,10 @@ def test_the_price_in_the_ad_is_the_price_on_the_site():
     (0, 0, "wait"), (290, 0, "wait"), (300, 0, "stop"), (90, 1, "keep"), (150, 3, "grow"), (330, 2, "stop"), (250, 1, "wait")])
 def test_the_verdict(spend, bookings, says):
     assert ads.verdict(100, spend, bookings, 336)[0] == says
+
+
+def test_fifty_dollars_without_a_booking_proves_nothing():
+    assert ads.verdict(225, 50, 0, 50)[0] == "wait"
 
 
 def test_a_search_that_booked_is_never_put_forward_for_blocking(tmp_path):

@@ -6,6 +6,7 @@ changes an ad account and never spends anything.
     python3 tools/google_ads.py check                  is every word, price, page and setting of the ads right?
     python3 tools/google_ads.py build                  check, then write ads/out/: the file for Google Ads Editor and a preview
     python3 tools/google_ads.py terms <report.csv>     what people really typed: what to block, what to look at
+    python3 tools/google_ads.py --plan ads/quick-50.json build      the $50 try: a sheet to paste into ads.google.com
     python3 tools/google_ads.py verdict nyc --spend 210 --clicks 40 --bookings 1      stop, wait, keep or grow?
 
 Each reads ads/test-1.json unless --plan names another. Prices are never typed into an ad: copy says {bergen>jfk} or
@@ -144,6 +145,12 @@ def group_left(group: dict, when: datetime, c: dict) -> float:
 def max_click(group: dict, when: datetime, c: dict) -> float:
     """The most to pay for a click: what a booking leaves x the share of clicks that book, rounded down to 10 cents."""
     return math.floor(group_left(group, when, c) * c["clicks_that_book"] * 10) / 10
+
+
+def budget_of(plan: dict, camp: dict) -> float:
+    """A campaign's money for the whole test: a total Google can't pass (total_budget), or so much a day."""
+    days = (date.fromisoformat(plan["end"]) - date.fromisoformat(plan["start"])).days + 1
+    return camp.get("total_budget") or camp["daily_budget"] * days
 
 
 def campaign_left(camp: dict, when: datetime, c: dict) -> float:
@@ -327,6 +334,25 @@ def editor_rows(plan: dict) -> list[dict]:
     return rows
 
 
+def paste_sheet(plan: dict) -> str:
+    """What to paste into ads.google.com, for a test with a total budget: Google Ads Editor can't import those yet."""
+    when, out = at(plan["start"]), [f'# {plan["name"]}: what to paste into Google Ads', "",
+                                    "Written by `python3 tools/google_ads.py --plan ads/quick-50.json build`.", ""]
+    for camp in plan["campaigns"]:
+        g = camp["ad_groups"][0]
+        link = f'{plan["site"]}{g["path"]}?utm_source=google&utm_medium=cpc&utm_campaign={plan["id"]}'
+        blocks_ = [("Settings", [f'Name: {camp["name"]}', f'Total budget: ${camp["total_budget"]}, {plan["start"]} to {plan["end"]}',
+                                 f'Bidding: clicks, highest bid ${camp["click_limit"]:.2f}', "Networks: Google Search only",
+                                 "AI Max: off", "Locations: " + ", ".join(camp["locations"])]),
+                   ("Keywords", [f'"{k["text"]}"' for k in g["keywords"]]), ("Final URL", [link]),
+                   ("Display path", [" / ".join(g["display_path"])]), ("Headlines", [fill(h, when) for h in g["headlines"]]),
+                   ("Descriptions", [fill(d, when) for d in g["descriptions"]]),
+                   ("Negative keywords", [f'"{t}"' for t, _ in negatives(plan, camp)])]
+        for title, lines in blocks_:
+            out += [f"## {title}", "", "```", *lines, "```", ""]
+    return "\n".join(out)
+
+
 def preview(plan: dict) -> str:
     when, c = at(plan["start"]), costs()
     out = [f'# {plan["name"]}: the ads as written', "",
@@ -417,6 +443,9 @@ def verdict(left: float, spend: float, bookings: int, budget: float) -> tuple[st
         return "grow", f"{each}, on {bookings} bookings. Raise its daily budget by a quarter, then look again in two weeks."
     if bookings and spend / bookings <= left:
         return "keep", f"{each}. It pays so far, on too few bookings to be sure: change nothing."
+    if spend >= budget * 0.95 and unlucky > 0.5:
+        return "wait", (f"{each}, and the test's money is spent. Too little money to judge bookings by: read what people "
+                        "typed (terms) and what a click cost, then decide on a bigger test.")
     if spend >= budget * 0.95:
         return "stop", f"{each}, and the test's money is spent. Not proven either way: don't renew it as it is."
     return "wait", (f"{each}. Too early to say. With {bookings} booking{'s' * (bookings != 1)} it stops at about "
@@ -439,10 +468,11 @@ def show_costs(plan: dict) -> None:
     print(f"\n{days} days. What the test could bring, by how many clicks book:")
     for camp in plan["campaigns"]:
         live = [g for g in camp["ad_groups"] if g.get("status", "Enabled") == "Enabled"]
-        pairs = [(min(k["cpc"], max_click(g, when, c)), k["volume"]) for g in live for k in g["keywords"] if k.get("cpc") and k.get("volume")]
+        pairs = [(min(k["cpc"], max_click(g, when, c), camp.get("click_limit", 99)), k["volume"]) for g in live for k in g["keywords"] if k.get("cpc") and k.get("volume")]
         click = sum(a * b for a, b in pairs) / sum(b for _, b in pairs)
-        budget, left = camp["daily_budget"] * days, campaign_left(camp, when, c)
-        print(f'  {camp["name"]}: ${budget:.0f} (never above ${camp["daily_budget"] * MONTH:.0f} in a month), about ${click:.2f} a '
+        budget, left = budget_of(plan, camp), campaign_left(camp, when, c)
+        most = camp.get("total_budget") or camp["daily_budget"] * MONTH
+        print(f'  {camp["name"]}: ${budget:.0f} (never above ${most:.0f} in a month), about ${click:.2f} a '
               f'click, {budget / click:.0f} clicks if there are enough searches; a booking leaves ${left:.0f}')
         for rate in (0.01, 0.02, 0.03, 0.05):
             n = budget / click * rate
@@ -481,6 +511,10 @@ def main() -> int:
         print(f"Checked: nothing wrong, {len(note)} to know.")
         if a.do == "build":
             OUT.mkdir(parents=True, exist_ok=True)
+            if any("total_budget" in camp for camp in plan["campaigns"]):
+                (OUT / f'{plan["id"]}-paste.md').write_text(paste_sheet(plan))
+                print(f'Wrote {OUT.relative_to(ROOT)}/{plan["id"]}-paste.md: paste it into ads.google.com.')
+                return 0
             rows = editor_rows(plan)
             with open(OUT / f'{plan["id"]}-google-ads-editor.csv', "w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, COLUMNS, restval="")
@@ -509,8 +543,7 @@ def main() -> int:
         if camp is None:
             raise SystemExit("No such campaign: " + ", ".join(c["id"] for c in plan["campaigns"]))
         left = a.left or campaign_left(camp, at(plan["start"]), costs())
-        days = (date.fromisoformat(plan["end"]) - date.fromisoformat(plan["start"])).days + 1
-        what, why = verdict(left, a.spend, a.bookings, camp["daily_budget"] * days)
+        what, why = verdict(left, a.spend, a.bookings, budget_of(plan, camp))
         print(f'{camp["name"]}: {what.upper()}. {why}')
         if a.clicks:
             print(f"${a.spend / a.clicks:.2f} a click, {a.bookings / a.clicks:.1%} of clicks booked; "
