@@ -54,6 +54,14 @@ the test request's `Approve:` line.
 
 ---
 
+## December 29, 2026: the New York City page says today's hourly price in its text
+
+- **No price changed.** `/nyc-chauffeur-service` wrote only the regular rate in its sentences ("$170 per hour") while
+  the form charged today's. It now reads "$150 per hour until January 31, 2027 (regularly $170)", and its answer about
+  airport fares ends with the introductory offer. Both name the offer's last day, so they stay true once it is over.
+- In copy (landing_pages.py): `{hourly_today}` and `{offer_line}`, worked out in marketing/prices.py like every price.
+- **To undo:** put `{hourly} per hour` back in landing_pages.py, then deploy.
+
 ## December 28, 2026: riders type an address instead of choosing a county
 
 - **What a rider sees:** Pickup and Destination are now a box that takes an address, a town, a ZIP code or an airport

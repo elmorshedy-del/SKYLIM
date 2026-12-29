@@ -75,9 +75,9 @@
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok) {
           var d = j.detail;
-          var err = new Error(j.message || (Array.isArray(d) ? 'Please check the highlighted details.' : d) ||
+          var err = new Error(j.message || (Array.isArray(d) ? 'Some details weren\u2019t accepted. Please check them and try again.' : d) ||
             'Something went wrong. Please try again.');
-          err.code = j.error; throw err;
+          err.code = j.error; err.fields = Array.isArray(d) ? d : []; throw err;
         }
         return j;
       });
@@ -666,17 +666,59 @@
       .then(function () { btn.disabled = false; });
   }
   function bookError(msg) { var e = $('#book-err'); e.textContent = msg; e.hidden = !msg; }
+  /* The server's own rules (ContactIn and TripIn, app/web/public_api.py), checked here first, so a rider is told
+     which box to correct and how. A box the server still refuses is worded from the same list (refused). */
+  var EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+  var FIX = {
+    pickup_address: 'Please enter the pickup address: street and town, or terminal.',
+    dropoff_address: 'Please enter the drop-off address: street and town, or terminal.',
+    flight_number: 'Please enter just the flight or tail number, such as UA 1234.',
+    name: 'Please enter your full name.',
+    phone: 'Please enter a mobile number with 10 to 15 digits.',
+    email: 'Please check your email address. It should look like name@example.com.',
+    notes: 'Please shorten your notes to 500 characters.',
+    message: 'Please shorten your details a little.',
+    child_details: 'Please shorten the child\u2019s age and weight.',
+    requests: 'Please shorten your requests to 500 characters.'
+  };
+  function fits(el) {
+    var v = el.value.trim();
+    if (el.type === 'checkbox') return !el.required || el.checked;
+    if (!v) return !el.required;
+    if (el.type === 'email') return EMAIL.test(v);
+    if (el.type === 'tel') { var digits = v.replace(/\D/g, '').length; return digits >= 10 && digits <= 15; }
+    return el.checkValidity() && !(el.minLength > 0 && v.length < el.minLength);   /* browsers skip minlength on filled-in text */
+  }
   function validPane(n) {
-    var ok = true;
-    $$('.pane[data-pane="' + n + '"] [required]', bform).forEach(function (el) {
-      if (el.closest('[hidden]')) return;
-      var bad = el.type === 'checkbox' ? !el.checked : !el.checkValidity() || !el.value.trim();
-      if (el.type === 'tel') bad = bad || el.value.replace(/\D/g, '').length < 10;
+    var flight = field('flight_number'), pane = '.pane[data-pane="' + n + '"] ';
+    flight.value = flight.value.replace(/[^A-Za-z0-9]+/g, ' ').trim();             /* "KL-641" is a flight too */
+    var wrong = $$(pane + 'input:not([type=radio]), ' + pane + 'textarea', bform).filter(function (el) {
+      if (el.closest('[hidden]')) return false;
+      var bad = !fits(el);
       el.classList.toggle('bad', bad);
-      if (bad && ok) { el.focus(); ok = false; }
+      return bad;
     });
-    if (!ok) bookError(n === 3 ? 'Please accept the terms to continue.' : 'Please complete the highlighted fields.');
-    return ok;
+    if (!wrong.length) return true;
+    wrong[0].focus();
+    bookError(n === 3 ? 'Please accept the terms to continue.'
+      : (wrong.length === 1 && FIX[wrong[0].name]) || 'Please complete the highlighted fields.');
+    return false;
+  }
+  /* What the server refused in `form` (its reply names each box): marks those boxes, and gives the first of them and
+     how to correct it. The box people never see is now and then filled in by a browser or a password manager: it is
+     emptied, so the rider's next press goes through. */
+  function refused(e, form) {
+    var names = (e.fields || []).map(function (d) { return (d.loc || []).slice(-1)[0]; });
+    var boxes = names.filter(function (n) { return FIX[n] && form.elements[n]; }).map(function (n) { return form.elements[n]; });
+    if (names.indexOf('website') >= 0) form.elements.website.value = '';
+    boxes.forEach(function (el) { el.classList.add('bad'); });
+    if (boxes.length) return { box: boxes[0], message: FIX[boxes[0].name] };
+    if (names.length && names.every(function (n) { return n === 'website'; })) {
+      return { message: 'Your browser added something extra to the form. We\u2019ve removed it. Please press the button again.' };
+    }
+    var tel = $('#contact a[href^="tel:"]');
+    return { message: names.length && tel ? 'We couldn\u2019t accept one of the details. Please call or text ' +
+      tel.textContent + ' and we\u2019ll reserve it with you.' : e.message };
   }
   function prefs() {
     var v = function (n) { var el = bform.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : undefined; };
@@ -771,9 +813,13 @@
           }
         });
       }
-      bookError(e.code === 'slot_taken' ? 'That time was just reserved by someone else. Close this to see the nearest open times.'
-        : e.message);
-      if (e.code === 'slot_taken') requestQuote();
+      if (e.code === 'slot_taken') {
+        bookError('That time was just reserved by someone else. Close this to see the nearest open times.');
+        requestQuote(); return;
+      }
+      var no = refused(e, bform), pane = no.box && no.box.closest('.pane');
+      if (pane) { go(+pane.dataset.pane); setTimeout(function () { no.box.focus(); }, 80); }   /* back to the step it is on */
+      bookError(no.message);
     }).then(function () { btn.disabled = false; nextLabel(); });
   }
   if (bform) {
@@ -840,7 +886,7 @@
     arrange.addEventListener('submit', function (e) {
       e.preventDefault();
       var out = $('.form-out', arrange), email = arrange.elements.email.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || !arrange.elements.message.value.trim()) {
+      if (!EMAIL.test(email) || !arrange.elements.message.value.trim()) {
         out.textContent = 'Please add your email and a few details.'; return;
       }
       var btn = $('button[type="submit"]', arrange); btn.disabled = true;
@@ -850,7 +896,7 @@
         source: attribution().utm_source || null, website: arrange.elements.website.value })
         .then(function () { arrange.reset(); out.textContent = 'Thank you. We will be in touch personally.';
           track('generate_lead', { lead_type: 'bespoke', currency: 'USD', value: 0 }); })
-        .catch(function (err) { out.textContent = err.message; })
+        .catch(function (err) { var no = refused(err, arrange); out.textContent = no.message; if (no.box) no.box.focus(); })
         .then(function () { btn.disabled = false; });
     });
   }

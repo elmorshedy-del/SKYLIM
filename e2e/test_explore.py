@@ -1064,7 +1064,7 @@ def test_explore_awkward_text(story):
             else:
                 j = r.json()
                 # The site's own refusals carry a message. The form checker's carry a list of the boxes that are
-                # wrong, which the page words as "Please check the highlighted details." — fine, as long as
+                # wrong, which the page marks and words itself (refused, static/site.js) — fine, as long as
                 # the list names the box, so the page has something to highlight.
                 field = box.split(".")[-1]
                 named = isinstance(j.get("detail"), list) and any(

@@ -9,6 +9,8 @@ Price tokens are filled from the live cost model at build time, so copy can neve
 drift from what the booking engine charges:
     {ewr>manhattan}   "from" price for that journey ("a price on request" if not instantly priced)
     {hourly}          hourly rate          {hourly_min}  minimum hours
+    {hourly_today}    "$150 per hour until January 31, 2027 (regularly $170)"; the rate alone with no offer running
+    {offer_line}      the introductory offer in a sentence, after regular prices; nothing with no offer running
     {airport_wait}    minutes of waiting included at airport pickups
 
 Rules (tested in tests/test_seo.py):
@@ -329,7 +331,7 @@ NYC = {
     "lede": "A Cadillac Escalade and a professional chauffeur for the city's long days — roadshows, client dinners, "
             "the run to JFK, LaGuardia or Newark. Book by the hour and your chauffeur waits between appointments; "
             "book by the journey and the price is fixed before you go.",
-    "points": ["By the hour, from {hourly}", "JFK, LaGuardia, Newark and Teterboro", "Gratuity always included"],
+    "points": ["{hourly_today}", "JFK, LaGuardia, Newark and Teterboro", "Gratuity always included"],
     "preset": ("manhattan", "ewr"),
     "routes": [("manhattan", "jfk"), ("manhattan", "lga"), ("manhattan", "ewr"), ("manhattan", "teb"),
                ("manhattan", "brooklyn"), ("brooklyn", "jfk"), ("hudson", "manhattan"), ("manhattan", "philadelphia")],
@@ -346,7 +348,7 @@ NYC = {
     ],
     "steps_h2": "A Chauffeur by the Hour.",
     "steps": [
-        ("Reserve the Hours", "{hourly} per hour, {hourly_min}-hour minimum, gratuity included."),
+        ("Reserve the Hours", "{hourly_today}. {hourly_min}-hour minimum, gratuity included."),
         ("Your Chauffeur Stays Close", "Between meetings the car waits nearby, ready when you are."),
         ("Change Plans Freely", "Add a stop or move a meeting within your hours — the price does not "
                                 "change."),
@@ -354,17 +356,17 @@ NYC = {
     ],
     "faqs": [
         ("How much is a chauffeur service in NYC by the hour?",
-         "{hourly} per hour with a {hourly_min}-hour minimum, gratuity included. Your chauffeur stays with you "
+         "{hourly_today}, with a {hourly_min}-hour minimum and gratuity included. Your chauffeur stays with you "
          "between appointments."),
         ("Is this a black car service?",
          "Yes, in the sense most people mean: a professionally driven car reserved in advance, never a ride-hail. "
          "The vehicle is always a Cadillac Escalade."),
         ("Can you drive me around Manhattan all day?",
-         "Yes — reserve by the hour: {hourly} per hour with a {hourly_min}-hour minimum, and your chauffeur stays "
-         "with you between appointments."),
+         "Yes — reserve by the hour: {hourly_today}, with a {hourly_min}-hour minimum. Your chauffeur stays with "
+         "you between appointments."),
         ("How much is a car from Manhattan to the airport?",
          "From {manhattan>jfk} to JFK, {manhattan>lga} to LaGuardia and {manhattan>ewr} to Newark, one way and "
-         "all-inclusive. To Teterboro, from {manhattan>teb}."),
+         "all-inclusive. To Teterboro, from {manhattan>teb}. {offer_line}"),
     ],
     "related": ["/airport-transfers/newark", "/airport-transfers/teterboro", "/nj-limo-service",
                 "/airport-transfers"],

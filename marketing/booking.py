@@ -116,7 +116,7 @@ def dialog() -> str:
       <a class="btn btn-dark btn-block btn-lg" id="done-link" href="#">View your trip</a>
     </section>
 
-    <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" readonly>
     <p class="err" id="book-err" role="alert" hidden></p>
     <footer class="sheet-ft" id="book-ft">
       <button type="button" class="btn btn-ghost" id="book-back">Back</button>
