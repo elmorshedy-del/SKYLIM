@@ -33,12 +33,14 @@ Changed:  1. The reservation card's Pickup and Destination take an address, a to
              emails in e2e/golden carry those addresses, today's prices and reserve@celesteluxurylimo.com (approved by
              the main session, story by story). New: e2e/test_addresses.py, tests/test_towns.py.
           3. The Terms and Privacy pages name the sources of the town list (GeoNames, the Census Bureau).
-          4. Still untested by a whole run, live since earlier in December: payments switched on in the code, the
+          4. Ready for Google's key: its answers aren't kept but the point of a booked address, for four weeks, then its
+             town's (maps.purge, once a day); a day's calls are capped in dollars (MAPS_DAILY_DOLLARS). No key is set.
+          5. Still untested by a whole run, live since earlier in December: payments switched on in the code, the
              emails' type and wording (docs/PRICE-CHANGES.md, December 28), the fare map's smooth change of state
              (89264b7), clients paying the formula's price (d5f6885) and the reservations inbox (cb1cd39).
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
 Steps:    1, 1b, 2, 4, and D4 of step 5
-Expect:   step 2: 509 tests, 506 passed; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
+Expect:   step 2: 513 tests, 510 passed; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on). Report every other
              failure with its output.

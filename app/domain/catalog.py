@@ -55,22 +55,16 @@ class Places(Mapping[str, Place]):
 
     def __init__(self, fixed: Mapping[str, Place]):
         self._fixed = dict(fixed)
-        self._points: dict[str, Place] = {}
 
     def __getitem__(self, code: str) -> Place:
         try:
             return self._fixed[code]
         except (KeyError, TypeError):
             pass
-        found = self._points.get(code)
+        from . import points
+        found = points.place(code, self._fixed) if points.is_point(code) else None
         if found is None:
-            from . import points
-            found = points.place(code, self._fixed) if points.is_point(code) else None
-            if found is None:
-                raise KeyError(code)
-            if len(self._points) > 4096:
-                self._points.clear()
-            self._points[code] = found
+            raise KeyError(code)
         return found
 
     def __iter__(self) -> Iterator[str]:

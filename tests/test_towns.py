@@ -3,6 +3,8 @@ quote it leads to. That a typed town costs what the fare map shows: tests/test_o
 tests/test_maps.py."""
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 import data
@@ -134,10 +136,12 @@ def test_a_towns_code_is_signed_says_where_it_is_and_that_it_is_a_town():
     code = search("12 Prospect Ave, Montclair, NJ")["suggestions"][0]["code"]
     assert points.verify(code, KEY) and not points.verify(code, points.signing_key("another"))
     f = points.fields(code)
-    assert (f["state"], f["county"], f["label"], f["town"]) == ("NJ", "essex", "Montclair, NJ", True)
+    assert (f["state"], f["county"], f["label"], f["found"]) == ("NJ", "essex", "Montclair, NJ", None)
     assert not points.is_exact(code) and CAT.places[code].short == "Montclair, NJ"
-    exact = points.encode(lat=40.8259, lon=-74.2090, state="NJ", county="essex", label="Montclair, NJ", key=KEY)
+    exact = points.encode(lat=40.8259, lon=-74.2090, state="NJ", county="essex", label="Montclair, NJ", key=KEY,
+                          found=date(2026, 12, 28))
     assert points.is_exact(exact) and not points.is_exact("jfk")
+    assert points.verify(exact, KEY) and not points.verify("pt" + exact[2:], KEY)           # an address isn't a town
 
 
 def test_the_list_covers_every_county_of_the_three_states():
@@ -164,7 +168,7 @@ def test_a_typed_address_is_quoted_and_booked(client):
     assert slots.status_code == 200 and slots.json()["slots"]
     q = client.post("/api/quotes", json=body).json()
     assert q["bookable"] and q["route"]["origin"] == "Montclair, NJ", q
-    moved = points.encode(lat=40.70, lon=-74.10, state="NJ", county="hudson", label="Montclair, NJ", key=KEY, town=True)
+    moved = points.encode(lat=40.70, lon=-74.10, state="NJ", county="hudson", label="Montclair, NJ", key=KEY)
     refused = client.post("/api/quotes", json={**body, "origin": moved})                      # not signed by this server
     assert refused.status_code == 422 and "choose the address again" in refused.text
 

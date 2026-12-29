@@ -181,7 +181,7 @@ def _google(stage):
     to False is Google out of reach (or the day's limit used up). "calls" keeps what it was asked."""
     google = {"answers": True, "calls": []}
 
-    def call(method, url, fields, **asked):
+    def call(method, url, fields, cents, **asked):
         google["calls"].append(url)
         if not google["answers"]:
             return None
@@ -206,13 +206,11 @@ def _google(stage):
 
     real = maps._call
     with stage.settings(GOOGLE_MAPS_API_KEY="simulated"):
-        maps.forget()
         maps._call = call
         try:
             yield google
         finally:
             maps._call = real
-            maps.forget()
 
 
 def _hotel_fare() -> int:

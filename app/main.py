@@ -3,8 +3,8 @@
     uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
 On startup it applies pending migrations (AUTO_MIGRATE, default on) and starts a
-light background loop: release lapsed payment holds, deliver queued email and
-purge finished-trip locations.
+light background loop: release lapsed payment holds, deliver queued email, and
+purge finished trips' locations and Google's points past their 30 days.
 """
 from __future__ import annotations
 
@@ -21,9 +21,10 @@ from fastapi.staticfiles import StaticFiles
 
 from . import db
 from .config import get_settings
+from .domain.catalog import get_catalog
 from .domain.status import TransitionError
 from .errors import AppError
-from .services import analytics, bookings, notifications, rewards, stripe_setup, tracking
+from .services import analytics, bookings, maps, notifications, rewards, stripe_setup, tracking
 from .web import admin, admin_emails, admin_stars, integrations, public_api, site, stars, trips
 
 log = logging.getLogger("celeste")
@@ -53,6 +54,9 @@ def sweep_once(now: datetime | None = None) -> None:
     notifications.deliver_pending(db.tx, now=now)
     analytics.deliver_pending(db.tx)
     stripe_setup.maintain()
+    with db.tx() as conn:
+        if rewards.claim_day(conn, "google_points", now):
+            maps.purge(conn, get_catalog(), now)
 
 
 async def _sweeper() -> None:

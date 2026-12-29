@@ -115,9 +115,16 @@ list answers whenever Google can't.
    **Routes API**.
 2. Create an API key; under API restrictions allow only those two APIs. It is used by the server only and never
    reaches the browser, so no website restriction is needed.
-3. In Render, set `GOOGLE_MAPS_API_KEY` to it. Optional: `MAPS_DAILY_LIMIT` (the most calls a day, so a bot
-   can't run up the bill) and `MAPS_TOLLS=false` (prices the crossings instead of Google's toll estimate, a cheaper
-   request).
+3. In Render, set `GOOGLE_MAPS_API_KEY` to it. Optional: `MAPS_DAILY_DOLLARS` (the most a day's calls may cost,
+   5 unless you say otherwise) and `MAPS_TOLLS=false` (prices the crossings instead of Google's toll estimate, a
+   cheaper request).
+
+What it costs (Google's prices of December 2026): each month 10,000 searches (about ten for each address typed),
+10,000 addresses and 1,000 measured routes are free; beyond that, an address typed and priced comes to about 5 cents.
+At the day's limit the site stops asking Google, and its own towns answer until the next day.
+
+What is kept: nothing but the point of an address a trip was quoted from or to, for four weeks (Google allows 30 days);
+then its town's takes its place, and the trip keeps its name, address and price.
 
 Check: `/api/config` answers `"address_search": true`, and typing the start of a street address in the reservation
 card lists full addresses with "Google Maps" under them. The Terms and Privacy pages name Google by themselves.

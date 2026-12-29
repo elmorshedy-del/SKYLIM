@@ -41,7 +41,7 @@ app/
   templates/            server-rendered pages (trip, share, admin, policies, Celeste Stars); email/ holds the two
                         designs every email is drawn in (message.html, and confirmed.html for the receipt)
 migrations/             numbered SQL; guarantees live here (exclusion constraints, uniqueness)
-tests/                  pytest against real PostgreSQL (509 tests, incl. SEO, logo, type, photograph and email guardrails)
+tests/                  pytest against real PostgreSQL (513 tests, incl. SEO, logo, type, photograph and email guardrails)
 tools/rate_model.py     the prices for owner review: rules, before and after on every route, competitors
                         (--write → pricing-proposal.md; benchmarks/prices_before_one_formula.json is the before)
 tools/make_brand.py     outlines the logo lettering (Pinyon Script, Bodoni Moda; SIL OFL) → static/brand/*.svg
@@ -64,8 +64,10 @@ docs/TEST-AGENT.md      how a test agent checks a change, the same way every tim
 | A reminder to pay reaches only riders who haven't paid | `outbox.send_after`, withdrawn on payment, cancellation or expiry (`notifications.withdraw`) |
 | No email held up by an email outage arrives after its links stopped working | `notifications.STALE_ONCE_ENDED`, withdrawn when a trip ends (cancelled, declined, lapsed, completed) or its rider is in the car |
 | The browser never sets a price | Request models reject unknown fields; amount comes from the stored quote |
-| An address priced is one the server looked up | its code carries the point, county and wording under the server's signature (`points.code`); a changed one is refused (`tests/test_towns.py`) |
+| An address priced is one the server looked up | its code carries the point, county and wording under the server's signature (`points.encode`); a changed one is refused (`tests/test_towns.py`) |
 | A town typed in the address box costs what the price map shows, with or without Google | both take the town's point from `towns.py` (`tests/test_one_price.py` types every town of the map) |
+| Nothing of Google's is kept longer than its terms allow | its miles and tolls price the quote and aren't stored; the point of an address carries the day Google found it, and after four weeks `maps.purge` puts its town's in its place in every record (`maps.STORED`). `tests/test_maps.py` reads the whole database to check it: a new column that holds places goes into `STORED` |
+| Google can't cost more in a day than the owner allows | `maps._spend` counts every call at Google's list price, up to `MAPS_DAILY_DOLLARS` ($5); then our own towns answer |
 | A rider can always say where they are going | Google can't answer → the site's own towns; the server can't → the area list shows again (`static/site.js`, `e2e/test_addresses.py`) |
 | A journey costs the same at any day or time | `rates.journey` takes no time (no traffic, no surge); only the launch offer depends on the date (`rates.introductory`) |
 | Offers don't add up | the friend's welcome counts what the launch offer already took off the regular price (`StarsTerms.referral_discount`); a valid code is kept even when it takes nothing off, so the referrer still earns |

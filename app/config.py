@@ -27,6 +27,11 @@ def _int(name: str, default: int) -> int:
     return int(v) if v not in (None, "") else default
 
 
+def _float(name: str, default: float) -> float:
+    v = os.environ.get(name)
+    return float(v) if v not in (None, "") else default
+
+
 def _str(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
@@ -89,9 +94,9 @@ class Settings:
     legal_pages_approved: bool
     trust_proxy_headers: bool
     # exact addresses (app/services/maps.py): Google Places API (New) + Routes API, called from the server only.
-    # Empty: no address search; quotes are priced on the place list, as before.
+    # Empty: the site's own list of towns and ZIP codes answers (app/domain/towns.py).
     google_maps_api_key: str = ""
-    maps_daily_limit: int = 2000      # calls to Google a day (searches, addresses, routes), so a bot can't run up a bill
+    maps_daily_dollars: float = 5.0   # the most a day's calls may cost at Google's list prices, whatever a bot does
     # Google's toll estimate with each route (a dearer Routes request: rates.trip_tolls_cents); off: the crossings
     maps_tolls: bool = True
     extra: dict = field(default_factory=dict)
@@ -150,7 +155,7 @@ def get_settings() -> Settings:
         legal_pages_approved=_bool("LEGAL_PAGES_APPROVED", False),
         trust_proxy_headers=_bool("TRUST_PROXY_HEADERS", True),
         google_maps_api_key=_str("GOOGLE_MAPS_API_KEY"),
-        maps_daily_limit=_int("MAPS_DAILY_LIMIT", 2000),
+        maps_daily_dollars=_float("MAPS_DAILY_DOLLARS", 5.0),
         maps_tolls=_bool("MAPS_TOLLS", True),
     )
 

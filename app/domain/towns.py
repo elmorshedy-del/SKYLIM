@@ -381,8 +381,7 @@ def _suggestion(cat: Catalog, f: Found, key: bytes) -> tuple[str, str, str, str]
     if f.town:
         t = f.town
         county, name = points.county_code(cat, t.state, f"{t.county} County", t.lat, t.lon), f"{t.name}, {t.state}"
-        code = f.place or points.encode(lat=t.lat, lon=t.lon, state=t.state, county=county, label=name, key=key,
-                                        town=True)
+        code = f.place or points.encode(lat=t.lat, lon=t.lon, state=t.state, county=county, label=name, key=key)
         main = (f"{f.street}, " if f.street else "") + name + (f" {f.zip}" if f.zip else "")
         home = cat.places.get(county)
         return (code, main, home.short if home and home.nyc else f"{t.county} County",
@@ -432,3 +431,15 @@ def find(cat: Catalog, name: str, state: str, key: bytes) -> Optional[dict]:
         return None
     code, label, _, _ = _suggestion(cat, Found(town=town), key)
     return {"code": code, "label": label}
+
+
+def stand_in(cat: Catalog, code: str, key: bytes) -> str:
+    """What a stored trip keeps of an address Google found once its point must go (points.KEEP): this list's point of
+    the town it is in, else the middle of its county, under the same name."""
+    f = points.fields(code)
+    town = find(cat, f["label"].rpartition(",")[0], f["state"], key)
+    if town:
+        return town["code"]
+    county = f["county"] if f["county"] in cat.places else points.county_code(cat, f["state"], "", f["lat"], f["lon"])
+    home = cat.places[county]
+    return points.encode(lat=home.lat, lon=home.lon, state=f["state"], county=county, label=f["label"], key=key)

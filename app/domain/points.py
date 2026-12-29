@@ -5,10 +5,12 @@ address — where it is, its state, its county — in one string that the browse
 times and the reservation:
 
     pt.<base64url JSON>.<base64url signature>    JSON: {"a": [lat, lon], "s": "NJ", "c": "essex", "t": "Montclair, NJ"}
+    px.<base64url JSON>.<base64url signature>    the same, and the day Google found it: "d": "2026-12-28"
 
-The point is the address itself where Google finds it (app/services/maps.py), else its town's ("w": 1) or its ZIP
-code's (app/domain/towns.py). A town is priced as on the Pricing page's fare map: on the road model, never on Google's
-roads, so the map and the quote agree.
+"pt" is the point of a town or a ZIP code on our own list (app/domain/towns.py). It is priced as on the Pricing page's
+fare map: on the road model, never on Google's roads, so the map and the quote agree. "px" is the exact point of an
+address, found by Google (app/services/maps.py). Google lets us keep it 30 days (KEEP), so the code carries its day: an
+older one is refused where it comes in (outdated), and where it is stored its town's takes its place (maps.purge).
 
 The server signs what it resolved (HMAC-SHA256 with a key derived from SECRET_KEY), so a browser can't move a point or
 change its county; the signature is checked where a code comes in from outside (app/web/public_api.py, a ride change),
@@ -26,15 +28,17 @@ import hashlib
 import hmac
 import json
 import math
+from datetime import date, timedelta
 from typing import Mapping, Optional
 
 from . import geo
 from .catalog import STATES, Catalog, Place
 
-PREFIX = "pt."
+TOWN, EXACT = "pt", "px"
+KEEP = timedelta(days=28)      # Google lets its points be kept 30 days; the job that drops them runs once a day
 KIND = "address"
 GROUP = "Address"
-MAX_LEN = 400                  # a code is about 130 characters; anything much longer isn't one of ours
+MAX_LEN = 400                  # a code is about 150 characters; anything much longer isn't one of ours
 LABEL_LEN = 80
 
 SOUTH_WEST, NORTH_EAST = (38.85, -75.85), (42.25, -71.75)        # the area we serve lies between these two corners
@@ -50,7 +54,7 @@ CBD_WEST, CBD_EAST = (40.7720, -73.9920), (40.7590, -73.9580)
 
 
 def is_point(code: object) -> bool:
-    return isinstance(code, str) and code.startswith(PREFIX)
+    return isinstance(code, str) and code.startswith((f"{TOWN}.", f"{EXACT}."))
 
 
 def signing_key(secret: str) -> bytes:
@@ -70,49 +74,61 @@ def _sig(payload: str, key: bytes) -> str:
     return _b64e(hmac.new(key, payload.encode(), hashlib.sha256).digest()[:16])
 
 
-def encode(*, lat: float, lon: float, state: str, county: str, label: str, key: bytes, town: bool = False) -> str:
-    """A signed point code for an address the server resolved, or for its town (or ZIP code)."""
+def encode(*, lat: float, lon: float, state: str, county: str, label: str, key: bytes,
+           found: Optional[date] = None) -> str:
+    """A signed point code: a town's or a ZIP code's own, or (`found`: the day) an address's that Google found."""
     if state not in STATES:
         raise ValueError(f"no service in {state!r}")
     body = {"a": [round(float(lat), 5), round(float(lon), 5)], "s": state, "c": county or "",
-            "t": " ".join(label.split())[:LABEL_LEN], **({"w": 1} if town else {})}
+            "t": " ".join(label.split())[:LABEL_LEN], **({"d": found.isoformat()} if found else {})}
     payload = _b64e(json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode())
-    return f"{PREFIX}{payload}.{_sig(payload, key)}"
+    return f"{EXACT if found else TOWN}.{payload}.{_sig(payload, key)}"
+
+
+def _parts(code: object) -> Optional[list[str]]:
+    """[prefix, payload, signature] of a point code, or None if it isn't one."""
+    if not is_point(code) or len(code) > MAX_LEN:
+        return None
+    parts = code.split(".")
+    return parts if len(parts) == 3 and all(parts) else None
 
 
 def verify(code: object, key: bytes) -> bool:
     """Whether a point code is one this server signed (and still reads)."""
-    if not is_point(code) or len(code) > MAX_LEN:
-        return False
-    payload, _, sig = code[len(PREFIX):].rpartition(".")
-    return bool(payload) and hmac.compare_digest(sig, _sig(payload, key)) and fields(code) is not None
+    parts = _parts(code)
+    return bool(parts) and hmac.compare_digest(parts[2], _sig(parts[1], key)) and fields(code) is not None
 
 
 def fields(code: object) -> Optional[dict]:
-    """{lat, lon, state, county, label, town} of a point code, or None if it isn't one. Not checked: verify() first
-    where a code comes from outside."""
-    if not is_point(code) or len(code) > MAX_LEN:
-        return None
-    payload, _, sig = code[len(PREFIX):].rpartition(".")
-    if not payload or not sig:
+    """{lat, lon, state, county, label, found} of a point code (found: the day Google found it, None for a town), or
+    None if it isn't one. Not checked: verify() first where a code comes from outside."""
+    parts = _parts(code)
+    if parts is None:
         return None
     try:
-        body = json.loads(_b64d(payload))
+        body = json.loads(_b64d(parts[1]))
         lat, lon = (float(x) for x in body["a"])
         state, county, label = body["s"], body.get("c", ""), body["t"]
+        found = date.fromisoformat(body["d"]) if "d" in body else None
     except (ValueError, KeyError, TypeError):
         return None
     if (state not in STATES or not isinstance(county, str) or not isinstance(label, str) or not label.strip()
-            or not (math.isfinite(lat) and math.isfinite(lon)) or not (-90 <= lat <= 90 and -180 <= lon <= 180)):
+            or not (math.isfinite(lat) and math.isfinite(lon)) or not (-90 <= lat <= 90 and -180 <= lon <= 180)
+            or (found is not None) != (parts[0] == EXACT)):
         return None
-    return {"lat": lat, "lon": lon, "state": state, "county": county[:40], "label": label[:LABEL_LEN],
-            "town": body.get("w") == 1}
+    return {"lat": lat, "lon": lon, "state": state, "county": county[:40], "label": label[:LABEL_LEN], "found": found}
 
 
 def is_exact(code: object) -> bool:
     """Whether the code stands for an address found on the map, not for its town."""
     f = fields(code)
-    return bool(f) and not f["town"]
+    return bool(f and f["found"])
+
+
+def outdated(code: object, today: date) -> bool:
+    """Whether the code holds a point Google found longer ago than we may keep it (KEEP)."""
+    f = fields(code)
+    return bool(f and f["found"] and today - f["found"] > KEEP)
 
 
 def served(state: str, lat: float, lon: float) -> bool:

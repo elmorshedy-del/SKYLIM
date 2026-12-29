@@ -202,11 +202,13 @@ def public_config() -> dict:
     }
 
 
-def _signed(*codes: Optional[str]) -> None:
-    """An address's point code must be one this server signed (maps.suggest, maps.resolve): a browser can't move a
-    point or change its county. Catalog codes are checked by the quote rules (unknown place)."""
+def _signed(now: datetime, *codes: Optional[str]) -> None:
+    """An address's point code must be one this server signed (maps.suggest, maps.resolve), and not too long ago for a
+    point of Google's: a browser can't move a point or change its county. Catalog codes are checked by the quote rules
+    (unknown place)."""
     for code in codes:
-        if points.is_point(code) and not points.verify(code, maps.signing_key()):
+        if points.is_point(code) and (not points.verify(code, maps.signing_key())
+                                      or points.outdated(code, now.date())):
             raise Invalid("Please choose the address again.", code="bad_address")
 
 
@@ -226,17 +228,17 @@ def place_town(name: str = Query(max_length=60), state: str = Query(pattern="^[A
 
 
 @router.post("/places/resolve", dependencies=[rate_limit("places_resolve", 30)])
-def place_resolve(body: PlaceResolveIn) -> dict:
+def place_resolve(body: PlaceResolveIn, now: datetime = Depends(clock)) -> dict:
     """A chosen suggestion of Google's as a place to quote: a signed point code, or the catalog's airport or borough."""
     try:
-        return maps.resolve(get_catalog(), body.id, body.session, body.text)
+        return maps.resolve(get_catalog(), body.id, body.session, body.text, now.date())
     except maps.MapsError as e:
         raise Invalid(str(e), code="bad_address")
 
 
 @router.post("/quotes", dependencies=[rate_limit("quotes", 30)])
 def create_quote(body: QuoteIn, now: datetime = Depends(clock)) -> dict:
-    _signed(body.origin, body.destination)
+    _signed(now, body.origin, body.destination)
     try:
         req = TripRequest(service=body.service, origin=body.origin,
                           destination=body.destination if body.service == "transfer" else None,
@@ -261,7 +263,7 @@ def pickup_slots(body: SlotsIn, now: datetime = Depends(clock)) -> dict:
     instead of times, worded exactly as a quote would word it.
     """
     s, cat = get_settings(), get_catalog()
-    _signed(body.origin, body.destination)
+    _signed(now, body.origin, body.destination)
     try:
         day = date.fromisoformat(body.date)
     except ValueError:

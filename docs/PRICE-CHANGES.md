@@ -65,7 +65,9 @@ the test request's `Approve:` line.
   JFK, Montclair is $290 (Essex County was $300), Hackensack $245 and Toms River $695 (the same as their counties).
 - **No Google key is needed.** The site knows every town and ZIP code it serves (`app/domain/towns.tsv`, 2,507 names
   and 2,326 ZIP codes, from GeoNames and the Census Bureau). With `GOOGLE_MAPS_API_KEY` set, Google completes street
-  addresses and the quote is measured from the exact door (INTEGRATION-GUIDE.md, 6a).
+  addresses and the quote is measured from the exact door (INTEGRATION-GUIDE.md, 6a). At most $5 a day is spent with
+  Google, and nothing of its answers is kept but the point of a booked address, which gives way to its town's after four
+  weeks, as Google's terms ask.
 - Links and pages that name a county ("Bergen County to JFK") still show that county's price; the reservation then
   asks for the address or town, offers the county's own towns, and prices from the one chosen.
 - The address typed is carried into the reservation, and a terminal typed with an airport is chosen there already.

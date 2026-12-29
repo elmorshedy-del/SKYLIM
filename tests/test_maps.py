@@ -1,19 +1,26 @@
 """Exact addresses with Google's key set (app/services/maps.py), Google faked: its road miles and toll estimate for a
-route, its address search, and the town list standing in when Google can't answer (tests/test_towns.py)."""
+route, its address search, the town list standing in when Google can't answer (tests/test_towns.py), the day's budget,
+and nothing of Google's kept longer than its terms allow."""
 from __future__ import annotations
 
 import math
 from dataclasses import replace
+from datetime import date, timedelta
 
+import httpx
 import pytest
 
+from app import main
 from app.config import get_settings
+from app.db import tx
 from app.domain import points, rates, towns
 from app.domain.catalog import get_catalog
-from app.services import maps
+from app.services import maps, ride_changes
+from tests import test_ride_changes as rides
 
 CAT = get_catalog()
 P = CAT.places
+TODAY = date(2026, 11, 20)
 
 
 def money(dollars: int, cents: int, currency: str = "USD") -> dict:
@@ -29,23 +36,26 @@ def answer(miles: float = 60.0, tolls: dict | None = None) -> dict:
 
 @pytest.fixture
 def google(monkeypatch):
-    """The Routes API, faked: each request gets google["answer"], and is kept in google["calls"]."""
+    """Google, faked: every call gets google["answer"] (None: Google can't be reached), a route to begin with, and is
+    kept in google["calls"]."""
     state = {"calls": [], "answer": answer(tolls={"estimatedPrice": [money(21, 49)]})}
 
-    def post(url, body, fields):
-        state["calls"].append({"url": url, "body": body, "fields": fields})
+    def call(method, url, fields, cents, **asked):
+        state["calls"].append({"url": url, "body": asked.get("json"), "fields": fields, "cents": cents})
         return state["answer"]
 
-    monkeypatch.setattr(maps, "_post", post)
+    monkeypatch.setattr(maps, "_call", call)
     monkeypatch.setattr(maps, "enabled", lambda: True)
-    maps.forget()
-    yield state
-    maps.forget()
+    return state
 
 
-def princeton() -> str:
-    return points.encode(lat=40.3487, lon=-74.6591, state="NJ", county="mercer", label="Princeton, NJ",
-                         key=maps.signing_key())
+def address(lat: float, lon: float, state: str, county: str, label: str, found: date = TODAY) -> str:
+    """An address as Google found it that day."""
+    return points.encode(lat=lat, lon=lon, state=state, county=county, label=label, key=maps.signing_key(), found=found)
+
+
+def princeton(found: date = TODAY) -> str:
+    return address(40.3487, -74.6591, "NJ", "mercer", "Princeton, NJ", found)
 
 
 def test_a_leg_is_measured_in_the_direction_its_crossings_are_paid():
@@ -77,7 +87,7 @@ def test_an_exact_address_gets_googles_miles_and_tolls_and_one_price_both_ways(g
     assert call["body"]["routeModifiers"]["tollPasses"] == maps.TOLL_PASSES
     assert "routes.travelAdvisory.tollInfo" in call["fields"]
     back, _ = maps.with_routes(CAT, ["jfk", home])
-    assert len(google["calls"]) == 1                                        # the same route, remembered
+    assert google["calls"][1] == call                                       # the same route is asked for the way back
     out, ret = rates.journey(there, P[home], P["jfk"]), rates.journey(back, P["jfk"], P[home])
     assert out.cents == ret.cents and out.tolls_cents == ret.tolls_cents == 2149 and out.road_miles == 60.0
     # Princeton is read around (the Nassau Inn half a mile away, Princeton Junction, Plainsboro, Lawrenceville): the
@@ -88,8 +98,7 @@ def test_an_exact_address_gets_googles_miles_and_tolls_and_one_price_both_ways(g
 
 
 def test_an_address_read_around_only_from_afar_is_about_the_corrected_formula(google):
-    town = points.encode(lat=40.8540, lon=-74.8290, state="NJ", county="warren", label="Hackettstown, NJ",
-                         key=maps.signing_key())                     # no tested pickup within ten miles
+    town = address(40.8540, -74.8290, "NJ", "warren", "Hackettstown, NJ")      # no tested pickup within ten miles
     there, _ = maps.with_routes(CAT, [town, "jfk"])
     assert there.params["road_miles"][(town, "jfk")] == 60.0
     out = rates.journey(there, P[town], P["jfk"])
@@ -157,14 +166,6 @@ def place(address: str, lat: float, lon: float, *types: str, town: str = "", cou
                                   if long]}
 
 
-@pytest.fixture
-def details(google, monkeypatch):
-    """Place Details, faked: details["answer"] for any place, None while Google can't be reached."""
-    state = {"answer": None}
-    monkeypatch.setattr(maps, "_call", lambda method, url, fields, **kw: state["answer"])
-    return state
-
-
 def test_googles_addresses_come_after_our_own_airports_and_towns(google):
     google["answer"] = {"suggestions": [
         prediction("place-1", "Montclair", "NJ, USA", "locality", "political"),
@@ -177,7 +178,6 @@ def test_googles_addresses_come_after_our_own_airports_and_towns(google):
     assert shown[0] == ("Montclair, NJ", False) and found["suggestions"][0]["sure"]
     assert shown[-2:] == [("Montclair State University", True), ("Montclair Avenue", True)]
     assert found["note"] == "" and len(shown) <= towns.LIMIT
-    maps.forget()
     google["answer"] = {"suggestions": [
         prediction("place-5", "12 Prospect Avenue", "Montclair, NJ, USA", "street_address")]}
     assert [s["main"] for s in maps.suggest(CAT, "12 Prospect Ave, Montclair", SESSION)["suggestions"]] == [
@@ -192,39 +192,117 @@ def test_the_town_list_answers_when_google_cant(google, answered):
     assert maps.suggest(CAT, "12 Prospect Ave", SESSION)["note"] == towns.ADD_TOWN
 
 
-def test_a_chosen_address_is_its_own_point(details):
-    details["answer"] = place("12 Prospect Ave, Montclair, NJ 07042, USA", 40.8210, -74.2150, "street_address",
+def test_a_chosen_address_is_its_own_point(google):
+    google["answer"] = place("12 Prospect Ave, Montclair, NJ 07042, USA", 40.8210, -74.2150, "street_address",
                               town="Montclair", county="Essex County")
-    r = maps.resolve(CAT, "place-6", SESSION, "12 Prospect Avenue, Montclair, NJ, USA")
+    r = maps.resolve(CAT, "place-6", SESSION, "12 Prospect Avenue, Montclair, NJ, USA", TODAY)
     f = points.fields(r["code"])
-    assert (f["lat"], f["lon"], f["county"], f["town"]) == (40.8210, -74.2150, "essex", False)
+    assert (f["lat"], f["lon"], f["county"], f["found"]) == (40.8210, -74.2150, "essex", TODAY)
     assert r["precise"] and r["label"] == "Montclair, NJ" and r["address"] == "12 Prospect Ave, Montclair, NJ 07042"
 
 
-def test_a_terminal_is_its_airport_and_a_town_is_the_lists(details):
-    details["answer"] = place("JFK Terminal 4, Queens, NY 11430, USA", 40.6441, -73.7822, "point_of_interest",
+def test_a_terminal_is_its_airport_and_a_town_is_the_lists(google):
+    google["answer"] = place("JFK Terminal 4, Queens, NY 11430, USA", 40.6441, -73.7822, "point_of_interest",
                               "establishment", town="Queens", county="Queens County", state="NY")
-    assert maps.resolve(CAT, "place-7", SESSION)["code"] == "jfk"
-    details["answer"] = place("Montclair, NJ, USA", 40.8259, -74.2090, "locality", "political", town="Montclair",
+    assert maps.resolve(CAT, "place-7", SESSION, "", TODAY)["code"] == "jfk"
+    google["answer"] = place("Montclair, NJ, USA", 40.8259, -74.2090, "locality", "political", town="Montclair",
                               county="Essex County")
-    maps.forget()
     town = towns.find(CAT, "Montclair", "NJ", maps.signing_key())
-    assert maps.resolve(CAT, "place-8", SESSION)["code"] == town["code"]
+    assert maps.resolve(CAT, "place-8", SESSION, "", TODAY)["code"] == town["code"]
 
 
 @pytest.mark.parametrize("answer", [
     place("1 Main St, Boston, MA 02129, USA", 42.3730, -71.0630, "street_address", town="Boston", state="MA"),
     place("1 Main St, Buffalo, NY 14203, USA", 42.8780, -78.8770, "street_address", town="Buffalo", state="NY"),
     place("1 King St, Toronto, Canada", 43.6480, -79.3780, "street_address", town="Toronto", state="ON", country="CA")])
-def test_an_address_outside_the_area_is_refused_in_words(details, answer):
-    details["answer"] = answer
+def test_an_address_outside_the_area_is_refused_in_words(google, answer):
+    google["answer"] = answer
     with pytest.raises(maps.MapsError, match="outside the area we reserve online"):
-        maps.resolve(CAT, "place-9", SESSION)
+        maps.resolve(CAT, "place-9", SESSION, "", TODAY)
 
 
-def test_an_address_google_cant_look_up_is_taken_by_its_town(details):
-    r = maps.resolve(CAT, "place-10", SESSION, "12 Prospect Avenue, Montclair, NJ, USA")
+def test_an_address_google_cant_look_up_is_taken_by_its_town(google):
+    google["answer"] = None
+    r = maps.resolve(CAT, "place-10", SESSION, "12 Prospect Avenue, Montclair, NJ, USA", TODAY)
     assert r["label"] == "12 Prospect Avenue, Montclair, NJ" == r["address"] and not r["precise"]
-    assert points.fields(r["code"])["town"]
+    assert not points.is_exact(r["code"])
     with pytest.raises(maps.MapsError, match="Please try again"):
-        maps.resolve(CAT, "place-10", SESSION, "")
+        maps.resolve(CAT, "place-10", SESSION, "", TODAY)
+
+
+# ------------------------------------------------------------------ the day's budget
+def test_a_days_calls_stay_within_the_budget(monkeypatch, caplog):
+    sent = []
+    monkeypatch.setattr(httpx, "request", lambda *a, **kw: sent.append(a) or httpx.Response(200, json={}))
+    monkeypatch.setattr(maps, "get_settings", lambda: replace(get_settings(), google_maps_api_key="a key",
+                                                              maps_daily_dollars=0.02))
+    monkeypatch.setattr(maps, "_spent", {"day": None, "cents": 0.0, "full": False})
+    for _ in range(10):
+        assert maps.suggest(CAT, "12 Prospect Ave, Montclair", SESSION)["suggestions"]     # our own towns, all along
+    assert len(sent) == 7                                                # 7 searches are 1.98 cents, an 8th passes 2
+    assert [r.message for r in caplog.records if "is used up" in r.message] == [
+        "Google Maps: the day's $0.02 is used up; our own towns answer until tomorrow"]                     # said once
+    maps._spent["day"] -= timedelta(days=1)                                  # the next day
+    maps.suggest(CAT, "12 Prospect Ave, Montclair", SESSION)
+    assert len(sent) == 8
+
+
+# ------------------------------------------------------------------ nothing of Google's kept longer than it allows
+def stored() -> str:
+    """Everything written in the database, as one text."""
+    with tx() as conn:
+        columns = conn.execute("""SELECT table_name AS t, column_name AS c FROM information_schema.columns WHERE
+                                  table_schema = 'public' AND data_type IN ('text', 'jsonb', 'ARRAY')""").fetchall()
+        return "\n".join(r["v"] for col in columns for r in conn.execute(
+            f"""SELECT "{col['c']}"::text AS v FROM "{col['t']}" WHERE "{col['c']}" IS NOT NULL""").fetchall())
+
+
+def test_a_quote_keeps_the_price_not_googles_miles_and_tolls(client, google):
+    q = client.post("/api/quotes", json={"service": "transfer", "origin": princeton(), "destination": "jfk",
+                                         "pickup_local": "2026-11-25T06:30", "passengers": 2, "large_bags": 2}).json()
+    assert google["calls"] and q["amount_cents"]
+    with tx() as conn:
+        kept = conn.execute("SELECT snapshot FROM quotes WHERE id = %s", (q["quote_id"],)).fetchone()["snapshot"]
+    assert kept["road_source"] == "google" and kept["amount_cents"] == q["amount_cents"]
+    assert kept["road_miles"] is None and kept["tolls_cents"] is None
+
+
+def test_an_address_found_too_long_ago_is_asked_for_again(client, google, now):
+    def quote(days: int):
+        return client.post("/api/quotes", json={
+            "service": "transfer", "origin": princeton(now.date() - timedelta(days=days)), "destination": "jfk",
+            "pickup_local": "2026-11-25T06:30", "passengers": 2, "large_bags": 2})
+    assert quote(28).status_code == 200
+    late = quote(29)
+    assert late.status_code == 422 and "choose the address again" in late.text
+
+
+def test_googles_points_leave_every_record_and_the_ride_stays_as_it_was(now, gw):
+    """A ride between two addresses Google found, with two stops added (one around the corner from the pickup) and a
+    second change quoted: four weeks on, each record holds the points of their towns, and the ride keeps its names, its
+    price and its next change."""
+    home = address(40.8527, -73.9693, "NJ", "bergen", "Fort Lee, NJ")
+    lane = address(41.0700, -73.5500, "CT", "fairfield", "Nowhere Hollow, CT")           # a name no list knows
+    b, token = rides.confirmed(now, gw, origin=home, destination=lane, pickup="2027-01-20T09:00")
+    stops = [{"place": home, "address": "1 Bridge Plaza, Fort Lee"}, *rides.QUEENS_STOP]
+    change = rides.quote(b["id"], {"stops": stops}, now)
+    ride_changes.confirm(token, change["id"], expected_delta_cents=change["delta_cents"], now=now)
+    assert rides.pay_change(gw, b["id"], change["delta_cents"], now) == "change_applied"
+    rides.quote(b["id"], {"stops": stops[:1]}, now)
+    before = stored()
+    assert all(before.count(code) >= 5 for code in (home, lane))
+    fare = rides.get(b["id"])["amount_cents"]
+
+    main.sweep_once(now + timedelta(days=28))
+    assert home in stored() and lane in stored()                              # Google allows 30 days: still kept
+    main.sweep_once(now + timedelta(days=29))
+    after = stored()
+    assert "px." not in after and home not in after and lane not in after
+    fort_lee = towns.find(CAT, "Fort Lee", "NJ", maps.signing_key())["code"]
+    ride = rides.get(b["id"])
+    assert ride["amount_cents"] == fare and P[ride["dropoff_place"]].short == "Nowhere Hollow, CT"
+    assert (P[ride["dropoff_place"]].lat, P[ride["dropoff_place"]].lon) == (P["fairfield"].lat, P["fairfield"].lon)
+    assert after.count(fort_lee) == before.count(home)
+    # the same place with a door to ring at is no other route: it costs nothing more
+    door = {"place": ride["dropoff_place"], "address": "The Gate House, Nowhere Hollow, CT"}
+    assert rides.quote(b["id"], {"dropoff": door}, now + timedelta(days=29))["delta_cents"] == 0

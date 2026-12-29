@@ -13,23 +13,25 @@ Google Maps Platform; without one, past the day's cap or when Google fails, by o
                                  paid, put in the catalog's params["road_miles"] and params["route_tolls"] for
                                  rates.road_miles and rates.trip_tolls_cents
 
-Every call goes through the server with one key (GOOGLE_MAPS_API_KEY: never sent to the browser). Results are kept
-in memory (suggestions 10 minutes, places and routes 24 hours), and the calls a day are capped (MAPS_DAILY_LIMIT), so
-a bot can't run up the bill. A route with tolls is a dearer request (MAPS_TOLLS turns it off: the crossings are priced
-instead).
+Every call goes through the server with one key (GOOGLE_MAPS_API_KEY: never sent to the browser). What a day's calls
+cost is capped (MAPS_DAILY_DOLLARS), so a bot can't run up the bill. A route with tolls is a dearer request (MAPS_TOLLS
+turns it off: the crossings are priced instead).
 Google's terms: "Google Maps" stands under its suggestions, in Google's style, and a line sets them apart from ours
-(static/site.js, site.css); the Privacy and Terms pages name Google while the key is set (app/web/site.py).
+(static/site.js, site.css); the Privacy and Terms pages name Google while the key is set (app/web/site.py). Its answers
+are used and not kept, neither its miles nor its tolls (quotes.create_quote), except the point of an address a trip is
+quoted from or to: that may stay 30 days, then purge() puts the town's in its place.
 """
 from __future__ import annotations
 
 import logging
 import threading
-import time
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 from typing import NoReturn, Optional
 
 import httpx
+import psycopg
+from psycopg import sql
 
 from ..config import get_settings
 from ..domain import geo, points, towns
@@ -48,7 +50,9 @@ SERVICE_AREA = {corner: dict(zip(("latitude", "longitude"), at))
 TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 METERS_PER_MILE = 1609.344
 
-SUGGEST_TTL, PLACE_TTL, ROUTE_TTL = 600, 24 * 3600, 24 * 3600
+# Google's list price of a call, in cents (December 2026, developers.google.com/maps/billing-and-pricing/pricing). A
+# month's first 10,000 searches, 10,000 addresses, and 1,000 routes with tolls or 10,000 without are free.
+SEARCH, ADDRESS, ROUTE, ROUTE_WITH_TOLLS = 0.283, 0.5, 0.5, 1.5
 PRECISE = {"street_address", "premise", "subpremise", "establishment", "point_of_interest"}
 TOWN = {"locality", "sublocality", "neighborhood", "administrative_area_level_3", "postal_code", "postal_town"}
 TOO_WIDE = {"administrative_area_level_1", "administrative_area_level_2", "country"}       # a state or a county
@@ -60,7 +64,7 @@ class MapsError(Exception):
     """An address that can't be used (outside the service area, not found); the message is the rider's."""
 
 
-# ------------------------------------------------------------------ switch, budget, memory
+# ------------------------------------------------------------------ switch, budget, calls
 def enabled() -> bool:
     return bool(get_settings().google_maps_api_key)
 
@@ -69,63 +73,29 @@ def signing_key() -> bytes:
     return points.signing_key(get_settings().secret_key)
 
 
-class _Memory:
-    """A small time-limited cache, safe across the server's threads."""
-
-    def __init__(self, ttl: int, size: int):
-        self.ttl, self.size, self._d, self._lock = ttl, size, {}, threading.Lock()
-
-    def get(self, key):
-        with self._lock:
-            hit = self._d.get(key)
-            if hit and hit[0] > time.monotonic():
-                return hit[1]
-            self._d.pop(key, None)
-            return None
-
-    def put(self, key, value) -> None:
-        with self._lock:
-            if len(self._d) >= self.size:
-                self._d.clear()
-            self._d[key] = (time.monotonic() + self.ttl, value)
-
-    def clear(self) -> None:
-        with self._lock:
-            self._d.clear()
+_spent = {"day": None, "cents": 0.0, "full": False}
+_spent_lock = threading.Lock()
 
 
-_suggestions, _places, _routes = _Memory(SUGGEST_TTL, 2000), _Memory(PLACE_TTL, 5000), _Memory(ROUTE_TTL, 20000)
-_budget = {"day": None, "calls": 0}
-_budget_lock = threading.Lock()
-
-
-def _spend() -> bool:
-    """One call to Google today, if the day's cap allows it."""
-    with _budget_lock:
-        today = date.today()
-        if _budget["day"] != today:
-            _budget.update(day=today, calls=0)
-        if _budget["calls"] >= get_settings().maps_daily_limit:
+def _spend(cents: float) -> bool:
+    """Whether the day's budget has room for a call at this price; if it has, the call is counted."""
+    with _spent_lock:
+        today, dollars = date.today(), get_settings().maps_daily_dollars
+        if _spent["day"] != today:
+            _spent.update(day=today, cents=0.0, full=False)
+        if _spent["cents"] + cents > dollars * 100:
+            if not _spent["full"]:
+                log.warning("Google Maps: the day's $%.2f is used up; our own towns answer until tomorrow", dollars)
+            _spent["full"] = True
             return False
-        _budget["calls"] += 1
+        _spent["cents"] += cents
         return True
 
 
-def forget() -> None:
-    """Drop everything remembered (tests, and a key change)."""
-    for m in (_suggestions, _places, _routes):
-        m.clear()
-    with _budget_lock:
-        _budget.update(day=None, calls=0)
-
-
-def _post(url: str, body: dict, fields: str) -> Optional[dict]:
-    return _call("POST", url, fields, json=body)
-
-
-def _call(method: str, url: str, fields: str, **kw) -> Optional[dict]:
+def _call(method: str, url: str, fields: str, cents: float, **kw) -> Optional[dict]:
+    """Google's answer to one call, or None when it can't be had: no key, the day's budget used up, or a failure."""
     key = get_settings().google_maps_api_key
-    if not key or not _spend():
+    if not key or not _spend(cents):
         return None
     try:
         r = httpx.request(method, url, timeout=TIMEOUT, headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": fields},
@@ -162,12 +132,9 @@ def _google_suggest(text: str, session: str) -> list[dict]:
     q = " ".join(text.split())[:120]
     if len(q) < 3 or not enabled():
         return []
-    hit = _suggestions.get(q.lower())
-    if hit is not None:
-        return hit
-    j = _post(AUTOCOMPLETE_URL, {"input": q, "sessionToken": session, "includedRegionCodes": ["us"],
-                                 "locationRestriction": {"rectangle": SERVICE_AREA}, "languageCode": "en"},
-              SUGGEST_FIELDS)
+    j = _call("POST", AUTOCOMPLETE_URL, SUGGEST_FIELDS, SEARCH, json={
+        "input": q, "sessionToken": session, "includedRegionCodes": ["us"],
+        "locationRestriction": {"rectangle": SERVICE_AREA}, "languageCode": "en"})
     if j is None:
         return []
     out = []
@@ -180,9 +147,7 @@ def _google_suggest(text: str, session: str) -> list[dict]:
         main = (fmt.get("mainText") or {}).get("text") or (pp.get("text") or {}).get("text", "")
         out.append({"id": pp["placeId"], "main": main[:120],
                     "secondary": ((fmt.get("secondaryText") or {}).get("text") or "")[:120]})
-    out = out[:5]
-    _suggestions.put(q.lower(), out)
-    return out
+    return out[:5]
 
 
 def _component(comps: list[dict], kind: str, short: bool = False) -> str:
@@ -202,12 +167,12 @@ def _airport(cat: Catalog, lat: float, lon: float, types: set) -> Optional[Place
     return best if d <= SNAP_MILES or (types & AIRPORT_TYPES and d <= SNAP_AIRPORT_MILES) else None
 
 
-def resolve(cat: Catalog, place_id: str, session: str, text: str = "") -> dict:
+def resolve(cat: Catalog, place_id: str, session: str, text: str, today: date) -> dict:
     """The place for a chosen suggestion of Google's (`text`: as it was shown): {"code", "label", "address",
     "precise"}. An airport is the catalog's airport (its terminals, wait and airport amount); a town, a ZIP code or a
     borough as a whole is the town list's, as is an address Google can't look up now; any other address is a signed
-    point code. Raises MapsError for an address we can't serve."""
-    found = _details(place_id, session)
+    point code that carries the day (points.KEEP). Raises MapsError for an address we can't serve."""
+    found = _call("GET", DETAILS_URL.format(id=place_id), DETAIL_FIELDS, ADDRESS, params={"sessionToken": session})
     if found is None:
         return _listed(cat, text) or _refuse("We couldn't look up that address just now. Please try again.")
     loc, comps = found.get("location") or {}, found.get("addressComponents") or []
@@ -232,21 +197,12 @@ def resolve(cat: Catalog, place_id: str, session: str, text: str = "") -> dict:
             or _component(comps, "postal_town") or _component(comps, "administrative_area_level_3")
             or _component(comps, "neighborhood") or _component(comps, "administrative_area_level_2"))
     label = f"{town}, {state}" if town else address[:60] or state
-    code = points.encode(lat=lat, lon=lon, state=state, county=county, label=label, key=signing_key())
+    code = points.encode(lat=lat, lon=lon, state=state, county=county, label=label, key=signing_key(), found=today)
     return {"code": code, "label": label, "address": address, "precise": bool(types & PRECISE)}
 
 
 def _refuse(message: str) -> NoReturn:
     raise MapsError(message)
-
-
-def _details(place_id: str, session: str) -> Optional[dict]:
-    found = _places.get(place_id)
-    if found is None:
-        found = _call("GET", DETAILS_URL.format(id=place_id), DETAIL_FIELDS, params={"sessionToken": session})
-        if found is not None:
-            _places.put(place_id, found)
-    return found
 
 
 def _listed(cat: Catalog, text: str) -> Optional[dict]:
@@ -303,16 +259,13 @@ def route(a: Place, b: Place) -> Optional[dict]:
     None when it can't be had."""
     a, b = paying_direction(a, b)
     tolls = get_settings().maps_tolls
-    key = (round(a.lat, 4), round(a.lon, 4), round(b.lat, 4), round(b.lon, 4), tolls)
-    hit = _routes.get(key)
-    if hit is not None:
-        return hit
     body = {"origin": {"location": {"latLng": {"latitude": a.lat, "longitude": a.lon}}},
             "destination": {"location": {"latLng": {"latitude": b.lat, "longitude": b.lon}}},
             "travelMode": "DRIVE", "routingPreference": "TRAFFIC_UNAWARE", "units": "IMPERIAL"}
     if tolls:
         body.update(extraComputations=["TOLLS"], routeModifiers={"tollPasses": TOLL_PASSES})
-    j = _post(ROUTES_URL, body, TOLL_FIELDS if tolls else ROUTE_FIELDS)
+    j = _call("POST", ROUTES_URL, TOLL_FIELDS if tolls else ROUTE_FIELDS, ROUTE_WITH_TOLLS if tolls else ROUTE,
+              json=body)
     try:
         found = j["routes"][0] if j else None
         meters = float(found["distanceMeters"]) if found else None
@@ -320,9 +273,7 @@ def route(a: Place, b: Place) -> Optional[dict]:
         found, meters = None, None
     if meters is None or meters <= 0:
         return None
-    out = {"miles": round(meters / METERS_PER_MILE, 2), "tolls_cents": tolls_cents(found) if tolls else None}
-    _routes.put(key, out)
-    return out
+    return {"miles": round(meters / METERS_PER_MILE, 2), "tolls_cents": tolls_cents(found) if tolls else None}
 
 
 def with_routes(cat: Catalog, codes) -> tuple[Catalog, str]:
@@ -344,3 +295,31 @@ def with_routes(cat: Catalog, codes) -> tuple[Catalog, str]:
         if r["tolls_cents"] is not None:
             tolls[(a, b)] = r["tolls_cents"]
     return replace(cat, params={**cat.params, "road_miles": miles, "route_tolls": tolls}), how
+
+
+# ------------------------------------------------------------------ Google's points, kept no longer than it allows
+STORED = {"quotes": {"origin": "text", "destination": "text", "snapshot": "jsonb"},     # where a trip keeps its places
+          "reservations": {"start_place": "text", "end_place": "text"},
+          "bookings": {"stops": "jsonb", "dropoff_place": "text"},
+          "ride_changes": {"before": "jsonb", "after": "jsonb"}}
+
+
+def purge(conn: psycopg.Connection, cat: Catalog, now: datetime) -> int:
+    """Put the town's point (towns.stand_in) in place of every stored address's that Google found more than
+    points.KEEP ago. The trip keeps its name, its price and the address as the rider gave it. Returns how many
+    addresses it was; the background sweep runs it once a day (app/main.py)."""
+    done = set()
+    for table, columns in STORED.items():
+        for column, kind in columns.items():
+            part = {"t": sql.Identifier(table), "c": sql.Identifier(column), "kind": sql.SQL(kind)}
+            stored = conn.execute(sql.SQL(
+                "SELECT DISTINCT (regexp_matches({c}::text, %s, 'g'))[1] AS code FROM {t} WHERE {c}::text LIKE %s"
+                ).format(**part), (rf"({points.EXACT}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)", f"%{points.EXACT}.%")).fetchall()
+            for code in (r["code"] for r in stored if points.outdated(r["code"], now.date())):
+                conn.execute(sql.SQL(
+                    "UPDATE {t} SET {c} = replace({c}::text, %s, %s)::{kind} WHERE strpos({c}::text, %s) > 0"
+                    ).format(**part), (code, towns.stand_in(cat, code, signing_key()), code))
+                done.add(code)
+    if done:
+        log.info("Google Maps: %d stored addresses now have their town's point", len(done))
+    return len(done)
