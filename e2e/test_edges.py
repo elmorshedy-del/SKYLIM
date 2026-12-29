@@ -221,7 +221,7 @@ def test_mistakes_on_the_card(story):
     f.locator("[name=email]").fill(JORDAN.email)
     f.locator("[name=phone]").fill("555 0147")
     p.click("#book-next")
-    assert jordan.booking_error() == "Please complete the highlighted fields."
+    assert jordan.booking_error() == "Please enter a mobile number with 10 to 15 digits."
     assert f.locator("[name=phone]").get_attribute("class") and "bad" in f.locator("[name=phone]").get_attribute("class")
     f.locator("[name=phone]").fill(JORDAN.phone)
     p.click("#book-next")
@@ -237,6 +237,30 @@ def test_mistakes_on_the_card(story):
     assert cabin and cabin.group(1).strip() == "Quiet · Comfortable", \
         f"skipped, the cabin is read back as the Cabin step names its defaults: {review}"
     assert not story.stage.all("SELECT 1 FROM bookings"), "nothing is reserved before Reserve & Pay"
+
+
+def test_a_detail_the_server_refuses(story):
+    """Something the page let through and the server refuses: the card goes back to that step, marks the box and says
+    how to correct it. A browser that fills the box people never see only costs the rider a second press."""
+    jordan = story.rider()
+    _to_review(jordan)
+    p, f = jordan.page, jordan.page.locator("#book-form")
+    p.evaluate("() => { document.querySelector('#book-form [name=phone]').value = '12015550147201555'; }")
+    with jordan.win.expecting(422):
+        jordan.send()
+        expect(p.locator("#book-h")).to_have_text("Your Details")
+    assert jordan.booking_error() == "Please enter a mobile number with 10 to 15 digits."
+    assert "bad" in (f.locator("[name=phone]").get_attribute("class") or "")
+    expect(f.locator("[name=phone]")).to_be_focused()
+    f.locator("[name=phone]").fill(JORDAN.phone)
+    p.click("#book-next")
+    p.click("#book-skip")
+    p.evaluate("() => { document.querySelector('#book-form [name=website]').value = 'Jordan'; }")
+    with jordan.win.expecting(422):
+        jordan.send()
+        assert "Please press the button again" in jordan.booking_error()
+    assert p.locator("#book-form [name=website]").input_value() == ""
+    assert not story.stage.all("SELECT 1 FROM bookings"), "nothing is reserved by a refused form"
 
 
 def test_bots_filling_the_hidden_field(story):

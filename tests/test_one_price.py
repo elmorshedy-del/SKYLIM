@@ -285,3 +285,13 @@ def test_pages_get_every_price_from_one_place():
                     and isinstance(node.func.value, ast.Name) and node.func.attr in asks.get(node.func.value.id, ())):
                 found.append(f"{f.name}:{node.lineno} {node.func.value.id}.{node.func.attr}")
     assert found == []
+
+
+def test_the_hourly_price_in_words_follows_the_offer():
+    """Copy that names the offer gives today's price, its last day and the regular price; after it, the rate alone."""
+    now = prices.hourly(DURING)
+    words = prices.hourly_words(DURING)
+    assert words.startswith(f"{prices.money(now.cents)} per hour until ") and prices.money(now.list_cents) in words
+    after = datetime.fromisoformat(now.offer["ends"]) + timedelta(days=1)
+    assert prices.hourly_words(after) == f"{prices.money(prices.hourly(after).cents)} per hour"
+    assert prices.offer_line(DURING) and prices.offer_line(after) == ""

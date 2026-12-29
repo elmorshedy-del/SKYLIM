@@ -23,28 +23,26 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/address-box (test its newest commit; write that commit's id in the report). Already live: the
-          main session deploys it on the owner's word, December 28, 2026. Push approvals to claude/address-box
-Changed:  1. The reservation card's Pickup and Destination take an address, a town, a ZIP code or an airport
-             (static/site.js, app/domain/towns.py, app/domain/points.py, app/services/maps.py, POST /api/places/suggest
-             and /resolve, GET /api/places/town). The list of areas shows only when the lookup is down. No price
-             formula changed; a town costs what the price map shows (tests/test_one_price.py).
-          2. The stories type "12 Prospect Ave, Hackensack, NJ" and the like instead of choosing a county, and their
-             emails in e2e/golden carry those addresses, today's prices and reserve@celesteluxurylimo.com (approved by
-             the main session, story by story). New: e2e/test_addresses.py, tests/test_towns.py.
-          3. The Terms and Privacy pages name the sources of the town list (GeoNames, the Census Bureau).
-          4. Ready for Google's key: its answers aren't kept but the point of a booked address, for four weeks, then its
-             town's (maps.purge, once a day); a day's calls are capped in dollars (MAPS_DAILY_DOLLARS). No key is set.
-          5. Still untested by a whole run, live since earlier in December: payments switched on in the code, the
-             emails' type and wording (docs/PRICE-CHANGES.md, December 28), the fare map's smooth change of state
-             (89264b7), clients paying the formula's price (d5f6885) and the reservations inbox (cb1cd39).
+Branch:   claude/admiring-keller-8hmj2w (test its newest commit; write that commit's id in the report). The same site
+          code is already live: the main session deploys it on the owner's word, December 29, 2026
+Changed:  1. The reservation form says exactly what is wrong (static/site.js, validPane and refused): a wrong phone,
+             email, address or flight number is marked and explained; what the server refuses goes back to its step. The
+             box people never see is read-only (marketing/booking.py, marketing/sections.py) and is emptied if a browser
+             fills it. New story: e2e/test_edges.py::test_a_detail_the_server_refuses.
+          2. The New York City page writes today's hourly price, its last day and the regular price in its text
+             (landing_pages.py, marketing/prices.py). No price changed. New test in tests/test_one_price.py.
+          3. Google Ads files and their tests (ads/, tools/google_ads.py, tests/test_google_ads.py), not part of the site.
+          4. Still untested by a whole run, live since December 28 and earlier: the address box, towns and Google's key
+             (docs/PRICE-CHANGES.md, December 28), payments switched on in the code, the emails' type and wording, the
+             fare map's smooth change of state (89264b7), clients paying the formula's price (d5f6885) and the
+             reservations inbox (cb1cd39).
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
 Steps:    1, 1b, 2, 4, and D4 of step 5
-Expect:   step 2: 513 tests, 510 passed; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
+Expect:   step 2: 538 tests, 535 passed; the 3 known failures (tests/test_seo.py::test_a_capital_follows_every_ampersand,
              tests/test_seo.py::test_every_headline_is_in_title_case,
              tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on). Report every other
              failure with its output.
-          step 4: 111 stories, all passed. Report any failure with its output, the coverage test's list included.
+          step 4: 112 stories, all passed. Report any failure with its output, the coverage test's list included.
           D4: every live check passed
 Deploy:   no: already live. Do only D4 of step 5, after steps 1-4 whatever they gave, and write
           "ALREADY LIVE, live check <N>/<N>" on the report's Step 5 line

@@ -542,7 +542,7 @@ def arrange_form() -> str:
       <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="25"></label>
       <label>Details<textarea name="message" rows="3" maxlength="1500" required
         placeholder="Dates, times, places, number of guests"></textarea></label>
-      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" readonly>
       <button class="btn btn-dark btn-block" type="submit">Send</button>
       <p class="form-out" role="status"></p>
       <button class="link" type="button" id="arrange-back">Back to your journey</button>

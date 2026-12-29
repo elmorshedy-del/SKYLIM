@@ -21,7 +21,7 @@ import landing_pages
 from app.domain.catalog import get_catalog
 
 from . import policy_text
-from .prices import hourly as hourly_price, journey as journey_price, money
+from .prices import hourly as hourly_price, hourly_words, journey as journey_price, money, offer_line
 
 ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
@@ -37,7 +37,8 @@ STATES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut", "PA": "Penn
 
 # ------------------------------------------------------------------ prices in copy
 # Prices come from marketing/prices.py (journey_price, money), the one place every page gets them from. Copy always
-# quotes the regular price (Fare.list_cents); the launch offer is shown only beside struck-through prices.
+# quotes the regular price (Fare.list_cents). The launch offer is shown beside struck-through prices, and in words,
+# with its last day, where copy says {hourly_today} or {offer_line}.
 def fill(text: str) -> str:
     """Replace price tokens in copy with live figures (see landing_pages.py)."""
     def journey(m: re.Match) -> str:
@@ -47,7 +48,9 @@ def fill(text: str) -> str:
     p = data.PRICING
     notice = data.RIDE_CHANGES["notice_minutes"]
     words = {60: "one hour", 120: "two hours", 180: "three hours", 240: "four hours"}.get(notice, f"{notice} minutes")
-    return (text.replace("{hourly}", money(hourly_price().list_cents))
+    return (text.replace("{hourly_today}", hourly_words())
+                .replace(" {offer_line}", f" {offer_line()}".rstrip())
+                .replace("{hourly}", money(hourly_price().list_cents))
                 .replace("{change_notice}", words)
                 .replace("{hourly_min}", str(p["hourly_min_hours"]))
                 .replace("{airport_wait}", str(p["airport_wait_min"]))

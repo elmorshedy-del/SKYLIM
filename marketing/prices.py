@@ -15,7 +15,7 @@ from app.domain import pricing, rates
 from app.domain.catalog import Place, get_catalog
 from app.domain.pricing import Fare
 
-__all__ = ["Fare", "now", "journey", "hourly", "offer", "money", "offer_sentence"]
+__all__ = ["Fare", "now", "journey", "hourly", "hourly_words", "offer", "money", "offer_line", "offer_sentence"]
 
 
 def now() -> datetime:
@@ -38,6 +38,17 @@ def hourly(at: Optional[datetime] = None) -> Fare:
     return pricing.hourly_fare(get_catalog(), at or now())
 
 
+def hourly_words(at: Optional[datetime] = None) -> str:
+    """The hourly rate in a sentence. While the launch offer runs, today's price with the offer's last day and the
+    regular price: "$150 per hour until January 31, 2027 (regularly $170)". Otherwise the rate alone. It names the day,
+    so a page built before the offer ended is still true after it."""
+    fare = hourly(at)
+    if not fare.offer:
+        return f"{money(fare.cents)} per hour"
+    ends = datetime.fromisoformat(fare.offer["ends"])
+    return f"{money(fare.cents)} per hour until {ends:%B} {ends.day}, {ends.year} (regularly {money(fare.list_cents)})"
+
+
 def offer(at: Optional[datetime] = None) -> Optional[dict]:
     """The launch offer running (rates.current_offer): {label, percent_off, ends}; None when none runs."""
     return rates.current_offer(get_catalog(), at or now())
@@ -46,6 +57,16 @@ def offer(at: Optional[datetime] = None) -> Optional[dict]:
 def money(cents: int) -> str:
     """A price in words: whole dollars, as every price is shown ($1,234)."""
     return f"${cents / 100:,.0f}"
+
+
+def offer_line(at: Optional[datetime] = None) -> str:
+    """The launch offer in a sentence, for copy that quotes regular prices: "Our introductory rate takes 10% off these
+    prices until January 31, 2027." '' when none runs."""
+    o = offer(at)
+    if not o:
+        return ""
+    ends = datetime.fromisoformat(o["ends"])
+    return f'Our introductory rate takes {o["percent_off"]}% off these prices until {ends:%B} {ends.day}, {ends.year}.'
 
 
 def offer_sentence(offer: dict) -> str:
