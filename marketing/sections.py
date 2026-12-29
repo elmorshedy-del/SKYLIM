@@ -453,7 +453,7 @@ def insurance() -> str:
 
 
 def secure() -> str:
-    """Book with confidence: how payment is protected, in the words clients know from checkout pages."""
+    """Payment assurances and supported methods, with the live cancellation policy."""
     p = data.PAYMENT
     logo_files = {
         "Stripe": "stripe.svg", "Klarna": "klarna.svg", "Apple Pay": "apple-pay.svg",
@@ -461,38 +461,39 @@ def secure() -> str:
         "American Express": "amex.svg", "Discover": "discover.jpg",
     }
 
-    def mark(name: str, *, inline: bool = False) -> str:
+    def mark(name: str, *, processor: bool = False) -> str:
         asset = logo_files.get(name)
         if not asset:
-            return "" if inline else e(name)
-        alt = "" if inline else e(name)
-        cls = "pay-logo-inline" if inline else "pay-logo"
-        width, height = (44, 19) if inline else (56, 36)
-        return (f'<img class="{cls}" src="/static/payments/{asset}" alt="{alt}" '
+            return e(name)
+        cls = "payment-processor-logo" if processor else "payment-mark"
+        width, height = (43, 18) if processor else (48, 30)
+        return (f'<img class="{cls}" src="/static/payments/{asset}" alt="{e(name)}" '
                 f'width="{width}" height="{height}" loading="lazy" decoding="async">')
 
     pay_later = p.get("pay_later")
-    later = (f" {e(pay_later)}{mark(pay_later, inline=True)} appears at checkout when available."
-             if pay_later else "")
-    items = [   # (title, text) as HTML; the cancellation card is worded from the policy in force
-        (e(f"Secure Checkout With {p['processor']}") + mark(p["processor"], inline=True),
-         e(f"{p['processor']} processes your payment. Celeste never receives your card number.")),
-        ("Payment Methods",
-         "Checkout shows the cards and wallets available for your trip." + later),
-        (policy_text.span("title"),
-         policy_text.span("summary") + " Cancel online from your trip page; refunds go straight back to your "
-         "original payment method."),
-        ("Your Confirmation",
-         "Your fare includes tolls, congestion charges and gratuity. Your confirmation and receipt arrive by "
-         "email the moment you pay."),
+    methods = "Pay by credit or debit card, Apple Pay or Google Pay."
+    if pay_later:
+        methods += f" Split your payment into installments with {e(pay_later)}."
+    items = [
+        ("Secure Checkout", f"All payments are processed through {e(p['processor'])}’s secure payment gateway "
+         "using industry-standard encryption. Your booking confirmation and receipt are sent by email."),
+        ("Pay Your Way", methods),
+        (policy_text.span("title"), policy_text.span("summary") +
+         " Refunds are returned to your original payment method."),
     ]
     cards = "".join(f'<li><h3>{t}</h3><p>{d}</p></li>' for t, d in items)
-    marks = "".join(f"<li>{mark(m)}</li>" for m in p["wallets"] + p["cards"])
+    accepted = p["cards"] + p["wallets"] + ([pay_later] if pay_later else [])
+    marks = "".join(f'<li>{mark(m)}</li>' for m in accepted)
     return f"""
 <section class="sec" id="secure" aria-labelledby="secure-h">
-  {head("Book with confidence", "secure-h", "Payment and Cancellation.", centered=True)}
-  <ul class="pillars row">{cards}</ul>
-  <ul class="pay-marks" aria-label="Accepted payment methods">{marks}</ul>
+  {head("Payment & Cancellation", "secure-h", "Your quote is your receipt.", centered=True)}
+  <p class="payment-intro">Tolls, congestion charges and gratuity are included in your quoted fare.</p>
+  <ul class="pillars row payment-pillars">{cards}</ul>
+  <div class="payment-trust">
+    <p class="payment-caption">Accepted payment methods</p>
+    <ul class="payment-marks" aria-label="Accepted payment methods">{marks}</ul>
+    <p class="payment-processor"><span>Powered by</span> {mark(p["processor"], processor=True)}</p>
+  </div>
 </section>"""
 
 
