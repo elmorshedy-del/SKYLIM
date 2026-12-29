@@ -140,11 +140,11 @@ class CancellationPolicy:
         last = self.tiers[-1]
         if not timed:
             return f"Cancel any time before pickup for {share(last.percent)}."
-        clauses = [f"up to {span(t.hours)} before{' pickup' if i == 0 else ''} for {share(t.percent)}"
+        clauses = [f"at least {span(t.hours)} before{' pickup' if i == 0 else ''} for {share(t.percent)}"
                    for i, t in enumerate(timed)]
         first = clauses[0] if len(clauses) == 1 else ", ".join(clauses[:-1]) + ", or " + clauses[-1]
-        rest = (f"Later cancellations are refunded {last.percent}%." if last.hours == 0
-                else "Later cancellations are not refunded.")
+        rest = (f"Cancellations after that deadline are eligible for a {last.percent}% refund." if last.hours == 0
+                else "Cancellations after that deadline are non-refundable.")
         return f"Cancel {first}. {rest}"
 
     def headline(self) -> str:
@@ -152,7 +152,7 @@ class CancellationPolicy:
         if not self.tiers:
             return "Non-refundable once paid"
         top = self.tiers[0]
-        when = "until pickup" if top.hours == 0 else f"up to {span(top.hours)} before pickup"
+        when = "until pickup" if top.hours == 0 else f"until {span(top.hours)} before pickup"
         return f"Free cancellation {when}" if top.percent == 100 else f"{top.percent}% refundable {when}"
 
     def title(self) -> str:
@@ -160,8 +160,8 @@ class CancellationPolicy:
         return "Free Cancellation" if self.tiers and self.tiers[0].percent == 100 else "Cancellation Terms"
 
     def how_to_cancel(self) -> str:
-        return ("Cancel online from your trip page, using the link in your confirmation email; any refund goes "
-                "straight back to your original payment method.")
+        return ("To cancel, open your trip page using the link in your confirmation email. Any refund due is returned "
+                "to your original payment method.")
 
     def details(self) -> str:
         """The website's cancellation card and FAQ answer."""
