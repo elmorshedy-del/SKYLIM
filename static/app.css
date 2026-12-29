@@ -184,4 +184,7 @@ pre.email-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-siz
 .email-frame{display:block;width:100%;height:760px;border:1px solid var(--line);border-radius:var(--radius);
   background:#F5F6F7}
 .placeholder code{font-size:.85rem;background:var(--subtle);padding:1px 6px;border-radius:4px}
-.stars-photo{margin:4px 0 18px}.stars-photo img{display:block;width:100%;height:auto;aspect-ratio:1.29;object-fit:cover;object-position:var(--pos,50% 50%);border-radius:var(--radius)}
+.stars-page h1{font-weight:430;margin-bottom:26px;text-align:center}
+.stars-photo{margin:0 0 28px}.stars-photo img{display:block;width:100%;height:auto;aspect-ratio:1320/1024;object-fit:cover;object-position:var(--pos,50% 50%);border-radius:var(--radius)}
+.stars-page .lead{font-size:16px;line-height:1.65;font-weight:400;margin:0 0 28px}
+@media(max-width:720px){.stars-photo{margin-inline:-20px}.stars-page h1{font-size:40px}}

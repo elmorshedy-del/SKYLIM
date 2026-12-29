@@ -71,6 +71,7 @@ def program(terms: StarsTerms, sw: Switches) -> str:
       <h2 id="stars-h" class="h2"><span>Introducing</span> <em>{e(terms.name)}.</em></h2>
     </div>
   </div>
+  <figure class="stars-art">{images.img("stars")}</figure>
   <div class="stars-tx">
     <div class="stars-intro">
       <p class="lede">Your first ride is only the beginning. Earn Stars on completed rides{use}. No separate
@@ -83,7 +84,6 @@ def program(terms: StarsTerms, sw: Switches) -> str:
       </details>
     </div>
   </div>
-  <figure class="stars-art">{images.img("stars")}</figure>
 </section>"""
 
 

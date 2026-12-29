@@ -258,14 +258,6 @@ def escalade_showcase() -> str:
       {images.img("escalade.cabin")}
       <figcaption>The Celeste Escalade</figcaption>
     </figure>
-    <figure class="escalade-hires escalade-hires-exterior">
-      {images.img("escalade.exterior")}
-      <figcaption>Seating &amp; luggage</figcaption>
-    </figure>
-    <figure class="escalade-hires escalade-hires-cargo">
-      {images.img("escalade.cargo")}
-      <figcaption>Cargo · Third row folded</figcaption>
-    </figure>
     <div class="escalade-copy-grid escalade-cabin-type">
       <div>
         <h3>A private lounge, <em>curb to curb.</em></h3>
@@ -278,6 +270,10 @@ def escalade_showcase() -> str:
         <div><dt>Tailored environment</dt><dd>Climate and audio prepared to your preference.</dd></div>
       </dl>
     </div>
+    <figure class="escalade-hires escalade-hires-exterior">
+      {images.img("escalade.exterior")}
+      <figcaption>Seating &amp; luggage</figcaption>
+    </figure>
     <div class="escalade-copy-grid escalade-fit-type">
       <div>
         <h3>Room for <em>up to six.</em></h3>
@@ -293,6 +289,10 @@ def escalade_showcase() -> str:
         </tbody>
       </table>
     </div>
+    <figure class="escalade-hires escalade-hires-cargo">
+      {images.img("escalade.cargo")}
+      <figcaption>Cargo · Third row folded</figcaption>
+    </figure>
   </div>
 </section>"""
 
