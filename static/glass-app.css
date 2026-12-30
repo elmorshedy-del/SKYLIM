@@ -9,7 +9,7 @@ body.celeste-app-glass{background:#fff;color:var(--ink)}
 .celeste-app-glass .stars-photo{overflow:hidden;border-radius:22px}
 .celeste-app-glass .legal h1{font:430 clamp(36px,4.15vw,58px)/1.09 var(--serif);letter-spacing:-.035em}
 .celeste-app-glass .legal h2{font:465 clamp(22px,2.3vw,27px)/1.18 var(--serif);letter-spacing:-.03em}
-.celeste-app-glass .public-glass-nav{position:sticky;top:0;z-index:30;padding:10px 0;background:linear-gradient(120deg,#f5f6f7a6,#fff0 45%,#e7ebef60)}
+.celeste-app-glass .public-glass-nav{position:relative;z-index:30;padding:10px 0;background:linear-gradient(120deg,#f5f6f7a6,#fff0 45%,#e7ebef60)}
 .celeste-app-glass .public-glass-in{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:76px;gap:20px;width:calc(100% - 36px);max-width:1440px;margin:auto;padding:0 24px;border:1px solid #ffffffc8;border-radius:26px;background:rgba(255,255,255,.67);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:inset 0 1px 0 #fffe,inset 0 -1px 0 #ffffff55,0 9px 32px #10121920}
 .celeste-app-glass .public-glass-links{display:flex;align-items:center;gap:27px}
 .celeste-app-glass .public-glass-links a,.celeste-app-glass .public-glass-actions a{font-size:13px;font-weight:600;letter-spacing:.025em;text-decoration:none;white-space:nowrap;color:var(--ink)}
@@ -39,3 +39,11 @@ body.celeste-app-glass{background:#fff;color:var(--ink)}
 @media(prefers-reduced-transparency:reduce){.celeste-app-glass .top,.celeste-app-glass .public-glass-in,.celeste-app-glass .card,.celeste-app-glass .public-glass-tabs a{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.celeste-app-glass .public-glass-tabs a+a{background:#101219!important;color:white!important}}
 
 .celeste-app-glass .public-glass-secondary{max-width:1440px;width:calc(100% - 36px);margin:6px auto 0;display:flex;justify-content:flex-end;font-size:14px}
+
+/* On public pages the header scrolls away; only Reserve follows on phones. */
+.celeste-app-glass .public-glass-reserve{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.78);border:1px solid #ffffffb3;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);transform:translateY(110%);visibility:hidden;transition:transform .25s}
+.celeste-app-glass .public-glass-reserve.show{transform:none;visibility:visible}
+@media(min-width:901px){.celeste-app-glass .public-glass-reserve{display:none}}
+@media(max-width:900px){.celeste-app-glass .public-glass-nav~.foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.celeste-app-glass .public-glass-reserve{transition:none}}
+@media(prefers-reduced-transparency:reduce){.celeste-app-glass .public-glass-reserve{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}}

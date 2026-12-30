@@ -9,7 +9,7 @@
 <link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/app.css">
-<link rel="stylesheet" href="/static/glass-app.css?v=20261230">
+<link rel="stylesheet" href="/static/glass-app.css?v=20261230-nav">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -51,6 +51,16 @@
     <span>{{ brand.phone_display }} · {{ brand.email }}</span>
   </div>
 </footer>
+{% if public_glass_page %}
+<nav id="public-glass-reserve" class="public-glass-reserve" aria-label="Reserve"><a class="btn btn-primary btn-full" href="/#reserve">Reserve</a></nav>
+<script>
+  if ('IntersectionObserver' in window) {
+    const header = document.querySelector('.public-glass-nav');
+    const bar = document.getElementById('public-glass-reserve');
+    new IntersectionObserver(entries => bar.classList.toggle('show', !entries[0].isIntersecting)).observe(header);
+  }
+</script>
+{% endif %}
 {% block scripts %}{% endblock %}
 <script type="module" src="/static/glass.js?v=20261230"></script>
 </body>
