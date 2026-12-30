@@ -47,3 +47,18 @@ def test_app_template_uses_shared_material():
     assert '/static/glass.js' in template
     assert 'href="/#reserve"' in template
     assert 'href="/#contact"' in template
+
+
+def test_public_navigation_scrolls_and_mobile_reserve_remains_fixed():
+    css = (ROOT / 'static/glass.css').read_text()
+    app_css = (ROOT / 'static/glass-app.css').read_text()
+    template = (ROOT / 'app/templates/base.html').read_text()
+    assert '.celeste-glass .nav{position:relative;' in css
+    assert '.celeste-app-glass .public-glass-nav{position:relative;' in app_css
+    assert '.celeste-app-glass .public-glass-reserve{position:fixed;' in app_css
+    assert 'id="public-glass-reserve"' in template
+    assert 'href="/#reserve">Reserve</a>' in template
+    for doc in [page.render(), *(page.render_landing(p) for p in landing_pages.PAGES), *(page.render_menu(p) for p in landing_pages.MENU_PAGES)]:
+        assert 'id="top"' in doc
+        assert 'class="mbar" id="mbar"' in doc
+    assert "mbar.classList.toggle('show', !es[0].isIntersecting)" in (ROOT / 'static/site.js').read_text()
