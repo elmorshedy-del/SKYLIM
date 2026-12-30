@@ -77,3 +77,14 @@ def test_marketing_closing_is_one_brand_signoff():
         for url in ('/pricing','/faq','/terms','/privacy','/accessibility'):
             assert f'href="{url}"' in footer
         assert 'data-stars-link hidden' in footer
+
+
+def test_booking_mode_selector_has_balanced_touch_targets():
+    css = (ROOT / 'static/glass.css').read_text()
+    assert '.celeste-glass .panel .mode-tabs' in css
+    assert re.search(r'\.celeste-glass \.panel \.mode-tabs[^\{]*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)', css)
+    assert re.search(r'\.celeste-glass \.panel \.mode-tabs \.mt\{[^}]*min-height:(4[4-9]|[5-9][0-9])px', css)
+    doc = page.render()
+    assert 'role="tab" class="mt on" aria-selected="true" data-service="transfer"' in doc
+    assert 'role="tab" class="mt" aria-selected="false" data-service="hourly"' in doc
+    assert 'data-for="hourly" hidden' in doc
