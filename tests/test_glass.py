@@ -62,3 +62,18 @@ def test_public_navigation_scrolls_and_mobile_reserve_remains_fixed():
         assert 'id="top"' in doc
         assert 'class="mbar" id="mbar"' in doc
     assert "mbar.classList.toggle('show', !es[0].isIntersecting)" in (ROOT / 'static/site.js').read_text()
+
+
+def test_marketing_closing_is_one_brand_signoff():
+    docs = [page.render(), *(page.render_landing(p) for p in landing_pages.PAGES), *(page.render_menu(p) for p in landing_pages.MENU_PAGES)]
+    for doc in docs:
+        footer = re.search(r'<footer\b[^>]*>.*?</footer>', doc, re.S).group()
+        assert 'id="cta-h"' in footer
+        assert 'class="foot-logo"' in footer
+        assert 'data-track="closing_cta"' in footer
+        assert doc.count('id="cta-h"') == doc.count('data-track="closing_cta"') == 1
+        assert '<section class="last"' not in doc
+        assert 'id="mbar"' in doc
+        for url in ('/pricing','/faq','/terms','/privacy','/accessibility'):
+            assert f'href="{url}"' in footer
+        assert 'data-stars-link hidden' in footer

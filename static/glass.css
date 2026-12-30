@@ -129,7 +129,6 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 .celeste-glass .steps li{padding:20px}.celeste-glass .fit-cards{background:none;gap:12px}.celeste-glass .port{padding:20px;margin:5px}
 .celeste-glass .faq details{margin:0 0 10px;padding:5px 16px}
 .celeste-glass .cabin-photo img,.celeste-glass .fit-cargo img{border-radius:22px}
-.celeste-glass .last{background:linear-gradient(145deg,#fff,#f3f5f7);border:1px solid #dfe3e7;border-radius:22px;box-shadow:inset 0 1px 0 #fff,0 7px 24px #1012190a}
 .celeste-glass .pm .pm-map,.celeste-glass .pm .pm-panel,.celeste-glass .pm .pm-pop{border-radius:14px}
 .celeste-glass .escalade-editorial-original{display:flex;flex-direction:column;aspect-ratio:auto;color:var(--ink);background:#fff;font-family:var(--ff);gap:0}
 .celeste-glass .escalade-hires{position:relative;inset:auto;height:auto;aspect-ratio:1.62}
@@ -161,3 +160,29 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 @media(max-width:850px){.celeste-glass .nav-end{display:none}.celeste-glass .menu{margin-left:0}.celeste-glass .nav-in{gap:0}.celeste-glass .tabs a{display:grid;place-items:center}.celeste-glass:not(:has(.hero)) .nav{margin-bottom:0;padding-bottom:6px}}
 @media(max-width:640px){.celeste-glass .svc-cards .svc-copy{width:calc(100% - 8px)}}
 @media(prefers-reduced-transparency:reduce){.celeste-glass .nav-in,.celeste-glass .hero-copy,.celeste-glass .svc-copy,.celeste-glass .panel,.celeste-glass .sheet,.celeste-glass .tabs a{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.celeste-glass .tabs a+a{background:#101219!important;color:white!important}}
+
+/* One continuous editorial brand sign-off; use Celeste's existing logo and ink CTA. */
+.celeste-glass .closing-footer{width:100%;max-width:none;margin:0;padding:112px max(24px,env(safe-area-inset-left),env(safe-area-inset-right)) 44px;background:#fff;border:0;color:var(--muted)}
+.celeste-glass .closing-inner{max-width:1036px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+.celeste-glass .brand-signoff{display:flex;flex-direction:column;align-items:center;width:100%;padding-bottom:84px}
+.celeste-glass .brand-signoff .foot-logo{display:block;margin-bottom:36px}
+.celeste-glass .brand-signoff .lockup{width:176px;height:auto}
+.celeste-glass .brand-slogan{font:400 30px/36px var(--serif);letter-spacing:-.3px;margin:0 0 34px;color:var(--ink)}
+.celeste-glass .reserve-cta{width:226px;min-height:48px;font-size:14px;line-height:16px;font-weight:600;letter-spacing:.5px;background:var(--ink);color:#fff;border:1px solid #101219;box-shadow:none}
+.celeste-glass .reserve-cta:hover{background:var(--ink-hover)}
+.celeste-glass .footer-nav-wrap{width:100%;border-top:1px solid rgba(16,18,25,.09);padding-top:32px;display:flex;flex-direction:column;align-items:center;gap:24px}
+.celeste-glass .footer-nav-wrap nav{margin:0;gap:14px 28px}
+.celeste-glass .footer-nav-wrap nav a{font:400 11px/14px var(--ff);letter-spacing:.3px;color:var(--muted);min-height:44px}
+.celeste-glass .footer-nav-wrap nav a:hover,.celeste-glass .footer-nav-wrap nav a:focus-visible{color:var(--ink)}
+.celeste-glass .closing-footer .foot-base{width:100%;margin-top:32px;padding-top:0;border-top:0;text-align:left}
+@media(max-width:900px){.celeste-glass .closing-footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(max-width:700px){
+ .celeste-glass .closing-footer{padding-top:80px;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ .celeste-glass .brand-signoff{padding-bottom:60px}
+ .celeste-glass .brand-signoff .foot-logo{margin-bottom:28px}
+ .celeste-glass .brand-signoff .lockup{width:162px}
+ .celeste-glass .brand-slogan{font-size:26px;line-height:32px;margin-bottom:28px}
+ .celeste-glass .reserve-cta{width:180px;min-height:46px}
+ .celeste-glass .footer-nav-wrap{padding-top:28px;gap:20px}
+ .celeste-glass .footer-nav-wrap nav{gap:12px 18px}
+}

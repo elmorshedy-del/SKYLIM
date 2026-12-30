@@ -73,7 +73,7 @@ def render() -> str:
         sections.header(),
         '<main id="main">',
         sections.hero(), sections.services(), sections.escalade_showcase(), STARS_SLOT,
-        sections.insurance(), sections.secure(), sections.realtime(), sections.closing(),
+        sections.insurance(), sections.secure(), sections.realtime(),
         "</main>",
         sections.footer(),
         sections.reserve_dialog(sections.HOME_POINTS), sections.contact_dialog(),
