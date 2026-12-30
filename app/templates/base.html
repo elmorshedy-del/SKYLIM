@@ -9,19 +9,37 @@
 <link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/glass-app.css?v=20261230">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
 {% block head %}{% endblock %}
 </head>
-<body>
+<body class="celeste-app-glass">
+{% set public_glass_page = request is defined and request.url.path in ["/terms", "/privacy", "/accessibility", "/stars", "/stars/me"] %}
+{% if public_glass_page %}
+<header class="public-glass-nav">
+  <div class="public-glass-in">
+    <details class="public-glass-menu">
+      <summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true"><path d="M2 8h20M2 16h15"/></svg></summary>
+      <nav aria-label="Mobile navigation"><a href="/#services">Services</a><a href="/airport-transfers">Airports</a><a href="/#cabin">The Escalade</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></nav>
+    </details>
+    <nav class="public-glass-links" aria-label="Primary navigation"><a href="/#services">Services</a><a href="/airport-transfers">Airports</a><a href="/#cabin">The Escalade</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></nav>
+    <a class="logo" href="/" aria-label="{{ brand.name }} home">{{ brand_wordmark }}</a>
+    <div class="public-glass-actions"><a href="/#contact">Contact Us</a><a href="/#reserve">Reserve ↗</a></div>
+  </div>
+  <nav class="public-glass-tabs" aria-label="Contact and reserve"><a href="/#contact">Contact Us</a><a href="/#reserve">Reserve</a></nav>
+  {% if request.url.path in ["/stars", "/stars/me"] %}<div class="public-glass-secondary">{{ self.topright() }}</div>{% endif %}
+</header>
+{% else %}
 <header class="top">
   <div class="wrap {% block wrapclass %}{% endblock %} in">
     <a class="logo" href="/" aria-label="{{ brand.name }} home">{{ brand_wordmark }}</a>
     {% block topright %}{% endblock %}
   </div>
 </header>
+{% endif %}
 <main>
   <div class="wrap {{ self.wrapclass() }}">
     {% block content %}{% endblock %}
@@ -34,5 +52,6 @@
   </div>
 </footer>
 {% block scripts %}{% endblock %}
+<script type="module" src="/static/glass.js?v=20261230"></script>
 </body>
 </html>

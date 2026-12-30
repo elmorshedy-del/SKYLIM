@@ -1,0 +1,49 @@
+"""Regression checks for the approved Celeste light-glass visual release."""
+from pathlib import Path
+import re
+
+import landing_pages
+from marketing import page
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_light_glass_uses_live_booking_forms_on_every_marketing_page():
+    docs = [page.render()]
+    docs.extend(page.render_landing(p) for p in landing_pages.PAGES)
+    docs.extend(page.render_menu(p) for p in landing_pages.MENU_PAGES)
+    for doc in docs:
+        assert '<body class="celeste-glass">' in doc
+        assert re.search(r'<script type="module" src="/static/glass.js\?v=[0-9a-f]{12}"></script>', doc)
+        assert '<script src="/static/site.js?v=' in doc
+        for key in ('quote-form', 'reserve-sheet', 'contact-sheet', 'book-form'):
+            assert doc.count(f'id="{key}"') == 1
+        assert 'Design preview only' not in doc
+    assert page.render().count('class="svc-copy"') == 4
+
+
+def test_reference_mobile_photo_and_original_service_tile_grid():
+    css = (ROOT / 'static/glass.css').read_text()
+    assert 'aspect-ratio:0.88' in css
+    assert 'object-position:100% 78%' in css
+    assert 'margin-top:-124px' in css
+    assert 'grid-template-columns:repeat(4,minmax(0,1fr))' in css
+    assert 'grid-template-columns:repeat(2,minmax(0,1fr))' in css
+    assert 'prefers-reduced-transparency' in css
+
+
+def test_new_optics_script_is_presentation_only():
+    js = (ROOT / 'static/glass.js').read_text()
+    assert 'MIT License' in js
+    assert 'feDisplacementMap' in js
+    for prohibited in ('fetch(', 'XMLHttpRequest', 'new FormData(', 'localStorage', 'checkout.stripe.com'):
+        assert prohibited not in js
+
+
+def test_app_template_uses_shared_material():
+    template = (ROOT / 'app/templates/base.html').read_text()
+    assert 'class="celeste-app-glass"' in template
+    assert '/static/glass-app.css' in template
+    assert '/static/glass.js' in template
+    assert 'href="/#reserve"' in template
+    assert 'href="/#contact"' in template

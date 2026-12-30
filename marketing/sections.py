@@ -231,8 +231,8 @@ def services() -> str:
         slot = images.service_slot(code)
         (cards if slot else more).append(
             f'<li><a class="svc" href="{href}" data-service="{how}" data-kind="{code}">'
-            f'{images.img(slot) if slot else ""}<h3>{e(title)}</h3><p>{e(text)}</p>'
-            f'<span class="more">{cta}</span></a></li>')
+            f'{images.img(slot) if slot else ""}<div class="svc-copy"><h3>{e(title)}</h3><p>{e(text)}</p>'
+            f'<span class="more">{cta}</span></div></a></li>')
     rest = f'<ul class="svc-more">{"".join(more)}</ul>' if more else ""
     return f"""
 <section class="sec" id="services" aria-labelledby="svc-h">
