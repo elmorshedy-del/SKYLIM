@@ -32,6 +32,169 @@
 .payment-processor{display:flex;justify-content:center;align-items:center;gap:7px;color:var(--muted);font-size:11px;font-weight:500;margin:19px auto 0;line-height:1.3}
 .payment-processor-logo{width:43px;height:18px;object-fit:contain;display:block}
 @media(max-width:720px){#secure .payment-pillars{grid-template-columns:1fr;gap:0}.payment-intro{margin-bottom:30px}.payment-trust{margin-top:22px}.payment-marks{max-width:255px;margin:0 auto;gap:10px 12px}}
+/* Celeste light glass. Reversible visual layer, approved 2026-12-30. */
+/* Celeste's paper/ink palette with transparent optical glass and native frost fallbacks. */
+body.celeste-glass{background:#fff;color:var(--ink)}
+.celeste-glass .nav{position:sticky;top:0;z-index:30;background:transparent;margin-bottom:-88px;padding:10px 0 0}
+.celeste-glass .nav-in{height:76px;max-width:1440px;width:calc(100% - 36px);padding:0 24px;border:1px solid rgba(255,255,255,.76);border-radius:26px;background:rgba(255,255,255,.67);color:var(--ink);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:inset 0 1px 0 #fffe,inset 0 -1px 0 #ffffff55,0 9px 32px #10121920}
+.celeste-glass .nav-in .brand .wm{height:52px}
+.celeste-glass .nav-in .links a,.celeste-glass .nav-contact{color:#101219}
+.celeste-glass .btn{border-radius:7px;transition:background .2s,color .2s}
+.celeste-glass .nav .btn{background:rgba(255,255,255,.36);color:#101219;border:1px solid #10121972;box-shadow:inset 0 1px 0 #ffffffb0;backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%)}
+.celeste-glass .nav .btn:hover{background:#101219;color:white}
+.celeste-glass .hero.frame{width:100%;max-width:none;height:clamp(620px,58vw,850px);grid-template-columns:1fr;display:grid;align-items:center;isolation:auto;overflow:hidden;padding:100px max(38px,6vw) 42px;background:#f5f6f7}
+.celeste-glass .hero-visual{position:absolute;inset:0;z-index:0;isolation:auto}
+.celeste-glass .hero-visual::after{background:linear-gradient(90deg,#ffffff0e,transparent 56%);z-index:1}
+.celeste-glass .hero-slide img{animation:none;object-position:50% 73%}
+.celeste-glass .hero-copy{width:min(440px,40vw);padding:32px 30px 30px;z-index:3;align-self:center;max-width:none;border-radius:26px;background:rgba(255,255,255,.70);border:1px solid #ffffffb9;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #ffffff77,0 15px 48px #10121925;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);color:var(--ink)}
+.celeste-glass .hero h1{font:400 clamp(44px,4.8vw,68px)/1.01 var(--serif);letter-spacing:-.042em;color:var(--ink)}
+.celeste-glass .hero .eyebrow{color:#30323a;font-weight:500;font-size:11px;line-height:1.4;letter-spacing:.13em;margin-bottom:20px}
+.celeste-glass .hero .lede{color:#292d34;font-size:15px;line-height:1.62;margin-top:22px;max-width:unset}
+.celeste-glass .caption,.celeste-glass .escalade-hires figcaption{background:rgba(255,255,255,.68);border:1px solid #ffffffb3;border-radius:999px;box-shadow:inset 0 1px 0 #fffd,0 5px 17px #10121925;padding:9px 15px;text-shadow:none;color:#101219;font-size:10px;letter-spacing:.13em;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);opacity:1;z-index:4}
+.celeste-glass .svc-cards .svc{position:relative;padding:0 0 10px;border:0;min-width:0;overflow:visible;color:var(--ink)}
+.celeste-glass .svc-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.celeste-glass .svc-cards .svc img{width:100%;height:auto;aspect-ratio:1.48;margin:0;border-radius:18px;object-fit:cover}
+.celeste-glass .svc-copy{position:relative;width:calc(100% - 16px);margin:-28px auto 0;padding:17px 15px 19px;z-index:3;min-height:0;background:rgba(255,255,255,.78);border:1px solid #ffffffc4;border-radius:16px;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #ffffff5c,0 7px 26px #10121916;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.celeste-glass .svc h3{font-weight:465;font-size:clamp(26px,2.1vw,32px);line-height:1.05;overflow-wrap:anywhere}
+.celeste-glass .svc p{margin:10px 0 21px;max-width:unset;color:var(--muted);font-size:14px;line-height:1.6}
+.celeste-glass .svc .more{color:var(--ink);margin-top:auto}
+@media(min-width:1200px){.celeste-glass .svc-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}}
+.celeste-glass .escalade-hires{border-radius:25px;overflow:hidden}
+.celeste-glass .escalade-hires img{display:block}
+.celeste-glass .escalade-hires figcaption{width:max-content;max-width:calc(100% - 30px);left:16px;top:16px;right:auto;bottom:auto}
+.celeste-glass .stars-metrics li,.celeste-glass .stars-ref-offer>div{border:1px solid #ffffff28;border-radius:20px;background:rgba(255,255,255,.07);padding:20px;box-shadow:inset 0 1px 0 #ffffff32,0 9px 24px #0002;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);color:#f5f5f3}
+.celeste-glass .phone{border:1px solid #ffffffb3;border-radius:20px;background:rgba(255,255,255,.72);padding:20px;box-shadow:inset 0 1px 0 #fff,0 9px 24px #10121916;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.celeste-glass .payment-pillars>li,.celeste-glass .insurance-grid>li{background:linear-gradient(145deg,white,#f5f6f7);border:1px solid #dedfe2;border-radius:14px;padding:20px;box-shadow:inset 0 1px 0 #fff}
+.celeste-glass .panel{background:rgba(255,255,255,.86);color:var(--ink);border:1px solid #ffffffc8;border-radius:26px;box-shadow:inset 0 1px 0 #fff,0 20px 55px #10121935;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.celeste-glass .panel::backdrop{background:rgba(16,18,25,.3)}
+.celeste-glass .panel-hd,.celeste-glass .quote,.celeste-glass .field,.celeste-glass .field input,.celeste-glass .field select,.celeste-glass .stepper,.celeste-glass .mt{background:transparent;color:var(--ink)}
+.celeste-glass .panel .x,.celeste-glass .panel .step-b{background:#ffffff70;color:var(--ink);border:1px solid #10121937;border-radius:7px}
+.celeste-glass .panel .mt{border-radius:6px}
+.celeste-glass .panel .mt.on{background:var(--ink);color:#fff}
+.celeste-glass .panel select option,.celeste-glass .panel select optgroup{background:#fff;color:var(--ink)}
+.celeste-glass .panel input,.celeste-glass .panel select{color-scheme:light}
+.celeste-glass .panel .quote-go .btn{background:var(--ink);color:#fff}
+.celeste-glass .mbar{background:rgba(255,255,255,.78);border:1px solid #ffffffb3;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.celeste-glass section[id]{scroll-margin-top:96px}
+@media(max-width:850px){
+ .celeste-glass .nav{margin-bottom:-75px}.celeste-glass .nav-in{height:65px;padding:0 14px;width:calc(100% - 24px);border-radius:20px}.celeste-glass .nav-in .brand .wm{height:47px}
+ .celeste-glass .nav-in .menu{color:var(--ink);background:#ffffff4d;border:1px solid #10121926;border-radius:9px}
+ .celeste-glass .tabs{display:none}.celeste-glass .hero.frame{padding:92px 14px 30px;height:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+ .celeste-glass .hero-visual{position:relative;inset:auto;width:calc(100% + 28px);margin:-92px -14px 0;aspect-ratio:1.02;height:auto;order:0}
+ .celeste-glass .hero-slide img{object-position:100% 78%}
+ .celeste-glass .hero-copy{order:1;position:relative;width:100%;padding:23px 21px 25px;margin:-23px 0 0;align-self:auto;border-radius:26px}
+ .celeste-glass .hero h1{font-size:clamp(41px,10vw,58px);line-height:1;letter-spacing:-.04em}.celeste-glass .hero .eyebrow{font-size:10px;margin-bottom:13px}
+ .celeste-glass .hero .lede{font-size:14px;line-height:1.55;margin-top:16px}.celeste-glass .caption{display:none}
+ .celeste-glass .stars-metrics li,.celeste-glass .stars-ref-offer>div{padding:13px;border-radius:18px}.celeste-glass .panel-wide{width:calc(100vw - 16px);margin:auto;height:auto;max-height:calc(100dvh - 16px);border-radius:20px}
+ .celeste-glass section[id]{scroll-margin-top:77px}.celeste-glass .escalade-hires figcaption{left:10px;top:10px;font-size:9px;padding:7px 11px}
+}
+@media(max-width:640px){
+ .celeste-glass .svc-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 13px}
+ .celeste-glass .svc-cards .svc img{aspect-ratio:1.3;border-radius:12px}
+ .celeste-glass .svc-copy{width:calc(100% - 8px);padding:11px 8px 13px;margin-top:-15px;border-radius:11px}
+ .celeste-glass .svc-cards .svc h3{font-size:20px;line-height:1.05;margin-top:0;overflow-wrap:anywhere}
+ .celeste-glass .svc-cards .svc p{font-size:13px;line-height:1.5;margin:8px 0 15px}
+ .celeste-glass .svc .more{font-size:12px}
+}
+@media(prefers-reduced-transparency:reduce){.celeste-glass .hero-copy,.celeste-glass .nav-in,.celeste-glass .svc-copy,.celeste-glass .panel{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Extend the same light material to the loyalty chapter and all reservation surfaces. */
+.celeste-glass .stars-home{background:#fff;color:var(--ink);--stars-copy:var(--muted);--stars-rule:var(--line)}
+.celeste-glass .stars-home .stars-kicker,.celeste-glass .stars-home .h2,.celeste-glass .stars-home summary,.celeste-glass .stars-metrics strong,.celeste-glass .stars-metrics b,.celeste-glass .stars-body b,.celeste-glass .stars-body .link{color:var(--ink)}
+.celeste-glass .stars-home .lede,.celeste-glass .stars-metrics span,.celeste-glass .stars-body{color:var(--muted)}
+.celeste-glass .stars-home .link:hover,.celeste-glass .stars-home .more:hover{color:var(--link-hover)}
+.celeste-glass .stars-ref{background:#f5f6f7;color:var(--ink);border-top:1px solid var(--line)}
+.celeste-glass .stars-ref .kicker,.celeste-glass .stars-ref-offer dt,.celeste-glass .stars-ref-intro,.celeste-glass .stars-ref-offer dd,.celeste-glass .stars-ref-terms p,.celeste-glass .stars-ref-terms summary{color:var(--muted)}
+.celeste-glass .stars-ref-offer strong{color:var(--ink)}
+.celeste-glass .stars-ref .btn{color:var(--ink);border-color:var(--ink);background:rgba(255,255,255,.65)}
+.celeste-glass .stars-ref .btn:hover{background:var(--ink);color:#fff}
+.celeste-glass .stars-ref-terms{border-color:var(--line)}
+.celeste-glass .stars-metrics li,.celeste-glass .stars-ref-offer>div{background:rgba(255,255,255,.78);color:var(--ink);border:1px solid #dfe3e7;box-shadow:inset 0 1px 1px white,0 7px 26px #10121910}
+.celeste-glass .stars-ref-offer{gap:14px}
+.celeste-glass .nav-end{gap:10px}
+.celeste-glass .nav-contact{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 17px;background:#ffffff36;border:1px solid #ffffff8c;border-radius:7px;box-shadow:inset 0 1px 0 #fff8}
+.celeste-glass .nav-end .btn{background:#101219e6;color:white;border:1px solid #10121955}
+.celeste-glass .nav-end .btn:hover{background:#34363d;color:#fff}
+.celeste-glass .contact{padding-bottom:24px}
+.celeste-glass .contact-list{display:grid;gap:10px;border:0}
+.celeste-glass .contact-list a{padding:14px 13px;border:1px solid #ffffffba;border-radius:14px;box-shadow:inset 0 1px 0 #fff,0 5px 18px #10121911;background:#ffffff78}
+.celeste-glass .contact-list a:hover{background:#fff}
+.celeste-glass .sheet{background:rgba(255,255,255,.88);border:1px solid #ffffffd0;color:var(--ink);border-radius:26px;box-shadow:inset 0 1px 0 #fff,0 20px 55px #10121935;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.celeste-glass .sheet::backdrop{background:#1012194d}
+.celeste-glass .sheet-hd,.celeste-glass .sheet-ft{background:#ffffff45}
+.celeste-glass .sheet-sum{background:#ffffff90;border:1px solid #fff;border-radius:12px;box-shadow:inset 0 1px 1px white,0 5px 14px #1012190c}
+.celeste-glass .pane :is(input:not([type=radio]):not([type=checkbox]),select,textarea),.celeste-glass .quote-bar .field{border:1px solid #d1d5da;border-radius:9px;background:#ffffff62;box-shadow:inset 0 1px 0 #fff}
+.celeste-glass .quote-bar{border:0;gap:8px}.celeste-glass .quote-bar .field{padding:10px 12px}
+.celeste-glass .slot{border-radius:8px;background:#ffffffa8;box-shadow:inset 0 1px 0 #fff}
+.celeste-glass .slot[aria-pressed=true]{background:var(--ink);color:white;box-shadow:none}
+.celeste-glass .sheet .x{background:#ffffff68;border:1px solid #d1d5da;border-radius:8px}
+.celeste-glass .sheet .mode{border-radius:12px;background:#ffffff84;border-color:#d2d6dc;box-shadow:inset 0 1px 0 #fff}
+.celeste-glass .sheet .modes input:checked+.mode{background:#f0f2f5;border-color:#101219;box-shadow:inset 0 0 0 1px #101219}
+.celeste-glass .sheet .seg{border-radius:10px;overflow:hidden;background:#ffffff7a}
+.celeste-glass .sheet .seg input:checked+label{background:var(--ink);color:#fff}
+.celeste-glass .sheet .review{background:#ffffff8c;border-radius:12px;border:1px solid #dde0e3;padding:14px;margin:12px 0}
+.celeste-glass .sheet .stars-box{background:#ffffff8c;border:1px solid #dce0e4;border-radius:12px;padding:12px}
+.celeste-glass .sheet .stars-box #ref-box{margin-top:10px}
+.celeste-glass .result{background:#ffffff7d;border-radius:14px;border:1px solid #dce0e4;padding:18px}
+@media(max-width:850px){
+ .celeste-glass .nav{margin-bottom:-124px}
+ .celeste-glass .tabs{display:grid;width:calc(100% - 24px);margin:5px auto 0;grid-template-columns:1fr 1fr;gap:6px;border:0}
+ .celeste-glass .tabs a{min-height:42px;color:var(--ink);font-size:11px;letter-spacing:.08em;border:1px solid #ffffffb9;border-radius:11px;background:rgba(255,255,255,.74);box-shadow:inset 0 1px 0 #fff,0 4px 12px #10121915;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+ .celeste-glass .tabs a+a{background:#101219e8;color:white;border-color:#ffffff40}
+ .celeste-glass .hero.frame{padding-top:124px}
+ .celeste-glass .hero-visual{margin-top:-124px;aspect-ratio:0.88}
+ .celeste-glass .nav-in .brand .wm{height:45px}
+ .celeste-glass section[id]{scroll-margin-top:126px}
+ .celeste-glass .sheet{width:calc(100vw - 16px);max-width:none;height:auto;max-height:calc(100dvh - 16px);margin:auto;border-radius:20px}
+ .celeste-glass .sheet-hd{padding:20px 18px 10px}
+ .celeste-glass .sheet-sum{margin-inline:18px}
+ .celeste-glass .pane{padding-inline:18px}
+}
+@media(max-width:640px){.celeste-glass .panel-contact{width:calc(100vw - 16px);margin:auto;border-radius:20px}.celeste-glass .stars-metrics li,.celeste-glass .stars-ref-offer>div{padding:14px}}
+@media(prefers-reduced-transparency:reduce){.celeste-glass .sheet,.celeste-glass .tabs a{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.celeste-glass .tabs a+a{background:#101219!important}}
+/* On other pages use the identical floating glass navigation on a white page. */
+.celeste-glass:not(:has(.hero)) .nav{margin-bottom:0;padding:10px 0;background:transparent}
+.celeste-glass:not(:has(.hero)) .nav-in{background:rgba(255,255,255,.68)}
+.celeste-glass .hero-page,.celeste-glass .page-top{background:#fff}
+.celeste-glass .hero-page-in>div:first-child{padding:0}
+.celeste-glass .hourly-card,.celeste-glass .fit-cards li,.celeste-glass .port,.celeste-glass .steps li,.celeste-glass .faq details{
+ border:1px solid #dfe3e7;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(245,246,247,.68));box-shadow:inset 0 1px 1px white,0 7px 24px #1012190c;padding:20px;min-width:0;
+}
+.celeste-glass .steps li{padding:20px}.celeste-glass .fit-cards{background:none;gap:12px}.celeste-glass .port{padding:20px;margin:5px}
+.celeste-glass .faq details{margin:0 0 10px;padding:5px 16px}
+.celeste-glass .cabin-photo img,.celeste-glass .fit-cargo img{border-radius:22px}
+.celeste-glass .last{background:linear-gradient(145deg,#fff,#f3f5f7);border:1px solid #dfe3e7;border-radius:22px;box-shadow:inset 0 1px 0 #fff,0 7px 24px #1012190a}
+.celeste-glass .pm .pm-map,.celeste-glass .pm .pm-panel,.celeste-glass .pm .pm-pop{border-radius:14px}
+.celeste-glass .escalade-editorial-original{display:flex;flex-direction:column;aspect-ratio:auto;color:var(--ink);background:#fff;font-family:var(--ff);gap:0}
+.celeste-glass .escalade-hires{position:relative;inset:auto;height:auto;aspect-ratio:1.62}
+.celeste-glass .escalade-hires img{height:100%;object-fit:cover}
+.celeste-glass .escalade-editorial-original .escalade-copy-grid{position:relative;inset:auto;height:auto;width:calc(100% - 30px);margin:-24px auto 20px;z-index:3;padding:28px 25px;background:rgba(255,255,255,.79);border:1px solid #fff9;border-radius:22px;box-shadow:inset 0 1px 1px #fff,0 8px 26px #10121914;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);color:var(--ink)}
+.celeste-glass .escalade-editorial-original h3{font:400 clamp(28px,3vw,40px)/1.12 var(--serif);color:var(--ink);margin-bottom:14px}
+.celeste-glass .escalade-editorial-original p,.celeste-glass .escalade-editorial-original dl,.celeste-glass .escalade-editorial-original .escalade-fit-note{font:400 15px/1.6 var(--ff);color:var(--muted);max-width:none}
+.celeste-glass .escalade-editorial-original dl>div{min-height:auto;padding:12px 0;border-color:var(--line)}
+.celeste-glass .escalade-reference-reserve{color:var(--ink);font-size:14px;margin-top:18px}
+.celeste-glass .escalade-fit-type>div{padding-top:0}
+.celeste-glass .escalade-fit-type table{color:var(--ink);font:400 15px/1.4 var(--ff)}.celeste-glass .escalade-fit-type th,.celeste-glass .escalade-fit-type td{border-color:var(--line);padding:10px 0}
+.celeste-glass .escalade-fit-type thead th{font-size:12px}
+@media(max-width:640px){.celeste-glass .escalade-editorial-original .escalade-copy-grid{width:calc(100% - 20px);padding:20px 17px;gap:20px;margin-top:-16px;border-radius:18px}.celeste-glass .escalade-editorial-original p,.celeste-glass .escalade-editorial-original dl,.celeste-glass .escalade-fit-type table{font-size:14px}.celeste-glass :not(:has(.hero)) .nav{padding-bottom:6px}}
+@media(max-width:640px){}
+.celeste-glass:not(:has(.hero)) .nav{background:linear-gradient(120deg,#f5f6f7a6,#fff0 45%,#e7ebef60)}
+/* Shared layout and interaction safeguards for the live site. */
+.celeste-glass:not(:has(.hero)) .nav{margin-bottom:0;padding:10px 0;background:linear-gradient(120deg,#f5f6f7a6,#fff0 45%,#e7ebef60)}
+.celeste-glass:not(:has(.hero)) .nav-in{background:rgba(255,255,255,.68)}
+.celeste-glass .menu[aria-expanded="true"]+.links{border-radius:14px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.celeste-glass .svc-copy{display:flex;flex-direction:column;flex:1;align-items:flex-start;width:100%;min-width:0}
+.celeste-glass .svc-cards .svc-copy{width:calc(100% - 16px)}
+.celeste-glass .svc-more .svc-copy{background:none;box-shadow:none;border:0;margin:0;padding:0;width:100%;backdrop-filter:none}
+.celeste-glass .sheet{overflow:hidden}
+.celeste-glass .sheet-in{min-height:0}
+.celeste-glass .pane{min-height:0}
+.celeste-glass .guide{border-radius:12px}
+.celeste-glass .field select,.celeste-glass .field input{min-width:0}
+.celeste-glass .mbar .btn{border-radius:9px}
+@media(max-width:850px){.celeste-glass .nav-end{display:none}.celeste-glass .menu{margin-left:0}.celeste-glass .nav-in{gap:0}.celeste-glass .tabs a{display:grid;place-items:center}.celeste-glass:not(:has(.hero)) .nav{margin-bottom:0;padding-bottom:6px}}
+@media(max-width:640px){.celeste-glass .svc-cards .svc-copy{width:calc(100% - 8px)}}
+@media(prefers-reduced-transparency:reduce){.celeste-glass .nav-in,.celeste-glass .hero-copy,.celeste-glass .svc-copy,.celeste-glass .panel,.celeste-glass .sheet,.celeste-glass .tabs a{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.celeste-glass .tabs a+a{background:#101219!important;color:white!important}}
 </style>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
@@ -39,7 +202,7 @@
 <link rel="manifest" href="/static/site.webmanifest">
 <!--ANALYTICS-->
 </head>
-<body>
+<body class="celeste-glass">
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="nav" id="top">
@@ -333,5 +496,6 @@
 </dialog>
 <script id="page-config" type="application/json">{"places":{"ewr":"Newark (EWR)","jfk":"JFK","lga":"LaGuardia","teb":"Teterboro","mmu":"Morristown","hpn":"Westchester (HPN)","phl":"Philadelphia (PHL)","manhattan":"Manhattan","brooklyn":"Brooklyn","queens":"Queens","bronx":"Bronx","staten":"Staten Island","hudson":"Hudson","bergen":"Bergen","essex":"Essex","union":"Union","passaic":"Passaic","morris":"Morris","sussex":"Sussex","warren":"Warren","middlesex":"Middlesex","somerset":"Somerset","monmouth":"Monmouth","mercer":"Mercer","hunterdon":"Hunterdon","ocean":"Ocean","burlington":"Burlington","camden":"Camden","gloucester":"Gloucester","cumberland":"Cumberland","salem":"Salem","atlantic":"Atlantic","cape-may":"Cape May","nassau":"Nassau","suffolk":"Suffolk","hamptons":"The Hamptons","westchester":"Westchester","rockland":"Rockland","putnam":"Putnam","orange-ny":"Orange County","dutchess":"Dutchess","ulster":"Ulster","fairfield":"Fairfield County","new-haven":"New Haven","litchfield":"Litchfield","philadelphia":"Philadelphia"},"airports":["ewr","jfk","lga","teb","mmu","hpn","phl"],"areas":["hudson","bergen","essex","union","passaic","morris","sussex","warren","middlesex","somerset","monmouth","mercer","hunterdon","ocean","burlington","camden","gloucester","cumberland","salem","atlantic","cape-may","nassau","suffolk","hamptons","westchester","rockland","putnam","orange-ny","dutchess","ulster","fairfield","new-haven","litchfield"],"terminals":{"jfk":["Terminal 1","Terminal 4","Terminal 5","Terminal 6","Terminal 8"],"lga":["Terminal B","Terminal C"],"ewr":["Terminal A","Terminal B","Terminal C"],"hpn":["Main Terminal"],"phl":["Terminal A","Terminal B","Terminal C","Terminal D","Terminal E","Terminal F"]},"policyVersion":"2026-12-default","maxPassengers":6,"luggageCapacity":[[3,16],[4,12],[6,8]]}</script>
 <script src="/static/site.js?v=6b4e90d40bcb" defer></script>
+<script type="module" src="/static/glass.js?v=6713a1945d74"></script>
 </body>
 </html>
