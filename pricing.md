@@ -1,6 +1,6 @@
 # Celeste Luxury Limo — Private chauffeur service
 
-> Machine-readable rates. Status: approved. Updated 2026-12-29.
+> Machine-readable rates. Status: approved. Updated 2026-12-30.
 
 Point-to-point prices are per vehicle, in USD, and include tolls, congestion charges, airport parking and gratuity. Vehicle: Cadillac Escalade with second-row captain's chairs, panoramic sunroof and onboard Wi-Fi; up to 6 guests.
 
