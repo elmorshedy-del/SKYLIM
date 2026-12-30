@@ -13,8 +13,8 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 .celeste-glass .hero-visual::after{background:linear-gradient(90deg,#ffffff0e,transparent 56%);z-index:1}
 .celeste-glass .hero-slide img{animation:none;object-position:50% 73%}
 .celeste-glass .hero-copy{width:min(440px,40vw);padding:32px 30px 30px;z-index:3;align-self:center;max-width:none;border-radius:26px;background:rgba(255,255,255,.70);border:1px solid #ffffffb9;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #ffffff77,0 15px 48px #10121925;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);color:var(--ink)}
-.celeste-glass .hero h1{font:400 clamp(44px,4.8vw,68px)/1.01 var(--serif);letter-spacing:-.042em;color:var(--ink)}
-.celeste-glass .hero .eyebrow{color:#30323a;font-weight:500;font-size:11px;line-height:1.4;letter-spacing:.13em;margin-bottom:20px}
+.celeste-glass .hero h1{font:430 clamp(44px,4.8vw,68px)/1.01 var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 18;letter-spacing:-.042em;color:var(--ink)}
+.celeste-glass .hero .eyebrow{color:#30323a;font-weight:640;font-size:11px;line-height:1.4;letter-spacing:.13em;margin-bottom:20px}
 .celeste-glass .hero .lede{color:#292d34;font-size:15px;line-height:1.62;margin-top:22px;max-width:unset}
 .celeste-glass .caption,.celeste-glass .escalade-hires figcaption{background:rgba(255,255,255,.68);border:1px solid #ffffffb3;border-radius:999px;box-shadow:inset 0 1px 0 #fffd,0 5px 17px #10121925;padding:9px 15px;text-shadow:none;color:#101219;font-size:10px;letter-spacing:.13em;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);opacity:1;z-index:4}
 .celeste-glass .svc-cards .svc{position:relative;padding:0 0 10px;border:0;min-width:0;overflow:visible;color:var(--ink)}
@@ -134,7 +134,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 .celeste-glass .escalade-hires{position:relative;inset:auto;height:auto;aspect-ratio:1.62}
 .celeste-glass .escalade-hires img{height:100%;object-fit:cover}
 .celeste-glass .escalade-editorial-original .escalade-copy-grid{position:relative;inset:auto;height:auto;width:calc(100% - 30px);margin:-24px auto 20px;z-index:3;padding:28px 25px;background:rgba(255,255,255,.79);border:1px solid #fff9;border-radius:22px;box-shadow:inset 0 1px 1px #fff,0 8px 26px #10121914;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);color:var(--ink)}
-.celeste-glass .escalade-editorial-original h3{font:400 clamp(28px,3vw,40px)/1.12 var(--serif);color:var(--ink);margin-bottom:14px}
+.celeste-glass .escalade-editorial-original h3{font:465 clamp(28px,3vw,40px)/1.12 var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 12;letter-spacing:-.03em;color:var(--ink);margin-bottom:14px}
 .celeste-glass .escalade-editorial-original p,.celeste-glass .escalade-editorial-original dl,.celeste-glass .escalade-editorial-original .escalade-fit-note{font:400 15px/1.6 var(--ff);color:var(--muted);max-width:none}
 .celeste-glass .escalade-editorial-original dl>div{min-height:auto;padding:12px 0;border-color:var(--line)}
 .celeste-glass .escalade-reference-reserve{color:var(--ink);font-size:14px;margin-top:18px}
@@ -167,7 +167,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 .celeste-glass .brand-signoff{display:flex;flex-direction:column;align-items:center;width:100%;padding-bottom:84px}
 .celeste-glass .brand-signoff .foot-logo{display:block;margin-bottom:36px}
 .celeste-glass .brand-signoff .lockup{width:176px;height:auto}
-.celeste-glass .brand-slogan{font:400 30px/36px var(--serif);letter-spacing:-.3px;margin:0 0 34px;color:var(--ink)}
+.celeste-glass .brand-slogan{font:465 30px/36px var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 12;letter-spacing:-.03em;margin:0 0 34px;color:var(--ink)}
 .celeste-glass .reserve-cta{width:226px;min-height:48px;font-size:14px;line-height:16px;font-weight:600;letter-spacing:.5px;background:var(--ink);color:#fff;border:1px solid #101219;box-shadow:none}
 .celeste-glass .reserve-cta:hover{background:var(--ink-hover)}
 .celeste-glass .footer-nav-wrap{width:100%;border-top:1px solid rgba(16,18,25,.09);padding-top:32px;display:flex;flex-direction:column;align-items:center;gap:24px}
