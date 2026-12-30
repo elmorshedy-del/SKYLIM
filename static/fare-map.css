@@ -6,7 +6,7 @@
 .pm .pm-bar{display:flex;justify-content:space-between;align-items:end;gap:24px 40px;flex-wrap:wrap;
   padding-bottom:18px;border-bottom:1px solid var(--line)}
 .pm .pm-states{display:flex;gap:clamp(18px,2.6vw,38px)}
-.pm .pm-states button{position:relative;padding:4px 0 10px;font:455 clamp(24px,2.3vw,32px)/1 var(--serif);letter-spacing:-.035em;
+.pm .pm-states button{position:relative;padding:4px 0 10px;font:455 clamp(24px,2.3vw,32px)/1 var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 12;letter-spacing:-.035em;
   color:var(--g400);transition:color .2s}
 .pm .pm-states button:hover{color:var(--ink-hover)}
 .pm .pm-states button[aria-selected=true]{color:var(--ink)}

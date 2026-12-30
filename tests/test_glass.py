@@ -88,3 +88,26 @@ def test_booking_mode_selector_has_balanced_touch_targets():
     assert 'role="tab" class="mt on" aria-selected="true" data-service="transfer"' in doc
     assert 'role="tab" class="mt" aria-selected="false" data-service="hourly"' in doc
     assert 'data-for="hourly" hidden' in doc
+
+
+def test_original_bodoni_optical_cuts_survive_visual_overrides():
+    """The December 3 type system uses optical size 18 / 12 for legible hairlines."""
+    css = (ROOT / 'static/glass.css').read_text()
+    app = (ROOT / 'static/glass-app.css').read_text()
+    site = (ROOT / 'static/site.css').read_text()
+    for styles, selector, weight, opsz in (
+        (css, '.celeste-glass .hero h1', 430, 18),
+        (css, '.celeste-glass .escalade-editorial-original h3', 465, 12),
+        (css, '.celeste-glass .brand-slogan', 465, 12),
+        (app, '.celeste-app-glass .legal h1', 430, 18),
+        (app, '.celeste-app-glass .legal h2', 465, 12),
+    ):
+        rule = re.search(re.escape(selector) + r'\{([^}]+)\}', styles).group(1)
+        assert f'font:{weight} ' in rule
+        assert 'font-optical-sizing:none' in rule
+        assert f'font-variation-settings:"opsz" {opsz}' in rule
+    assert '.stars-home .h2{color:inherit}' in site
+    assert not re.search(r'\.stars-home \.h2\{[^}]*font:', site)
+    assert not re.search(r'\.stars-home \.h2\{[^}]*font-size:', site)
+    assert '<em>' not in (ROOT / 'marketing/stars_section.py').read_text()
+    assert '<em>' not in (ROOT / 'marketing/sections.py').read_text()

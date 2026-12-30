@@ -216,7 +216,7 @@ def hero() -> str:
     return f"""
 <section class="hero frame paused" aria-labelledby="hero-h">
   <div class="hero-copy">
-    <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br><em>Door&nbsp;to&nbsp;Door.</em></h1>
+    <h1 id="hero-h"><span class="eyebrow">Private Chauffeur Service · <span class="nw">Tri-State Area</span></span> First Class, <br>Door&nbsp;to&nbsp;Door.</h1>
     <p class="lede">More productive commutes. Smoother airport transfers. Roomier family rides. Every Celeste ride is in a Cadillac Escalade, with individual captain’s chairs, high-speed Wi-Fi and first-class cabin amenities. Enjoy real-time trip tracking, all-inclusive fares and rewards for frequent travel.</p>
   </div>
   <div class="hero-visual">{slides}</div>
@@ -260,7 +260,7 @@ def escalade_showcase() -> str:
     </figure>
     <div class="escalade-copy-grid escalade-cabin-type">
       <div>
-        <h3>A private lounge, <em>curb to curb.</em></h3>
+        <h3>A private lounge, curb to curb.</h3>
         <p>Every Celeste journey takes place in a Cadillac Escalade ESV—outfitted with individual leather captain’s chairs, high-speed Wi-Fi, and a dual-pane panoramic roof. Quiet, spacious, and configured so you never travel in a cramped backseat.</p>
         <a class="escalade-reference-reserve" href="#reserve" data-track="cabin_cta">Check rates &amp; reserve <span aria-hidden="true">→</span></a>
       </div>
@@ -276,7 +276,7 @@ def escalade_showcase() -> str:
     </figure>
     <div class="escalade-copy-grid escalade-fit-type">
       <div>
-        <h3>Room for <em>up to six.</em></h3>
+        <h3>Room for up to six.</h3>
         <p>Built on Cadillac’s extended ESV wheelbase, with full third-row comfort and expansive cargo. The third row folds flat for extra luggage when traveling with fewer guests.</p>
         <p class="escalade-fit-note">Bringing strollers, golf clubs, or winter gear? Add them to your reservation notes.</p>
       </div>

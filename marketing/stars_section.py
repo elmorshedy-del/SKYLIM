@@ -68,7 +68,7 @@ def program(terms: StarsTerms, sw: Switches) -> str:
   <div class="sec-head section-heading--center">
     <div>
       <p class="kicker stars-kicker">{STAR}New Rewards Program</p>
-      <h2 id="stars-h" class="h2"><span>Introducing</span> <em>{e(terms.name)}.</em></h2>
+      <h2 id="stars-h" class="h2">Introducing {e(terms.name)}.</h2>
     </div>
   </div>
   <figure class="stars-art">{images.img("stars")}</figure>
