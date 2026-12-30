@@ -568,14 +568,6 @@ def faq(items: list[tuple[str, str]], heading: str = "Before You Reserve.") -> s
 </section>"""
 
 
-def closing() -> str:
-    return f"""
-<section class="last" aria-labelledby="cta-h">
-  <h2 id="cta-h" class="h2">{e(V['tagline'])}</h2>
-  <a class="btn btn-dark btn-lg" href="#reserve" data-track="closing_cta">Reserve</a>
-</section>"""
-
-
 FOOTER_GROUPS = [
     ("Airports", ["/airport-transfers/newark", "/airport-transfers/jfk", "/airport-transfers/laguardia",
                   "/airport-transfers/teterboro"]),
@@ -593,9 +585,14 @@ def footer(local: frozenset = HOME_IDS) -> str:
     # The Stars link carries no address in the page: /stars answers only while the programme is on, and a crawler
     # reads a hidden link's address all the same (a broken link on every page). site.js gives it one when it's on.
     return f"""
-<footer class="foot frame">
-  <div class="foot-top">
-    <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup("primary", motion="reveal", ids="ft")}</a>
+<footer class="foot frame closing-footer">
+  <div class="closing-inner">
+    <div class="brand-signoff" aria-labelledby="cta-h">
+      <a class="foot-logo" href="/" aria-label="{e(b['name'])} home">{brand.lockup("primary", motion="reveal", ids="ft")}</a>
+      <h2 id="cta-h" class="brand-slogan">{e(V['tagline'])}</h2>
+      <a class="btn btn-dark reserve-cta" href="#reserve" data-track="closing_cta">Reserve</a>
+    </div>
+  <div class="foot-top footer-nav-wrap">
     <nav aria-label="Footer"><a href="{_to('services', local)}">Services</a><a href="/pricing">Pricing</a>
       <a data-stars-link hidden>{e(data.STARS['name'])}</a>
       <a href="#contact">Contact</a><a href="/faq">FAQ</a><a href="/terms">Terms</a>
@@ -610,6 +607,7 @@ def footer(local: frozenset = HOME_IDS) -> str:
         and Philadelphia.</p>
       <p class="fine">© <span data-year></span> {e(b['name'])}. {e(data.OPERATIONS['hours_label'])}.</p>
     </div>
+  </div>
   </div>
 </footer>
 <nav class="mbar" id="mbar" aria-label="Reserve"><a class="btn btn-dark btn-block" href="#reserve" data-track="mobile_cta">Reserve</a></nav>"""

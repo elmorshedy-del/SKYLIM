@@ -117,7 +117,7 @@ def body(page: dict) -> str:
         sections.header(LOCAL_IDS, page["path"]),
         '<main id="main">',
         hero(page), airports(page), routes(page), sections.secure(), prose(page), steps(page), sections.cabin(),
-        sections.faq(faqs(page)), related(page), sections.closing(),
+        sections.faq(faqs(page)), related(page),
         "</main>",
         sections.footer(LOCAL_IDS),
         sections.reserve_dialog([_t(p) for p in page["points"]], page["preset"]), sections.contact_dialog(),
@@ -169,7 +169,7 @@ MENU_MAIN = {landing_pages.PRICING["path"]: _pricing, landing_pages.FAQ["path"]:
 def menu_body(page: dict) -> str:
     return "".join([
         sections.header(frozenset(), page["path"]),
-        '<main id="main">', MENU_MAIN[page["path"]](page), sections.closing(), "</main>",
+        '<main id="main">', MENU_MAIN[page["path"]](page), "</main>",
         sections.footer(frozenset()),
         sections.reserve_dialog(sections.HOME_POINTS), sections.contact_dialog(),
         booking.dialog(),
