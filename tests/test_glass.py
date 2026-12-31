@@ -144,3 +144,41 @@ def test_booking_flow_progress_and_motion_preserve_native_forms():
         assert doc.count(f'data-pane="{pane}"') == 1
     assert '/api/bookings' in js and 'window.location.assign(r.checkout_url)' in js
     assert 'id="book-next"' in doc and 'name="accept" required' in doc
+
+
+def test_nyc_landing_preserves_search_intent_and_live_quote_paths():
+    from marketing import landing, seo
+    from html import escape
+    import json
+    doc = page.render_landing(landing_pages.NYC)
+    assert doc.count("<h1 ") == 1
+    assert 'data-slot="nyc.hero"' in doc and 'fetchpriority="high" data-slot="nyc.hero"' in doc
+    assert 'data-slot="nyc.hero"' not in page.render()
+    assert 'data-slot="nyc.hero"' not in page.render_landing(landing_pages.NEW_JERSEY)
+    for a, b in landing_pages.NYC["routes"]:
+        assert f'data-from="{a}" data-to="{b}"' in doc
+    assert doc.count('class="jr" href="#reserve"') == len(landing_pages.NYC["routes"])
+    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', doc, re.S).group(1))["@graph"]
+    faq = next(node for node in graph if node["@type"] == "FAQPage")
+    assert [q["name"] for q in faq["mainEntity"]] == [q for q, _ in landing.faqs(landing_pages.NYC)]
+    assert f'<link rel="canonical" href="{seo.SITE}/nyc-chauffeur-service">' in doc
+    for target in ('services', 'prices', 'cabin', 'secure', 'faq'):
+        assert doc.count(f'id="{target}"') == 1
+    assert [doc.index(f'id="{x}"') for x in ('hero-h', 'services', 'prices', 'cabin', 'secure', 'faq')] == sorted(doc.index(f'id="{x}"') for x in ('hero-h', 'services', 'prices', 'cabin', 'secure', 'faq'))
+    for q, a in landing.faqs(landing_pages.NYC):
+        assert escape(q) in doc and '{hourly_today}' not in doc
+
+
+def test_nyc_complete_centered_service_and_directional_fares():
+    from marketing import prices
+    doc = page.render_landing(landing_pages.NYC)
+    for target in ("airports", "child-seats", "realtime", "insurance"):
+        assert doc.count(f'id="{target}"') == 1
+    for a,b in landing_pages.NYC["routes"]:
+        if b != "brooklyn": assert b == "manhattan"
+        x,y=prices.journey(a,b),prices.journey(b,a)
+        assert x and y and (x.cents,x.list_cents)==(y.cents,y.list_cents)
+    assert doc.count('to or from</span>') == len(landing_pages.NYC["routes"])
+    assert doc.count('class="svc-copy"') == 4
+    assert 'data-service="hourly" data-kind="events"' in doc
+    assert '45 minutes of complimentary airport waiting time' in doc

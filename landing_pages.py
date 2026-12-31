@@ -316,9 +316,9 @@ NYC = {
     "parent": None,
     "crumb": "New York City",
     "link": "Chauffeur service in New York City",
-    "title": "Chauffeur Service NYC — Executive Black Car",
-    "description": "Chauffeur service across New York City in a Cadillac Escalade: JFK, LaGuardia, Newark and "
-                   "Teterboro transfers, and by the hour for meetings and evenings.",
+    "title": "Chauffeur Service NYC — Private Black Car",
+    "description": "Reserve a Cadillac Escalade chauffeur service in NYC for hourly travel, executive meetings "
+                   "and fixed-price JFK, LaGuardia, Newark or Teterboro transfers.",
     "primary": "chauffeur service",
     "serves": ["city:New York City", "state:New Jersey"],
     "searches": [("chauffeur service new york city", 8100), ("chauffeur service nyc", 6600),
@@ -326,49 +326,48 @@ NYC = {
                  ("black car service nyc", 1300), ("luxury chauffeur service nyc", 720),
                  ("private chauffeur service nyc", 390), ("nyc executive limo service", 480)],
     "eyebrow": "New York City",
-    "h1": "New York City Chauffeur Service, on Your Schedule.",
-    "lede": "A Cadillac Escalade and a professional chauffeur for the city's long days — roadshows, client dinners, "
-            "the run to JFK, LaGuardia or Newark. Book by the hour and your chauffeur waits between appointments; "
-            "book by the journey and the price is fixed before you go.",
+    "h1": "New York City Chauffeur Service",
+    "lede": "Travel through New York in a Cadillac Escalade with your own professional chauffeur. From airport "
+            "transfers to a day of executive meetings, reserve by the journey or by the hour.",
     "points": ["{hourly_today}", "JFK, LaGuardia, Newark and Teterboro", "Gratuity always included"],
     "preset": ("manhattan", "ewr"),
-    "routes": [("manhattan", "jfk"), ("manhattan", "lga"), ("manhattan", "ewr"), ("manhattan", "teb"),
-               ("manhattan", "brooklyn"), ("brooklyn", "jfk"), ("hudson", "manhattan"), ("manhattan", "philadelphia")],
-    "routes_h2": "All-Inclusive Prices, the City and Beyond.",
+    "routes": [("jfk", "manhattan"), ("lga", "manhattan"), ("ewr", "manhattan"), ("teb", "manhattan"),
+               ("brooklyn", "manhattan"), ("hudson", "manhattan"), ("philadelphia", "manhattan"), ("jfk", "brooklyn")],
+    "routes_h2": "All-Inclusive NYC Chauffeur Rates.",
     "sections": [
-        ("How We Serve the City", [
-            "Manhattan to JFK before a red-eye, a day of meetings between Midtown and the Financial District, "
-            "dinner in Brooklyn, the run to Teterboro for a private flight. By the journey or by the hour, every "
-            "trip that starts in the city, or ends in it, is priced and reserved in the form above.",
-            "Some call it a black car service, others a limo service. What arrives is the same every time: a "
-            "Cadillac Escalade — never a downgrade — and an executive chauffeur who knows the difference between "
-            "the Lincoln and the Holland at five o'clock.",
+        ("Private Car Service in NYC", [
+            "From early airport departures to meetings in Midtown and evenings in Brooklyn, our private black car "
+            "and limo service is built around your day. Every reservation includes a Cadillac Escalade for up to six guests.",
         ]),
+    ],
+    "service_choices": [
+        ("Airport Transfers", "JFK, LaGuardia, Newark and Teterboro. Flight monitoring, meet-and-greet and luggage assistance.", "airport", "/airport-transfers", "Explore airport transfers"),
+        ("By the Hour", "For executive meetings, roadshows and multi-stop itineraries. Your chauffeur stays with you.", "hourly", "#reserve", "Reserve by the hour"),
+        ("Point-to-Point", "From a hotel in Manhattan to Brooklyn, across the Hudson or beyond. One journey at a confirmed fare.", "transfer", "#reserve", "Check your fare"),
+        ("Evenings & Occasions", "Broadway, client dinners, weddings and private events. Arrive on your schedule.", "events", "#reserve", "Reserve by the hour"),
     ],
     "steps_h2": "A Chauffeur by the Hour.",
     "steps": [
         ("Reserve the Hours", "{hourly_today}. {hourly_min}-hour minimum, gratuity included."),
         ("Your Chauffeur Stays Close", "Between meetings the car waits nearby, ready when you are."),
-        ("Change Plans Freely", "Add a stop or move a meeting within your hours — the price does not "
-                                "change."),
-        ("Work in Between", "Captain's chairs, Wi-Fi and a quiet cabin for calls."),
+        ("Change Plans Freely", "Add a stop or move a meeting within your reserved hours without changing the fare."),
+        ("Work in Between", "Individual captain's chairs, onboard Wi-Fi and a quiet cabin for calls."),
     ],
     "faqs": [
         ("How much is a chauffeur service in NYC by the hour?",
-         "{hourly_today}, with a {hourly_min}-hour minimum and gratuity included. Your chauffeur stays with you "
-         "between appointments."),
+         "{hourly_today}, with a {hourly_min}-hour minimum and gratuity included."),
         ("Is this a black car service?",
-         "Yes, in the sense most people mean: a professionally driven car reserved in advance, never a ride-hail. "
-         "The vehicle is always a Cadillac Escalade."),
+         "Yes. Celeste provides pre-arranged, professionally chauffeured black car service in a Cadillac Escalade, "
+         "not an on-demand ride-hail or a stretch limo."),
         ("Can you drive me around Manhattan all day?",
-         "Yes — reserve by the hour: {hourly_today}, with a {hourly_min}-hour minimum. Your chauffeur stays with "
-         "you between appointments."),
-        ("How much is a car from Manhattan to the airport?",
-         "From {manhattan>jfk} to JFK, {manhattan>lga} to LaGuardia and {manhattan>ewr} to Newark, one way and "
-         "all-inclusive. To Teterboro, from {manhattan>teb}. {offer_line}"),
+         "Yes. Reserve hourly service for a multi-stop itinerary. Your chauffeur remains available between "
+         "appointments, so there is no need to book each trip separately."),
+        ("How much is a car service from Manhattan to the airport?",
+         "Regular one-way fares start at {manhattan>jfk} to JFK, {manhattan>lga} to LaGuardia, "
+         "{manhattan>ewr} to Newark and {manhattan>teb} to Teterboro, all-inclusive. {offer_line}"),
     ],
-    "related": ["/airport-transfers/newark", "/airport-transfers/teterboro", "/nj-limo-service",
-                "/airport-transfers"],
+    "related": ["/airport-transfers/jfk", "/airport-transfers/laguardia", "/airport-transfers/newark",
+                "/airport-transfers/teterboro", "/nj-limo-service", "/airport-transfers"],
 }
 
 NEW_JERSEY = {

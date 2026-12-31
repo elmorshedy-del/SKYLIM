@@ -11,7 +11,7 @@ from html import escape as e
 
 import data
 import landing_pages
-from . import booking, fare_map, prices, sections, seo
+from . import booking, brand, fare_map, images, prices, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
@@ -113,7 +113,118 @@ def related(page: dict) -> str:
 </section>"""
 
 
+def nyc_journey_items(pairs) -> str:
+    """Display the shared one-way fare for either direction only if both current fares match."""
+    places = {p["code"]: p["short"] for p in data.PLACES}
+    out = []
+    for a, b in pairs:
+        forward, reverse = sections.prices.journey(a, b), sections.prices.journey(b, a)
+        if forward and reverse and (forward.cents, forward.list_cents) == (reverse.cents, reverse.list_cents):
+            swap = '<svg class="ic to" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg>'
+            label = f'{e(places[a])} {swap}<span class="sr">to or from</span> {e(places[b])}'
+            out.append(f'<li><a class="jr" href="#reserve" data-from="{a}" data-to="{b}"><span>{label}</span>{sections.price_tag(a,b)}</a></li>')
+        else:
+            out.append(sections.journey_items([(a,b),(b,a)]))
+    return "".join(out)
+
+
+def nyc_airport_section() -> str:
+    """Airport information aligned with the existing reservation and pickup policy."""
+    links = [("JFK", "jfk"), ("LaGuardia", "laguardia"), ("Newark Liberty", "newark"), ("Teterboro", "teterboro")]
+    ports = "".join(f'<li><a href="/airport-transfers/{path}">{e(name)} {icon("arrow", 15)}</a></li>' for name,path in links)
+    return f"""
+<section class="sec nyc-airport" id="airports" aria-labelledby="nyc-airport-h">
+  {sections.head("Airport transfers", "nyc-airport-h", "From the Terminal to Your Destination.", centered=True)}
+  <p class="lede nyc-centered">Whether you are arriving for business or returning home, your chauffeur coordinates pickup with your flight at JFK, LaGuardia, Newark Liberty or Teterboro.</p>
+  <ul class="pillars row">
+    <li><h3>Flight Monitoring</h3><p>Share your flight or tail number. Your pickup is adjusted when availability permits.</p></li>
+    <li><h3>Meet &amp; Greet</h3><p>Choose baggage claim or curbside pickup; for private aviation, meet at the FBO or planeside where permitted.</p></li>
+    <li><h3>Time to Arrive</h3><p>{_t("{airport_wait}")} minutes of complimentary airport waiting time, with luggage assistance.</p></li>
+  </ul>
+  <ul class="nyc-airport-links" aria-label="Airport pickup details">{ports}</ul>
+</section>"""
+
+
+def nyc_family_section() -> str:
+    return f"""
+<section class="sec nyc-family" id="child-seats" aria-labelledby="child-seats-h">
+  {sections.head("Family travel", "child-seats-h", "Traveling With Children.", centered=True)}
+  <p class="lede nyc-centered">Child seats are available on request at no additional charge. Include your child’s age and weight when booking so we can confirm a suitable seat is available.</p>
+  <div class="nyc-center-action"><a class="btn btn-dark" href="#reserve">Reserve your journey</a></div>
+</section>"""
+
+
+def nyc_body(page: dict) -> str:
+    """NYC search and booking intent: evaluate the service, see the fare, then reserve."""
+    local = LOCAL_IDS | {"services", "insurance", "realtime", "airports"}
+    service_heading, service_paras = page["sections"][0]
+    cards = []
+    for title, copy, code, href, cta in page["service_choices"]:
+        mode = f' data-service="{("hourly" if code in ("hourly", "events") else "transfer")}"' if href == "#reserve" else ""
+        cards.append(f'<li><a class="svc" href="{href}"{mode} data-kind="{code}">'
+                     f'{images.img("services." + code)}<div class="svc-copy"><h3>{e(title)}</h3>'
+                     f'<p>{e(copy)}</p><span class="more">{e(cta)}</span></div></a></li>')
+    notes = "".join(f'<li><strong>{e(t)}</strong><p>{_t(d)}</p></li>' for t, d in page["steps"][2:])
+    campaign_mark = (brand.lockup("compact", cls="campaign-mark", ids="skyline-v2", label="Celeste Luxury Limousine")
+                     .replace(f'<circle r="100" fill="{brand.NAVY}"/>', '<circle r="96" fill="none" stroke="#FFFFFF" stroke-width="4"/>')
+                     .replace(f'fill="{brand.NAVY}"', 'fill="#FFFFFF"'))
+    hero = f"""
+<section class="hero frame paused nyc-hero" aria-labelledby="hero-h">
+  <div class="hero-copy">
+    <p class="eyebrow">Private Black Car · NYC</p>
+    <h1 id="hero-h">{e(page['h1'])}</h1>
+    <p class="lede">{_t(page['lede'])}</p>
+    <a class="btn btn-dark nyc-primary" href="#reserve" data-track="nyc_hero_cta">Check availability</a>
+  </div>
+  <div class="hero-visual">{sections._slide("nyc.hero", True).replace("<figcaption", campaign_mark + "<figcaption", 1)}</div>
+</section>
+<div class="nyc-breadcrumb frame">{_crumbs(page)}</div>
+<div class="nyc-trust frame" aria-label="Travel with Celeste">
+  <span>{icon('check', 17)} All-inclusive fares</span>
+  <a href="#insurance">{icon('check', 17)} Commercially insured</a>
+  <a href="#realtime">{icon('check', 17)} Real-time trip tracking</a>
+</div>"""
+    services = f"""
+<section class="sec" id="services" aria-labelledby="nyc-services-h">
+  {sections.head("Services", "nyc-services-h", service_heading, "".join(f'<p>{_t(p)}</p>' for p in service_paras))}
+  <ul class="svc-cards nyc-services">{''.join(cards)}</ul>
+</section>"""
+    price_note = (f"<p>Tolls, congestion charges, airport parking and gratuity included. Select a route "
+                  f"for your exact fare. Prices shown are per one-way journey, in either direction where marked.{e(sections.ESTIMATE_NOTE)}{sections.offer_note(page['routes'], hourly=True)}</p>")
+    pricing = f"""
+<section class="sec" id="prices" aria-labelledby="prices-h">
+  {sections.head("Prices", "prices-h", page['routes_h2'], price_note)}
+  <div class="nyc-pricing">
+    <div><h3 class="nyc-subtitle">Popular One-Way Fares</h3>
+      <ul class="journeys">{nyc_journey_items(page['routes'])}</ul>
+    </div>
+    <aside id="how" aria-labelledby="how-h">
+      <h3 class="nyc-subtitle" id="how-h">{e(page['steps_h2'])}</h3>
+      {sections.fares()}
+      <ul class="nyc-hourly-notes">{notes}</ul>
+    </aside>
+  </div>
+</section>"""
+    cabin = sections.cabin(
+        intro="Between appointments or after a long flight, make yourself comfortable in a quiet, "
+              "panoramic cabin. Individual leather captain’s chairs, Wi-Fi, fast charging and first-class "
+              "amenities give you space to work or unwind. Flexible third-row seating accommodates family "
+              "travel and luggage, as detailed below.",
+        photo_slot="escalade.cabin", cargo_slot="escalade.cargo")
+    return "".join([
+        sections.header(local, page["path"]),
+        '<main id="main" class="nyc-page">',
+        hero, services, pricing, nyc_airport_section(), cabin, nyc_family_section(), sections.realtime(), sections.insurance(), sections.secure(),
+        sections.faq(faqs(page), "NYC Chauffeur Service FAQ"),
+        related(page), "</main>", sections.footer(local),
+        sections.reserve_dialog([_t(p) for p in page["points"]], page["preset"]),
+        sections.contact_dialog(), booking.dialog(),
+    ])
+
+
 def body(page: dict) -> str:
+    if page is landing_pages.NYC:
+        return nyc_body(page)
     return "".join([
         sections.header(LOCAL_IDS, page["path"]),
         '<main id="main">',
@@ -127,8 +238,10 @@ def body(page: dict) -> str:
 
 
 def head(page: dict) -> str:
+    photo = images.SLOTS["nyc.hero"] if page is landing_pages.NYC else None
     return seo.head_meta(seo.page_title(page), page["description"], page["path"],
-                         seo.jsonld_page(page, faqs(page)))
+                         seo.jsonld_page(page, faqs(page)),
+                         image=(seo.SITE + photo.src, *photo.size) if photo else None)
 
 
 # ------------------------------------------------------------------ the pages the menu opens

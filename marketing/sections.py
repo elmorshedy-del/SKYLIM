@@ -299,9 +299,9 @@ def escalade_showcase() -> str:
 </section>"""
 
 
-def _cabin_photo() -> str:
+def _cabin_photo(slot: str = "cabin.1") -> str:
     """Show one static cabin photo, without gallery navigation."""
-    return f'<figure class="gallery cabin-photo">{images.img("cabin.1")}</figure>'
+    return f'<figure class="gallery cabin-photo">{images.img(slot)}</figure>'
 
 
 def _fit_cards() -> str:
@@ -326,20 +326,21 @@ def _amenities() -> str:
             f'<div class="amen-grid">{"".join(groups)}</div></details>')
 
 
-def cabin() -> str:
+def cabin(*, intro: str | None = None, photo_slot: str = "cabin.1", cargo_slot: str = "cargo") -> str:
     """The Escalade (the Cabin First design, docs/design-drafts/celeste-cabin-first): the heading centred over the
     cabin's photographs, then its signatures, what fits and every amenity. On every landing page too."""
     feats = "".join(f'<li><h3>{e(t)}</h3><p>{e(d)}</p></li>' for _, t, d in data.VEHICLE["features"])
+    intro = intro or "Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom."
     return f"""
 <section class="sec cabin" id="cabin" aria-labelledby="cabin-h">
   <div class="cabin-head">
     <p class="kicker">The Celeste Escalade</p>
     <h2 id="cabin-h" class="h2">A Private Lounge That Happens to Move.</h2>
-    <p class="lede">Step into a quiet, panoramic cabin built like a private suite between destinations. Individual leather captain’s chairs put onboard Wi-Fi, fast charging, and first-class amenities right at your armrest—whether you’re prepping for a meeting or decompressing after a flight. Traveling with family or heavy bags? Generous third-row seating and a spacious cargo area fit everyone comfortably without sacrificing an inch of legroom.</p>
+    <p class="lede">{e(intro)}</p>
     <div class="cabin-go"><a class="btn btn-dark" href="#reserve" data-track="cabin_cta">Reserve your Escalade</a>
       <a class="more" href="#fits">See what fits</a></div>
   </div>
-  {_cabin_photo()}
+  {_cabin_photo(photo_slot)}
   <ul class="pillars row">{feats}</ul>
   <div class="fits" id="fits">
     <div class="sec-head"><div><p class="kicker">Seating &amp; Luggage</p><h3 class="h2">What Fits.</h3></div>
@@ -348,7 +349,7 @@ def cabin() -> str:
     <p class="fit-note">Large cases are checked bags up to about 28 in. Carry-ons are cabin-size roll-aboards or holdalls.
       Bringing golf clubs, skis or a stroller? Add them in your reservation notes so we can confirm the fit.</p>
     <figure class="fit-cargo">
-      {images.img("cargo")}
+      {images.img(cargo_slot)}
       <figcaption><span class="kicker">Cargo Space</span>
         <span class="fit-cargo-note">Shown with the third row folded. Illustrative photo.</span></figcaption>
     </figure>

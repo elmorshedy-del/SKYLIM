@@ -1,0 +1,126 @@
+/* NYC editorial landing. Scoped so the homepage and other market pages remain unchanged. */
+.celeste-glass .nyc-page .nyc-hero.frame{height:clamp(600px,56.25vw,980px);padding-inline:max(38px,6vw)}
+.celeste-glass .nyc-page .hero-slide img{object-position:100% 100%}
+.celeste-glass .nyc-page .hero-copy{width:min(465px,43vw)}
+.celeste-glass .nyc-page .hero h1{font-size:clamp(42px,3.85vw,57px);text-wrap:balance}
+.celeste-glass .nyc-page .nyc-primary{margin-top:23px;min-height:48px;width:100%;justify-content:center}
+.nyc-page .caption{bottom:14px;left:16px;right:auto}
+.nyc-breadcrumb{padding-top:21px}
+.nyc-breadcrumb .crumbs ol{margin:0;font-size:12px}
+.nyc-trust{display:flex;justify-content:center;gap:clamp(18px,5vw,70px);flex-wrap:wrap;padding:22px 0 23px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.nyc-trust span,.nyc-trust a{display:flex;align-items:center;gap:7px}
+.nyc-trust a:hover{text-decoration:underline}
+.celeste-glass .nyc-page .sec{padding-block:clamp(48px,6vw,88px)}
+.celeste-glass .nyc-page .nyc-services{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.nyc-services .svc{height:100%;display:flex;flex-direction:column}
+.celeste-glass .nyc-services .svc-copy{flex:1;display:flex;flex-direction:column;padding:22px}
+.celeste-glass .nyc-services .svc h3{font-size:clamp(26px,2.4vw,34px)}
+.celeste-glass .nyc-services .svc p{font-size:15px}
+.nyc-pricing{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);gap:clamp(25px,5vw,70px);align-items:start}
+.nyc-subtitle{margin:0 0 18px;font:465 28px/1.15 var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 12;letter-spacing:-.025em}
+.nyc-page .journeys{grid-template-columns:minmax(0,1fr)}
+.nyc-page .journeys li:nth-child(2) .jr{border-top:0}
+.nyc-page .hourly-card{margin-bottom:16px}
+.nyc-hourly-notes{display:grid;gap:0}
+.nyc-hourly-notes li{padding:15px 0;border-bottom:1px solid var(--line)}
+.nyc-hourly-notes strong{font-size:14px;font-weight:650}
+.nyc-hourly-notes p{margin-top:5px;font-size:14px;line-height:1.6;color:var(--muted)}
+.nyc-page .cabin-head .lede{max-width:68ch}
+.nyc-page .cabin-photo img{aspect-ratio:16/9;object-position:center}
+.nyc-page .fit-cargo{max-width:none;margin:0}
+.nyc-page .fit-cargo img{aspect-ratio:4/3;object-fit:cover}
+@media(min-width:900px){
+ .nyc-page .fits{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:18px 40px;align-items:start}
+ .nyc-page .fits .sec-head{grid-column:1/-1;margin-bottom:5px}
+ .nyc-page .fit-cards{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr)}
+ .nyc-page .fit-note{grid-column:1;grid-row:3;margin-top:0}
+ .nyc-page .fit-cargo{grid-column:2;grid-row:2/4}
+}
+@media(max-width:850px){
+ .celeste-glass .nyc-page .nyc-hero.frame{height:auto;padding-inline:14px;padding-bottom:24px}
+ .celeste-glass .nyc-page .hero-visual{aspect-ratio:auto;height:clamp(420px,calc(124px + 84vw),650px);background:linear-gradient(135deg,#607b9b,#4d7498)}
+ .celeste-glass .nyc-page .hero-slide{top:124px}
+ .celeste-glass .nyc-page .hero-copy{width:100%;margin-top:0}
+ .celeste-glass .nyc-page .hero h1{font-size:clamp(39px,9.7vw,55px);text-wrap:unset}
+ .celeste-glass .nyc-page .nyc-services{grid-template-columns:1fr;gap:24px}
+ .celeste-glass .nyc-services .svc img{aspect-ratio:1.65}
+ .celeste-glass .nyc-services .svc-copy{padding:19px 17px;width:calc(100% - 16px)}
+ .celeste-glass .nyc-services .svc h3{font-size:27px}
+ .celeste-glass .nyc-services .svc p{font-size:14px}
+ .nyc-pricing{grid-template-columns:minmax(0,1fr);gap:32px}
+ .nyc-trust{justify-content:flex-start;gap:13px 19px;padding-block:16px;font-size:12px}
+ .nyc-page .fit-cargo{margin-top:24px}
+ .nyc-page .cabin-photo img{aspect-ratio:auto}
+}
+
+.celeste-glass .nyc-page .hero-slide img{object-position:50% 0%}.celeste-glass .nyc-page .nyc-hero.frame{height:clamp(570px,49vw,760px)}.nyc-page .campaign-mark{position:absolute;left:50%;top:105px;transform:translateX(-50%);width:clamp(145px,14vw,230px);height:auto;z-index:2;filter:none}@media(max-width:850px){.celeste-glass .nyc-page .nyc-hero.frame{height:auto}.celeste-glass .nyc-page .hero-visual{height:clamp(420px,calc(124px + 84vw),650px)}.nyc-page .campaign-mark{top:4%;left:50%;right:auto;width:39%;max-width:176px}.celeste-glass .nyc-page .hero-slide img{object-position:50% 0%}}
+
+
+.celeste-glass .nav{margin-bottom:0;padding-bottom:10px;background:var(--paper)}
+.celeste-glass .nyc-page .nyc-hero.frame{padding-top:35px}
+.celeste-glass .nyc-page .hero-slide img{object-position:50% 50%}
+.nyc-page .campaign-mark{top:30px;left:50%;right:auto;transform:translateX(-50%);width:clamp(160px,16vw,248px);filter:none}
+@media(max-width:850px){
+ .celeste-glass .nyc-page .nyc-hero.frame{padding-top:0}
+ .celeste-glass .nyc-page .hero-visual{margin-top:0;height:clamp(360px,91vw,570px)}
+ .celeste-glass .nyc-page .hero-slide{top:0}
+ .celeste-glass .nyc-page .hero-slide img{object-position:50% 20%}
+ .nyc-page .campaign-mark{top:16px;width:39%;max-width:176px}
+}
+
+
+
+@media(min-width:851px){
+ .celeste-glass .nyc-page .nyc-hero.frame{padding-top:45px}
+ .celeste-glass .nyc-page .hero-copy{
+   width:min(495px,43vw);padding:0;border:none;border-radius:0;background:none;
+   box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:white;
+ }
+ .celeste-glass .nyc-page .hero-visual::after{
+   background:linear-gradient(90deg,rgba(12,24,42,.62) 0%,rgba(12,24,42,.42) 25%,rgba(12,24,42,.12) 43%,transparent 58%);
+ }
+ .celeste-glass .nyc-page .hero h1{
+   color:white;font-size:clamp(40px,3.65vw,56px);line-height:1.035;letter-spacing:-.035em;text-wrap:balance;
+ }
+ .celeste-glass .nyc-page .hero .eyebrow{color:rgba(255,255,255,.94);margin-bottom:19px}
+ .celeste-glass .nyc-page .hero .lede{color:rgba(255,255,255,.97);max-width:385px;font-size:15px;line-height:1.7;margin-top:20px}
+ .celeste-glass .nyc-page .nyc-primary{
+   width:auto;min-width:206px;padding-inline:26px;margin-top:27px;background:rgba(255,255,255,.11);color:white;
+   border:1px solid rgba(255,255,255,.82);border-radius:7px;backdrop-filter:blur(9px)
+ }
+ .celeste-glass .nyc-page .nyc-primary:hover{background:white;color:#11141a}
+}
+
+
+/* NYC section rhythm: centered editorial headings, home-page scale service tiles. */
+.celeste-glass .nyc-page .sec-head{display:block;text-align:center;max-width:880px;margin-inline:auto}
+.celeste-glass .nyc-page .sec-head .sec-aside{max-width:66ch;margin:14px auto 0}
+.celeste-glass .nyc-page .nyc-services{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.celeste-glass .nyc-page .nyc-services .svc-copy{padding:17px 15px 19px}
+.celeste-glass .nyc-page .nyc-services .svc img{aspect-ratio:1.48}
+.celeste-glass .nyc-page .nyc-services .svc h3{font-size:clamp(24px,2.1vw,30px)}
+.celeste-glass .nyc-page .nyc-services .svc p{font-size:14px;line-height:1.5}
+.nyc-page .nyc-subtitle{text-align:center}
+.nyc-page .nyc-centered{max-width:66ch;margin:0 auto 30px;text-align:center}
+.nyc-page .nyc-center-action{text-align:center}
+.nyc-page .nyc-airport-links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 28px;margin:27px auto 0;padding:18px 0 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.nyc-page .nyc-airport-links a{display:inline-flex;align-items:center;gap:8px}
+.nyc-page .nyc-airport .pillars{text-align:center}
+.nyc-page .nyc-family .nyc-centered{max-width:58ch}
+.nyc-page .questions{display:block;max-width:920px;margin-inline:auto}
+.nyc-page .questions>div:first-child{text-align:center;margin:0 auto 28px}
+.nyc-page .questions>div:first-child .lede{margin:12px auto 0}
+.nyc-page #insurance .fine{text-align:center}
+.nyc-page .related{max-width:900px;margin-inline:auto}
+.nyc-page #realtime>.sec-head{margin-bottom:0}
+@media(min-width:1200px){.celeste-glass .nyc-page .nyc-services{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){
+ .celeste-glass .nyc-page .nyc-services{gap:22px 13px}
+ .celeste-glass .nyc-page .nyc-services .svc img{aspect-ratio:1.3}
+ .celeste-glass .nyc-page .nyc-services .svc-copy{padding:11px 8px 13px;width:calc(100% - 8px)}
+ .celeste-glass .nyc-page .nyc-services .svc h3{font-size:20px;line-height:1.05}
+ .celeste-glass .nyc-page .nyc-services .svc p{font-size:13px}
+ .nyc-page .nyc-airport-links{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+ .nyc-page .nyc-airport-links a{justify-content:center}
+ .nyc-page #realtime .phone{justify-self:center}
+}
