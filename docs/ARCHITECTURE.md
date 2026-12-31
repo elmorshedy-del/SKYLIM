@@ -18,8 +18,9 @@ app/
   errors.py             domain errors → HTTP status codes
   domain/               PURE business rules — no I/O, fully unit-testable
     catalog.py          typed, validated view of data.py
-    geo.py, rates.py    drive-time model and the price: the road-mile formula at its area's level (Uber's typical
-                        price nearby) plus the journey's tolls; no cost floor (shared with tools/rate_model.py)
+    geo.py, rates.py    drive-time model and the price: a place between Uber's typical price and Elite Rides NJ's, by
+                        group of trips (data.PRICING["plans"]; docs/PRICING.md)
+    roads.py            measured road miles from every town to the airports and Manhattan
     pricing.py          quote decisions: price, eligibility, authority class, capacity, service window
     points.py           an address as a place to price: signed by the server, inside the area served
     towns.py, towns.tsv the town, ZIP code or airport in what a rider types (GeoNames and Census Bureau lists,
@@ -97,6 +98,7 @@ docs/TEST-AGENT.md      how a test agent checks a change, the same way every tim
 | A rider's own words never become markup in an email, and no visitor can put a link into one | names, notes and messages are escaped in the designed copy, and only the site's own addresses become links (`email_templates.linked`, Jinja autoescape) |
 | The plain and designed copies of an email say the same | both are written from the same wording and facts (`notifications.write`); the e2e mailbox checks their amounts match |
 
+| A price rule names a cause, never a town | a plan has exactly the groups of `catalog.PLAN_GROUPS`, each between 0 and 1, checked at start-up; `tests/test_price_plans.py` holds the owner's listed prices, both ways round |
 | A fare at the Solo & Couples Rate is known as one everywhere | the ride's standard fare is kept beside it (`standard_cents`: the quote's snapshot, then `bookings`), empty on every other fare; `pricing.small_party_note` words it for all (`tests/test_small_party.py`) |
 | A ride change is priced on the fare agreed and never costs more than booking the changed ride new | `domain/ride_changes.price` (the draft's formula, capped at `fresh(new)` plus the owner's premium); a route that didn't change never moves (`tests/test_ride_changes.py`) |
 | A change costing more applies only once Stripe says it was paid, and only on the ride it was priced on | `ride_changes.on_paid` checks the booking's `revision`, status and the calendar; otherwise the payment is refunded in full (`refund_unapplied`) |
@@ -165,8 +167,10 @@ link; to use Stars when reserving, a 6-digit code confirms it on the reservation
   setting: add it to `data.STARS`, validate it in `StarsTerms` (`domain/rewards.py`), and add one row to
   `admin_stars.EDITOR`; the form, preview and saved versions follow. The switches are in `/admin/stars`, off on a
   new database; the owner turned all three on on 13 December 2026 (migration 014), and can turn any off there.
-- **Prices**: one price at any hour, aimed at Uber Premier SUV's typical price — its Sunday price (its pre-dawn one
-  where none was read) plus the region's average rush-hour uplift (`app/domain/rates.py`). Price = the formula in
+- **Prices** (the whole method and its history: `docs/PRICING.md`): our price is Uber's + a position x (Elite's -
+  Uber's), the position being one number per group of trips in `data.PRICING["plans"]` (`rates.plan_group`,
+  `rates.position`, `rates.market_cents`). Uber's is Premier SUV's typical price at any hour — its Sunday price (its
+  pre-dawn one where none was read) plus the region's average rush-hour uplift: the formula in
   `data.PRICING["tariff"]` (a New Jersey and Pennsylvania tariff, a New York and Connecticut one, the Jersey Shore and
   Manhattan factors) x the area's level + the journey's tolls. The area's level (`rates.area_level`) applies between a
   suburban town and an airport or Manhattan: how Uber's typical price compares with the formula on the trips read

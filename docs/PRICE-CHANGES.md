@@ -13,9 +13,10 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
 | To change | Edit, in `data.PRICING` | For example |
 |---|---|---|
 | The minimum fare, for prices and Stars alike | `"tariff"` → `"minimum_cents"` | `15000` is $150 |
-| The premium for New York outside the city and Connecticut | `"tariff"` → `"suburb_premium"` → `"factor"` | `1.25` is +25%, `1.0` none |
-| Point-to-point prices | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts | the comments beside them say what each does |
-| The price for 1–2 guests (the Solo & Couples Rate): who it is for, its name, how far below Uber's SUV its sedan is taken to be | `"small_party"` | `None` switches it off everywhere: one price for every party |
+| Where our price sits between Uber's and Elite Rides NJ's, for a group of trips or for all of them | `"plans"` and `"plan"` ([PRICING.md](PRICING.md), section 4) | `"elsewhere": 0.5` is halfway; `"plan": "uber"` is Uber's price everywhere |
+| Our copy of Uber's price | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts; better, add readings to `benchmarks/tested_trips.json` | the comments beside them say what each does |
+| Elite's price | `"elite"` | `"per_mile_cents": 350` is $3.50 a mile |
+| The price for 1–2 guests (the Solo & Couples Rate): who it is for and its name; its share of the 3–6 guest price | `"small_party"`; `"sedan_share"` | `None` switches it off everywhere: one price for every party |
 | The hourly rate | `"hourly_cents"`, `"hourly_min_hours"` | `15000` is $150 an hour |
 | The introductory discount | `"introductory"`: `"percent_off"`, `"ends_local"`, `"label"`, `"active"` | `"active": False` ends it at once |
 | Whether the formula gives today's price or the regular one | `"introductory"` → `"formula_gives"` | `"today"`: clients pay the formula's price while the offer runs, the regular price is above it; `"regular"`: the offer is taken off the formula's price |
@@ -41,8 +42,8 @@ that fail, and they are updated in the same change. Pictures and emails that sho
 the test request's `Approve:` line.
 
 **Where the code is** (for a developer):
-- `app/domain/rates.py`: Uber's typical price (`uber_fare_cents`), our standard price from it (`market_cents`), a small
-  party's (`small_party_cents`), both on a `journey`, `minimum_cents`, `current_offer`, `introductory`,
+- `app/domain/rates.py`: Uber's typical price (`uber_cents`), Elite's (`elite_cents`), the trip's group and its place
+  between them (`plan_group`, `position`), our standard price (`market_cents`), a small party's (`small_party_cents`), both on a `journey`, `minimum_cents`, `current_offer`, `introductory`,
   `regular_cents` (the regular price from the formula's).
 - `app/domain/pricing.py`: the price a client sees, `journey_fare`, `hourly_fare`, and a reservation's quote,
   `decide_quote`, on the same rules: `licensed` (a licence switched on in `data.OPERATIONS["authority"]` covers the
@@ -61,7 +62,21 @@ the test request's `Approve:` line.
 
 ---
 
+## December 31, 2026: prices between Uber's and Elite's, by group of trips (on the branch, not live)
+
+- **What:** every price is a place between Uber Premier SUV's and Elite Rides NJ's, one number for each of four groups:
+  New York City to or from the three airports (Elite's price), the Jersey Shore (Elite's), the rest of New Jersey
+  (Uber's, as before), everything else (halfway, in place of Uber + 25%). 1–2 guests pay 15% less than 3–6. Why, and
+  every step on the way: [PRICING.md](PRICING.md).
+- **Miles:** to and from the airports and Manhattan they are measured road miles, no longer a straight line x a factor.
+  Trips between Long Island and Connecticut or Westchester go over the bridge instead of straight across the water.
+- **3–6 guests against the live price:** examples in PRICING.md, section 7. Inland New Jersey moves by -6% to +7%, from
+  the miles alone; the Shore falls (Red Bank–JFK $555 → $425); Manhattan–JFK goes from $150 to $200.
+- **Undo:** revert the commits 0c42221 and c7909ff; the old Uber + 25% isn't one of the plans.
+
 ## December 30, 2026: a lower price for 1–2 guests (the Solo & Couples Rate)
+
+*Never live in this form: the halfway rule below became a flat 15% less on December 31.*
 
 - **Why:** every price was measured against Uber's SUV, while one or two riders compare with Uber's sedan. They get a
   price between the two for the same Escalade: above Uber's sedan, because the car is better, and below the SUV price
