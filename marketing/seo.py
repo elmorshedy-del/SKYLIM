@@ -189,11 +189,12 @@ def jsonld_menu_page(page: dict, faqs: list[tuple[str, str]], rates: bool) -> st
 
 
 def head_meta(title: str = TITLE, description: str = DESCRIPTION, path: str = "/", ld: str | None = None,
-              alternate: str | None = None) -> str:
+              alternate: str | None = None, image: tuple[str, int, int] | None = None) -> str:
     """`alternate`: the same content as plain text (the Pricing page's prices, /pricing.md), for AI assistants;
     it is linked from the page instead of listed in the sitemap, so search engines don't show it as a page."""
     url = SITE + path
     t, d = e(title), e(description)
+    og_image, og_width, og_height = image or (OG_IMAGE, 1200, 630)
     also = f'\n<link rel="alternate" type="text/markdown" href="{SITE}{alternate}">' if alternate else ""
     return f"""<title>{t}</title>
 <meta name="description" content="{d}">
@@ -204,8 +205,8 @@ def head_meta(title: str = TITLE, description: str = DESCRIPTION, path: str = "/
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{OG_IMAGE}">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image" content="{e(og_image)}">
+<meta property="og:image:width" content="{og_width}"><meta property="og:image:height" content="{og_height}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld or jsonld()}</script>"""
 

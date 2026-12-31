@@ -40,6 +40,7 @@ def inline_css() -> str:
 
 def document(head: str, body: str) -> str:
     page_css = (STATIC / "payment.css").read_text() if 'id="secure"' in body else ""
+    nyc_css = (STATIC / "nyc.css").read_text() if 'class="nyc-page"' in body else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,7 +50,7 @@ def document(head: str, body: str) -> str:
 {head}
 <link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/bodoni-moda-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>{inline_css()}{page_css}{(STATIC / "glass.css").read_text()}</style>
+<style>{inline_css()}{page_css}{(STATIC / "glass.css").read_text()}{nyc_css}</style>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">

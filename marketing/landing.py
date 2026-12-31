@@ -11,7 +11,7 @@ from html import escape as e
 
 import data
 import landing_pages
-from . import booking, fare_map, sections, seo
+from . import booking, fare_map, images, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
@@ -112,7 +112,74 @@ def related(page: dict) -> str:
 </section>"""
 
 
+def nyc_body(page: dict) -> str:
+    """NYC search and booking intent: evaluate the service, see the fare, then reserve."""
+    local = LOCAL_IDS | {"services"}
+    service_heading, service_paras = page["sections"][0]
+    cards = []
+    for title, copy, code, href, cta in page["service_choices"]:
+        mode = f' data-service="{code}"' if href == "#reserve" else ""
+        cards.append(f'<li><a class="svc" href="{href}"{mode} data-kind="{code}">'
+                     f'{images.img("services." + code)}<div class="svc-copy"><h3>{e(title)}</h3>'
+                     f'<p>{e(copy)}</p><span class="more">{e(cta)}</span></div></a></li>')
+    notes = "".join(f'<li><strong>{e(t)}</strong><p>{_t(d)}</p></li>' for t, d in page["steps"][2:])
+    hero = f"""
+<section class="hero frame paused nyc-hero" aria-labelledby="hero-h">
+  <div class="hero-copy">
+    <p class="eyebrow">Private Black Car · NYC</p>
+    <h1 id="hero-h">{e(page['h1'])}</h1>
+    <p class="lede">{_t(page['lede'])}</p>
+    <a class="btn btn-dark nyc-primary" href="#reserve" data-track="nyc_hero_cta">Check availability</a>
+  </div>
+  <div class="hero-visual">{sections._slide("nyc.hero", True)}</div>
+</section>
+<div class="nyc-breadcrumb frame">{_crumbs(page)}</div>
+<div class="nyc-trust frame" aria-label="Travel with Celeste">
+  <span>{icon('check', 17)} All-inclusive fares</span>
+  <a href="/#insurance">{icon('check', 17)} Commercially insured</a>
+  <a href="/#realtime">{icon('check', 17)} Real-time trip tracking</a>
+</div>"""
+    services = f"""
+<section class="sec" id="services" aria-labelledby="nyc-services-h">
+  {sections.head("Services", "nyc-services-h", service_heading, "".join(f'<p>{_t(p)}</p>' for p in service_paras))}
+  <ul class="svc-cards nyc-services">{''.join(cards)}</ul>
+</section>"""
+    price_note = (f"<p>Tolls, congestion charges, airport parking and gratuity included. Select a route "
+                  f"for your exact fare.{e(sections.ESTIMATE_NOTE)}{sections.offer_note(page['routes'], hourly=True)}</p>")
+    pricing = f"""
+<section class="sec" id="prices" aria-labelledby="prices-h">
+  {sections.head("Prices", "prices-h", page['routes_h2'], price_note)}
+  <div class="nyc-pricing">
+    <div><h3 class="nyc-subtitle">Popular One-Way Journeys</h3>
+      <ul class="journeys">{sections.journey_items(page['routes'])}</ul>
+    </div>
+    <aside id="how" aria-labelledby="how-h">
+      <h3 class="nyc-subtitle" id="how-h">{e(page['steps_h2'])}</h3>
+      {sections.fares()}
+      <ul class="nyc-hourly-notes">{notes}</ul>
+    </aside>
+  </div>
+</section>"""
+    cabin = sections.cabin(
+        intro="Between appointments or after a long flight, make yourself comfortable in a quiet, "
+              "panoramic cabin. Individual leather captain’s chairs, Wi-Fi, fast charging and first-class "
+              "amenities give you space to work or unwind. Flexible third-row seating accommodates family "
+              "travel and luggage, as detailed below.",
+        photo_slot="escalade.cabin", cargo_slot="escalade.cargo")
+    return "".join([
+        sections.header(local, page["path"]),
+        '<main id="main" class="nyc-page">',
+        hero, services, pricing, cabin, sections.secure(),
+        sections.faq(faqs(page), "NYC Chauffeur Service FAQ"),
+        related(page), "</main>", sections.footer(local),
+        sections.reserve_dialog([_t(p) for p in page["points"]], page["preset"]),
+        sections.contact_dialog(), booking.dialog(),
+    ])
+
+
 def body(page: dict) -> str:
+    if page is landing_pages.NYC:
+        return nyc_body(page)
     return "".join([
         sections.header(LOCAL_IDS, page["path"]),
         '<main id="main">',
@@ -126,8 +193,10 @@ def body(page: dict) -> str:
 
 
 def head(page: dict) -> str:
+    photo = images.SLOTS["nyc.hero"] if page is landing_pages.NYC else None
     return seo.head_meta(seo.page_title(page), page["description"], page["path"],
-                         seo.jsonld_page(page, faqs(page)))
+                         seo.jsonld_page(page, faqs(page)),
+                         image=(seo.SITE + photo.src, *photo.size) if photo else None)
 
 
 # ------------------------------------------------------------------ the pages the menu opens
