@@ -11,7 +11,7 @@ from html import escape as e
 
 import data
 import landing_pages
-from . import booking, fare_map, images, sections, seo
+from . import booking, brand, fare_map, images, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
@@ -123,6 +123,9 @@ def nyc_body(page: dict) -> str:
                      f'{images.img("services." + code)}<div class="svc-copy"><h3>{e(title)}</h3>'
                      f'<p>{e(copy)}</p><span class="more">{e(cta)}</span></div></a></li>')
     notes = "".join(f'<li><strong>{e(t)}</strong><p>{_t(d)}</p></li>' for t, d in page["steps"][2:])
+    campaign_mark = (brand.lockup("compact", cls="campaign-mark", ids="skyline-v2", label="Celeste Luxury Limousine")
+                     .replace(f'<circle r="100" fill="{brand.NAVY}"/>', '<circle r="96" fill="none" stroke="#FFFFFF" stroke-width="4"/>')
+                     .replace(f'fill="{brand.NAVY}"', 'fill="#FFFFFF"'))
     hero = f"""
 <section class="hero frame paused nyc-hero" aria-labelledby="hero-h">
   <div class="hero-copy">
@@ -131,7 +134,7 @@ def nyc_body(page: dict) -> str:
     <p class="lede">{_t(page['lede'])}</p>
     <a class="btn btn-dark nyc-primary" href="#reserve" data-track="nyc_hero_cta">Check availability</a>
   </div>
-  <div class="hero-visual">{sections._slide("nyc.hero", True)}</div>
+  <div class="hero-visual">{sections._slide("nyc.hero", True).replace("<figcaption", campaign_mark + "<figcaption", 1)}</div>
 </section>
 <div class="nyc-breadcrumb frame">{_crumbs(page)}</div>
 <div class="nyc-trust frame" aria-label="Travel with Celeste">
