@@ -106,7 +106,7 @@ def quote_panel(preset: tuple[str, str] = ("", "")) -> str:
     return f"""<div class="quote" id="reserve">
       <form id="quote-form" class="quote-form" novalidate aria-labelledby="quote-h">
         <div class="quote-top">
-          <h2 id="quote-h" class="quote-h">Reserve Your Chauffeur</h2>
+          <h2 id="quote-h" class="quote-h" tabindex="-1">Reserve Your Chauffeur</h2>
           <div class="mode-tabs" role="tablist" aria-label="Type of reservation">
             <button type="button" role="tab" class="mt on" aria-selected="true" data-service="transfer">One way</button>
             <button type="button" role="tab" class="mt" aria-selected="false" data-service="hourly">By the hour</button>
@@ -149,6 +149,7 @@ def quote_panel(preset: tuple[str, str] = ("", "")) -> str:
 
       <div class="result" id="quote-result" hidden aria-live="polite">
         <div class="result-tx">
+          <h2 id="r-title" class="quote-h" tabindex="-1">Your Journey</h2>
           <p class="result-route" id="r-route"></p>
           <p class="result-price num"><span id="r-price"></span> <s class="was" id="r-was"></s></p>
           <p class="offer" id="r-offer" hidden></p>
@@ -528,7 +529,7 @@ def arrange_form() -> str:
     the guest adds how to reach them, and it goes to /api/inquiries. Shown in the reservation panel in place
     of the card."""
     return """<form class="custom arrange" id="arrange" novalidate aria-labelledby="arrange-h" hidden>
-      <h2 class="quote-h" id="arrange-h">Arrange This Journey</h2>
+      <h2 class="quote-h" id="arrange-h" tabindex="-1">Arrange This Journey</h2>
       <p class="arrange-lede">We will plan the timing, the route and the details, and reply personally with a firm price.</p>
       <label>Occasion<select name="topic">
         <option>An event or occasion</option>
