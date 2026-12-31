@@ -23,16 +23,17 @@ from app.domain.catalog import Catalog, Place, get_catalog  # noqa: E402
 
 FILE = ROOT / "docs" / "PRICE-PLANS.md"
 KEY = points.signing_key("price plans")        # its codes only price a journey here
-AREAS = {"new_jersey": "New Jersey", "suburbs": "Long Island, Westchester, the Hudson Valley and Connecticut",
-         "city": "Within New York City, and other New York airports",
-         "airport_manhattan": "Newark, JFK and LaGuardia to or from Manhattan"}
+GROUPS = {"city_airports": "New York City to or from Newark, JFK and LaGuardia", "shore": "The Jersey Shore",
+          "new_jersey": "The rest of New Jersey, and Pennsylvania",
+          "elsewhere": "Long Island, Westchester, the Hudson Valley, Connecticut, and within the city"}
 TRIPS = (("Montclair, NJ", "ewr"), ("Montclair, NJ", "jfk"), ("Hackensack, NJ", "jfk"), ("Princeton, NJ", "jfk"),
-         ("Princeton, NJ", "manhattan"), ("Morristown, NJ", "manhattan"), ("Red Bank, NJ", "ewr"), ("ewr", "jfk"),
+         ("Princeton, NJ", "manhattan"), ("Morristown, NJ", "manhattan"), ("ewr", "jfk"),
+         ("Red Bank, NJ", "ewr"), ("Red Bank, NJ", "jfk"), ("Atlantic City, NJ", "manhattan"),
          ("Garden City, NY", "manhattan"), ("Huntington, NY", "jfk"), ("Southampton, NY", "jfk"),
          ("lga", "Southampton, NY"), ("East Hampton, NY", "manhattan"), ("White Plains, NY", "manhattan"),
          ("White Plains, NY", "jfk"), ("Greenwich, CT", "manhattan"), ("Greenwich, CT", "jfk"),
          ("Westport, CT", "manhattan"), ("New Haven, CT", "jfk"), ("Huntington, NY", "Greenwich, CT"),
-         ("lga", "jfk"), ("brooklyn", "jfk"),
+         ("lga", "jfk"), ("brooklyn", "jfk"), ("queens", "ewr"),
          ("ewr", "manhattan"), ("jfk", "manhattan"), ("lga", "manhattan"))
 
 
@@ -65,11 +66,11 @@ def explain(cat: Catalog, start: str, end: str) -> str:
     ends, miles = (a, b), rates.road_miles(cat, a, b)
     tolls = rates.trip_tolls_cents(cat, ends)
     uber, elite = (f(cat, ends, miles, tolls) for f in (rates.uber_cents, rates.elite_cents))
-    at, area, share = rates.position(cat, ends), rates.plan_area(cat, ends), cat.params["sedan_share"]
+    at, group, share = rates.position(cat, ends), rates.plan_group(cat, ends), cat.params["sedan_share"]
     out = [f"{label(cat, start)} to {label(cat, end)}: {miles:.1f} road miles, {money(tolls)} in tolls",
            f"  Uber's Premier SUV, typical, before a tip      {money(uber)}   (its sedan {money(uber * share)})",
            f"  Elite Rides NJ, its sedan's fare / {share:g}         {money(elite)}   (its sedan {money(elite * share)})",
-           f"  Plan \"{cat.params['plan']}\", {AREAS[area]}: position {at:g}",
+           f"  Plan \"{cat.params['plan']}\", {GROUPS[group]}: position {at:g}",
            f"  3-6 guests: {money(uber)} + {at:g} x ({money(elite)} - {money(uber)}), at least "
            f"{money(rates.minimum_cents(cat))}, up to the next $5 = {money(rates.journey(cat, a, b).cents)}",
            f"  1-2 guests: {share:.0%} of that = {money(rates.journey(cat, a, b).small_party_cents)}", "",
@@ -88,8 +89,8 @@ def table(cat: Catalog) -> str:
            "Written by `python3 tools/price_plans.py --write` from the code that prices live quotes; "
            "tests/test_price_plans.py fails when it is out of date. What the plans are and why: [PRICING.md](PRICING.md).",
            "", "## Where each plan sits", "", "0 is Uber's price, 1 is Elite Rides NJ's, 0.5 halfway.", "",
-           "| Area | " + " | ".join(head) + " |", "|---" * (len(names) + 1) + "|"]
-    out += [f"| {words} | " + " | ".join(f"{plans[n][area]:g}" for n in names) + " |" for area, words in AREAS.items()]
+           "| Journeys | " + " | ".join(head) + " |", "|---" * (len(names) + 1) + "|"]
+    out += [f"| {words} | " + " | ".join(f"{plans[n][group]:g}" for n in names) + " |" for group, words in GROUPS.items()]
     out += ["", "## What clients would pay", "",
             "One way, either way round, tolls and tip included: 1–2 guests / 3–6 guests. Uber is its Premier SUV's "
             "typical price before a tip; Elite is its sedan's price ÷ "

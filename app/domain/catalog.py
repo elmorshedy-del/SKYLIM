@@ -14,6 +14,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Iterator, Mapping, Optional
 
+from .roads import Roads
+
 KINDS = {"airport", "aviation", "city", "area"}
 STATES = {"NJ", "NY", "PA", "CT"}
 
@@ -21,8 +23,8 @@ STATES = {"NJ", "NY", "PA", "CT"}
 # Route classes, by who licenses the trip (see domain/pricing.route_class and data.OPERATIONS).
 ROUTE_CLASSES = ("nyc_pickup", "into_nyc", "nj_intrastate", "interstate", "other_intrastate")
 
-# The areas a price plan gives a position to (data.PRICING["plans"]; rates.plan_area says which journey is in which).
-PLAN_AREAS = ("new_jersey", "suburbs", "city", "airport_manhattan")
+# The groups of journeys a price plan gives a position to (data.PRICING["plans"]); rates.plan_group says which is whose.
+PLAN_GROUPS = ("city_airports", "shore", "new_jersey", "elsewhere")
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,9 @@ class Catalog:
         if unknown:
             raise ValueError(f"PRICING['tariff'] names unknown places: {sorted(unknown)}")
         _check_plans(pricing, set(places))
+        if pricing.get("measured_roads"):
+            pricing["roads"] = Roads.load(Path(mod.__file__).resolve().parent / pricing["measured_roads"],
+                                          {code: x.point for code, x in places.items()})
         tested = pricing.get("tested_trips")
         if tested and tested.get("file"):         # the trips Uber was read on, at their typical price
             doc = json.loads((Path(mod.__file__).resolve().parent / tested["file"]).read_text(encoding="utf-8"))
@@ -175,14 +180,14 @@ class Catalog:
 
 
 def _check_plans(pricing: Mapping, places: set[str]) -> None:
-    """The price plans (data.PRICING["plans"]) and Elite's prices: a misspelt plan, area or airport, or a position that
+    """The price plans (data.PRICING["plans"]) and Elite's prices: a misspelt plan, group or airport, or a position that
     isn't between the two fixed prices, stops the site from starting instead of setting a wrong price."""
     plans = pricing["plans"]
     if pricing["plan"] not in plans:
         raise ValueError(f"PRICING['plan'] is {pricing['plan']!r}; the plans are {', '.join(plans)}")
     for name, plan in plans.items():
-        if set(plan) != set(PLAN_AREAS):
-            raise ValueError(f"PRICING['plans'][{name!r}] needs exactly these areas: {', '.join(PLAN_AREAS)}")
+        if set(plan) != set(PLAN_GROUPS):
+            raise ValueError(f"PRICING['plans'][{name!r}] needs exactly these groups: {', '.join(PLAN_GROUPS)}")
         if not all(0 <= at <= 1 for at in plan.values()):
             raise ValueError(f"PRICING['plans'][{name!r}] has a position outside 0 (Uber) to 1 (Elite)")
     if not 0 < pricing["sedan_share"] <= 1:

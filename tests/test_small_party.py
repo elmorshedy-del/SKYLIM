@@ -52,7 +52,7 @@ def test_the_price_is_the_sedans_share_of_our_own():
             assert small % 500 == 0 and least <= small <= standard, (a, b)
             cheaper += small < standard
     assert cheaper > 500                                    # most journeys: only those at the minimum fare are equal
-    assert fares(cat, "brooklyn", "jfk") == (least, least)
+    assert fares(cat, "brooklyn", "manhattan") == (least, least)
 
 
 @pytest.mark.parametrize("guests, bags, small", [(1, 0, True), (2, 2, True), (2, 3, False), (3, 0, False), (6, 4, False)])
@@ -70,7 +70,7 @@ def test_the_quote_carries_the_standard_fare_beside_it(now):
     assert two["rate"] == {"name": NAME, "detail": "For 1–2 guests with up to 2 large bags. "
                                                    f"${three['amount_cents'] // 100} for 3–6 guests."}
     assert quote(now, passengers=2, bags=2, carry_ons=3)["amount_cents"] == two["amount_cents"]
-    city = [quote(now, origin="brooklyn", destination="lga", passengers=n) for n in (2, 3)]
+    city = [quote(now, origin="queens", destination="lga", passengers=n) for n in (2, 3)]
     assert city[0]["amount_cents"] == city[1]["amount_cents"] and city[0]["rate"] is None
     hours = [quote(now, service="hourly", origin="manhattan", hours=3, passengers=n) for n in (2, 3)]
     assert hours[0]["amount_cents"] == hours[1]["amount_cents"] and hours[0]["rate"] is None

@@ -10,7 +10,7 @@ import pytest
 
 import data
 from app.domain import rates
-from app.domain.catalog import PLAN_AREAS, Catalog, get_catalog
+from app.domain.catalog import PLAN_GROUPS, Catalog, get_catalog
 
 ROOT = Path(__file__).resolve().parent.parent
 CAT = get_catalog()
@@ -40,17 +40,29 @@ def fixed(cat: Catalog, places) -> tuple[float, float, float]:
     return rates.uber_cents(cat, places, miles, tolls), rates.elite_cents(cat, places, miles, tolls), miles
 
 
-# ------------------------------------------------------------------ the prices the owner agreed on December 31, 2026
-AGREED = [("ewr", "manhattan", 155, 180), ("jfk", "manhattan", 170, 200), ("lga", "manhattan", 150, 165),
-          ("ewr", "jfk", 255, 295), ("Huntington, NY", "jfk", 175, 205), ("White Plains, NY", "jfk", 195, 225),
-          ("Greenwich, CT", "jfk", 200, 230), ("Greenwich, CT", "manhattan", 180, 210),
-          ("Westport, CT", "manhattan", 230, 270), ("Southampton, NY", "jfk", 370, 430),
-          ("lga", "Southampton, NY", 375, 440), ("lga", "Montauk, NY", 465, 545), ("Hackensack, NJ", "jfk", 210, 245),
-          ("Princeton, NJ", "jfk", 355, 415), ("Montclair, NJ", "ewr", 150, 150)]
+# ------------------------------------------------------------------ prices of the owner's list, December 31, 2026
+LISTED = [("ewr", "manhattan", 155, 180),
+          ("jfk", "manhattan", 170, 200),
+          ("lga", "manhattan", 150, 165),
+          ("ewr", "jfk", 260, 305),
+          ("Huntington, NY", "jfk", 170, 195),
+          ("White Plains, NY", "jfk", 185, 215),
+          ("Greenwich, CT", "jfk", 195, 225),
+          ("Greenwich, CT", "manhattan", 170, 200),
+          ("Westport, CT", "manhattan", 225, 260),
+          ("Southampton, NY", "jfk", 340, 395),
+          ("lga", "Southampton, NY", 350, 410),
+          ("lga", "Montauk, NY", 430, 505),
+          ("Hackensack, NJ", "jfk", 205, 240),
+          ("Princeton, NJ", "jfk", 375, 440),
+          ("Red Bank, NJ", "jfk", 365, 425),
+          ("queens", "ewr", 215, 250),
+          ("Montclair, NJ", "ewr", 150, 150)]
 
 
-@pytest.mark.parametrize("a, b, small, standard", AGREED)
-def test_the_agreed_prices(a, b, small, standard):
+@pytest.mark.parametrize("a, b, small, standard", LISTED)
+def test_the_listed_prices(a, b, small, standard):
+    """1-2 guests and 3-6, either way round. A change here is a change of price: show it to the owner first."""
     assert pay(a, b) == pay(b, a) == (small, standard)
 
 
@@ -64,20 +76,21 @@ def test_every_price_sits_where_its_plan_says(plan):
             if a.code >= b.code:
                 continue
             uber, elite, miles = fixed(cat, (a, b))
-            at = data.PRICING["plans"][plan][rates.plan_area(cat, (a, b))]
+            at = data.PRICING["plans"][plan][rates.plan_group(cat, (a, b))]
             assert rates.market_cents(cat, (a, b), miles) == pytest.approx(max((1 - at) * uber + at * elite, least))
 
 
-def test_the_areas_of_a_plan():
-    area = lambda *codes: rates.plan_area(CAT, [P[c] for c in codes])                      # noqa: E731
-    assert {area("ewr", "manhattan"), area("manhattan", "jfk"), area("lga", "queens", "manhattan")} == {
-        "airport_manhattan"}
-    assert {area("bergen", "jfk"), area("philadelphia", "phl"), area("jfk", "ewr"), area("manhattan", "teb"),
-            area("fairfield", "bergen")} == {"new_jersey"}
-    assert {area("nassau", "jfk"), area("westchester", "manhattan"), area("hamptons", "lga"), area("dutchess", "ewr"),
-            area("fairfield", "manhattan"), area("suffolk", "fairfield")} == {"suburbs"}
-    assert {area("brooklyn", "jfk"), area("queens", "ewr"), area("manhattan", "hpn"), area("bronx", "manhattan")} == {
-        "city"}
+def test_the_groups_of_a_plan():
+    group = lambda *codes: rates.plan_group(CAT, [P[c] for c in codes])                    # noqa: E731
+    assert {group("ewr", "manhattan"), group("brooklyn", "jfk"), group("queens", "ewr"),
+            group("lga", "queens", "manhattan")} == {"city_airports"}
+    assert {group("monmouth", "jfk"), group("manhattan", "atlantic"), group("ocean", "bergen"),
+            group("cape-may", "phl")} == {"shore"}
+    assert {group("bergen", "jfk"), group("philadelphia", "phl"), group("jfk", "ewr"), group("manhattan", "teb"),
+            group("fairfield", "bergen")} == {"new_jersey"}
+    assert {group("nassau", "jfk"), group("westchester", "manhattan"), group("hamptons", "lga"),
+            group("dutchess", "ewr"), group("suffolk", "fairfield"), group("manhattan", "hpn"),
+            group("bronx", "manhattan")} == {"elsewhere"}
 
 
 def test_a_stop_on_the_way_costs_nothing_and_a_detour_costs_its_miles():
@@ -110,6 +123,18 @@ def test_elites_formula_gives_every_price_it_publishes_by_distance():
     assert e["to_manhattan_cents"] == {a: by_hand[f"{a}-to-manhattan"] * 100 for a in ("ewr", "jfk", "lga")}
 
 
+# ------------------------------------------------------------------ the miles under every price
+def test_the_miles_are_the_roads_and_the_same_both_ways():
+    """Against the road miles measured for the 287 trips Uber was read on: 4% off at most on average, and 9 in 10 within
+    10% (7% and 3 in 4 while they were a straight line x a factor)."""
+    tested = tool("tested_trips")
+    off = [abs(rates.road_miles(CAT, *tested.places(CAT, t)) / t["road_miles"] - 1) for t in tested.trips()]
+    assert sum(off) / len(off) < .04 and sum(x <= .10 for x in off) / len(off) > .9
+    for a in P.values():
+        for b in P.values():
+            assert rates.road_miles(CAT, a, b) == pytest.approx(rates.road_miles(CAT, b, a)), (a.code, b.code)
+
+
 # ------------------------------------------------------------------ switching
 def test_one_word_switches_every_price(monkeypatch):
     before = pay("Greenwich, CT", "jfk"), pay("Hackensack, NJ", "jfk")
@@ -123,8 +148,8 @@ def test_one_word_switches_every_price(monkeypatch):
 
 @pytest.mark.parametrize("change, says", [
     ({"plan": "elit"}, "the plans are"),
-    ({"plans": {"by_area": {a: 0 for a in PLAN_AREAS[:-1]}}}, "exactly these areas"),
-    ({"plans": {"by_area": {a: 1.5 for a in PLAN_AREAS}}}, "outside 0"),
+    ({"plans": {"celeste": {a: 0 for a in PLAN_GROUPS[:-1]}}}, "exactly these groups"),
+    ({"plans": {"celeste": {a: 1.5 for a in PLAN_GROUPS}}}, "outside 0"),
     ({"elite": {**data.PRICING["elite"], "airport_cents": {"jfkk": 2500}}}, "unknown places"),
     ({"sedan_share": 0}, "sedan_share")])
 def test_a_mistake_in_the_plans_stops_the_start(monkeypatch, change, says):
@@ -139,4 +164,4 @@ def test_a_mistake_in_the_plans_stops_the_start(monkeypatch, change, says):
 def test_the_page_of_plans_is_up_to_date():
     assert PLANS.FILE.read_text(encoding="utf-8") == PLANS.table(CAT), "run: python3 tools/price_plans.py --write"
     text = PLANS.explain(CAT, "Greenwich, CT", "jfk")
-    assert "position 0.5" in text and "$200 / $230" in text
+    assert "position 0.5" in text and "$195 / $225" in text

@@ -361,13 +361,12 @@ def test_an_exact_address_is_priced_like_its_county():
     midtown = points.encode(lat=40.7505, lon=-73.9934, state="NY", county="manhattan", label="New York, NY", key=KEY)
     harlem = points.encode(lat=40.8116, lon=-73.9465, state="NY", county="manhattan", label="New York, NY", key=KEY)
     assert rates.shore(CAT, P[asbury]) and P[midtown].cbd and not P[harlem].cbd
-    e = rates.journey(CAT, P[asbury], P["jfk"])
     miles = rates.road_miles(CAT, P[asbury], P["jfk"])
     expect = (T["nj"]["base_cents"] + T["nj"]["airport_cents"]["jfk"] + T["nj"]["per_mile_cents"]
               * T["nj"]["first_miles"] + T["nj"]["per_mile_after_cents"] * (miles - 15))
     assert miles > T["nj"]["first_miles"] == 15
-    assert e.cents == rates.up5(expect * rates.area_level(CAT, (P[asbury], P["jfk"]))
-                                + rates.trip_tolls_cents(CAT, (P[asbury], P["jfk"])))
+    assert ours_at_uber(P[asbury], P["jfk"], miles) == pytest.approx(
+        expect * rates.area_level(CAT, (P[asbury], P["jfk"])) + rates.trip_tolls_cents(CAT, (P[asbury], P["jfk"])))
     inland = points.encode(lat=40.2204, lon=-74.0121, state="NJ", county="middlesex", label="x", key=KEY)
     assert rates.area_level(CAT, (P[asbury], P["jfk"])) / rates.area_level(CAT, (P[inland], P["jfk"])) == \
         pytest.approx(T["shore_factor"] ** (TESTED["formula_weight"] / (TESTED["formula_weight"] + sum(

@@ -124,7 +124,7 @@ def plan() -> str:
     ours = tested_trips.accuracy(cat, trips, tested_trips.uber_cents)
     new = tested_trips.unseen(cat, trips)
     share, elite, plans = p["sedan_share"], p["elite"], p["plans"]
-    spots = "; ".join(f"{words} {plans[p['plan']][area]:g}" for area, words in price_plans.AREAS.items())
+    spots = "; ".join(f"{words} {plans[p['plan']][group]:g}" for group, words in price_plans.GROUPS.items())
     gap = json.loads(tested_trips.FILE.read_text(encoding="utf-8"))["gaps"]
     uplift = {reg: ((1 + gap[f"{reg} to anywhere"]["rush_over_calm"]) / 2 - 1) * 100 for reg in ("NJ", "NY/CT")}
     tested = p["tested_trips"]

@@ -438,19 +438,25 @@ PRICING = {
               "to_manhattan_cents": {"ewr": 14900, "jfk": 16900, "lga": 13900}},
 
     # ---- the plans: where our price sits between Uber's and Elite's ----
-    # 0 is Uber's price, 1 is Elite's, 0.5 halfway, for each area (rates.plan_area). "plan" names the one in use: one
-    # word switches every price on the site, the map, the quotes, the emails and ride changes. A new plan is a new
-    # line; a different balance in one area is one number. See any trip under every plan before switching:
+    # 0 is Uber's price, 1 is Elite's, 0.5 halfway. A plan has one number for each group of journeys, and a group is a
+    # reason, never a town (rates.plan_group; the first that fits):
+    #     city_airports   New York City to or from Newark, JFK and LaGuardia. No Uber price was read there and our copy
+    #                     of it comes out too low ($116 from JFK to Manhattan), so Elite's price stands.
+    #     shore           the Jersey Shore. Uber adds an extra for the place itself, about 30%, and the miles don't
+    #                     explain it; Elite charges by the mile wherever it is, so its price leaves that extra out.
+    #     new_jersey      the rest of New Jersey, and Pennsylvania. Uber is already dear there: its price is ours.
+    #     elsewhere       Long Island, Westchester, the Hudson Valley, Connecticut, and within the city. Uber is too cheap
+    #                     for a chauffeured car and Elite too dear for a client who also looks at Uber: halfway.
+    # "plan" names the plan in use: one word switches every price on the site, the map, the quotes, the emails and ride
+    # changes. To move one group, change its number. See any trip under every plan before switching:
     #     python3 tools/price_plans.py --trip "Greenwich, CT" jfk
-    # Why "by_area" is the one in use, and how we got to it: docs/PRICING.md.
-    "plan": "by_area",
+    # How we got here, decision by decision: docs/PRICING.md.
+    "plan": "celeste",
     "plans": {
-        # Uber where Uber is already dear (New Jersey), halfway where it is cheap for a premium car (Long Island,
-        # Westchester, the Hudson Valley, Connecticut), Elite's set fares between the airports and Manhattan
-        "by_area": {"new_jersey": 0, "suburbs": 0.5, "city": 0, "airport_manhattan": 1},   # December 31, 2026 — owner
-        "uber":    {"new_jersey": 0, "suburbs": 0, "city": 0, "airport_manhattan": 0},
-        "middle":  {"new_jersey": 0.5, "suburbs": 0.5, "city": 0.5, "airport_manhattan": 0.5},
-        "elite":   {"new_jersey": 1, "suburbs": 1, "city": 1, "airport_manhattan": 1},
+        "celeste": {"city_airports": 1,   "shore": 1,   "new_jersey": 0,   "elsewhere": 0.5},     # December 31, 2026
+        "uber":    {"city_airports": 0,   "shore": 0,   "new_jersey": 0,   "elsewhere": 0},
+        "middle":  {"city_airports": 0.5, "shore": 0.5, "new_jersey": 0.5, "elsewhere": 0.5},
+        "elite":   {"city_airports": 1,   "shore": 1,   "new_jersey": 1,   "elsewhere": 1},
     },
 
     # The Solo & Couples Rate: 1-2 guests pay sedan_share of the price above, point to point, in the same Escalade
@@ -472,10 +478,11 @@ PRICING = {
         "extra": [{"route": ("manhattan", "lga"), "black_suv": 162,
                    "source": "Uber average LGA to Midtown West (gothamride.com/blog/black-car-vs-uber-black-nyc)"}],
     },
-    # Road miles where no exact addresses are given (or Google can't be reached): a published route distance
-    # where one exists; otherwise straight line x (road_factor + road_factor_near x e^(-straight/road_factor_scale_mi))
-    # — urban trips wind more than highway runs. Refitted December 2026 on 84 measured road routes (OpenStreetMap
-    # routing, from 21 New Jersey towns to EWR, PHL, Penn Station and JFK): 6% from the road distance on average.
+    # Road miles where Google has none for the exact addresses. To or from an airport or Manhattan: the drive measured
+    # from the nearest town (benchmarks/road_miles.json; tools/road_miles.py measures them again). Any other journey:
+    # straight line x (road_factor + road_factor_near x e^(-straight/road_factor_scale_mi)), as urban trips wind more
+    # than highway runs; refitted December 2026 on 84 measured road routes, 6% from the road distance on average.
+    "measured_roads": "benchmarks/road_miles.json",
     "road_factor": 1.18, "road_factor_near": 0.6, "road_factor_scale_mi": 15,
     # Where the roads go around water, a drive is measured through the place they all pass, either way round: from
     # these areas to those named ("to"), or to anywhere north of a latitude ("north_of").
@@ -491,13 +498,6 @@ PRICING = {
          "to": ("hpn", "westchester", "putnam", "dutchess", "rockland", "orange-ny", "ulster",
                 "fairfield", "new-haven", "litchfield"), "through": (40.80, -73.79)},
     ),
-    "road_miles": {
-        ("manhattan", "jfk"): 17.7, ("manhattan", "lga"): 10.1, ("manhattan", "ewr"): 16.4,
-        ("manhattan", "nassau"): 22, ("nassau", "jfk"): 20, ("nassau", "lga"): 22,
-        ("manhattan", "suffolk"): 50, ("suffolk", "jfk"): 45, ("manhattan", "hamptons"): 95,
-        ("westchester", "lga"): 20, ("westchester", "jfk"): 30,
-        ("new-haven", "manhattan"): 79, ("new-haven", "jfk"): 76, ("new-haven", "lga"): 73,
-    },
 
     # ---- the car's commitment: scheduling, and which journeys are quoted personally (not the price) ----
     # Out from the price reference, waiting at the pickup, the journey, the drop-off and the empty drive back

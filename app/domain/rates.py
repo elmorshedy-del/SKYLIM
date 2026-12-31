@@ -8,7 +8,7 @@ evidence on file, and ours is a place between them:
 
     price = Uber + position x (Elite - Uber), never below the minimum fare, rounded up to $5      (market_cents)
 
-The position, 0 at Uber to 1 at Elite, is the plan's for the journey's area (plan_area, position): data.PRICING["plans"]
+The position, 0 at Uber to 1 at Elite, is the plan's for the journey's group (plan_group, position): data.PRICING["plans"]
 holds the plans, data.PRICING["plan"] names the one in use. To charge more or less somewhere, change the plan, not this
 file. A small party (the Solo & Couples Rate) pays data.PRICING["sedan_share"] of that price in the same car
 (small_party_cents). An Estimate carries both prices. tools/price_plans.py shows any trip under every plan.
@@ -141,9 +141,9 @@ def route_road_miles(cat: Catalog, places) -> float:
 
 
 def road_miles(cat: Catalog, a: Place, b: Place) -> float:
-    """Driving distance of the client's journey: a measured route distance where one is recorded
-    (PRICING["road_miles"], and Google's for an exact address), otherwise straight line x a road factor fitted on
-    measured routes (short urban trips wind more than long highway runs)."""
+    """Driving distance of the client's journey: Google's for an exact address (params["road_miles"]); to or from an
+    airport or Manhattan, the nearest town's measured drive (domain/roads.py); otherwise straight line x a road factor
+    fitted on measured routes (short urban trips wind more than long highway runs)."""
     if a.code == b.code:
         return 0.0
     p = cat.params
@@ -151,8 +151,22 @@ def road_miles(cat: Catalog, a: Place, b: Place) -> float:
     for key in ((a.code, b.code), (b.code, a.code)):
         if key in known:
             return float(known[key])
+    measured = _measured_miles(cat, a, b)
+    if measured is not None:
+        return measured
     points = way(cat, a, b)
     return sum(_road(p, x, y) for x, y in zip(points, points[1:]))
+
+
+def _measured_miles(cat: Catalog, a: Place, b: Place) -> float | None:
+    """The drive between an airport or Manhattan and anywhere else, off the measured road miles (domain/roads.py); None
+    for any other journey. Between two such places it is measured from each and averaged: the same both ways."""
+    roads, found = cat.params.get("roads"), []
+    for here, there in ((a, b), (b, a)) if roads else ():
+        hub = "manhattan" if there.county == "manhattan" else there.code
+        if hub in roads.hubs and not here.county == there.county == "manhattan":
+            found.append(roads.miles(here.point, hub, there.point, cat.params["road_factor"]))
+    return None if not found or None in found else sum(found) / len(found)
 
 
 def way(cat: Catalog, a: Place, b: Place, *, minutes: bool = False) -> tuple[tuple[float, float], ...]:
@@ -452,26 +466,26 @@ def airport_manhattan_cents(cat: Catalog, places) -> int | None:
     return None
 
 
-def plan_area(cat: Catalog, places) -> str:
-    """Which area of the plan a journey belongs to (catalog.PLAN_AREAS):
+def plan_group(cat: Catalog, places) -> str:
+    """Which group of the plan a journey belongs to (catalog.PLAN_GROUPS), the first that fits. data.PRICING["plans"]
+    says why each is one.
 
-    airport_manhattan   between Manhattan and an airport Elite has a set fare for (Newark, JFK, LaGuardia)
-    new_jersey          any other journey on the New Jersey and Pennsylvania tariff (region), airport to airport too
-    suburbs             the rest with a place outside the city in New York (Long Island, Westchester, the Hudson
-                        Valley) or in Connecticut
-    city                the rest: within New York City, and between it and its airports"""
-    if airport_manhattan_cents(cat, places) is not None:
-        return "airport_manhattan"
+    city_airports   between New York City and an airport Elite prices (Newark, JFK, LaGuardia)
+    shore           on the New Jersey tariff (region), with a place on the Jersey Shore
+    new_jersey      any other journey on that tariff, between two airports too
+    elsewhere       the rest: Long Island, Westchester, the Hudson Valley, Connecticut, and within the city"""
+    ends = places[0], places[-1]
+    if any(x.nyc and x.kind != "airport" for x in ends) and any(x.code in cat.params["elite"]["airport_cents"]
+                                                                for x in ends):
+        return "city_airports"
     if region(places) == "nj":
-        return "new_jersey"
-    if any(x.kind != "airport" and not x.nyc for x in places):
-        return "suburbs"
-    return "city"
+        return "shore" if any(shore(cat, x) for x in places) else "new_jersey"
+    return "elsewhere"
 
 
 def position(cat: Catalog, places) -> float:
-    """Where our price sits for a journey, from 0 (Uber's) to 1 (Elite's): the plan in use, for the journey's area."""
-    return cat.params["plans"][cat.params["plan"]][plan_area(cat, places)]
+    """Where our price sits for a journey, from 0 (Uber's) to 1 (Elite's): the plan in use, for the journey's group."""
+    return cat.params["plans"][cat.params["plan"]][plan_group(cat, places)]
 
 
 def market_cents(cat: Catalog, places, miles: float, tolls: float | None = None) -> float:

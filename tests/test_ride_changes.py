@@ -78,8 +78,7 @@ NEARBY_STOP = [{"place": "bergen", "address": "1 Bridge Plaza, Fort Lee"}]
 # ------------------------------------------------------------------ what a change costs
 def test_revised_total_moves_by_the_formulas_difference_but_never_beats_booking_new(now, monkeypatch):
     cat = get_catalog()
-    # Hudson County to JFK, above the $150 minimum fare (Manhattan to JFK sits at it, a stop in Queens or not, so a
-    # change there moves nothing: data.PRICING["tariff"]["minimum_cents"])
+    # Hudson County to JFK, above the $150 minimum fare (data.PRICING["tariff"]["minimum_cents"])
     ride = transfer("hudson", "jfk")
     m = lambda *codes: rc.market(cat, list(codes))            # noqa: E731
     price = lambda after: rc.price(cat, RULES, ride, after, fare_cents=35000, courtesy_available=False, now=now)
@@ -88,14 +87,14 @@ def test_revised_total_moves_by_the_formulas_difference_but_never_beats_booking_
         p = price(transfer("hudson", dest))
         assert p.rule == "formula" and p.new_cents == 35000 + m("hudson", dest) - m("hudson", "jfk"), dest
         assert p.detail["market_new"] == m("hudson", dest) and "floor_new" not in p.detail
-    # a stop in Queens adds what the formula adds for it, but never more than reserving the changed ride new today
+    # a stop on Long Island adds what the formula adds for it, but never more than reserving the changed ride new today
     # (today's introductory offer included), keeping the premium the fare had over today's price: a change is no
     # reason to cancel and reserve again. While the formula gives today's price (data.PRICING["introductory"]
     # ["formula_gives"] "today", since December 17, 2026) reserving new moves by just as much: the two agree.
-    stop = [("queens", "41-17 Main St")]
+    stop = [("nassau", "101 Franklin Ave, Garden City")]
     with_stop = price(transfer("hudson", "jfk", stop))
     assert with_stop.rule == "formula" and not with_stop.detail["capped"]
-    assert with_stop.new_cents == 35000 + m("hudson", "queens", "jfk") - m("hudson", "jfk")
+    assert with_stop.new_cents == 35000 + m("hudson", "nassau", "jfk") - m("hudson", "jfk")
     # with the offer taken off the formula's price instead (as until December 17), reserving new moves by less, and
     # the change stops there
     monkeypatch.setitem(data.PRICING["introductory"], "formula_gives", "regular")
@@ -103,9 +102,9 @@ def test_revised_total_moves_by_the_formulas_difference_but_never_beats_booking_
     try:
         cat = get_catalog()
         with_stop = price(transfer("hudson", "jfk", stop))
-        cap = rc.fresh(cat, ["hudson", "queens", "jfk"], now) + 35000 - rc.fresh(cat, ["hudson", "jfk"], now)
+        cap = rc.fresh(cat, ["hudson", "nassau", "jfk"], now) + 35000 - rc.fresh(cat, ["hudson", "jfk"], now)
         assert with_stop.detail["capped"] and with_stop.rule == "formula"
-        assert 35000 < with_stop.new_cents == cap < 35000 + m("hudson", "queens", "jfk") - m("hudson", "jfk")
+        assert 35000 < with_stop.new_cents == cap < 35000 + m("hudson", "nassau", "jfk") - m("hudson", "jfk")
     finally:
         monkeypatch.undo()
         get_catalog.cache_clear()
