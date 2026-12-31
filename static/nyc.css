@@ -1,5 +1,5 @@
 /* NYC editorial landing. Scoped so the homepage and other market pages remain unchanged. */
-.celeste-glass .nyc-page .nyc-hero.frame{height:clamp(570px,49vw,750px);padding-inline:max(38px,6vw)}
+.celeste-glass .nyc-page .nyc-hero.frame{height:clamp(600px,56.25vw,980px);padding-inline:max(38px,6vw)}
 .celeste-glass .nyc-page .hero-slide img{object-position:100% 100%}
 .celeste-glass .nyc-page .hero-copy{width:min(465px,43vw)}
 .celeste-glass .nyc-page .hero h1{font-size:clamp(42px,3.85vw,57px);text-wrap:balance}
@@ -38,7 +38,8 @@
 }
 @media(max-width:850px){
  .celeste-glass .nyc-page .nyc-hero.frame{height:auto;padding-inline:14px;padding-bottom:24px}
- .celeste-glass .nyc-page .hero-visual{aspect-ratio:1.04}
+ .celeste-glass .nyc-page .hero-visual{aspect-ratio:auto;height:clamp(420px,calc(124px + 84vw),650px);background:linear-gradient(135deg,#536b9d,#4b6397)}
+ .celeste-glass .nyc-page .hero-slide{top:124px}
  .celeste-glass .nyc-page .hero-copy{width:100%;margin-top:0}
  .celeste-glass .nyc-page .hero h1{font-size:clamp(39px,9.7vw,55px);text-wrap:unset}
  .celeste-glass .nyc-page .nyc-services{grid-template-columns:1fr;gap:24px}
