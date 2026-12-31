@@ -65,7 +65,8 @@ the test request's `Approve:` line.
 ## December 31, 2026: prices between Uber's and Elite's, by group of trips (on the branch, not live)
 
 - **What:** every price is a place between Uber Premier SUV's and Elite Rides NJ's, one number for each of four groups:
-  New York City to or from the three airports (Elite's price), the Jersey Shore (Elite's), the rest of New Jersey
+  trips with no Uber readings (New York City to or from the three airports, New Jersey to or from LaGuardia: Elite's
+  price), the Jersey Shore (Elite's), the rest of New Jersey
   (Uber's, as before), everything else (halfway, in place of Uber + 25%). 1–2 guests pay 15% less than 3–6. Why, and
   every step on the way: [PRICING.md](PRICING.md).
 - **Miles:** to and from the airports and Manhattan they are measured road miles, no longer a straight line x a factor.

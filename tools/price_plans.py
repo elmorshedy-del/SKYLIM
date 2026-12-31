@@ -23,11 +23,12 @@ from app.domain.catalog import Catalog, Place, get_catalog  # noqa: E402
 
 FILE = ROOT / "docs" / "PRICE-PLANS.md"
 KEY = points.signing_key("price plans")        # its codes only price a journey here
-GROUPS = {"city_airports": "New York City to or from Newark, JFK and LaGuardia", "shore": "The Jersey Shore",
+GROUPS = {"unread": "New York City to or from Newark, JFK and LaGuardia; New Jersey to or from LaGuardia",
+          "shore": "The Jersey Shore",
           "new_jersey": "The rest of New Jersey, and Pennsylvania",
           "elsewhere": "Long Island, Westchester, the Hudson Valley, Connecticut, and within the city"}
 TRIPS = (("Montclair, NJ", "ewr"), ("Montclair, NJ", "jfk"), ("Hackensack, NJ", "jfk"), ("Princeton, NJ", "jfk"),
-         ("Princeton, NJ", "manhattan"), ("Morristown, NJ", "manhattan"), ("ewr", "jfk"),
+         ("Princeton, NJ", "manhattan"), ("Morristown, NJ", "manhattan"), ("Summit, NJ", "lga"), ("ewr", "jfk"),
          ("Red Bank, NJ", "ewr"), ("Red Bank, NJ", "jfk"), ("Atlantic City, NJ", "manhattan"),
          ("Garden City, NY", "manhattan"), ("Huntington, NY", "jfk"), ("Southampton, NY", "jfk"),
          ("lga", "Southampton, NY"), ("East Hampton, NY", "manhattan"), ("White Plains, NY", "manhattan"),

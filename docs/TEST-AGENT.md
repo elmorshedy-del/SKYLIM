@@ -24,9 +24,10 @@ The main session updates this block for each change. Test exactly what it says.
 
 ```
 Branch:   claude/solo-couples-rate (test its newest commit; write that commit's id in the report). Not live yet
-Changed:  1. A lower price for 1-2 guests with up to 2 large bags, point to point (data.PRICING["small_party"], "Solo &
-             Couples Rate"): docs/PRICE-CHANGES.md, December 30. New tests: tests/test_small_party.py. The stories' usual
-             party (two guests, two bags) now travels at it, so most emails show a lower price and a "Rate:" line.
+Changed:  1. Every point-to-point price: a place between Uber's and Elite Rides NJ's, by group of trips, on measured road
+             miles (docs/PRICING.md; docs/PRICE-CHANGES.md, December 31). 1-2 guests with up to 2 large bags pay 15% less
+             ("Solo & Couples Rate"). New tests: tests/test_price_plans.py, tests/test_small_party.py. The stories' usual
+             party (two guests, two bags) travels at that rate, so most emails show new prices and a "Rate:" line.
           2. The Pricing page: a choice of 1-2 or 3-6 guests above the map, both fares on a town's card, a list with a
              column for each (marketing/fare_map.py, static/fare-map.js, static/fare-map.css). New story, on a computer
              and on a phone: e2e/test_addresses.py::test_the_party_sets_the_price.
@@ -38,10 +39,15 @@ Changed:  1. A lower price for 1-2 guests with up to 2 large bags, point to poin
 Approve:  pictures: E2E_UPDATE=look, target e2e/test_pages.py. May change: any e2e/golden/look/*.webp.
           emails: E2E_UPDATE=emails, no target. May change: any e2e/golden/*.txt.
 Steps:    1, 1b, 2, 4
-Expect:   step 2: the 3 known failures and no other (tests/test_seo.py::test_a_capital_follows_every_ampersand,
-             tests/test_seo.py::test_every_headline_is_in_title_case,
-             tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on). Report every other
-             failure with its output.
+Expect:   step 2: these 9 known failures and no other (they fail on the live branch too, since the owner's redesign):
+             tests/test_seo.py::test_a_capital_follows_every_ampersand, ::test_every_headline_is_in_title_case
+             tests/test_images.py::test_slots_appear_on_the_pages_that_show_their_sections,
+               ::test_static_cabin_and_cargo_photos, ::test_home_escalade_uses_the_approved_layout_and_reserve_link,
+               ::test_only_the_first_slide_loads_ahead_and_nothing_shifts
+             tests/test_brand.py::test_serif_type_is_set_in_cuts_whose_hairlines_show
+             tests/test_payment_marks.py::test_payment_marks_are_local_and_labelled
+             tests/test_stars.py::test_the_home_page_shows_the_program_only_while_it_is_on
+             Report every other failure with its output.
           step 4: every story passed. The redesign was never run through the stories, so report each failure with its
              output, the coverage test's list included, and don't stop at the first.
 Deploy:   no

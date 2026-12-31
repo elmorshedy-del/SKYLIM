@@ -12,16 +12,16 @@ Point-to-point prices are per vehicle, in USD, and include tolls, congestion cha
 
 | Journey | 1–2 guests | 3–6 guests |
 |---|---|---|
-| Manhattan → JFK International | $170 | $170 |
-| Manhattan → Newark Liberty International (EWR) | $170 | $170 |
+| Manhattan → JFK International | $190 | $225 |
+| Manhattan → Newark Liberty International (EWR) | $175 | $200 |
 | Teterboro (TEB) — Private Aviation → Manhattan | $170 | $170 |
-| Manhattan → LaGuardia (LGA) | $170 | $170 |
-| Bergen County → JFK International | $260 | $275 |
-| Newark Liberty International (EWR) → Manhattan | $170 | $170 |
+| Manhattan → LaGuardia (LGA) | $170 | $185 |
+| Bergen County → JFK International | $230 | $270 |
+| Newark Liberty International (EWR) → Manhattan | $175 | $200 |
 | Hudson County → Manhattan | $170 | $170 |
-| Brooklyn → Newark Liberty International (EWR) | $170 | $170 |
-| Essex County → LaGuardia (LGA) | $285 | $310 |
-| Manhattan → Philadelphia, PA | $550 | $595 |
+| Brooklyn → Newark Liberty International (EWR) | $210 | $240 |
+| Essex County → LaGuardia (LGA) | $240 | $280 |
+| Manhattan → Philadelphia, PA | $495 | $580 |
 
 ## Pages
 

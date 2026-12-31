@@ -24,7 +24,7 @@ STATES = {"NJ", "NY", "PA", "CT"}
 ROUTE_CLASSES = ("nyc_pickup", "into_nyc", "nj_intrastate", "interstate", "other_intrastate")
 
 # The groups of journeys a price plan gives a position to (data.PRICING["plans"]); rates.plan_group says which is whose.
-PLAN_GROUPS = ("city_airports", "shore", "new_jersey", "elsewhere")
+PLAN_GROUPS = ("unread", "shore", "new_jersey", "elsewhere")
 
 
 @dataclass(frozen=True)
@@ -192,9 +192,12 @@ def _check_plans(pricing: Mapping, places: set[str]) -> None:
             raise ValueError(f"PRICING['plans'][{name!r}] has a position outside 0 (Uber) to 1 (Elite)")
     if not 0 < pricing["sedan_share"] <= 1:
         raise ValueError("PRICING['sedan_share'] must be above 0 and at most 1")
-    unknown = (set(pricing["elite"]["airport_cents"]) | set(pricing["elite"]["to_manhattan_cents"])) - places
+    if set(pricing["unread"]) - {"city", "nj", "ny_ct"}:
+        raise ValueError("PRICING['unread'] is by where the other end is: city, nj, ny_ct")
+    unknown = {code for codes in (pricing["elite"]["airport_cents"], pricing["elite"]["to_manhattan_cents"],
+                                  *pricing["unread"].values()) for code in codes} - places
     if unknown:
-        raise ValueError(f"PRICING['elite'] names unknown places: {sorted(unknown)}")
+        raise ValueError(f"PRICING['elite'] or ['unread'] names unknown places: {sorted(unknown)}")
 
 
 @lru_cache(maxsize=1)

@@ -470,14 +470,16 @@ def plan_group(cat: Catalog, places) -> str:
     """Which group of the plan a journey belongs to (catalog.PLAN_GROUPS), the first that fits. data.PRICING["plans"]
     says why each is one.
 
-    city_airports   between New York City and an airport Elite prices (Newark, JFK, LaGuardia)
-    shore           on the New Jersey tariff (region), with a place on the Jersey Shore
-    new_jersey      any other journey on that tariff, between two airports too
-    elsewhere       the rest: Long Island, Westchester, the Hudson Valley, Connecticut, and within the city"""
+    unread       between an airport and somewhere Uber was never read to it from (data.PRICING["unread"])
+    shore        on the New Jersey tariff (region), with a place on the Jersey Shore
+    new_jersey   any other journey on that tariff, between two airports too
+    elsewhere    the rest: Long Island, Westchester, the Hudson Valley, Connecticut, and within the city"""
     ends = places[0], places[-1]
-    if any(x.nyc and x.kind != "airport" for x in ends) and any(x.code in cat.params["elite"]["airport_cents"]
-                                                                for x in ends):
-        return "city_airports"
+    ground = [x for x in ends if x.kind != "airport"]
+    if ground:
+        never = cat.params["unread"].get("city" if any(x.nyc for x in ground) else region(places), ())
+        if any(x.code in never for x in ends):
+            return "unread"
     if region(places) == "nj":
         return "shore" if any(shore(cat, x) for x in places) else "new_jersey"
     return "elsewhere"

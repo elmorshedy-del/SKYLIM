@@ -4,8 +4,8 @@ The reference for every point-to-point price: the rule, where its numbers come f
 decision with its reason. What a change did to real prices and how to undo it is in [PRICE-CHANGES.md](PRICE-CHANGES.md);
 every trip under every plan is in [PRICE-PLANS.md](PRICE-PLANS.md).
 
-> **State on December 31, 2026:** the rule below is built on the branch `claude/solo-couples-rate`. It is not live and
-> the website's pages are not rebuilt. The live site still charges the December 17 prices.
+> **State on December 31, 2026:** the rule below is built on the branch `claude/solo-couples-rate`. The website's
+> pages are built with it there. It is not live: the live site still charges the December 17 prices.
 
 ## 1. The rule in one minute
 
@@ -20,7 +20,7 @@ every trip under every plan is in [PRICE-PLANS.md](PRICE-PLANS.md).
 
 | Group (first that fits) | Position | Why |
 |---|---|---|
-| New York City to or from Newark, JFK, LaGuardia | 1 | No real Uber price was read there, and our estimate comes out too low ($115 for JFK–Manhattan) |
+| Trips with no Uber readings: New York City to or from Newark, JFK, LaGuardia, and New Jersey to or from LaGuardia | 1 | Our estimate of Uber can't be trusted there: too low from the city ($115 for JFK–Manhattan), above Elite from New Jersey to LaGuardia (Summit $315 against $270) |
 | The Jersey Shore: Monmouth, Ocean, Atlantic, Cape May | 1 | Uber adds an extra for the place itself, and the miles don't explain it. Elite charges by the mile everywhere |
 | The rest of New Jersey, and Pennsylvania | 0 | Uber is already dear there, close to Elite |
 | Long Island, Westchester, the Hudson Valley, Connecticut, and within the city | 0.5 | Uber is about a third below Elite: too cheap for a chauffeured car. Elite is dear for someone comparing with Uber |
@@ -80,7 +80,7 @@ Everything is in `data.PRICING` (data.py). A change needs a deploy.
 | Try a new balance and keep the old one | add a line to `"plans"` and name it in `"plan"` |
 | Change the 1–2 guest price | `"sedan_share"` (it also puts Elite's price on an SUV's footing) |
 | Change the minimum | `"tariff"` → `"minimum_cents"` |
-| Add Uber readings | the trip in `benchmarks/tested_trips.json`, then `python3 tools/tested_trips.py` |
+| Add Uber readings | the trip in `benchmarks/tested_trips.json`, then `python3 tools/tested_trips.py`; if it is a kind of trip never read before, take its airport out of `"unread"` |
 | Update Elite's prices | `"elite"`, and `benchmarks/elite_rides_nj.json` |
 
 Before switching: `python3 tools/price_plans.py --write` refreshes the side-by-side table. The owner sees the new
@@ -94,7 +94,7 @@ One fix per cause, so nothing is patched town by town.
 | Cause | Where it shows | Fix | State |
 |---|---|---|---|
 | Uber charges extra for the place | Jersey Shore; probably the Hamptons when leaving them | Elite's price at the Shore | Shore done. Hamptons wait for readings |
-| No real Uber prices for that kind of trip | Trips from the city; New Jersey–LaGuardia (assumed to cost what JFK does); airport to airport; the Hamptons; suburb to suburb in New York and Connecticut, and trips there over about 76 miles | City–airport trips take Elite's price. The rest: the agent reads them, and prices adjust by themselves | Readings needed |
+| No real Uber prices for that kind of trip | Trips from the city; New Jersey–LaGuardia; airport to airport; the Hamptons; suburb to suburb in New York and Connecticut, and trips there over about 76 miles | City–airport and New Jersey–LaGuardia trips take Elite's price (`"unread"` in data.py). The rest: the agent reads them, and prices adjust by themselves | Readings needed |
 | Miles were estimated | 70 of 287 read trips were off by more than 10% (Freehold–Newark: 44 miles instead of 36) | Measured road miles | Done: 16 trips off by more than 10%, error 3.1% instead of 7.0% |
 | No bridge over the Sound or the Lower Bay | Long Island–Connecticut came out about $160 too low | Miles go through the bridge everyone takes | Done |
 | One odd reading | Croton, read once before dawn at 1.6 times its neighbours | Odd readings count less | Read again in daytime |
@@ -179,6 +179,12 @@ Newest last. "Owner" is what was said or decided, "found" is what the data showe
   and an airport join Manhattan's (`0c42221`).
 - **Also:** estimated miles replaced by measured ones. This moved some prices already agreed, because the old miles
   were wrong: Princeton–JFK is 67 miles, not 61; Southampton–JFK 80, not 88.
+
+### December 31: New Jersey–LaGuardia joins the trips with no Uber readings
+- **Found:** our Uber price there assumed LaGuardia costs what JFK does. With real miles, 15 listed towns came out above
+  Elite, by up to $45, on no reading at all.
+- **Decided (owner's yes):** Elite's price, as for the city's airport trips, because the cause is the same. When readings
+  arrive, taking LaGuardia out of `"unread"` puts the trips back at Uber's price.
 
 ## 7. The same trips, live and now
 

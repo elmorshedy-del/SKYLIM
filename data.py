@@ -440,24 +440,28 @@ PRICING = {
     # ---- the plans: where our price sits between Uber's and Elite's ----
     # 0 is Uber's price, 1 is Elite's, 0.5 halfway. A plan has one number for each group of journeys, and a group is a
     # reason, never a town (rates.plan_group; the first that fits):
-    #     city_airports   New York City to or from Newark, JFK and LaGuardia. No Uber price was read there and our copy
-    #                     of it comes out too low ($116 from JFK to Manhattan), so Elite's price stands.
-    #     shore           the Jersey Shore. Uber adds an extra for the place itself, about 30%, and the miles don't
-    #                     explain it; Elite charges by the mile wherever it is, so its price leaves that extra out.
-    #     new_jersey      the rest of New Jersey, and Pennsylvania. Uber is already dear there: its price is ours.
-    #     elsewhere       Long Island, Westchester, the Hudson Valley, Connecticut, and within the city. Uber is too cheap
-    #                     for a chauffeured car and Elite too dear for a client who also looks at Uber: halfway.
+    #     unread       airport journeys no Uber price was ever read on ("unread" below), where our copy of it can't be
+    #                  trusted: too low from the city ($115 to JFK), above Elite from New Jersey to LaGuardia. Elite's.
+    #     shore        the Jersey Shore. Uber adds an extra for the place itself, about 30%, and the miles don't explain
+    #                  it; Elite charges by the mile wherever it is, so its price leaves that extra out.
+    #     new_jersey   the rest of New Jersey, and Pennsylvania. Uber is already dear there: its price is ours.
+    #     elsewhere    Long Island, Westchester, the Hudson Valley, Connecticut, and within the city. Uber is too cheap
+    #                  for a chauffeured car and Elite too dear for a client who also looks at Uber: halfway.
     # "plan" names the plan in use: one word switches every price on the site, the map, the quotes, the emails and ride
     # changes. To move one group, change its number. See any trip under every plan before switching:
     #     python3 tools/price_plans.py --trip "Greenwich, CT" jfk
     # How we got here, decision by decision: docs/PRICING.md.
     "plan": "celeste",
     "plans": {
-        "celeste": {"city_airports": 1,   "shore": 1,   "new_jersey": 0,   "elsewhere": 0.5},     # December 31, 2026
-        "uber":    {"city_airports": 0,   "shore": 0,   "new_jersey": 0,   "elsewhere": 0},
-        "middle":  {"city_airports": 0.5, "shore": 0.5, "new_jersey": 0.5, "elsewhere": 0.5},
-        "elite":   {"city_airports": 1,   "shore": 1,   "new_jersey": 1,   "elsewhere": 1},
+        "celeste": {"unread": 1,   "shore": 1,   "new_jersey": 0,   "elsewhere": 0.5},     # December 31, 2026
+        "uber":    {"unread": 0,   "shore": 0,   "new_jersey": 0,   "elsewhere": 0},
+        "middle":  {"unread": 0.5, "shore": 0.5, "new_jersey": 0.5, "elsewhere": 0.5},
+        "elite":   {"unread": 1,   "shore": 1,   "new_jersey": 1,   "elsewhere": 1},
     },
+    # The airports Uber was never read to, by where the ride's other end is: "city", or its tariff ("nj", "ny_ct";
+    # rates.region). Once real prices are in benchmarks/tested_trips.json, take the airport out: the journey joins its
+    # own group.
+    "unread": {"city": ("ewr", "jfk", "lga"), "nj": ("lga",)},
 
     # The Solo & Couples Rate: 1-2 guests pay sedan_share of the price above, point to point, in the same Escalade
     # (rates.small_party_cents), never below the minimum: they compare us with Uber's sedan, not its SUV. It applies to

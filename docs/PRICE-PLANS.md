@@ -8,7 +8,7 @@ Written by `python3 tools/price_plans.py --write` from the code that prices live
 
 | Journeys | celeste (in use) | uber | middle | elite |
 |---|---|---|---|---|
-| New York City to or from Newark, JFK and LaGuardia | 1 | 0 | 0.5 | 1 |
+| New York City to or from Newark, JFK and LaGuardia; New Jersey to or from LaGuardia | 1 | 0 | 0.5 | 1 |
 | The Jersey Shore | 1 | 0 | 0.5 | 1 |
 | The rest of New Jersey, and Pennsylvania | 0 | 0 | 0.5 | 1 |
 | Long Island, Westchester, the Hudson Valley, Connecticut, and within the city | 0.5 | 0 | 0.5 | 1 |
@@ -25,6 +25,7 @@ One way, either way round, tolls and tip included: 1–2 guests / 3–6 guests. 
 | Princeton, NJ – JFK | $436 | $450 | $375 / $440 | $375 / $440 | $380 / $445 | $385 / $450 |
 | Princeton, NJ – Manhattan | $315 | $356 | $270 / $315 | $270 / $315 | $290 / $340 | $310 / $360 |
 | Morristown, NJ – Manhattan | $255 | $266 | $220 / $255 | $220 / $255 | $230 / $265 | $230 / $270 |
+| Summit, NJ – LaGuardia | $313 | $269 | $230 / $270 | $270 / $315 | $255 / $295 | $230 / $270 |
 | Newark (EWR) – JFK | $301 | $276 | $260 / $305 | $260 / $305 | $250 / $290 | $240 / $280 |
 | Red Bank, NJ – Newark (EWR) | $324 | $268 | $230 / $270 | $280 / $325 | $255 / $300 | $230 / $270 |
 | Red Bank, NJ – JFK | $558 | $422 | $365 / $425 | $480 / $560 | $420 / $490 | $365 / $425 |

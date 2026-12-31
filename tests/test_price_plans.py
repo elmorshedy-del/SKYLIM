@@ -83,7 +83,7 @@ def test_every_price_sits_where_its_plan_says(plan):
 def test_the_groups_of_a_plan():
     group = lambda *codes: rates.plan_group(CAT, [P[c] for c in codes])                    # noqa: E731
     assert {group("ewr", "manhattan"), group("brooklyn", "jfk"), group("queens", "ewr"),
-            group("lga", "queens", "manhattan")} == {"city_airports"}
+            group("lga", "queens", "manhattan"), group("bergen", "lga"), group("lga", "monmouth")} == {"unread"}
     assert {group("monmouth", "jfk"), group("manhattan", "atlantic"), group("ocean", "bergen"),
             group("cape-may", "phl")} == {"shore"}
     assert {group("bergen", "jfk"), group("philadelphia", "phl"), group("jfk", "ewr"), group("manhattan", "teb"),
