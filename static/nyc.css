@@ -91,3 +91,36 @@
  .celeste-glass .nyc-page .nyc-primary:hover{background:white;color:#11141a}
 }
 
+
+/* NYC section rhythm: centered editorial headings, home-page scale service tiles. */
+.celeste-glass .nyc-page .sec-head{display:block;text-align:center;max-width:880px;margin-inline:auto}
+.celeste-glass .nyc-page .sec-head .sec-aside{max-width:66ch;margin:14px auto 0}
+.celeste-glass .nyc-page .nyc-services{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.celeste-glass .nyc-page .nyc-services .svc-copy{padding:17px 15px 19px}
+.celeste-glass .nyc-page .nyc-services .svc img{aspect-ratio:1.48}
+.celeste-glass .nyc-page .nyc-services .svc h3{font-size:clamp(24px,2.1vw,30px)}
+.celeste-glass .nyc-page .nyc-services .svc p{font-size:14px;line-height:1.5}
+.nyc-page .nyc-subtitle{text-align:center}
+.nyc-page .nyc-centered{max-width:66ch;margin:0 auto 30px;text-align:center}
+.nyc-page .nyc-center-action{text-align:center}
+.nyc-page .nyc-airport-links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 28px;margin:27px auto 0;padding:18px 0 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.nyc-page .nyc-airport-links a{display:inline-flex;align-items:center;gap:8px}
+.nyc-page .nyc-airport .pillars{text-align:center}
+.nyc-page .nyc-family .nyc-centered{max-width:58ch}
+.nyc-page .questions{display:block;max-width:920px;margin-inline:auto}
+.nyc-page .questions>div:first-child{text-align:center;margin:0 auto 28px}
+.nyc-page .questions>div:first-child .lede{margin:12px auto 0}
+.nyc-page #insurance .fine{text-align:center}
+.nyc-page .related{max-width:900px;margin-inline:auto}
+.nyc-page #realtime>.sec-head{margin-bottom:0}
+@media(min-width:1200px){.celeste-glass .nyc-page .nyc-services{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){
+ .celeste-glass .nyc-page .nyc-services{gap:22px 13px}
+ .celeste-glass .nyc-page .nyc-services .svc img{aspect-ratio:1.3}
+ .celeste-glass .nyc-page .nyc-services .svc-copy{padding:11px 8px 13px;width:calc(100% - 8px)}
+ .celeste-glass .nyc-page .nyc-services .svc h3{font-size:20px;line-height:1.05}
+ .celeste-glass .nyc-page .nyc-services .svc p{font-size:13px}
+ .nyc-page .nyc-airport-links{display:grid;grid-template-columns:1fr 1fr;text-align:center}
+ .nyc-page .nyc-airport-links a{justify-content:center}
+ .nyc-page #realtime .phone{justify-self:center}
+}

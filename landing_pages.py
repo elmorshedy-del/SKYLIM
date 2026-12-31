@@ -327,27 +327,24 @@ NYC = {
                  ("private chauffeur service nyc", 390), ("nyc executive limo service", 480)],
     "eyebrow": "New York City",
     "h1": "New York City Chauffeur Service",
-    "lede": "Travel through New York in a Cadillac Escalade with a professional chauffeur. Reserve a fixed-price "
-            "journey to the airport or keep your chauffeur for a day of meetings, appointments and evenings out.",
+    "lede": "Travel through New York in a Cadillac Escalade with your own professional chauffeur. From airport "
+            "transfers to a day of executive meetings, reserve by the journey or by the hour.",
     "points": ["{hourly_today}", "JFK, LaGuardia, Newark and Teterboro", "Gratuity always included"],
     "preset": ("manhattan", "ewr"),
-    "routes": [("manhattan", "jfk"), ("manhattan", "lga"), ("manhattan", "ewr"), ("manhattan", "teb"),
-               ("manhattan", "brooklyn"), ("brooklyn", "jfk"), ("hudson", "manhattan"), ("manhattan", "philadelphia")],
+    "routes": [("jfk", "manhattan"), ("lga", "manhattan"), ("ewr", "manhattan"), ("teb", "manhattan"),
+               ("brooklyn", "manhattan"), ("hudson", "manhattan"), ("philadelphia", "manhattan"), ("jfk", "brooklyn")],
     "routes_h2": "All-Inclusive NYC Chauffeur Rates.",
     "sections": [
         ("Private Car Service in NYC", [
-            "From Midtown and the Financial District to Brooklyn and the other boroughs, Celeste offers a "
-            "pre-booked black car and limo service throughout the city. Every reservation includes a Cadillac Escalade "
-            "with seating for up to six guests.",
+            "From early airport departures to meetings in Midtown and evenings in Brooklyn, our private black car "
+            "and limo service is built around your day. Every reservation includes a Cadillac Escalade for up to six guests.",
         ]),
     ],
     "service_choices": [
-        ("Airport Transfers", "Travel to JFK, LaGuardia, Newark or Teterboro. Your flight is monitored, your bags are "
-            "handled, and pickups are coordinated with your arrival.", "airport", "/airport-transfers", "Explore airport transfers"),
-        ("Hourly Chauffeur Service", "For roadshows, back-to-back meetings, client dinners and Broadway evenings. "
-            "Keep the same chauffeur and vehicle throughout your itinerary.", "hourly", "#reserve", "Reserve by the hour"),
-        ("Point-to-Point Travel", "From Manhattan to Brooklyn, across the Hudson or onward to Philadelphia. "
-            "Book a single journey with the fare confirmed before you travel.", "transfer", "#reserve", "Check your fare"),
+        ("Airport Transfers", "JFK, LaGuardia, Newark and Teterboro. Flight monitoring, meet-and-greet and luggage assistance.", "airport", "/airport-transfers", "Explore airport transfers"),
+        ("By the Hour", "For executive meetings, roadshows and multi-stop itineraries. Your chauffeur stays with you.", "hourly", "#reserve", "Reserve by the hour"),
+        ("Point-to-Point", "From a hotel in Manhattan to Brooklyn, across the Hudson or beyond. One journey at a confirmed fare.", "transfer", "#reserve", "Check your fare"),
+        ("Evenings & Occasions", "Broadway, client dinners, weddings and private events. Arrive on your schedule.", "events", "#reserve", "Reserve by the hour"),
     ],
     "steps_h2": "A Chauffeur by the Hour.",
     "steps": [
