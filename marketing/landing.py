@@ -11,7 +11,7 @@ from html import escape as e
 
 import data
 import landing_pages
-from . import booking, fare_map, sections, seo
+from . import booking, fare_map, prices, sections, seo
 from .icons import icon
 
 # Sections present on every landing page (in-page links); others link to the home page.
@@ -52,7 +52,8 @@ def routes(page: dict) -> str:
     if not items:
         return ""
     aside = (f"<p>Tolls, congestion charges, airport parking and gratuity included. Tap a journey to see your "
-             f"price for a specific time.{e(sections.ESTIMATE_NOTE)}{sections.offer_note(page['routes'])}</p>")
+             f"price for a specific time.{sections.from_note()}{e(sections.ESTIMATE_NOTE)}"
+             f"{sections.offer_note(page['routes'])}</p>")
     return f"""
 <section class="sec" id="prices" aria-labelledby="prices-h">
   {sections.head("Prices", "prices-h", page['routes_h2'], aside)}
@@ -75,10 +76,10 @@ def airports(page: dict) -> str:
             open_, more = f'<a class="port jr" href="#reserve" data-from="{a}" data-to="{b}">', "See your price"
         cards.append(f'<li>{open_}<h3>{e(places[code]["name"])}</h3><p>{e(note)}</p>'
                      f'{sample}<span class="more">{more}</span></a></li>')
-    offer = sections.offer_note([sample for *_, sample in page["airports"]]).strip()    # a struck price says why
+    note = (sections.from_note() + sections.offer_note([sample for *_, sample in page["airports"]])).strip()
     return f"""
 <section class="sec" id="airports" aria-labelledby="ports-h">
-  {sections.head("Airports", "ports-h", "Seven Airports, One Standard.", f"<p>{offer}</p>" if offer else "")}
+  {sections.head("Airports", "ports-h", "Seven Airports, One Standard.", f"<p>{note}</p>" if note else "")}
   <ul class="ports">{''.join(cards)}</ul>
 </section>"""
 
@@ -147,8 +148,10 @@ def _pricing(page: dict) -> str:
 
 
 def site_faqs() -> list[tuple[str, str]]:
-    """The FAQ page's questions (data.FAQS), with live figures filled."""
-    return [(seo.fill(q), seo.fill(a)) for q, a in data.FAQS]
+    """The FAQ page's questions (data.FAQS), with live figures filled; the one on the Solo & Couples Rate only while
+    the rate is on."""
+    asked = [(q, a) for q, a in data.FAQS if seo.RATE_TOKEN not in a or prices.rate_words()]
+    return [(seo.fill(q), seo.fill(a)) for q, a in asked]
 
 
 def _faq(page: dict) -> str:

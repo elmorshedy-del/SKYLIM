@@ -97,6 +97,7 @@ docs/TEST-AGENT.md      how a test agent checks a change, the same way every tim
 | A rider's own words never become markup in an email, and no visitor can put a link into one | names, notes and messages are escaped in the designed copy, and only the site's own addresses become links (`email_templates.linked`, Jinja autoescape) |
 | The plain and designed copies of an email say the same | both are written from the same wording and facts (`notifications.write`); the e2e mailbox checks their amounts match |
 
+| A fare at the Solo & Couples Rate is known as one everywhere | the ride's standard fare is kept beside it (`standard_cents`: the quote's snapshot, then `bookings`), empty on every other fare; `pricing.small_party_note` words it for all (`tests/test_small_party.py`) |
 | A ride change is priced on the fare agreed and never costs more than booking the changed ride new | `domain/ride_changes.price` (the draft's formula, capped at `fresh(new)` plus the owner's premium); a route that didn't change never moves (`tests/test_ride_changes.py`) |
 | A change costing more applies only once Stripe says it was paid, and only on the ride it was priced on | `ride_changes.on_paid` checks the booking's `revision`, status and the calendar; otherwise the payment is refunded in full (`refund_unapplied`) |
 | A change applies once | `ride_changes` row locked and set to `applied` in the same transaction as the booking; `payments_one_paid_per_change` |

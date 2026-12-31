@@ -16,6 +16,8 @@ from marketing import policy_text, stars_section
 
 from ..config import Settings, get_settings
 from ..db import tx
+from ..domain.catalog import get_catalog
+from ..domain.pricing import small_party_words
 from ..services import maps, policy, rewards
 from .deps import TEMPLATES
 
@@ -180,6 +182,7 @@ def legal(request: Request, page: str):
     stars, sw = rewards.cached()
     return TEMPLATES.TemplateResponse(request, f"legal/{page}.html", {
         "title": LEGAL[page], "approved": get_settings().legal_pages_approved,
+        "rate": small_party_words(get_catalog()),
         "policy": {"version": terms.version, "summary": terms.summary(), "how_to_cancel": terms.how_to_cancel(),
                    "wait_included_min": data.POLICY["wait_included_min"],
                    "airport_wait_min": data.PRICING["airport_wait_min"],

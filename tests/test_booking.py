@@ -16,12 +16,14 @@ from app.services import bookings, flags
 from tests.helpers import approve, later, quote, request
 
 
-def test_server_calculates_amount_from_the_formula(now):
+@pytest.mark.parametrize("guests, price", [(2, "small_party_cents"), (3, "cents")])
+def test_server_calculates_amount_from_the_formula(now, guests, price):
+    """Two guests pay the Solo & Couples Rate, three the standard fare, both off the formula."""
     cat = get_catalog()
-    q = quote(now, origin="bergen", destination="jfk")
-    est = rates.journey(cat, cat.places["bergen"], cat.places["jfk"])
-    assert q["list_amount_cents"] == rates.regular_cents(cat, est.cents)
-    assert q["amount_cents"] == rates.introductory(cat, rates.regular_cents(cat, est.cents), now)[0]
+    q = quote(now, origin="bergen", destination="jfk", passengers=guests)
+    regular = rates.regular_cents(cat, getattr(rates.journey(cat, cat.places["bergen"], cat.places["jfk"]), price))
+    assert q["list_amount_cents"] == regular
+    assert q["amount_cents"] == rates.introductory(cat, regular, now)[0]
     assert q["currency"] == "usd"
     assert q["price_status"] == ("firm" if cat.pricing_approved else "estimate")
 

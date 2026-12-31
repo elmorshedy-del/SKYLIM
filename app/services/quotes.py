@@ -11,7 +11,7 @@ import data
 from ..config import LOCAL_TZ, Settings, payments_live
 from ..domain.cancellation import span
 from ..domain.catalog import Catalog
-from ..domain.pricing import BLOCKING, QuoteDecision, TripRequest, decide_quote, explain
+from ..domain.pricing import BLOCKING, QuoteDecision, TripRequest, decide_quote, explain, small_party_note
 from . import availability, flags, policy
 
 AVAILABILITY_MESSAGES = {
@@ -101,6 +101,7 @@ def create_quote(conn: psycopg.Connection, req: TripRequest, *, cat: Catalog, se
         "amount_cents": d.amount_cents,
         "list_amount_cents": d.list_cents,
         "offer": d.offer,
+        "rate": small_party_note(cat, d.amount_cents, d.standard_cents),
         "currency": "usd",
         "price_status": d.price_status,
         "expires_at": expires.isoformat(),

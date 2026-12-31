@@ -7,6 +7,7 @@ import contextlib
 import json
 from dataclasses import replace
 
+import pytest
 from playwright.sync_api import expect
 
 from app.domain import points, rates
@@ -141,20 +142,20 @@ def test_a_terminal_typed_with_the_airport(story):
 
 
 def test_journeys_that_name_a_county_and_a_town_of_the_price_map(story):
-    """A popular journey on the Pricing page starts in a county: the card opens with the airport filled in and asks where
+    """A popular journey on the New Jersey page starts in a county: the card opens with the airport filled in and asks where
     in the county. A town chosen on the price map is filled in, and costs what the map says; its street is asked for with
     the reservation. A link that names an airport opens on it, and one that names a county asks where in it."""
     jordan = story.rider()
     p = jordan.page
-    jordan.open("/pricing")
-    p.locator("a.jr[data-from='bergen'][data-to='jfk']").first.click()
+    jordan.open("/nj-limo-service")
+    p.locator("a.jr[data-from='essex'][data-to='jfk']").first.click()
     expect(p.locator("#q-to-addr")).to_have_value("JFK International")
-    expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address or town in Bergen County")
+    expect(p.locator("#q-from-addr")).to_have_attribute("placeholder", "Address or town in Essex County")
     expect(p.locator("#q-from")).to_have_value("")
     jordan.open("/pricing")
     p.locator("#pm-list button", has_text="Princeton").first.click()
     link = p.locator("#pm-pop a.go[data-town=Princeton]").first
-    fare = p.locator("#pm-pop .fare b").first.inner_text()
+    fare = p.locator("#pm-pop [aria-checked=true] b").inner_text()
     jordan.win.snap("a-town-of-the-price-map")
     link.click()
     expect(p.locator("#q-from-addr")).to_have_value("Princeton, NJ")
@@ -173,6 +174,43 @@ def test_journeys_that_name_a_county_and_a_town_of_the_price_map(story):
 HOTEL = {"name": "The Palisade House Hotel", "street": "100 Main Street", "town": "Fort Lee",
          "lat": 40.8509, "lon": -73.9701, "miles": 21.4, "tolls": 2149}
 HOTEL_ADDRESS = "100 Main Street, Fort Lee, NJ 07024"
+
+
+@pytest.mark.parametrize("device", ["desktop", "phone"])
+def test_the_party_sets_the_price(story, device):
+    """On the price map Jordan looks at Princeton to JFK for 1-2 guests, then for 3-6: the choice above the map and the
+    one on the town's card are the same one, and the map, the list and the card always agree. Reserving from the card
+    brings the party along: three guests at the standard fare. Back in the form, two guests pay the Solo & Couples Rate,
+    and the card says whom it covers and what a larger party pays."""
+    town, jordan = "Princeton, NJ", story.rider(device=device)
+    p = jordan.page
+    small, standard = (shown(quoted(town, "jfk", small_party=x)) for x in (True, False))
+    assert small != standard, "Princeton to JFK costs a small party less"
+    jordan.open("/pricing")
+    p.locator(".pm-bar [data-to=jfk]").click()
+    pin, row = p.locator(".pin", has_text="Princeton").locator(".pr"), p.locator("#pm-list tr", has_text="Princeton")
+    expect(pin).to_have_text(small)
+    expect(row.locator("td b")).to_have_text([small, standard])
+    p.locator(".pm-bar [data-party=standard]").click()
+    expect(pin).to_have_text(standard)
+    expect(row.locator("td.on b")).to_have_text(standard)
+    row.click()
+    card = p.locator("#pm-pop")
+    expect(card.locator("[aria-checked=true] b")).to_have_text(standard)
+    card.locator("[data-party=small]").click()
+    expect(p.locator(".pm-bar [data-party=small]")).to_have_attribute("aria-checked", "true")
+    expect(pin).to_have_text(small)
+    card.locator("[data-party=standard]").click()
+    jordan.win.snap("a-towns-card-for-each-party")
+    card.locator("a.go").click()
+    expect(p.locator("#q-pax")).to_have_text("3")
+    assert _price(jordan) == standard and not p.is_visible("#r-rate")
+    p.click("#r-edit")
+    p.locator("[data-stepper]", has=p.locator("#q-pax")).locator("[data-step='-1']").click()
+    expect(p.locator("#q-pax")).to_have_text("2")
+    assert _price(jordan) == small
+    assert p.inner_text("#r-rate") == (f"Solo & Couples Rate. For 1–2 guests with up to 2 large bags. {standard} for "
+                                       "3–6 guests.")
 
 
 @contextlib.contextmanager

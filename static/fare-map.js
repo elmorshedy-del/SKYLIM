@@ -1,14 +1,15 @@
 /* The Pricing page's fare map (marketing/fare_map.py builds the section and its data; static/fare-map.css styles it).
-   Choose a state (the map zooms to it) and where to (Newark, JFK or Midtown): every main town shows its all-in fare
-   right beside its dot; pointing at a town (or its row in the list) draws its route, and a tap opens a card that
-   pre-fills the reservation (site.js) or, where the journey is arranged on request, opens Contact us. The smaller towns
-   are open dots whose fare shows on hover; every town is in the list beside the map.
+   Choose a state (the map zooms to it), where to (Newark, JFK or Midtown) and how many are riding (D.parties: 1–2
+   guests or 3–6): every main town shows that party's all-in fare right beside its dot; pointing at a town (or its row
+   in the list) draws its route, and a tap opens a card with both parties' fares that pre-fills the reservation
+   (site.js) or, where the journey is arranged on request, opens Contact us. The smaller towns are open dots whose fare
+   shows on hover; every town is in the list below the map, a column for each party.
    The labels: each sits right beside its own dot, never over another label or dot, and never across a border or a
    coastline (a pixel map of the land, drawn from the same outlines, says what lies under every spot). Where towns
    crowd, a label may sit a little way off over open water or land, joined to its dot by a fine straight line that
    crosses no other label, line or dot; a label with nowhere to go gives way (its town an open dot, its fare on hover or
-   a tap). The places are worked out for the state and the map's size, never the destination, so the labels hold still
-   as the destination changes. */
+   a tap). The places are worked out for the state and the map's size, never the destination or the party, so the labels
+   hold still as those change. */
 (function () {
   var data = document.getElementById('pm-data'), map = document.getElementById('pm-map');
   if (!data || !map || !window.ResizeObserver) return;
@@ -22,8 +23,10 @@
   var destL = document.getElementById('pm-dests'), pinL = document.getElementById('pm-pins');
   var list = document.getElementById('pm-list'), cap = document.getElementById('pm-cap'), pop = document.getElementById('pm-pop');
   var note = document.getElementById('pm-asknote'), shadow = document.getElementById('pm-sh'), leads = document.getElementById('pm-leads');
+  function buttons(of) { return Array.prototype.slice.call(document.querySelectorAll(of)); }
+  var stBtns = buttons('.pm-states button'), toBtns = buttons('.pm-bar [data-to]'), partyBtns = buttons('.pm-bar [data-party]');
   var TO_NAME = {ewr: 'Newark (EWR)', jfk: 'JFK', manhattan: 'Midtown Manhattan'};
-  var S = {st: 'NJ', to: {NJ: D.defaultTo.NJ, NY: D.defaultTo.NY, CT: D.defaultTo.CT}, vb: null, anim: 0};
+  var S = {st: 'NJ', to: {NJ: D.defaultTo.NJ, NY: D.defaultTo.NY, CT: D.defaultTo.CT}, party: D.parties[0].id, vb: null, anim: 0};
   var NS = 'http://www.w3.org/2000/svg', PHONE = window.matchMedia('(max-width:760px)');
   var CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -261,8 +264,10 @@
     tag.style.minWidth = ''; tag.style.height = '';
     Object.keys(t.fares).forEach(function (to) {
       if (skip[to]) return;
-      pr.textContent = priceText(t.fares[to]); el.classList.toggle('ask', !t.fares[to]);
-      w = Math.max(w, tag.offsetWidth); h = Math.max(h, tag.offsetHeight);
+      D.parties.forEach(function (p) {
+        pr.textContent = priceText(fareOf(t, to, p.id)); el.classList.toggle('ask', !t.fares[to]);
+        w = Math.max(w, tag.offsetWidth); h = Math.max(h, tag.offsetHeight);
+      });
     });
     pr.textContent = keep; el.classList.toggle('ask', ask);
     return w ? [w, h] : [tag.offsetWidth, tag.offsetHeight];
@@ -406,7 +411,9 @@
   }
   function townsOf(st) { return D.states[st].pins; }
   function money(n) { return '$' + n.toLocaleString('en-US'); }
-  /* a fare is [regular, today] in dollars, or null where the journey isn't booked online (arranged on request) */
+  /* a town's fare to a destination for a party (the chosen one unless named): [regular, today] in dollars, or null where
+     the journey isn't booked online (arranged on request) */
+  function fareOf(t, to, party) { return t.fares[to] && t.fares[to][party || S.party]; }
   function today(f) { return OFFER_OVER ? f[0] : f[1]; }
   function priceText(f) { return f ? money(today(f)) : 'On request'; }
   function struck(f) { return f && today(f) !== f[0] ? '<s>' + money(f[0]) + '</s>' : ''; }
@@ -452,31 +459,45 @@
       note.textContent = none ? 'We arrange journeys from ' + D.names[st] + ' to ' + D.dest[to].label +
         ' personally: tap a town and we will confirm its price.' : '';
     }
-    document.querySelectorAll('.pm-to button').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.to === to); });
+    setPicked(toBtns, 'to', to); setPicked(partyBtns, 'party', S.party);
     destL.querySelectorAll('.dest').forEach(function (el) { el.classList.toggle('on', el.dataset.to === to); });
     pinL.querySelectorAll('.pin').forEach(function (el) {
-      var t = towns[+el.dataset.i], pr = el.querySelector('.pr');
-      pr.textContent = priceText(t.fares[to]); el.classList.toggle('ask', !t.fares[to]);
-      el.setAttribute('aria-label', t.name + ' to ' + TO_NAME[to] + ', ' + priceText(t.fares[to]));
-      if (animate) { pr.classList.remove('tick'); void pr.offsetWidth; pr.style.animationDelay = (+el.dataset.i * 18) + 'ms'; pr.classList.add('tick');
+      var t = towns[+el.dataset.i], pr = el.querySelector('.pr'), text = priceText(fareOf(t, to)), was = pr.textContent;
+      pr.textContent = text; el.classList.toggle('ask', !t.fares[to]);
+      el.setAttribute('aria-label', t.name + ' to ' + TO_NAME[to] + ', ' + text);
+      if (animate && text !== was) { pr.classList.remove('tick'); void pr.offsetWidth; pr.style.animationDelay = (+el.dataset.i * 18) + 'ms'; pr.classList.add('tick');
         pr.addEventListener('animationend', function () { pr.classList.remove('tick'); }, {once: true}); }   /* never replays when a pin reappears */
     });
     cap.textContent = 'From ' + D.names[st] + ' to ' + TO_NAME[to];
-    var order = towns.map(function (t, i) { return i; }).sort(function (a, b) { return towns[a].name < towns[b].name ? -1 : 1; });
-    list.innerHTML = order.map(function (i) {
-      var f = towns[i].fares[to];
-      return '<li><button data-i="' + i + '"' + (f ? '' : ' class="ask"') + '><span class="t">' + towns[i].name +
-        '</span><span class="p"><b>' + priceText(f) + '</b>' + struck(f) + '</span></button></li>';
-    }).join('');
-    list.querySelectorAll('button').forEach(function (b) {
-      var i = +b.dataset.i;
-      b.addEventListener('mouseenter', function () { hi(i, true); });
-      b.addEventListener('mouseleave', function () { hi(i, false); });
-      b.addEventListener('click', function (e) { e.stopPropagation(); openPop(i); });
-    });
+    drawList(towns, to);
     place();
     layout();
     drawArcs();
+  }
+
+  /* every town, A to Z, a column for each party, the chosen one's in ink: two tables, side by side where there is room
+     and read as one on a phone. The whole row opens the town's card; its button is what the keyboard reaches. */
+  function drawList(towns, to) {
+    var order = towns.map(function (t, i) { return i; }).sort(function (a, b) { return towns[a].name < towns[b].name ? -1 : 1; });
+    var half = Math.ceil(order.length / 2);
+    function cls(p) { return p.id === S.party ? ' class="on"' : ''; }
+    var head = '<colgroup><col class="town">' + '<col>'.repeat(D.parties.length) + '</colgroup><thead><tr><th scope="col">Town</th>' + D.parties.map(function (p) {
+      return '<th scope="col"' + cls(p) + '>' + p.guests + '</th>'; }).join('') + '</tr></thead>';
+    function row(i) {
+      var t = towns[i];
+      return '<tr data-i="' + i + '"><th scope="row"><button type="button">' + t.name + '</button></th>' + (t.fares[to] ?
+        D.parties.map(function (p) {
+          var f = fareOf(t, to, p.id); return '<td' + cls(p) + '><span>' + struck(f) + '<b>' + priceText(f) + '</b></span></td>'; }).join('') :
+        '<td class="ask" colspan="' + D.parties.length + '">' + priceText(null) + '</td>') + '</tr>';
+    }
+    list.innerHTML = [order.slice(0, half), order.slice(half)].map(function (part) {
+      return '<table aria-labelledby="pm-cap">' + head + '<tbody>' + part.map(row).join('') + '</tbody></table>'; }).join('');
+    list.querySelectorAll('tr[data-i]').forEach(function (r) {
+      var i = +r.dataset.i;
+      r.addEventListener('mouseenter', function () { hi(i, true); });
+      r.addEventListener('mouseleave', function () { hi(i, false); });
+      r.addEventListener('click', function (e) { e.stopPropagation(); openPop(i); });
+    });
   }
 
   /* each town's route to where it is going, a fine arc: hidden until the town is pointed at or opened */
@@ -503,7 +524,7 @@
 
   function hi(i, on) {
     var pin = pinL.querySelector('.pin[data-i="' + i + '"]'), arc = arcsG.querySelector('.arc[data-i="' + i + '"]');
-    var row = list.querySelector('button[data-i="' + i + '"]');
+    var row = list.querySelector('tr[data-i="' + i + '"]');
     [pin, row].forEach(function (el) { if (el) el.classList.toggle('hi', on); });
     if (arc) {
       var shown = arc.classList.contains('hi') || arc.classList.contains('keep');
@@ -512,45 +533,80 @@
     }
   }
 
+  /* the card: both parties' fares, the chosen one marked; choosing the other changes the whole page's choice */
+  function cardFares(t, to) {
+    var many = D.parties.length > 1;
+    return '<div class="who"' + (many ? ' role="radiogroup" aria-label="Guests"' : '') + '>' + D.parties.map(function (p) {
+      var f = fareOf(t, to, p.id), tag = many ? 'button type="button" role="radio"' : 'p';
+      return '<' + tag + ' data-party="' + p.id + '"><span>' + p.guests + '</span>' + struck(f) + '<b>' + money(today(f)) +
+        '</b></' + (many ? 'button' : 'p') + '>'; }).join('') + '</div>';
+  }
+  function markCard() {
+    var go = pop.querySelector('a[data-journey]'); if (!go) return;
+    setPicked(Array.prototype.slice.call(pop.querySelectorAll('[role=radio]')), 'party', S.party);
+    go.dataset.guests = D.parties.filter(function (p) { return p.id === S.party; })[0].range.join('-');
+  }
   function openPop(i) {
-    var t = townsOf(S.st)[i], to = S.to[S.st], f = t.fares[to];
+    var t = townsOf(S.st)[i], to = S.to[S.st];
     var pin = pinL.querySelector('.pin[data-i="' + i + '"]'), x = parseFloat(pin.style.left), y = parseFloat(pin.style.top);
     var W = map.clientWidth, H = map.clientHeight;
     pop.innerHTML = '<button class="x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" ' +
       'stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
-      '<p class="route">' + t.name + ' → ' + D.dest[to].label + '</p>' + (f ?
-        '<p class="fare"><b>' + money(today(f)) + '</b>' + struck(f) + '</p><p class="inc">All-in: tolls and gratuity included.</p>' +
+      '<p class="route">' + t.name + ' → ' + D.dest[to].label + '</p>' + (t.fares[to] ?
+        cardFares(t, to) + '<p class="inc">All-in: tolls and gratuity included.</p>' +
         '<a class="go" href="#reserve" data-journey data-from="' + t.from + '" data-to="' + to + '" data-town="' + t.name +
           '" data-state="' + S.st + '">Reserve this ride</a>' :
-        '<p class="fare"><b>On request</b></p><p class="inc">We arrange this journey personally. Tell us when you travel ' +
+        '<p class="fare">On request</p><p class="inc">We arrange this journey personally. Tell us when you travel ' +
         'and we will confirm a price.</p><a class="go" href="#contact">Ask us about it</a>');
+    markCard();
     closePop(); pop.hidden = false; pin.classList.add('open');
     var arc = arcsG.querySelector('.arc[data-i="' + i + '"]');
     if (arc) { if (!arc.classList.contains('hi')) drawIn(arc); arc.classList.add('keep'); arcsG.appendChild(arc); }
     var w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.min(Math.max(x - w / 2, 12), W - w - 12), top = y - h - 18;
     if (top < 12) top = y + 18;
-    pop.style.left = left + 'px'; pop.style.top = Math.min(top, H - h - 12) + 'px';
-    pop.querySelector('.x').addEventListener('click', function (e) { e.stopPropagation(); closePop(); });
-    pop.addEventListener('click', function (e) { if (!e.target.closest('a')) e.stopPropagation(); });
+    pop.style.left = left + 'px'; pop.style.top = Math.max(12, Math.min(top, H - h - 12)) + 'px';
   }
   function closePop() {
     pop.hidden = true;
     pinL.querySelectorAll('.pin.open').forEach(function (p) { p.classList.remove('open'); });
     arcsG.querySelectorAll('.arc.keep').forEach(function (a) { a.classList.remove('keep'); });
   }
+  pop.addEventListener('click', function (e) {     /* inside the card: its links go on to the page (site.js) */
+    var party = e.target.closest('[role=radio]');
+    if (e.target.closest('a')) return;
+    e.stopPropagation();
+    if (e.target.closest('.x')) closePop();
+    else if (party) { S.party = party.dataset.party; fares(true); markCard(); }
+  });
   document.addEventListener('click', closePop);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) closePop(); });
 
   /* ---- choosing */
   function chooseTo(to) { closePop(); S.to[S.st] = to; fares(true); }
+  function chooseParty(party) { closePop(); S.party = party; fares(true); }
+  /* one of a row of choices: checked (or, for the states, selected), and the one Tab stops at */
+  function setPicked(buttons, key, value) {
+    buttons.forEach(function (b) {
+      var on = b.dataset[key] === value;
+      b.setAttribute(b.getAttribute('role') === 'tab' ? 'aria-selected' : 'aria-checked', on); b.tabIndex = on ? 0 : -1;
+    });
+  }
+  document.querySelectorAll('.pm [role=radiogroup],.pm-states,#pm-pop').forEach(function (row) {   /* the arrows move along it */
+    row.addEventListener('keydown', function (e) {
+      var step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+      var all = Array.prototype.slice.call(row.querySelectorAll('[role=radio],[role=tab]')), at = all.indexOf(e.target);
+      if (!step || at < 0) return;
+      e.preventDefault(); var next = all[(at + step + all.length) % all.length]; next.focus(); next.click();
+    });
+  });
   /* Another state: the old towns and names fade out, the map glides to the new state while its height eases to the
      new state's shape (frame by frame, together, so the picture never jumps or stretches and the page below moves
      smoothly), then the new towns come in one by one. A second choice mid-way starts from wherever the map is. */
   function chooseState(st) {
     if (st === S.st) return;
     closePop();
-    document.querySelectorAll('.pm-states button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.st === st); });
+    setPicked(stBtns, 'st', st);
     var W = map.clientWidth, h0 = map.clientHeight, h1 = heightFor(st), from = S.vb, target = viewAt(frameOf(st), W / h1);
     var t0 = performance.now(), dur = CALM.matches ? 0 : 820, id = ++S.anim, swapped = false;
     if (PHONE.matches) map.style.aspectRatio = 'auto';
@@ -561,7 +617,7 @@
     S.st = st;
     liftState(st);
     /* where the new state is headed shows at once, in the choices above and on the map */
-    document.querySelectorAll('.pm-to button').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.to === S.to[st]); });
+    setPicked(toBtns, 'to', S.to[st]);
     destL.querySelectorAll('.dest').forEach(function (el) { el.classList.toggle('on', el.dataset.to === S.to[st]); });
     function ease(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
     (function step(now) {
@@ -586,15 +642,16 @@
       }, 0); });
     })(t0);
   }
-  document.querySelectorAll('.pm-states button').forEach(function (b) { b.addEventListener('click', function () { chooseState(b.dataset.st); }); });
-  document.querySelectorAll('.pm-to button').forEach(function (b) { b.addEventListener('click', function () { chooseTo(b.dataset.to); }); });
+  stBtns.forEach(function (b) { b.addEventListener('click', function () { chooseState(b.dataset.st); }); });
+  toBtns.forEach(function (b) { b.addEventListener('click', function () { chooseTo(b.dataset.to); }); });
+  partyBtns.forEach(function (b) { b.addEventListener('click', function () { chooseParty(b.dataset.party); }); });
 
   /* ---- start */
   build();
   var q = new URLSearchParams(location.search);
   if (q.get('state') && D.states[q.get('state')]) S.st = q.get('state');
   if (q.get('to')) S.to[S.st] = q.get('to');
-  document.querySelectorAll('.pm-states button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.st === S.st); });
+  setPicked(stBtns, 'st', S.st);
   drawState(S.st);
   sizeFor(S.st);
   setView(viewFor(S.st));
@@ -605,5 +662,5 @@
     if (map.classList.contains('zooming') || map.clientWidth === lastW) return;
     lastW = map.clientWidth; sizeFor(S.st); setView(viewFor(S.st)); layout(); drawArcs();
   }).observe(map);
-  window.pm = {chooseState: chooseState, chooseTo: chooseTo, openPop: openPop};
+  window.pm = {chooseState: chooseState, chooseTo: chooseTo, chooseParty: chooseParty, openPop: openPop};
 })();

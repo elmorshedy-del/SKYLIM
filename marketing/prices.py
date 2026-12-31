@@ -4,10 +4,12 @@ the rates for search engines get a price, or the launch offer, from.
 Nothing here works a price out. Every figure is app.domain.pricing's (journey_fare for a journey, hourly_fare for the
 hourly rate) on data.PRICING, by the same rules a reservation is quoted on (pricing.decide_quote). Change a price or the
 offer in data.PRICING and, at the next deploy (build.py), every page follows: docs/PRICE-CHANGES.md says how. This
-module adds only what pages need around those figures: the moment they are built (now) and how the offer is worded.
+module adds only what pages need around those figures: the moment they are built (now), the parties a journey has a
+price for (parties) and how the offer and the Solo & Couples Rate are worded.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional, Union
 
@@ -15,7 +17,18 @@ from app.domain import pricing, rates
 from app.domain.catalog import Place, get_catalog
 from app.domain.pricing import Fare
 
-__all__ = ["Fare", "now", "journey", "hourly", "hourly_words", "offer", "money", "offer_line", "offer_sentence"]
+__all__ = ["Fare", "Party", "now", "parties", "journey", "lowest", "from_line", "rate_words", "hourly", "hourly_words",
+           "offer", "money", "offer_line", "offer_sentence"]
+
+
+@dataclass(frozen=True)
+class Party:
+    """The guests a journey's price is for: a choice on the fare map, a column of the lists."""
+    id: str
+    small: bool                # at the Solo & Couples Rate
+    guests: str                # "1–2 guests"
+    first: int
+    last: int
 
 
 def now() -> datetime:
@@ -24,13 +37,41 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def journey(origin: Union[str, Place], destination: Union[str, Place], at: Optional[datetime] = None) -> Optional[Fare]:
+def parties() -> list[Party]:
+    """The parties a journey has a price for (data.PRICING["small_party"]), the smaller first: 1–2 guests and 3–6; one,
+    everyone, while the Solo & Couples Rate is switched off."""
+    cat = get_catalog()
+    rule, most = cat.params.get("small_party"), cat.vehicle["max_passengers"]
+    most_small = rule["max_guests"] if rule else 0
+    small = [Party("small", True, pricing.party_guests(cat, small=True), 1, most_small)] if rule else []
+    return small + [Party("standard", False, pricing.party_guests(cat, small=False), most_small + 1, most)]
+
+
+def journey(origin: Union[str, Place], destination: Union[str, Place], at: Optional[datetime] = None, *,
+            small_party: bool = False) -> Optional[Fare]:
     """A journey as a client sees it (pricing.journey_fare): between two places of data.PLACES, given by code, or from a
-    point that isn't one (a Place, such as a town's centre on the fare map). None where it is arranged on request."""
+    point that isn't one (a Place, such as a town's centre on the fare map); at the standard fare, or a small party's.
+    None where it is arranged on request."""
     cat = get_catalog()
     o = origin if isinstance(origin, Place) else cat.places[origin]
     d = destination if isinstance(destination, Place) else cat.places[destination]
-    return pricing.journey_fare(cat, o, d, at or now())
+    return pricing.journey_fare(cat, o, d, at or now(), small_party=small_party)
+
+
+def lowest(origin: Union[str, Place], destination: Union[str, Place], at: Optional[datetime] = None) -> Optional[Fare]:
+    """What a page means by "from $230": the least the journey costs, a small party's fare."""
+    return journey(origin, destination, at, small_party=True)
+
+
+def rate_words() -> dict[str, str]:
+    """The Solo & Couples Rate in words, for copy (pricing.small_party_words): {name, covers, larger}, or empty."""
+    return pricing.small_party_words(get_catalog())
+
+
+def from_line() -> str:
+    """Whom a page's "from" prices are for, said once beside them; '' while every party pays the same."""
+    words = rate_words()
+    return f"“From” prices are for {words['covers']}." if words else ""
 
 
 def hourly(at: Optional[datetime] = None) -> Fare:

@@ -151,8 +151,8 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
            RETURNING id""", (email, contact.name, contact.phone)).fetchone()
     customer_id = rewards.resolve(conn, customer["id"])      # an email the owner merged collects Stars there
     offer = None
+    snap = q["snapshot"] or {}
     if (use_stars or referral_code) and not is_test:
-        snap = q["snapshot"] or {}
         offer = rewards.offer(conn, fare_cents=q["amount_cents"], email=email, phone=contact.phone,
                               use_stars=use_stars, verified_customer=stars_customer,
                               referral_code_given=referral_code, lock=True, list_cents=snap.get("list_cents"),
@@ -174,13 +174,13 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
                status, service, hours, pickup_at, service_start, service_end, pickup_address, dropoff_address,
                flight_number, passengers, large_bags, carry_ons, notes, preferences, remember_preferences,
                policy_version, refund_tiers, amount_cents, access_token_hash, review_flag, source, attribution,
-               instant, is_test, fare_cents, stars_spent, stars_cents, referral_code, referral_cents,
+               instant, is_test, fare_cents, standard_cents, stars_spent, stars_cents, referral_code, referral_cents,
                pickup_style, terminal, created_at, updated_at)
            VALUES (%(id)s, %(ref)s, %(quote)s, %(customer)s, %(name)s, %(email)s, %(phone)s, 'requested',
                %(service)s, %(hours)s, %(pickup_at)s, %(start)s, %(end)s, %(pickup)s, %(drop)s, %(flight)s,
                %(pax)s, %(bags)s, %(carry)s,
                %(notes)s, %(prefs)s, %(remember)s, %(policy)s, %(tiers)s, %(amount)s, %(token_hash)s, %(flag)s,
-               %(source)s, %(attribution)s, %(instant)s, %(is_test)s, %(fare)s, %(stars)s, %(stars_cents)s,
+               %(source)s, %(attribution)s, %(instant)s, %(is_test)s, %(fare)s, %(standard)s, %(stars)s, %(stars_cents)s,
                %(ref_code)s, %(ref_cents)s, %(style)s, %(terminal)s, %(now)s, %(now)s)
            RETURNING *""",
         {"id": booking_id, "token_hash": token_hash(token), "ref": ref, "quote": q["id"],
@@ -193,6 +193,7 @@ def create(conn: psycopg.Connection, *, quote_id, contact: Contact, trip: TripDe
          "amount": credits.amount_cents, "flag": _review_flag(q, preferences),
          "source": (source or "")[:120] or None, "attribution": Jsonb(attribution) if attribution else None,
          "instant": instant, "is_test": is_test, "fare": credits.fare_cents, "stars": credits.stars,
+         "standard": None if is_test else snap.get("standard_cents"),      # the owner's $1 test ride has no rate
          "style": style, "terminal": terminal,
          "stars_cents": credits.stars_cents, "ref_code": offer.referral_code if offer else None,      # kept with no discount too: the referrer earns
          "ref_cents": credits.referral_cents, "now": now}).fetchone()

@@ -1,12 +1,14 @@
 """The Pricing page's fare map: "From Your Town, All-In."
 
-New Jersey, New York and Connecticut, each with its main towns pinned. Choose a state (the map zooms to it) and where
-to — Newark, JFK or Midtown — and every pin shows the all-in fare from that town; a tap opens a card that pre-fills the
-reservation. Below the map, the same towns A to Z (on phones the map keeps the bigger towns, the list has them all).
+New Jersey, New York and Connecticut, each with its main towns pinned. Choose a state (the map zooms to it), where to —
+Newark, JFK or Midtown — and how many are riding, and every pin shows the all-in fare from that town for that party; a
+tap opens a card with both parties' fares that pre-fills the reservation. Below the map, the same towns A to Z, a column
+for each party (on phones the map keeps the bigger towns, the list has them all), and what the two fares are.
 
 Prices are the site's own, worked out at build time by the function every page and every quote uses
 (marketing/prices.py, which asks app.domain.pricing.journey_fare: the formula on the town's centre, with the launch
-offer): no price is typed in, and a price changed in data.PRICING changes here at the next deploy. A journey the site
+offer): no price is typed in, and a price changed in data.PRICING changes here at the next deploy. The parties are
+prices.parties(): with the Solo & Couples Rate switched off there is one, and the choice and its column go. A journey the site
 doesn't book online — a route the licences switched on in data.OPERATIONS["authority"] don't cover (from New Jersey, New
 York's suburbs or Connecticut to Newark, while those are off), or one quoted personally because it is so long — shows
 "On request" and its card opens Contact us. The launch offer is explained once on the page, in the Pricing page's lede
@@ -134,13 +136,13 @@ def _town(cat, name: str, lat: float, lon: float, state: str, area: str):
                  nyc=home.nyc, county=area)
 
 
-def fare(town, dest: str, now: datetime) -> list[int] | None:
-    """[regular, today] in dollars from the town's centre to the destination: the price every page and every quote
-    gives the journey (prices.journey); None where it is arranged on request (a route no licence switched on covers, or
-    one quoted personally)."""
+def fares(town, dest: str, now: datetime) -> dict[str, list[int]] | None:
+    """{party: [regular, today]} in dollars from the town's centre to the destination, for each of prices.parties(): the
+    price every page and every quote gives the journey (prices.journey); None where it is arranged on request (a route
+    no licence switched on covers, or one quoted personally)."""
     from . import prices
-    f = prices.journey(town, dest, now)
-    return [f.list_cents // 100, f.cents // 100] if f else None
+    found = {p.id: prices.journey(town, dest, now, small_party=p.small) for p in prices.parties()}
+    return {k: [f.list_cents // 100, f.cents // 100] for k, f in found.items()} if all(found.values()) else None
 
 
 def _frame(f: tuple[float, float, float, float]) -> list[float]:
@@ -151,13 +153,15 @@ def _frame(f: tuple[float, float, float, float]) -> list[float]:
 
 
 def map_data(now: datetime | None = None) -> dict:
-    """Everything the script draws: the towns with their fares, the destinations, each state's view and names."""
+    """Everything the script draws: the towns with their fares, the parties the fares are for, the destinations, each
+    state's view and names."""
     from app.domain.catalog import get_catalog
     from . import prices
     cat = get_catalog()
     now = now or prices.now()
     offer = prices.offer(now)
-    doc = {"states": {}, "dest": {}, "names": NAMES, "defaultTo": {}, "offerEnds": offer["ends"] if offer else None}
+    doc = {"states": {}, "dest": {}, "names": NAMES, "defaultTo": {}, "offerEnds": offer["ends"] if offer else None,
+           "parties": [{"id": p.id, "guests": p.guests, "range": [p.first, p.last]} for p in prices.parties()]}
     for code, (_, label, sub, lat, lon, glyph) in DEST.items():
         x, y = xy(lon, lat)
         doc["dest"][code] = {"label": label, "sub": sub, "x": round(x, 1), "y": round(y, 1), "glyph": glyph}
@@ -168,7 +172,7 @@ def map_data(now: datetime | None = None) -> dict:
             x, y = xy(lon, lat)
             pins.append({"name": name, "from": area, "x": round(x, 1), "y": round(y, 1), "pos": pos,
                          "minor": int(weight == "minor"), "key": int(weight == "key"), "desk": int(weight == "desk"),
-                         "fares": {to: fare(town, DEST[to][0], now) for to in DEST}})
+                         "fares": {to: fares(town, DEST[to][0], now) for to in DEST}})
         doc["defaultTo"][st] = next((to for to in PREFER[st] if any(p["fares"][to] for p in pins)), PREFER[st][0])
         labels = []
         for text, lat, lon, kind in LABELS[st]:
@@ -195,18 +199,46 @@ def _outlines() -> tuple[str, str]:
     return land, mesh
 
 
+def _choices(kind: str, label: str, items: list[tuple[str, str, bool]]) -> str:
+    """A row of choices, one picked (static/fare-map.js): `kind` names what is chosen ("to", "party"), `label` reads
+    before them, and each item is (value, its text as HTML, picked)."""
+    buttons = "".join(f'<button type="button" role="radio" data-{kind}="{value}" aria-checked="{str(on).lower()}">'
+                      f'{text}</button>' for value, text, on in items)
+    return (f'<div class="pm-pick" role="radiogroup" aria-labelledby="pm-{kind}-l">'
+            f'<span class="pm-pick-l" id="pm-{kind}-l">{label}</span>{buttons}</div>')
+
+
+def _notes(asks: bool) -> str:
+    """What the fares are, under the list: one line a party, then what every fare includes."""
+    from . import prices
+    rate = prices.rate_words()
+    rows = []
+    if rate:
+        small, standard = prices.parties()
+        rows = [(small.guests, f"Our {rate['name']}: a lower fare for {rate['covers']}, in the same Cadillac Escalade."),
+                (standard.guests, "The standard fare. It also applies to a smaller party with more large bags.")]
+    included = ("Tolls, congestion charges and gratuity are included. Fares are from the town’s center; your exact "
+                "address sets the final price when you reserve.")
+    if asks:
+        included += " Journeys marked On request we arrange personally: ask us and we will confirm a price."
+    rows.append(("Every fare", included))
+    return "".join(f"<div><dt>{e(term)}</dt><dd>{e(text)}</dd></div>" for term, text in rows)
+
+
 def section(version: str = "") -> str:
     """The section as it sits on the Pricing page (HTML)."""
+    from . import prices
     doc = map_data()
     land, mesh = _outlines()
     first = "NJ"
     to = doc["defaultTo"][first]
     states = "".join(f'<button type="button" role="tab" data-st="{st}" aria-selected="{str(st == first).lower()}">'
                      f'{e(name)}</button>' for st, name in NAMES.items())
-    dests = "".join(f'<button type="button" role="radio" data-to="{k}" aria-checked="{str(k == to).lower()}">'
-                    f'{e(v[1])}{f"<small>{e(v[2])}</small>" if k == "ewr" else ""}</button>' for k, v in DEST.items())
+    dests = _choices("to", "To", [(k, e(v[1]) + (f"<small>{e(v[2])}</small>" if k == "ewr" else ""), k == to)
+                                  for k, v in DEST.items()])
+    who = prices.parties()
+    guests = _choices("party", "For", [(p.id, e(p.guests), p is who[0]) for p in who]) if len(who) > 1 else ""
     asks = any(f is None for s in doc["states"].values() for p in s["pins"] for f in p["fares"].values())
-    ask_line = " Journeys marked On request we arrange personally: ask us and we will confirm a price." if asks else ""
     data_json = json.dumps(doc, separators=(",", ":")).replace("</", "<\\/")
     v = f"?v={version}" if version else ""
     return f"""
@@ -214,37 +246,33 @@ def section(version: str = "") -> str:
   <style>{_css()}</style>
   <div class="sec-head">
     <div><p class="kicker">Fares by town</p><h2 id="pm-h" class="h2">From Your Town, All-In.</h2></div>
-    <div class="sec-aside"><p>Choose your state and where you are headed. Every pin shows the fare from that town, tolls
-      and gratuity included.</p></div>
+    <div class="sec-aside"><p>Choose your state, where you are headed{" and how many are riding" if guests else ""}. The
+      map and the list below show your fare.</p></div>
   </div>
-  <div class="pm-bar">
-    <div class="pm-states" role="tablist" aria-label="State">{states}</div>
-    <div class="pm-to" role="radiogroup" aria-label="Destination"><span class="pm-to-l">To</span>{dests}</div>
+  <div class="pm-states" role="tablist" aria-label="State">{states}</div>
+  <div class="pm-bar">{dests}{guests}
     <p class="pm-asknote" id="pm-asknote" aria-live="polite" hidden></p>
   </div>
-  <div class="pm-body">
-    <div class="pm-map" id="pm-map">
-      <svg id="pm-svg" preserveAspectRatio="none" aria-hidden="true">
-        <defs><filter id="pm-lift" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-          <feDropShadow id="pm-sh" dx="0" dy="3" stdDeviation="6" flood-color="#101219" flood-opacity=".13"/></filter></defs>
-        <rect class="water" x="-60000" y="-60000" width="120000" height="120000"/>
-        <g id="pm-land">{land}</g>
-        <g id="pm-mesh">{mesh}</g>
-        <g id="pm-arcs"></g>
-      </svg>
-      <svg id="pm-leads" aria-hidden="true"></svg>
-      <div id="pm-geo"></div>
-      <div id="pm-dests"></div>
-      <div id="pm-pins"></div>
-      <div class="pm-pop" id="pm-pop" role="dialog" aria-label="Fare" hidden></div>
-    </div>
-    <div class="pm-side">
-      <p class="kicker" id="pm-cap"></p>
-      <ol class="pm-list" id="pm-list"></ol>
-    </div>
+  <div class="pm-map" id="pm-map">
+    <svg id="pm-svg" preserveAspectRatio="none" aria-hidden="true">
+      <defs><filter id="pm-lift" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feDropShadow id="pm-sh" dx="0" dy="3" stdDeviation="6" flood-color="#101219" flood-opacity=".13"/></filter></defs>
+      <rect class="water" x="-60000" y="-60000" width="120000" height="120000"/>
+      <g id="pm-land">{land}</g>
+      <g id="pm-mesh">{mesh}</g>
+      <g id="pm-arcs"></g>
+    </svg>
+    <svg id="pm-leads" aria-hidden="true"></svg>
+    <div id="pm-geo"></div>
+    <div id="pm-dests"></div>
+    <div id="pm-pins"></div>
+    <div class="pm-pop" id="pm-pop" role="dialog" aria-label="Fare" hidden></div>
   </div>
-  <p class="pm-note">Each fare is from the town's centre and includes tolls, congestion charges and
-    gratuity; your exact address sets the final price when you reserve.{ask_line}</p>
+  <div class="pm-side">
+    <h3 class="kicker" id="pm-cap"></h3>
+    <div class="pm-list" id="pm-list"></div>
+    <dl class="pm-notes">{_notes(asks)}</dl>
+  </div>
   <script id="pm-data" type="application/json">{data_json}</script>
   <script src="/static/fare-map.js{v}" defer></script>
 </section>"""

@@ -25,6 +25,7 @@
   {% if b.service == 'hourly' and b.hours %}<div class="row"><span>Booked</span><b>{{ '%g'|format(b.hours|float) }} hours</b></div>{% endif %}
   <div class="row"><span>Rider</span><b>{{ b.contact_name }} · <a href="tel:{{ b.contact_phone }}">{{ b.contact_phone }}</a></b></div>
   <div class="row"><span>Party</span><b>{{ b.passengers }} guests · {{ b.large_bags }} large · {{ b.carry_ons }} carry-on{% if b.flight_number %} · {{ b.flight_number }}{% endif %}</b></div>
+  {% if b.rate %}<div class="row"><span>Rate</span><b>{{ b.rate.name }}. {{ b.rate.detail }}</b></div>{% endif %}
   <div class="row"><span>Car blocked</span><b>{{ b.service_start|et('%-I:%M %p') }} – {{ b.service_end|et('%-I:%M %p') }}</b></div>
   {% if b.notes %}<div class="row"><span>Notes</span><b>{{ b.notes }}</b></div>{% endif %}
   {% if b.checklist %}<details><summary>Cabin checklist</summary><ul class="check">{% for i in b.checklist %}<li>{{ i }}</li>{% endfor %}</ul></details>{% endif %}

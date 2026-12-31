@@ -120,7 +120,7 @@ def test_rider_cancels_for_part_of_the_fare(story):
     _two_step_terms(story)
     jordan = story.rider()
     jordan.reserve()
-    assert "Free cancellation up to 48 hours before pickup" in jordan.on_stripe()["terms"]
+    assert "Free cancellation until 48 hours before pickup" in jordan.on_stripe()["terms"]
     jordan.pay()
     story.tick()
     b = story.booking()

@@ -6,6 +6,10 @@ change (E2E_UPDATE=emails).
     quoted(HOME, "jfk")        # what the card asks on the stage's clock: the regular price less the introductory offer
     shown(24500), money(24500) # "$245" as the card shows it; "$245.00" as Stripe, the trip page and emails show it
 
+A price is what a party of two with two bags pays, the stories' usual one (actors.py): the Solo & Couples Rate
+(data.PRICING["small_party"]). A story with a larger party asks for the standard price: quoted(HOME, "jfk",
+small_party=False).
+
 A journey's ends are written as a rider types them in the address box ("12 Prospect Ave, Hackensack, NJ", "jfk",
 "manhattan") and priced as the place the box takes them for (place); "bergen" is the area list's Bergen County.
 
@@ -45,11 +49,12 @@ def place(typed: str) -> Place:
     return CAT.places[match["code"]]
 
 
-def listed(origin: str, destination: str) -> int:
-    """The journey's regular price in cents: the formula's price (rates.journey: the formula x the area's level + the
-    tolls, rounded up to $5) as data.PRICING["introductory"]["formula_gives"] makes it the regular price
+def listed(origin: str, destination: str, *, small_party: bool = True) -> int:
+    """The journey's regular price in cents: the formula's price for the party (rates.journey: the formula x the area's
+    level + the tolls, rounded up to $5; or a small party's, off the same figures) as data.PRICING["introductory"]["formula_gives"] makes it the regular price
     (rates.regular_cents)."""
-    return rates.regular_cents(CAT, rates.journey(CAT, place(origin), place(destination)).cents)
+    est = rates.journey(CAT, place(origin), place(destination))
+    return rates.regular_cents(CAT, est.small_party_cents if small_party else est.cents)
 
 
 def offered(list_cents: int, at: datetime = START) -> int:
@@ -57,9 +62,9 @@ def offered(list_cents: int, at: datetime = START) -> int:
     return rates.introductory(CAT, list_cents, at)[0]
 
 
-def quoted(origin: str, destination: str, at: datetime = START) -> int:
+def quoted(origin: str, destination: str, at: datetime = START, *, small_party: bool = True) -> int:
     """What the card asks for the journey when booked at `at` (the stage's clock unless a story moves it)."""
-    return offered(listed(origin, destination), at)
+    return offered(listed(origin, destination, small_party=small_party), at)
 
 
 def hourly(hours: float, at: datetime = START) -> int:
@@ -90,8 +95,10 @@ def ride(origin: str, dropoff: str, *stops: str, courtesy: tuple[str, ...] = (),
 
 def changed(fare_cents: int, before: rc.Ride, after: rc.Ride, *, courtesy_available: bool = True,
             at: datetime = START) -> rc.Price:
-    """What changing `before` into `after` costs on a fare of `fare_cents` (ride_changes.price, the site's own rule)."""
-    return rc.price(CAT, data.RIDE_CHANGES, before, after, fare_cents=fare_cents,
+    """What changing `before` into `after` costs on a fare of `fare_cents` (ride_changes.price, the site's own rule): a
+    transfer booked for the stories' usual party, so with the standard fare kept beside it."""
+    standard = rc.fresh(CAT, before.route_places(), at) if before.service == "transfer" else None
+    return rc.price(CAT, data.RIDE_CHANGES, before, after, fare_cents=fare_cents, standard_cents=standard,
                     courtesy_available=courtesy_available, now=at)
 
 

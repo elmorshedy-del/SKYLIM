@@ -15,6 +15,7 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
 | The minimum fare, for prices and Stars alike | `"tariff"` → `"minimum_cents"` | `15000` is $150 |
 | The premium for New York outside the city and Connecticut | `"tariff"` → `"suburb_premium"` → `"factor"` | `1.25` is +25%, `1.0` none |
 | Point-to-point prices | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts | the comments beside them say what each does |
+| The price for 1–2 guests (the Solo & Couples Rate): who it is for, its name, how far below Uber's SUV its sedan is taken to be | `"small_party"` | `None` switches it off everywhere: one price for every party |
 | The hourly rate | `"hourly_cents"`, `"hourly_min_hours"` | `15000` is $150 an hour |
 | The introductory discount | `"introductory"`: `"percent_off"`, `"ends_local"`, `"label"`, `"active"` | `"active": False` ends it at once |
 | Whether the formula gives today's price or the regular one | `"introductory"` → `"formula_gives"` | `"today"`: clients pay the formula's price while the offer runs, the regular price is above it; `"regular"`: the offer is taken off the formula's price |
@@ -40,19 +41,49 @@ that fail, and they are updated in the same change. Pictures and emails that sho
 the test request's `Approve:` line.
 
 **Where the code is** (for a developer):
-- `app/domain/rates.py`: the formula (`journey`, `market_cents`), `minimum_cents`, `current_offer`, `introductory`,
+- `app/domain/rates.py`: Uber's typical price (`uber_fare_cents`), our standard price from it (`market_cents`), a small
+  party's (`small_party_cents`), both on a `journey`, `minimum_cents`, `current_offer`, `introductory`,
   `regular_cents` (the regular price from the formula's).
 - `app/domain/pricing.py`: the price a client sees, `journey_fare`, `hourly_fare`, and a reservation's quote,
   `decide_quote`, on the same rules: `licensed` (a licence switched on in `data.OPERATIONS["authority"]` covers the
   route), `quoted_personally` (too long to price instantly), `with_offer` (the regular price and the introductory
   offer), `hours_fare` (a ride by the hour: its hours times the hourly rate, regular and today's).
+- The Solo & Couples Rate is one fact: a fare at that rate always has the ride's standard fare beside it
+  (`standard_cents`, on the quote and in `bookings`; empty on every other fare). `pricing.fits_small_party` says who
+  travels at it; `pricing.small_party_note` turns the two fares into the words the booking card, the emails, the trip
+  page and the dashboard show; `ride_changes.price` keeps a ride at the rate it was booked at.
 - `marketing/prices.py`: the only place the built pages get a price or the offer from; it adds the moment the pages
   are built and the offer's wording.
 - `tests/test_one_price.py` keeps it that way: a page shows what a quote charges, a town's fare on the map is the
   quote from that town, one minimum serves prices and Stars, a route no licence covers is on request everywhere, a
   price or a discount changed in data.PRICING reaches every page, and no page works a price out on its own.
+- `tests/test_small_party.py` holds the Solo & Couples Rate, from the rule to a changed ride, and switched off.
 
 ---
+
+## December 30, 2026: a lower price for 1–2 guests (the Solo & Couples Rate)
+
+- **Why:** every price was measured against Uber's SUV, while one or two riders compare with Uber's sedan. They get a
+  price between the two for the same Escalade: above Uber's sedan, because the car is better, and below the SUV price
+  they didn't ask for.
+- **The rule, the same everywhere:** halfway between Uber's sedan price and our own price, up to the next $5; never
+  under the $150 minimum, never above our own price. Uber's sedan is taken as 85% of Uber's SUV (three trips the
+  owner read both cars on: 84%, 86% and 86%); Uber's SUV is the formula, tolls included, without our
+  25% for Long Island, Westchester, the Hudson Valley and Connecticut.
+- **Who:** point to point, 1–2 guests with up to 2 large bags (carry-ons don't count). 3–6 guests, or more large bags,
+  pay exactly what they did. Rides by the hour are unchanged: one rate for up to 6.
+- **What it does to prices** (before → 1–2 guests; 3–6 guests keep the first): Hackensack–JFK $245 → $230,
+  Montclair–JFK $290 → $270, Princeton–JFK $415 → $385, Huntington–JFK $185 → $160, Greenwich–JFK $220 → $185,
+  Westport–Midtown $260 → $220. About 7% less in New Jersey, 15% on Long Island, in Westchester and in Connecticut.
+  Trips at the $150 minimum are the same for everyone, and nothing is said about a rate on them.
+- **On the site:** the Pricing page's map has a choice, 1–2 guests or 3–6, and its list a column for each. "From" prices
+  on the other pages are the 1–2 guest price, and each page says so once. The booking card, the emails, the trip page
+  and the dashboard name the rate, whom it covers and what a larger party pays. The Terms say the difference is due if
+  more guests or large bags travel; the FAQ has a question on it.
+- **Changing a ride** keeps it at the rate it was booked at. Rides booked before this are at the standard fare.
+- **Database:** `migrations/015_standard_fare.sql` adds `bookings.standard_cents` (empty for every ride until now).
+- **To undo:** `"small_party": None` in `data.PRICING`, then deploy: one price, and every mention of the rate goes.
+  Rides already booked at it keep their fare.
 
 ## December 29, 2026: the New York City page says today's hourly price in its text
 

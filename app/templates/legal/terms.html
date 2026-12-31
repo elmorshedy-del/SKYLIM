@@ -10,7 +10,8 @@
 </ol>
 <h2>Fares and Payment</h2>
 <p>Your quoted fare includes applicable tolls, congestion charges, airport parking and gratuity. Complimentary waiting time is {{ policy.wait_included_min }} minutes for standard pickups and {{ policy.airport_wait_min }} minutes for airport pickups.</p>
-<p>If the fare for an individually arranged trip changes before payment, we will explain the revised amount for your approval. Payments are processed through Stripe. Installment payments through Klarna are subject to Klarna's eligibility criteria and terms.</p>
+{% if rate %}<p>Point-to-point fares depend on the number of guests and large bags you book. The {{ rate.name }} is for {{ rate.covers }}. If more guests or large bags travel than that, the standard fare for the same trip applies and the difference is due. Contact us before your trip if your party changes.</p>
+{% endif %}<p>If the fare for an individually arranged trip changes before payment, we will explain the revised amount for your approval. Payments are processed through Stripe. Installment payments through Klarna are subject to Klarna's eligibility criteria and terms.</p>
 <h2>Changes to a Reservation</h2>
 <p>Eligible itinerary changes can be made through your private trip page at least {% if policy.change_notice_min % 60 == 0 %}{{ policy.change_notice_min // 60 }} hours{% else %}{{ policy.change_notice_min }} minutes{% endif %} before pickup. Changes are subject to availability; any revised fare is shown before you confirm, and only the difference is charged or refunded. One nearby stop per ride is complimentary. Contact us directly to change your pickup time or request a change after the online deadline.</p>
 <h2>Cancellation and Refunds</h2>

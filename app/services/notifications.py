@@ -27,6 +27,8 @@ import data
 from ..config import LOCAL_TZ, Settings, get_settings
 from ..domain import meeting
 from ..domain.cancellation import CancellationPolicy
+from ..domain.catalog import get_catalog
+from ..domain.pricing import small_party_note
 from ..domain.rewards import dollars
 from ..security import make_stars_token, trip_token
 from . import email_html
@@ -71,6 +73,11 @@ def party(b: dict) -> str:
     return " · ".join(parts)
 
 
+def rate_note(b: dict) -> dict | None:
+    """What a ride booked at the Solo & Couples Rate covers and what a larger party pays ({name, detail}), or None."""
+    return small_party_note(get_catalog(), b.get("fare_cents"), b.get("standard_cents"))
+
+
 def stop_lines(b: dict) -> list[str]:
     """The stops on the way, in order, as the rider gave them."""
     return [s["address"] for s in b.get("stops") or []]
@@ -92,6 +99,8 @@ def summary_rows(b: dict) -> list[tuple[str, str]]:
     if b.get("service") == "hourly" and b.get("hours"):
         rows.append(("Booked", f"{float(b['hours']):g} hours"))
     rows.append(("Guests", party(b)))
+    if rate := rate_note(b):
+        rows.append(("Rate", f"{rate['name']}. {rate['detail']}"))
     if not (b.get("stars_cents") or b.get("referral_cents")):
         return rows + [("Price", f"{money(b['amount_cents'])} all-in")]
     rows.append(("Fare", f"{money(b.get('fare_cents') or b['amount_cents'])} all-in"))
@@ -419,8 +428,8 @@ def _sample(conn: psycopg.Connection, key: str, now: datetime) -> tuple[dict, di
     b = {"id": SAMPLE_ID, "ref": "CL-7KQ2MX", "contact_name": "Jordan Avery", "contact_email": "jordan@example.com",
          "contact_phone": "+1 (201) 555-0134", "pickup_at": pickup, "pickup_address": "12 Prospect Ave, Hackensack NJ",
          "dropoff_address": "JFK Terminal 4", "passengers": 2, "large_bags": 2, "carry_ons": 0, "amount_cents": 29000,
-         "fare_cents": 29000, "stars_cents": 0, "referral_cents": 0, "stars_spent": 0, "service": "transfer",
-         "hours": None, "stops": [], "pickup_style": None, "terminal": None, "status": "confirmed",
+         "fare_cents": 29000, "standard_cents": 31000, "stars_cents": 0, "referral_cents": 0, "stars_spent": 0,
+         "service": "transfer", "hours": None, "stops": [], "pickup_style": None, "terminal": None, "status": "confirmed",
          "flight_number": "B6 1234", "notes": "A child seat, please.", "review_flag": None,
          "price_adjust_reason": "Your returning-client rate.", "cancel_reason": "Plans changed.",
          "service_end": pickup + timedelta(hours=2, minutes=10), "quote_id": None,

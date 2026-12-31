@@ -28,7 +28,8 @@ def test_quote_api_prices_on_server(client):
     q = r.json()
     cat = get_catalog()
     est = rates.journey(cat, cat.places["bergen"], cat.places["jfk"])
-    list_cents = rates.regular_cents(cat, est.cents)
+    # two guests with two bags: the Solo & Couples Rate (tests/test_small_party.py)
+    list_cents = rates.regular_cents(cat, est.small_party_cents)
     assert q["list_amount_cents"] == list_cents
     # the introductory offer, while it runs, discounts from the regular price: its percentage, rounded down to $5;
     # while the formula gives today's price (data.PRICING["introductory"]["formula_gives"]), it lands on the formula's
@@ -37,7 +38,7 @@ def test_quote_api_prices_on_server(client):
         assert q["offer"]["off_cents"] == list_cents - q["amount_cents"] > 0
         assert q["amount_cents"] <= list_cents * (100 - q["offer"]["percent_off"]) / 100
         if cat.params["introductory"].get("formula_gives") == "today":
-            assert q["amount_cents"] == est.cents
+            assert q["amount_cents"] == est.small_party_cents
     else:
         assert q["amount_cents"] == list_cents
     assert q["bookable"] and q["availability"] == "available"

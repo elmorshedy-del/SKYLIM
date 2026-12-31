@@ -152,6 +152,7 @@ def quote_panel(preset: tuple[str, str] = ("", "")) -> str:
           <p class="result-route" id="r-route"></p>
           <p class="result-price num"><span id="r-price"></span> <s class="was" id="r-was"></s></p>
           <p class="offer" id="r-offer" hidden></p>
+          <p class="rate" id="r-rate" hidden><b></b> <span></span></p>
           <p class="result-meta" id="r-meta"></p>
           <ul class="result-msgs" id="r-msgs"></ul>
           <div class="alts" id="r-alts"></div>
@@ -390,9 +391,16 @@ def offer_note(pairs=(), *, hourly: bool = False) -> str:
     return f' <span data-offer-note{_offer_attr(offer)}>{e(prices.offer_sentence(offer))}</span>'
 
 
+def from_note() -> str:
+    """Whom the "from" prices beside it are for (HTML), after a sentence; '' while every party pays the same."""
+    line = prices.from_line()
+    return f" {e(line)}" if line else ""
+
+
 def price_tag(origin: str, destination: str) -> str:
-    """'from $X' markup for a journey, with the launch offer if one is running; '' if not instantly priced."""
-    fare = prices.journey(origin, destination)
+    """'from $X' markup for a journey (prices.lowest), with the launch offer if one is running; '' if not instantly
+    priced. The page says once whom "from" is for (from_note)."""
+    fare = prices.lowest(origin, destination)
     if not fare:
         return ""
     return f'<span class="jr-p"{_offer_attr(fare.offer)}><small>from</small>{_offer_price(fare)}</span>'
@@ -428,7 +436,8 @@ def fares() -> str:
     return f"""<div class="hourly-card">
       <p class="kicker">By the hour</p>
       <p class="hourly-price num"{_offer_attr(hour.offer)}>{_offer_price(hour)}<span>/hour</span></p>
-      <p>All-inclusive, {P['hourly_min_hours']}-hour minimum. Your chauffeur stays with you between appointments.</p>
+      <p>All-inclusive, {P['hourly_min_hours']}-hour minimum, one rate for up to {data.VEHICLE['max_passengers']} guests.
+        Your chauffeur stays with you between appointments.</p>
       <a class="btn btn-dark" href="#reserve" data-service="hourly" data-track="hourly_cta">Reserve by the hour</a>
     </div>"""
 

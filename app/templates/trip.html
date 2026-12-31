@@ -121,6 +121,7 @@
   <div class="row"><span>To</span><b>{{ trip.dropoff_address }}</b></div>
   {% if trip.service == 'hourly' and trip.hours %}<div class="row"><span>Booked</span><b>{{ '%g'|format(trip.hours) }} hours</b></div>{% endif %}
   <div class="row"><span>Guests</span><b>{{ trip.passengers }} · {{ trip.large_bags }} large · {{ trip.carry_ons }} carry-on</b></div>
+  {% if trip.rate %}<div class="row"><span>Rate</span><b>{{ trip.rate.name }}. {{ trip.rate.detail }}</b></div>{% endif %}
   {% if trip.flight_number %}<div class="row"><span>Flight</span><b>{{ trip.flight_number }}</b></div>{% endif %}
   {{ price_rows(trip) }}
   <div class="actions"><a class="btn" href="/trip/{{ token }}/calendar.ics">Add to calendar</a></div>

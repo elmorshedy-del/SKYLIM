@@ -112,7 +112,7 @@ def test_terms_change_while_a_rider_is_booking(story):
     jordan.win.snap("terms-just-changed")
     jordan.review()
     jordan.send()
-    assert "Free cancellation up to 48 hours before pickup" in jordan.on_stripe()["terms"]
+    assert "Free cancellation until 48 hours before pickup" in jordan.on_stripe()["terms"]
     jordan.pay()
     story.tick()
     story.mail.one("confirmed").says_text(f"by Mon Nov 23, 2026 at 6:30 AM ET: full refund ({money(FARE)})",

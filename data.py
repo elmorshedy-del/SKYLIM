@@ -428,6 +428,16 @@ PRICING = {
         "suburb_premium": {"factor": 1.25, "states": ["NY", "CT"]},   # December 16, 2026 — owner's decision
         "minimum_cents": 15000,                                          # December 16, 2026 — owner's decision
     },
+    # The Solo & Couples Rate: a small party's lower price, point to point, in the same Escalade (December 30, 2026 —
+    # owner's decision). The tariff above follows Uber's Premier SUV; one or two people would order Uber's sedan
+    # (Premier), so theirs sits halfway between that sedan's price and our own (rates.small_party_cents):
+    #     (uber_sedan_ratio x Uber's SUV price, tolls included + our price) / 2, rounded up to $5,
+    #     never below the minimum above, never above our price.
+    # uber_sedan_ratio: Uber's Premier over its Premier SUV on the owner's readings showing both (16%, 14% and 14%
+    # cheaper, December 28-29, 2026). It applies to parties of up to max_guests with up to max_large_bags; everyone
+    # else, and rides by the hour, pay the standard price. The pages, the quote, the emails and ride changes all read
+    # it from here: None switches it off everywhere. docs/PRICE-CHANGES.md, December 30.
+    "small_party": {"name": "Solo & Couples Rate", "max_guests": 2, "max_large_bags": 2, "uber_sedan_ratio": 0.85},
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
     # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.
     "uber_benchmark": {
@@ -723,6 +733,10 @@ FAQS = [
     ("What is included in my fare?",
      "Your quoted fare includes tolls, applicable congestion charges, airport parking and gratuity. "
      "There is no surge pricing. Your confirmed fare applies to the booked itinerary."),
+    ("Does my fare depend on how many guests are riding?",
+     "Yes, for a journey from one place to another. The {small_party_name} is a lower fare for {small_party_covers}. "
+     "{larger_party}, or a smaller party with more large bags, travel at our standard fare. Everyone rides in the same "
+     "Cadillac Escalade. Hourly reservations are one rate for up to {max_guests} guests."),
     ("What vehicle will I travel in?",
      "Every Celeste ride is in a Cadillac Escalade with individual second-row captain’s chairs, a panoramic sunroof, "
      "high-speed Wi-Fi and complimentary refreshments. The vehicle seats up to six passengers."),

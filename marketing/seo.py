@@ -21,7 +21,8 @@ import landing_pages
 from app.domain.catalog import get_catalog
 
 from . import policy_text
-from .prices import hourly as hourly_price, hourly_words, journey as journey_price, money, offer_line
+from .prices import hourly as hourly_price, hourly_words, journey as journey_price, lowest, money, offer_line, \
+    parties, rate_words
 
 ROOT = Path(__file__).resolve().parent.parent
 LASTMOD_FILE = ROOT / "seo_lastmod.json"
@@ -38,11 +39,15 @@ STATES = {"NJ": "New Jersey", "NY": "New York", "CT": "Connecticut", "PA": "Penn
 # ------------------------------------------------------------------ prices in copy
 # Prices come from marketing/prices.py (journey_price, money), the one place every page gets them from. Copy always
 # quotes the regular price (Fare.list_cents). The launch offer is shown beside struck-through prices, and in words,
-# with its last day, where copy says {hourly_today} or {offer_line}.
+# with its last day, where copy says {hourly_today} or {offer_line}. A journey in copy is always "from" a price: the
+# least it costs (lowest).
+RATE_TOKEN = "{small_party_name}"       # copy about the Solo & Couples Rate names it
+
+
 def fill(text: str) -> str:
     """Replace price tokens in copy with live figures (see landing_pages.py)."""
     def journey(m: re.Match) -> str:
-        fare = journey_price(m.group(1), m.group(2))
+        fare = lowest(m.group(1), m.group(2))
         return money(fare.list_cents) if fare else "a price on request"
     text = re.sub(r"\{([a-z-]+)>([a-z-]+)\}", journey, text)
     p = data.PRICING
@@ -52,6 +57,10 @@ def fill(text: str) -> str:
                 .replace(" {offer_line}", f" {offer_line()}".rstrip())
                 .replace("{hourly}", money(hourly_price().list_cents))
                 .replace("{change_notice}", words)
+                .replace(RATE_TOKEN, rate_words().get("name", ""))
+                .replace("{small_party_covers}", rate_words().get("covers", ""))
+                .replace("{larger_party}", rate_words().get("larger", ""))
+                .replace("{max_guests}", str(data.VEHICLE["max_passengers"]))
                 .replace("{hourly_min}", str(p["hourly_min_hours"]))
                 .replace("{airport_wait}", str(p["airport_wait_min"]))
                 .replace("{cancellation}", policy_text.DEFAULT.details()))   # swapped for the policy in force
@@ -91,7 +100,7 @@ def _offers(pairs) -> list[dict]:
     cat = get_catalog()
     out = []
     for a, b in pairs:
-        fare = journey_price(a, b)
+        fare = lowest(a, b)                      # as the page shows it: "from"
         if fare:
             out.append({"@type": "Offer", "name": f"{cat.places[a].name} to {cat.places[b].name}",
                         "price": f"{fare.list_cents / 100:.2f}", "priceCurrency": "USD"})
@@ -212,7 +221,7 @@ def head_meta(title: str = TITLE, description: str = DESCRIPTION, path: str = "/
 
 # ------------------------------------------------------------------ files for crawlers
 def pricing_md() -> str:
-    cat = get_catalog()
+    cat, who, rate = get_catalog(), parties(), rate_words()
     status = "approved" if data.PRICING["approved"] else "estimates, confirmed before payment"
     lines = [
         f"# {data.BRAND['name']} — {data.BRAND['descriptor']}", "",
@@ -223,13 +232,15 @@ def pricing_md() -> str:
         "", f"- **By the Hour:** {money(hourly_price().list_cents)} per hour, gratuity included, "
         f"{data.PRICING['hourly_min_hours']}-hour minimum.",
         "- **Point to Point:** one fixed, all-inclusive price per journey, set by its road miles, no surge; an "
-        f"airport pickup includes waiting time and parking. Instant quote at {SITE}/#reserve", "",
+        f"airport pickup includes waiting time and parking. Instant quote at {SITE}/#reserve",
+        *([f"- **{rate['name']}:** a lower point-to-point price for {rate['covers']}, in the same Cadillac "
+           "Escalade."] if rate else []), "",
         "## Popular journeys (one way)", "",
-        "| Journey | From |", "|---|---|"]
+        f"| Journey | {' | '.join(p.guests for p in who)} |", "|---|" + "---|" * len(who)]
     for a, b in data.POPULAR_JOURNEYS:
-        fare = journey_price(a, b)
+        fares = [journey_price(a, b, small_party=p.small) for p in who]
         lines.append(f"| {cat.places[a].name} → {cat.places[b].name} | "
-                     f"{money(fare.list_cents) if fare else 'on request'} |")
+                     f"{' | '.join(money(f.list_cents) if f else 'on request' for f in fares)} |")
     lines += ["", "## Pages", ""]
     lines += [f"- [{p['link']}]({SITE}{p['path']})" for p in landing_pages.MENU_PAGES + landing_pages.PAGES]
     lines += ["", "Service area: New Jersey, New York City, Westchester, Long Island, Fairfield County (CT) and "

@@ -18,7 +18,7 @@ from ..domain.preferences import JourneyPreferences
 from ..domain.status import ACTIVE_TRIP, Status, label_for
 from ..errors import AppError, NotFound, Unavailable
 from ..services import bookings, money, payments, policy, rewards, ride_changes, tracking
-from ..services.notifications import meeting_line, refund_share, stop_lines, trip_url
+from ..services.notifications import meeting_line, rate_note, refund_share, stop_lines, trip_url
 from .deps import TEMPLATES, clock, rate_limit, within_limit
 
 router = APIRouter(tags=["trips"])
@@ -83,7 +83,7 @@ def _view(conn, b: dict, now: datetime) -> dict:
         "dropoff_address": b["dropoff_address"], "stops": stop_lines(b), "meeting": meeting_line(b),
         "service": b["service"], "hours": float(b["hours"]) if b["hours"] is not None else None,
         "passengers": b["passengers"], "large_bags": b["large_bags"],
-        "carry_ons": b["carry_ons"],
+        "carry_ons": b["carry_ons"], "rate": rate_note(b),
         "flight_number": b["flight_number"], "amount_cents": b["amount_cents"],
         "fare_cents": b["fare_cents"], "stars_cents": b["stars_cents"], "stars_spent": b["stars_spent"],
         "referral_cents": b["referral_cents"],

@@ -1,7 +1,7 @@
 """What a ride change costs (docs/RIDE-CHANGES.md): one revised total, and only the difference moves.
 
 Both versions of the ride are priced side by side with the same formula — on the passenger road miles through every
-place (rates.market_cents: airport amount, shore factor and the journey's tolls included) — and only the difference
+place (market: airport amount, shore factor and the journey's tolls included) — and only the difference
 is applied to the fare the rider agreed, P:
 
     revised = max(P + (M(new) - M(old)), 0), and never more than booking the changed ride new today
@@ -13,6 +13,10 @@ One nearby stop per ride is on us (the courtesy stop): exactly one stop added an
 changed, at most RIDE_CHANGES["courtesy"] extra miles and minutes (its short curbside dwell included), measured from
 the zone points the fares are built on. A courtesy stop stays out of the pricing of every later change, so keeping
 it never costs and removing it gives nothing back; removed before pickup, the courtesy is free again.
+
+A ride keeps the rate it was booked at. One at the Solo & Couples Rate carries its standard fare beside its own
+(standard_cents, domain/pricing.py): both versions of the ride are then priced at that rate, and the standard fare
+moves by the same rule at the standard price.
 
 By the hour, stops and the drop-off are within the booked time; extra time is sold in 30-minute steps at the rate
 the ride was booked at (its fare over its hours).
@@ -69,6 +73,7 @@ class Price:
     old_cents: int
     new_cents: int
     rule: str                         # no_change | courtesy | formula | hourly
+    standard_cents: Optional[int] = None     # the changed ride's standard fare, where it is at the Solo & Couples Rate
     courtesy: bool = False
     detail: dict = field(default_factory=dict)
 
@@ -92,21 +97,19 @@ def drive(cat: Catalog, codes: list[str]) -> tuple[float, float]:
     return rates.route_road_miles(cat, places), minutes
 
 
-def _market_cents(cat: Catalog, codes: list[str]) -> float:
-    """The formula on the passenger road miles through every place (rates.market_cents), not rounded."""
+def market(cat: Catalog, codes: list[str], *, small_party: bool = False) -> int:
+    """M: the ride's price on the passenger road miles through every place, rounded up to $5 like every fare — the
+    formula's (rates.market_cents), or a small party's (rates.small_party_cents)."""
     places = _places(cat, codes)
-    return rates.market_cents(cat, places, rates.route_road_miles(cat, places))
+    miles = rates.route_road_miles(cat, places)
+    return (rates.small_party_cents(cat, places, miles) if small_party
+            else rates.up5(rates.market_cents(cat, places, miles)))
 
 
-def market(cat: Catalog, codes: list[str]) -> int:
-    """M: the formula's price for the ride, rounded up to $5 like every fare."""
-    return rates.up5(_market_cents(cat, codes))
-
-
-def fresh(cat: Catalog, codes: list[str], now: datetime) -> int:
-    """What the ride would cost reserved new today: the formula rounded up to $5, as a new reservation is priced
-    (pricing.with_offer: its regular price, with today's introductory offer taken off if one runs)."""
-    return with_offer(cat, market(cat, codes), now).cents
+def fresh(cat: Catalog, codes: list[str], now: datetime, *, small_party: bool = False) -> int:
+    """What the ride would cost reserved new today (market), as a new reservation is priced (pricing.with_offer: its
+    regular price, with today's introductory offer taken off if one runs)."""
+    return with_offer(cat, market(cat, codes, small_party=small_party), now).cents
 
 
 def hourly_rate(cat: Catalog, fare_cents: int, hours: float) -> int:
@@ -146,33 +149,43 @@ def _priced(ride: Ride) -> list[str]:
     return [ride.origin, *(s.place for s in ride.stops if not s.courtesy), ride.end_place]
 
 
+def _revised(cat: Catalog, old: list[str], new: list[str], p: int, now: datetime, *,
+             small_party: bool) -> tuple[int, dict]:
+    """A fare of `p` after the route changes from `old` to `new`, at one rate, and how it was worked out."""
+    m_old, m_new = (market(cat, codes, small_party=small_party) for codes in (old, new))
+    revised = max(p + (m_new - m_old), 0)
+    # Never more than booking the changed ride new today (keeping any premium the owner set on the fare), so a
+    # change is never a reason to cancel and reserve again.
+    old_today, new_today = (fresh(cat, codes, now, small_party=small_party) for codes in (old, new))
+    cap = new_today + max(0, p - old_today)
+    return min(revised, cap), {"market_old": m_old, "market_new": m_new, "new_today": new_today,
+                               "old_today": old_today, "capped": cap < revised}
+
+
 def price(cat: Catalog, rules: dict, before: Ride, after: Ride, *, fare_cents: int, courtesy_available: bool,
-          now: datetime) -> Price:
-    """The revised fare for changing `before` into `after`, on the fare agreed (P = fare_cents)."""
+          now: datetime, standard_cents: Optional[int] = None) -> Price:
+    """The revised fare for changing `before` into `after`, on the fare agreed (P = fare_cents). `standard_cents`: the
+    ride's standard fare where it was booked at the Solo & Couples Rate, None at the standard one."""
     p = fare_cents
     if before.service == "hourly":
         extra = float(after.hours or 0) - float(before.hours or 0)
         if extra <= 0:
-            return Price(p, p, "no_change")
+            return Price(p, p, "no_change", standard_cents)
         rate = hourly_rate(cat, p, before.hours or 0)
         add = round(rate * extra)
         return Price(p, p + add, "hourly", detail={"rate_cents": rate, "extra_hours": extra})
     if not route_changed(before, after):
-        return Price(p, p, "no_change")
+        return Price(p, p, "no_change", standard_cents)
     added = added_stop(before, after)
     if added is not None and courtesy_available:
         ok, how = courtesy_fits(cat, rules["courtesy"], before, after)
         if ok:
-            return Price(p, p, "courtesy", courtesy=True, detail=how)
-    old_codes, new_codes = _priced(before), _priced(after)
-    m_old, m_new = market(cat, old_codes), market(cat, new_codes)
-    revised = max(p + (m_new - m_old), 0)
-    # Never more than booking the changed ride new today (keeping any premium the owner set on the fare), so a
-    # change is never a reason to cancel and reserve again.
-    new_today, old_today = fresh(cat, new_codes, now), fresh(cat, old_codes, now)
-    cap = new_today + max(0, p - old_today)
-    return Price(p, min(revised, cap), "formula", detail={
-        "market_old": m_old, "market_new": m_new, "new_today": new_today, "old_today": old_today, "capped": cap < revised})
+            return Price(p, p, "courtesy", standard_cents, courtesy=True, detail=how)
+    old, new = _priced(before), _priced(after)
+    small = standard_cents is not None
+    revised, detail = _revised(cat, old, new, p, now, small_party=small)
+    standard = _revised(cat, old, new, standard_cents, now, small_party=False)[0] if small else None
+    return Price(p, revised, "formula", standard, detail=detail)
 
 
 def on_job_minutes(cat: Catalog, ride: Ride, pickup_at) -> float:

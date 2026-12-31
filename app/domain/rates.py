@@ -25,6 +25,9 @@ quote service has one (app/services/maps.py puts it in params["route_tolls"]), e
 There is no cost floor: the price is the market's, and a discount takes off what it says. Hourly service is a
 published all-inclusive rate with a minimum.
 
+A small party (data.PRICING["small_party"]: the Solo & Couples Rate) pays less in the same car: halfway between what
+Uber's sedan costs and the price above (small_party_cents). An Estimate carries both prices.
+
 Places are the catalog's or exact addresses (domain/points.py); road miles are Google's for an exact address where
 the quote service found them (params["road_miles"]), else the road model below. The car's commitment (the drive out,
 the wait, the journey, the drive back) is still worked out here: it schedules the car and decides which journeys are
@@ -49,6 +52,7 @@ WEST = {"NJ", "PA"}            # west of the Hudson: the Port Authority crossing
 @dataclass(frozen=True)
 class Estimate:
     cents: int                 # the price: the formula, rounded up to $5
+    small_party_cents: int     # a small party's price (small_party_cents); the same as cents where it saves nothing
     loaded_minutes: int        # the client's journey, off-peak
     committed_minutes: int     # everything the vehicle is unavailable for
     miles: int                 # everything the vehicle drives: out, the journey, back
@@ -106,7 +110,8 @@ def _commitment(cat: Catalog, places, direct: bool) -> tuple[float, float, float
 
 def _priced(cat: Catalog, places, road: float, direct: bool) -> Estimate:
     load_min, committed, miles = _commitment(cat, places, direct)
-    return Estimate(cents=up5(market_cents(cat, places, road)), loaded_minutes=round(load_min),
+    return Estimate(cents=up5(market_cents(cat, places, road)),
+                    small_party_cents=small_party_cents(cat, places, road), loaded_minutes=round(load_min),
                     committed_minutes=round(committed), miles=round(miles), tolls_cents=trip_tolls_cents(cat, places),
                     road_miles=round(road, 1))
 
@@ -412,14 +417,33 @@ def minimum_cents(cat: Catalog) -> int:
     return int(cat.params["tariff"].get("minimum_cents", 0))
 
 
+def uber_fare_cents(cat: Catalog, places, miles: float) -> float:
+    """Uber Premier SUV's typical price for a journey through `places` of `miles` passenger road miles, before the
+    journey's tolls: the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the
+    shore factor itself where no trip was read near it). Every price of ours starts from it. Not rounded."""
+    return tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places)
+
+
 def market_cents(cat: Catalog, places, miles: float) -> float:
     """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
-    the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the shore factor
-    itself where no trip was read near it) x the suburb premium (suburb_premium) + the journey's tolls; never below
+    Uber's typical price (uber_fare_cents) x the suburb premium (suburb_premium) + the journey's tolls; never below
     the minimum fare (minimum_cents). Not rounded."""
     places = tuple(places)
-    fare = tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places) * suburb_premium(cat, places)
+    fare = uber_fare_cents(cat, places, miles) * suburb_premium(cat, places)
     return max(fare + trip_tolls_cents(cat, places), minimum_cents(cat))
+
+
+def small_party_cents(cat: Catalog, places, miles: float) -> int:
+    """What a small party pays for the same journey (PRICING["small_party"], the Solo & Couples Rate), rounded up to
+    $5: halfway between Uber's sedan (uber_sedan_ratio x Uber's SUV price, tolls included) and our own price; never
+    below the minimum fare, never above our price. With the rate switched off, our price."""
+    places = tuple(places)
+    ours = up5(market_cents(cat, places, miles))
+    rule = cat.params.get("small_party")
+    if not rule:
+        return ours
+    sedan = rule["uber_sedan_ratio"] * (uber_fare_cents(cat, places, miles) + trip_tolls_cents(cat, places))
+    return min(ours, up5(max((sedan + ours) / 2, minimum_cents(cat))))
 
 
 def hourly(cat: Catalog, hours: float) -> int:

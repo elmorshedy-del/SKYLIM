@@ -104,7 +104,7 @@ check("every price on every page is this commit's", not wrong,
 
 
 def map_fares(doc):
-    """{(state, town, destination): [regular, today] or None} from the fares map's data."""
+    """{(state, town, destination): {party: [regular, today]} or None} from the fares map's data."""
     return {(st, pin["name"], to): f for st, s in doc.get("states", {}).items() for pin in s["pins"]
             for to, f in pin["fares"].items()}
 

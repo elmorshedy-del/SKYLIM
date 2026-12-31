@@ -8,6 +8,11 @@ Every price a client sees comes from here: journey_fare (a journey, as the websi
 and pricing.md show it), hourly_fare (the hourly rate) and decide_quote (a reservation's quote), on the same rules —
 licensed (a licence switched on covers the route), quoted_personally (a journey long enough to be priced by hand) and
 rates.introductory (the launch offer). The numbers are data.PRICING's; change them there and every price follows.
+
+A small party travels point to point at the Solo & Couples Rate (data.PRICING["small_party"]): fits_small_party says
+who does, rates.small_party_cents what they pay, small_party_note how it is put to them. A fare set at that rate always
+carries the standard fare of the same ride beside it (standard_cents), so everyone who reads it — the quote, the
+emails, the trip page, the dashboard, a later change of the ride — knows which rate it is and what a larger party pays.
 """
 from __future__ import annotations
 
@@ -58,6 +63,7 @@ class TripRequest:
 @dataclass(frozen=True)
 class QuoteDecision:
     amount_cents: Optional[int]   # what the client pays
+    standard_cents: Optional[int]  # at the Solo & Couples Rate: what a larger party pays for this ride; else None
     list_cents: Optional[int]     # long-run list price (the reference price)
     offer: Optional[dict]         # introductory offer applied, if any
     price_status: str             # "firm" | "estimate" | "custom"
@@ -226,8 +232,45 @@ def with_offer(cat: Catalog, cents: int, now: datetime) -> Fare:
     return Fare(list_cents, amount, offer)
 
 
-def journey_fare(cat: Catalog, origin: Place, destination: Place, now: datetime) -> Optional[Fare]:
-    """A journey's price as the site shows it at `now`, the same a reservation is quoted (decide_quote); None where
+def fits_small_party(cat: Catalog, passengers: int, large_bags: int) -> bool:
+    """Whether a party travels point to point at the Solo & Couples Rate (data.PRICING["small_party"]): few enough
+    guests, with few enough large bags. Never, while the rate is switched off."""
+    rule = cat.params.get("small_party")
+    return bool(rule) and passengers <= rule["max_guests"] and large_bags <= rule["max_large_bags"]
+
+
+def party_guests(cat: Catalog, *, small: bool) -> str:
+    """The guests each rate is for, in words: "1–2 guests" (the Solo & Couples Rate), "3–6 guests" (standard); with the
+    rate switched off, the standard price is everyone's: "1–6 guests"."""
+    rule, most = cat.params.get("small_party"), cat.vehicle["max_passengers"]
+    first, last = (1, rule["max_guests"]) if small else ((rule["max_guests"] if rule else 0) + 1, most)
+    return f"{first}–{last} guests"
+
+
+def small_party_words(cat: Catalog) -> dict[str, str]:
+    """The Solo & Couples Rate in words, the same wherever it is named: {name, covers ("1–2 guests with up to 2 large
+    bags"), larger ("3–6 guests")}; empty while it is switched off."""
+    rule = cat.params.get("small_party")
+    return {"name": rule["name"],
+            "covers": f"{party_guests(cat, small=True)} with up to {rule['max_large_bags']} large bags",
+            "larger": party_guests(cat, small=False)} if rule else {}
+
+
+def small_party_note(cat: Catalog, fare_cents: Optional[int], standard_cents: Optional[int]) -> Optional[dict]:
+    """What everyone is told about a fare set at the Solo & Couples Rate ({name, detail}): its name, whom it covers and
+    what a larger party pays for the same ride. The booking card, the emails, the trip page and the dashboard all show
+    these words. None for every other fare, and where the rate saves nothing (a journey at the minimum fare)."""
+    words = small_party_words(cat)
+    if not words or not standard_cents or fare_cents is None or standard_cents <= fare_cents:
+        return None
+    return {"name": words["name"],
+            "detail": f"For {words['covers']}. ${standard_cents / 100:,.0f} for {words['larger']}."}
+
+
+def journey_fare(cat: Catalog, origin: Place, destination: Place, now: datetime, *,
+                 small_party: bool = False) -> Optional[Fare]:
+    """A journey's price as the site shows it at `now`, the same a reservation is quoted (decide_quote): the standard
+    price, or what a small party pays (the Solo & Couples Rate; the standard price while it is switched off). None where
     the journey is arranged on request: a route no licence switched on covers, or one long enough to be priced by
     hand. The Pricing page, the fare map, the landing pages, pricing.md and the rates for search engines all ask
     here, so a price changed in data.PRICING changes on every one of them."""
@@ -236,7 +279,7 @@ def journey_fare(cat: Catalog, origin: Place, destination: Place, now: datetime)
     est = rates.journey(cat, origin, destination)
     if quoted_personally(cat, est):
         return None
-    return with_offer(cat, est.cents, now)
+    return with_offer(cat, est.small_party_cents if small_party else est.cents, now)
 
 
 def hourly_fare(cat: Catalog, now: datetime) -> Fare:
@@ -277,6 +320,7 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
         reasons.append("authority_arranged")
 
     road, tolls = None, None   # the passenger road miles and the tolls a journey is priced on
+    standard = None            # the standard fare, beside one at the Solo & Couples Rate
     if req.service == "hourly":
         hours = req.hours or 0
         if not p["hourly_min_hours"] <= hours <= p["hourly_max_hours"]:
@@ -287,11 +331,13 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
     else:
         est = rates.journey(cat, cat.places[req.origin], cat.places[destination])
         fare = with_offer(cat, est.cents, now)
+        if fits_small_party(cat, req.passengers, req.large_bags):
+            standard, fare = fare.cents, with_offer(cat, est.small_party_cents, now)
         loaded, committed = est.loaded_minutes, est.committed_minutes
         road, tolls = est.road_miles, est.tolls_cents
         if quoted_personally(cat, est):
             reasons.append("custom_route")
-            fare = None
+            fare = standard = None
     amount = fare.cents if fare else None
 
     if req.pickup_at < now + timedelta(minutes=min_notice_minutes):
@@ -316,14 +362,16 @@ def decide_quote(cat: Catalog, req: TripRequest, *, now: datetime, min_notice_mi
     snapshot = {
         "service": req.service, "origin": req.origin, "destination": destination, "hours": req.hours,
         "pickup_at": req.pickup_at.isoformat(), "passengers": req.passengers, "large_bags": req.large_bags,
-        "carry_ons": req.carry_ons, "amount_cents": amount, "list_cents": list_cents, "offer": offer,
+        "carry_ons": req.carry_ons, "amount_cents": amount, "standard_cents": standard,
+        "list_cents": list_cents, "offer": offer,
         "price_rule": "formula" if road is not None else None, "road_miles": road, "tolls_cents": tolls,
         "pricing_version": cat.pricing_version, "pricing_approved": cat.pricing_approved,
         "loaded_minutes": loaded, "committed_minutes": committed, "route_class": rclass,
         "traffic_factor": traffic_factor(req.pickup_at), "home_base": cat.home_base,
         "policy_version": cat.policy["version"],
     }
-    return QuoteDecision(amount_cents=amount, list_cents=list_cents, offer=offer, price_status=status,
+    return QuoteDecision(amount_cents=amount, standard_cents=standard, list_cents=list_cents, offer=offer,
+                         price_status=status,
                          eligible=amount is not None and not (set(reasons) & BLOCKING),
                          needs_review="capacity_review" in reasons, reasons=tuple(reasons),
                          service_start=start, service_end=end, loaded_minutes=loaded, route_class=rclass,

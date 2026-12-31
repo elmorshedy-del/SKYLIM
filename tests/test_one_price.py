@@ -6,6 +6,9 @@ reservation is quoted by pricing.decide_quote on the same rules. So a page shows
 discount changed in data.PRICING changes on every one of them, the map included (docs/PRICE-CHANGES.md). Once the pages
 priced journeys their own way: they priced routes no licence covered, and Stars kept to a second minimum ($125 against
 $150).
+
+Every journey has two prices, a small party's (the Solo & Couples Rate) and the standard one (tests/test_small_party.py
+has the rule itself): PARTIES are the two, each with a party that travels at it.
 """
 from __future__ import annotations
 
@@ -33,13 +36,15 @@ ENDS = datetime.strptime(data.PRICING["introductory"]["ends_local"], "%Y-%m-%dT%
 DURING, AFTER = ENDS - timedelta(days=30), ENDS + timedelta(minutes=1)     # while the offer runs (if on), after it
 KEY = points.signing_key("test")
 PRICING_PAGE = next(p for p in landing_pages.MENU_PAGES if p["path"] == "/pricing")
+PARTIES = [("small", 2), ("standard", 3)]                   # marketing/prices.py's parties, and guests of each
 TOKEN = re.compile(r"\{([a-z-]+)>([a-z-]+)\}")
 
 
-def quote(cat, origin: str, destination: str | None = None, *, hours: int | None = None, at: datetime = DURING):
-    """A reservation's quote, made at `at` for a pickup three days later (two guests, a bag)."""
+def quote(cat, origin: str, destination: str | None = None, *, hours: int | None = None, at: datetime = DURING,
+          guests: int = 3):
+    """A reservation's quote, made at `at` for a pickup three days later (three guests and a bag: the standard fare)."""
     req = pricing.TripRequest(service="hourly" if hours else "transfer", origin=origin, destination=destination,
-                              pickup_at=at + timedelta(days=3), passengers=2, large_bags=1, hours=hours)
+                              pickup_at=at + timedelta(days=3), passengers=guests, large_bags=1, hours=hours)
     return pricing.decide_quote(cat, req, now=at, min_notice_minutes=240, max_advance_days=365)
 
 
@@ -54,8 +59,19 @@ def shown_journeys() -> set[tuple[str, str]]:
 
 
 def map_fares(doc: dict) -> list[list[int]]:
-    """Every [regular, today] the fare map shows (On request left out)."""
-    return [f for s in doc["states"].values() for p in s["pins"] for f in p["fares"].values() if f]
+    """Every [regular, today] the fare map shows, each party's (On request left out)."""
+    return [f for s in doc["states"].values() for p in s["pins"] for by_party in p["fares"].values() if by_party
+            for f in by_party.values()]
+
+
+def quoted_on_the_map(cat, origin: str, destination: str) -> dict | None:
+    """What the map must show for a journey: {party: [regular, today]} as a rider in each party is quoted it, or None
+    where no quote books it online."""
+    quotes = {party: quote(cat, origin, destination, guests=guests) for party, guests in PARTIES}
+    if not all(q.eligible for q in quotes.values()):
+        assert all({"authority_arranged", "custom_route"} & set(q.reasons) for q in quotes.values())
+        return None
+    return {party: [q.list_cents // 100, q.amount_cents // 100] for party, q in quotes.items()}
 
 
 @pytest.fixture
@@ -79,18 +95,25 @@ def owner_sets(monkeypatch):
 # ------------------------------------------------------------------ a page shows what a quote charges
 @pytest.mark.parametrize("at", [DURING, AFTER], ids=["offer-time", "after-the-offer"])
 def test_every_journey_costs_on_a_page_what_a_quote_charges(at):
-    """Between any two places of data.PLACES: the price, the regular price and the offer a page would show are those a
-    reservation is quoted at that moment; where a page says "on request", no quote books it online."""
+    """Between any two places of data.PLACES, for a small party and a larger one: the price, the regular price and the
+    offer a page would show are those a reservation is quoted at that moment; where a page says "on request", no quote
+    books it online. "From" a price is the least of the two (prices.lowest)."""
+    assert [(p.id, p.first <= guests <= p.last) for p, (_, guests) in zip(prices.parties(), PARTIES)] == [
+        ("small", True), ("standard", True)]
     cat = get_catalog()
     for a in cat.places:
         for b in cat.places:
             if a == b:
                 continue
-            fare, q = prices.journey(a, b, at), quote(cat, a, b, at=at)
-            if fare is None:
-                assert not q.eligible and {"authority_arranged", "custom_route"} & set(q.reasons), (a, b)
-            else:
-                assert (fare.list_cents, fare.cents, fare.offer) == (q.list_cents, q.amount_cents, q.offer), (a, b)
+            for party, guests in PARTIES:
+                fare = prices.journey(a, b, at, small_party=party == "small")
+                q = quote(cat, a, b, at=at, guests=guests)
+                if fare is None:
+                    assert not q.eligible and {"authority_arranged", "custom_route"} & set(q.reasons), (a, b)
+                else:
+                    assert (fare.list_cents, fare.cents, fare.offer) == (q.list_cents, q.amount_cents, q.offer), (a, b)
+            low, standard = prices.lowest(a, b, at), prices.journey(a, b, at)
+            assert (low is None) == (standard is None) and (low is None or low.cents <= standard.cents), (a, b)
 
 
 def test_every_journey_a_page_names_is_priced_online():
@@ -113,8 +136,9 @@ def test_the_hourly_rate_shown_is_what_an_hour_costs():
 
 
 def test_a_towns_fare_on_the_map_is_what_a_rider_there_is_quoted():
-    """Each town's fare on the map, today's and the regular one, is the quote for a pickup at the town's centre (an exact
-    address there, in its county); "On request" exactly where no quote books the journey online."""
+    """Each town's fares on the map, today's and the regular one for each party, are the quotes for a pickup at the
+    town's centre (an exact address there, in its county); "On request" exactly where no quote books the journey
+    online."""
     cat = get_catalog()
     doc = fare_map.map_data(DURING)
     for st, listed in fare_map.TOWNS.items():
@@ -122,11 +146,7 @@ def test_a_towns_fare_on_the_map_is_what_a_rider_there_is_quoted():
         for name, lat, lon, area, *_ in listed:
             here = points.encode(lat=lat, lon=lon, state=st, county=area, label=name, key=KEY)
             for to, (dest, *_) in fare_map.DEST.items():
-                shown, q = pins[name]["fares"][to], quote(cat, here, dest)
-                if shown is None:
-                    assert not q.eligible and {"authority_arranged", "custom_route"} & set(q.reasons), (name, to)
-                else:
-                    assert shown == [q.list_cents // 100, q.amount_cents // 100], (name, to, shown)
+                assert pins[name]["fares"][to] == quoted_on_the_map(cat, here, dest), (name, to)
 
 
 def test_a_town_typed_in_the_address_box_costs_what_the_map_shows():
@@ -144,12 +164,8 @@ def test_a_town_typed_in_the_address_box_costs_what_the_map_shows():
             street = towns.search(cat, f"12 Main St, {town}", KEY)["suggestions"][0]
             assert street["code"] == match["code"] and street["address"] == f"12 Main St, {town}"
             for to, (dest, *_) in fare_map.DEST.items():
-                q = quote(cat, match["code"], dest)
-                if pin["fares"][to] is None:
-                    assert not q.eligible, (town, to)
-                else:
-                    assert pin["fares"][to] == [q.list_cents // 100, q.amount_cents // 100], (town, to)
-                    checked += 1
+                assert pin["fares"][to] == quoted_on_the_map(cat, match["code"], dest), (town, to)
+                checked += pin["fares"][to] is not None
     assert checked >= 100
 
 
@@ -205,12 +221,12 @@ def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
     assert prices.hourly().list_cents == regular_hour and seo.fill("{hourly}") == prices.money(regular_hour)
     md = seo.pricing_md()
     assert f"{prices.money(regular_hour)} per hour" in md
-    listed = [int(x.replace(",", "")) for x in re.findall(r"\| \$([\d,]+) \|", md)]
+    listed = [int(x.replace(",", "")) for x in re.findall(r"\$([\d,]+) \|", md)]
     assert listed and min(listed) >= 400, listed
     regular = [r for r, _ in map_fares(fare_map.map_data())]
     assert regular and min(regular) >= 400
     a, b = sorted(shown_journeys())[0]
-    assert seo.fill(f"{{{a}>{b}}}") == prices.money(prices.journey(a, b).list_cents)
+    assert seo.fill(f"{{{a}>{b}}}") == prices.money(prices.lowest(a, b).list_cents)
     html = site.render_menu(PRICING_PAGE)
     assert prices.money(prices.hourly().list_cents) in html and prices.money(regular_hour) in html
 
@@ -273,8 +289,8 @@ def test_clients_pay_the_formulas_price_and_the_regular_price_is_above_it(owner_
 def test_pages_get_every_price_from_one_place():
     """No page works a price out itself: in marketing/, only prices.py asks the pricing functions. (A page that priced
     journeys its own way once showed prices for routes no licence covered.)"""
-    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "hourly", "minimum_cents",
-                      "regular_cents"},
+    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "uber_fare_cents", "small_party_cents",
+                      "hourly", "minimum_cents", "regular_cents"},
             "pricing": {"journey_fare", "hourly_fare", "hours_fare", "with_offer", "decide_quote"}}
     found = []
     for f in sorted((ROOT / "marketing").glob("*.py")):

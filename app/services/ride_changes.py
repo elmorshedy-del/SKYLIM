@@ -282,6 +282,7 @@ def quote(conn: psycopg.Connection, booking_id, ask: dict, *, actor: str, now: d
     if rc.route_changed(before, after):
         _check_route(cat, after)
     price = rc.price(cat, RULES, before, after, fare_cents=b["fare_cents"],
+                     standard_cents=b["standard_cents"],
                      courtesy_available=_courtesy_available(b, before, after), now=now)
     if price.courtesy:
         added = rc.added_stop(before, after)
@@ -305,7 +306,8 @@ def quote(conn: psycopg.Connection, booking_id, ask: dict, *, actor: str, now: d
            VALUES (%s, %s, %s, 'quoted', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
         (b["id"], b["revision"], actor, Jsonb(before.as_json()), Jsonb(after.as_json()),
          describe(cat, before, after), price.old_cents, price.new_cents, price.delta_cents, price.courtesy,
-         Jsonb({"rule": price.rule, **price.detail}), end, now + hold, now, now)).fetchone()
+         Jsonb({"rule": price.rule, "standard_cents": price.standard_cents, **price.detail}),
+         end, now + hold, now, now)).fetchone()
     if actor == "admin":
         notifications.enqueue(conn, "change_proposed", b, dedupe=f"change_proposed:{row['id']}",
                               change=view(row), summary=row["summary"])
@@ -392,11 +394,12 @@ def apply(conn: psycopg.Connection, b: dict, ch: dict, now: datetime, *, paid_ce
         raise Conflict("That time has just been taken. Please call us.", code="change_unavailable")
     row = conn.execute(
         """UPDATE bookings SET stops = %s, dropoff_place = %s, dropoff_address = %s, hours = %s, service_end = %s,
-               fare_cents = fare_cents + %s, amount_cents = amount_cents + %s, revision = revision + 1,
+               fare_cents = fare_cents + %s, amount_cents = amount_cents + %s, standard_cents = %s, revision = revision + 1,
                courtesy_used = %s, pickup_style = %s, terminal = %s, updated_at = %s
            WHERE id = %s RETURNING *""",
         (Jsonb([{"place": s.place, "address": s.address, "courtesy": s.courtesy} for s in after.stops]),
-         after.dropoff_place, after.dropoff_address, after.hours, ch["service_end"], delta, delta, courtesy_used,
+         after.dropoff_place, after.dropoff_address, after.hours, ch["service_end"], delta, delta,
+         ch["pricing"].get("standard_cents"), courtesy_used,
          after.pickup_style, after.terminal, now, b["id"])).fetchone()
     refunds = money.allocate(conn, b["id"], -delta) if delta < 0 else []
     for pid, cents in refunds:

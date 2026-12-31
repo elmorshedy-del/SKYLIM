@@ -144,6 +144,13 @@
     });
   });
 
+  /* The party whose fare was chosen elsewhere on the page ("3-6"): the form's guests move into it, no further. */
+  function setParty(range) {
+    var out = $('#q-pax'), ends = range.split('-');
+    out.textContent = Math.max(+ends[0], Math.min(+ends[1], +out.textContent));
+    paintFit();
+  }
+
   /* Live luggage fit: large bag = 2 units, carry-on = 1; space grows as fewer seats are needed. */
   function capacityFor(guests) {
     var caps = (PAGE.luggageCapacity || []).slice().sort(function (a, b) { return a[0] - b[0]; });
@@ -405,6 +412,9 @@
     offer.textContent = q.offer ? q.offer.label + ' — ' + q.offer.percent_off + '% off our regular price of '
       + money(q.list_amount_cents) + ' until '
       + new Date(q.offer.ends).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'America/New_York' }) : '';
+    var rate = $('#r-rate');                 /* a fare at the Solo & Couples Rate: whom it covers, what a larger party pays */
+    rate.hidden = !q.rate;
+    $('b', rate).textContent = q.rate ? q.rate.name + '.' : ''; $('span', rate).textContent = q.rate ? q.rate.detail : '';
     $('#r-meta').textContent = fmtWhen(q.pickup_at) + ' · ' + (q.price_status === 'custom' ? 'We will confirm a price personally'
       : 'All-inclusive' + (q.price_status === 'estimate' && !q.instant ? ' · confirmed before payment' : ''));
     var msgs = $('#r-msgs'); msgs.innerHTML = '';
@@ -457,6 +467,7 @@
     e.preventDefault(); setService('transfer');
     preset($('#q-to'), a.dataset.to);
     if (a.dataset.town) BOX['q-from'].town(a.dataset.town, a.dataset.state); else preset($('#q-from'), a.dataset.from);
+    if (a.dataset.guests) setParty(a.dataset.guests);
     result.hidden = true; form.hidden = false; showArrange(false);
     openPanel('reserve');
     track(a.hasAttribute('data-journey') ? 'fare_map_journey_selected' : 'popular_journey_selected',
@@ -736,8 +747,9 @@
     if (meetChoice()) rows.push(['Meeting', cabinChoice('pickup_style') + (field('terminal').value ? ' · ' + field('terminal').value : '')]);
     if (S.trip.service === 'transfer') rows.push(['To', field('dropoff_address').value]);
     else rows.push(['Duration', S.trip.hours + ' hours']);
-    rows.push(['Guests', S.trip.passengers + ' · ' + S.trip.large_bags + ' large · ' + S.trip.carry_ons + ' carry-on'],
-      ['Cabin', cabinChoice('mode') + ' · ' + cabinChoice('temperature') + (pr.child_seat !== 'none' ? ' · Child seat' : '')],
+    rows.push(['Guests', S.trip.passengers + ' · ' + S.trip.large_bags + ' large · ' + S.trip.carry_ons + ' carry-on']);
+    if (q.rate) rows.push(['Rate', q.rate.name + '. ' + q.rate.detail]);
+    rows.push(['Cabin', cabinChoice('mode') + ' · ' + cabinChoice('temperature') + (pr.child_seat !== 'none' ? ' · Child seat' : '')],
       ['Contact', field('name').value]);
     fillRows($('#book-review'), rows);
     ST.view = null;                       /* priced afresh for this quote, email and phone */

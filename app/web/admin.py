@@ -27,7 +27,7 @@ from ..security import ADMIN_COOKIE, ADMIN_SESSION_SECONDS, make_admin_session, 
 from ..domain.cancellation import MAX_TIERS, CancellationPolicy, PolicyError
 from ..domain import meeting
 from ..services import bookings, email_templates, flags, insights, payments, policy, rewards, ride_changes, test_trip
-from ..services.notifications import meeting_line, stop_lines, trip_url
+from ..services.notifications import meeting_line, rate_note, stop_lines, trip_url
 from .deps import TEMPLATES, clock, is_admin, require_admin, same_origin, within_limit
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -130,6 +130,7 @@ def dashboard(request: Request, now: datetime = Depends(clock)):
         percent = terms.percent_at(terms.hours_left(b["pickup_at"], now))
         b["policy_refund"] = {"percent": percent, "cents": (b["amount_cents"] * percent + 50) // 100}
         b["next"] = OPERATIONAL_NEXT.get(Status(b["status"]))
+        b["rate"] = rate_note(b)
         b["checklist"] = JourneyPreferences(**b["preferences"]).checklist() if b["preferences"] else []
         b["trip_url"] = trip_url(b["id"])
         b["meeting"] = meeting_line(b)

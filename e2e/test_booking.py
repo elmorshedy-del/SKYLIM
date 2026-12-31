@@ -22,7 +22,7 @@ def test_reserve_and_pay(story):
     assert b["status"] == "payment_pending" and b["instant"]
     assert cents(stripe_page["amount"]) == cents(price) == b["amount_cents"]
     assert stripe_page["email"] == JORDAN.email
-    assert "Free cancellation up to 24 hours before pickup" in stripe_page["terms"]
+    assert "Free cancellation until 24 hours before pickup" in stripe_page["terms"]
     jordan.pay()
     jordan.win.snap("trip-confirmed", full=True)
     assert story.booking()["status"] == "confirmed"
