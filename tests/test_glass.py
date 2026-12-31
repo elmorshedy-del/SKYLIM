@@ -111,3 +111,18 @@ def test_original_bodoni_optical_cuts_survive_visual_overrides():
     assert not re.search(r'\.stars-home \.h2\{[^}]*font-size:', site)
     assert '<em>' not in (ROOT / 'marketing/stars_section.py').read_text()
     assert '<em>' not in (ROOT / 'marketing/sections.py').read_text()
+
+
+def test_dialog_motion_uses_shared_native_responsive_presentation():
+    css = (ROOT / 'static/glass.css').read_text()
+    assert '--dialog-motion-duration:200ms' in css
+    assert '--dialog-motion-duration:500ms' in css
+    assert 'cubic-bezier(.32,.72,0,1)' in css
+    assert 'scale(.95)' in css
+    assert 'translate3d(0,100%,0)' in css
+    assert '@starting-style' in css and 'overlay' in css and 'allow-discrete' in css
+    assert 'celeste-dialog-enter' in css
+    assert 'prefers-reduced-motion:reduce' in css and 'animation:none!important' in css
+    for doc in [page.render(), *(page.render_landing(p) for p in landing_pages.PAGES), *(page.render_menu(p) for p in landing_pages.MENU_PAGES)]:
+        for key in ('reserve-sheet', 'contact-sheet', 'book'):
+            assert re.search(r'<dialog\b[^>]*id="' + key + '"', doc)
