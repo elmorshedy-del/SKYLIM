@@ -167,3 +167,18 @@ def test_nyc_landing_preserves_search_intent_and_live_quote_paths():
     assert [doc.index(f'id="{x}"') for x in ('hero-h', 'services', 'prices', 'cabin', 'secure', 'faq')] == sorted(doc.index(f'id="{x}"') for x in ('hero-h', 'services', 'prices', 'cabin', 'secure', 'faq'))
     for q, a in landing.faqs(landing_pages.NYC):
         assert escape(q) in doc and '{hourly_today}' not in doc
+
+
+def test_nyc_complete_centered_service_and_directional_fares():
+    from marketing import prices
+    doc = page.render_landing(landing_pages.NYC)
+    for target in ("airports", "child-seats", "realtime", "insurance"):
+        assert doc.count(f'id="{target}"') == 1
+    for a,b in landing_pages.NYC["routes"]:
+        if b != "brooklyn": assert b == "manhattan"
+        x,y=prices.journey(a,b),prices.journey(b,a)
+        assert x and y and (x.cents,x.list_cents)==(y.cents,y.list_cents)
+    assert doc.count('to or from</span>') == len(landing_pages.NYC["routes"])
+    assert doc.count('class="svc-copy"') == 4
+    assert 'data-service="hourly" data-kind="events"' in doc
+    assert '45 minutes of complimentary airport waiting time' in doc
