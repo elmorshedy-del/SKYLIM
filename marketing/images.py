@@ -66,6 +66,11 @@ SLOTS: dict[str, Photo] = {
         source=f"{DRAFT}. Composition referenced, as visual references only, a 2024 photograph of 30 "
                "Rockefeller Plaza viewed from Fifth Avenue (Wikimedia Commons) and “Rockefeller Center Christmas "
                "Tree 2021” by Anthony Quintano (CC BY 2.0)."),
+    "nyc.hero": Photo(
+        "nyc-hero.webp",
+        "Black Cadillac Escalade against the illuminated limestone buildings of Rockefeller Center in Manhattan",
+        focus="100% 100%", caption="Rockefeller Center · Illustrative image",
+        source="AI-generated campaign illustration based on Celeste’s existing approved visual references (December 2026)."),
     # Celeste Stars on the home page, while the program is on. Campaign imagery: Celeste issues no physical card
     # and needs no invitation (docs/design-drafts/celeste-stars-and-referrals)
     "stars": Photo(
