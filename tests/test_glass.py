@@ -126,3 +126,21 @@ def test_dialog_motion_uses_shared_native_responsive_presentation():
     for doc in [page.render(), *(page.render_landing(p) for p in landing_pages.PAGES), *(page.render_menu(p) for p in landing_pages.MENU_PAGES)]:
         for key in ('reserve-sheet', 'contact-sheet', 'book'):
             assert re.search(r'<dialog\b[^>]*id="' + key + '"', doc)
+
+
+def test_booking_flow_progress_and_motion_preserve_native_forms():
+    doc = page.render()
+    css = (ROOT / 'static/glass.css').read_text()
+    js = (ROOT / 'static/site.js').read_text()
+    assert 'id="book-progress"' in doc
+    assert 'aria-current="step"' in doc
+    assert 'id="r-title"' in doc
+    assert 'celeste-flow-enter' in css
+    assert '250ms cubic-bezier(0,0,0,1)' in css
+    assert 'function swapFlow(' in js
+    assert 'result.hidden = false' not in js
+    assert 'progress.hidden = n === 4' in js
+    for pane in range(1, 5):
+        assert doc.count(f'data-pane="{pane}"') == 1
+    assert '/api/bookings' in js and 'window.location.assign(r.checkout_url)' in js
+    assert 'id="book-next"' in doc and 'name="accept" required' in doc

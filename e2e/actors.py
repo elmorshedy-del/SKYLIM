@@ -95,7 +95,7 @@ class Rider:
         f = p.locator("#book-form")
         # The window puts the cursor in its first box a moment after it opens; a person can't type sooner, but a
         # test can — and what it typed in the meantime would land wherever the cursor jumped to.
-        expect(f.locator("[name=pickup_address]")).to_be_focused()
+        expect(p.locator("#book-h")).to_be_focused()
         if pickup or not f.locator("[name=pickup_address]").input_value():
             f.locator("[name=pickup_address]").fill(pickup or HOME)
         if dropoff is not None and f.locator("[name=dropoff_address]").is_visible():
