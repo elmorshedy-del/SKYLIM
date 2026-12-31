@@ -297,3 +297,89 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 @media(prefers-reduced-transparency:reduce){
   .celeste-glass dialog:is(.panel,.sheet)::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* The reservation's in-sheet journey. Material 3's 250ms standard decelerate,
+   short 14px directional entrances, and a three-part progress track. The form,
+   fare, identity and payment logic stay in site.js's existing state machine. */
+.celeste-glass [data-flow-direction]:not([hidden]){
+  --flow-offset:14px;
+  animation:celeste-flow-enter 250ms cubic-bezier(0,0,0,1) backwards;
+}
+.celeste-glass [data-flow-direction="back"]:not([hidden]){--flow-offset:-14px}
+@keyframes celeste-flow-enter{
+  from{opacity:0;transform:translate3d(var(--flow-offset),0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.celeste-glass #reserve-sheet,.celeste-glass #book{overflow-x:hidden}
+.celeste-glass #quote-result{
+  align-items:center;
+  gap:24px 40px;
+  padding:clamp(20px,3vw,32px);
+}
+.celeste-glass #r-title{margin-bottom:12px}
+.celeste-glass #r-route{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:10px;overflow-wrap:anywhere}
+.celeste-glass #r-price{overflow-wrap:anywhere}
+.celeste-glass #r-meta{margin-bottom:0}
+.celeste-glass #quote-result .result-msgs:empty,.celeste-glass #quote-result .alts:empty{display:none}
+.celeste-glass #quote-result .result-msgs:not(:empty),.celeste-glass #quote-result .alts:not(:empty){margin-top:14px}
+.celeste-glass #quote-result .result-go{gap:10px}
+.celeste-glass #quote-result .result-go .btn{min-height:48px}
+.celeste-glass #quote-result .result-go .pay-trust{margin-top:4px}
+@media(max-width:699px){
+  .celeste-glass #quote-result{padding:20px 16px;gap:20px}
+}
+/* The later screens share one stable-height sheet; only its body scrolls.
+   One modal remains visible, while the earlier quote stays open underneath so Back/close retains the fare. */
+.celeste-glass:has(#book[open]) #reserve-sheet[open],
+.celeste-glass:has(#book[open]) #reserve-sheet[open]::backdrop{visibility:hidden;opacity:0;pointer-events:none}
+.celeste-glass #book{height:min(760px,calc(100vh - 48px));height:min(760px,calc(100dvh - 48px))}
+.celeste-glass #book .sheet-in{height:100%;min-height:0;max-height:100%}
+.celeste-glass #book .sheet-hd,.celeste-glass #book .sheet-ft,.celeste-glass #book .sheet-sum,.celeste-glass #book .book-progress{flex-shrink:0}
+.celeste-glass #book .sheet-hd h2{font-optical-sizing:none;font-variation-settings:"opsz" 12}
+.celeste-glass #book .book-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:2px 24px 16px;padding:0;list-style:none}
+.celeste-glass #book .book-progress li{position:relative;padding-top:10px;font-size:12px;line-height:16px;letter-spacing:.01em;color:var(--muted);font-weight:500}
+.celeste-glass #book .book-progress li::before,.celeste-glass #book .book-progress li::after{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:999px}
+.celeste-glass #book .book-progress li::before{background:var(--line)}
+.celeste-glass #book .book-progress li::after{background:var(--ink);transform:scaleX(0);transform-origin:left center;transition:transform 250ms cubic-bezier(0,0,0,1)}
+.celeste-glass #book .book-progress li.is-complete::after{transform:scaleX(1);opacity:.35}
+.celeste-glass #book .book-progress li[aria-current="step"]::after{transform:scaleX(1)}
+.celeste-glass #book .book-progress li[aria-current="step"]{font-weight:640;color:var(--ink)}
+.celeste-glass #book .sheet-sum{align-items:center;padding:14px 16px;gap:12px}
+.celeste-glass #book .trip-summary-text{display:grid;gap:4px;min-width:0}
+.celeste-glass #book .trip-summary-text b{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:14px;font-weight:600}
+.celeste-glass #book .trip-summary-text small{font-size:12px;color:var(--muted)}
+.celeste-glass #book .trip-summary-price{font:465 24px/1.1 var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 12;white-space:nowrap}
+.celeste-glass #book .pane{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:14px;scroll-padding-bottom:16px}
+.celeste-glass #book .pane .two{min-width:0}
+.celeste-glass #book .pane label>input,.celeste-glass #book .pane label>textarea,.celeste-glass #book .pane label>select{min-width:0}
+.celeste-glass #book .pane label>input:not([type=checkbox]):not([type=radio]),.celeste-glass #book .pane label>select,.celeste-glass #arrange :is(input:not([type=hidden]),select){min-height:46px}
+.celeste-glass #book .pane label.check input{flex:none}
+.celeste-glass #book .sheet-ft{align-items:center;background:#ffffffbe;gap:8px}
+.celeste-glass #book .sheet-ft .btn{min-height:46px}
+.celeste-glass #book .review{grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px 14px;background:#ffffff8c;border:1px solid var(--line);padding:14px;margin:12px 0}
+.celeste-glass #book .review dd{overflow-wrap:anywhere;min-width:0}
+.celeste-glass #book .review.price{background:var(--paper);border-color:var(--line)}
+.celeste-glass #book .review.price dt:last-of-type,.celeste-glass #book .review.price dd:last-child{font-weight:750;color:var(--ink)}
+.celeste-glass #book .review.price dd{white-space:normal}
+.celeste-glass #book .done:not([hidden]){display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:12px}
+.celeste-glass #book .done-ic{margin:0}
+.celeste-glass #book .done p{max-width:36ch}
+.celeste-glass #book #done-link{max-width:320px}
+@media(max-width:699px){
+  .celeste-glass #book{height:92vh;height:92dvh;max-height:92vh;max-height:92dvh}
+  .celeste-glass #book .book-progress{margin-inline:18px;margin-bottom:12px}
+  .celeste-glass #book .sheet-ft{padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+  .celeste-glass #book .sheet-ft .btn-ghost{padding-inline:12px}
+  .celeste-glass #book .pane :is(input:not([type=radio]):not([type=checkbox]),select,textarea),.celeste-glass #arrange :is(input,select,textarea){font-size:16px}
+  .celeste-glass #book .pane .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  .celeste-glass [data-flow-direction]:not([hidden]){animation:none!important}
+  .celeste-glass #book .book-progress li::after{transition:none!important}
+}
+/* Compact final status: the actual server-returned status is the only headline. */
+.celeste-glass #book[data-book-step="4"]{height:fit-content}
+.celeste-glass #book[data-book-step="4"] .sheet-in{height:auto;max-height:inherit}
+.celeste-glass #book[data-book-step="4"] .done{flex:0 1 auto;justify-content:flex-start;padding-top:20px;padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+.celeste-glass #book[data-book-step="4"] .sheet-hd{align-items:center}
+.celeste-glass #book .pane .secure{align-items:flex-start}

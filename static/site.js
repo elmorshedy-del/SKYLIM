@@ -370,6 +370,34 @@
     if (!box.waiting()) (sel.hidden ? box.input : sel).focus();
   }
 
+  /* Reservation presentation only: native inputs and API actions remain unchanged.
+     Swap one stage at a time, keeping accessible content and the measured sheet height in sync. */
+  var flowResize = null;
+  function motionOff() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function flowDirection(el, back) { el.dataset.flowDirection = back ? 'back' : 'forward'; }
+  function focusStage(id) {
+    var heading = $(id);
+    if (heading && !heading.closest('[hidden]')) heading.focus({ preventScroll: true });
+  }
+  function resizeFlow(panel, before) {
+    var after = panel.offsetHeight;
+    if (!motionOff() && panel.animate && Math.abs(before - after) > 1) {
+      flowResize = panel.animate([{height: before + 'px'}, {height: after + 'px'}],
+        {duration: 250, easing: 'cubic-bezier(0,0,0,1)'});
+    }
+  }
+  function swapFlow(from, to, back, heading) {
+    if (!from || !to) return;
+    var changed = to.hidden, panel = to.closest('dialog'), before = panel && panel.offsetHeight;
+    if (flowResize) { flowResize.cancel(); flowResize = null; }
+    if (changed) flowDirection(to, back);
+    from.hidden = true; to.hidden = false;
+    if (!changed || !panel || !panel.open) return;
+    panel.scrollTop = 0;
+    resizeFlow(panel, before);
+    if (heading && !($('#book') && $('#book').open)) focusStage(heading);
+  }
+
   /* ================================================================ quote */
   var form = $('#quote-form'), result = $('#quote-result');
   function showError(msg) { var e = $('#q-err'); e.textContent = msg; e.hidden = !msg; }
@@ -421,14 +449,13 @@
     book.dataset.mode = q.bookable ? (q.instant ? 'instant' : 'request') : 'bespoke';
     book.textContent = q.bookable ? (q.instant ? 'Reserve' : 'Request this journey') : 'Arrange this journey';
     book.hidden = !q.bookable && (q.alternatives || []).length > 0;
-    form.hidden = true; result.hidden = false;
+    swapFlow(form, result, false, "#r-title");
   }
 
   if (form) {
     form.addEventListener('submit', function (e) { e.preventDefault(); requestQuote(); });
     $('#r-edit').addEventListener('click', function () {
-      result.hidden = true; form.hidden = false;
-      if (!TOUCH) BOX['q-from'].input.focus();              /* on a phone the keyboard would cover the card */
+      swapFlow(result, form, true, "#quote-h");
     });
     $('#r-book').addEventListener('click', function () {
       if (this.dataset.mode === 'bespoke') { showArrange(true); return; }
@@ -533,8 +560,11 @@
   function openSheet() {
     var q = S.quote; if (!q || !sheet) return;
     $('#book-sum').innerHTML = '';
-    var left = document.createElement('span'); left.textContent = routeLabel(q) + ' · ' + fmtWhen(q.pickup_at);
-    var right = document.createElement('b'); right.className = 'num'; right.textContent = money(q.amount_cents);
+    var left = document.createElement('div'); left.className = 'trip-summary-text';
+    var route = document.createElement('b'); route.textContent = routeLabel(q);
+    var time = document.createElement('small'); time.textContent = fmtWhen(q.pickup_at);
+    left.appendChild(route); left.appendChild(time);
+    var right = document.createElement('b'); right.className = 'num trip-summary-price'; right.textContent = money(q.amount_cents);
     $('#book-sum').appendChild(left); $('#book-sum').appendChild(right);
     var isTransfer = S.trip.service === 'transfer';
     $$('[data-transfer]', bform).forEach(function (n) { n.hidden = !isTransfer; $('input', n).required = isTransfer; });
@@ -558,23 +588,42 @@
     if (isTransfer) prefill('dropoff_address', placeAddress($('#q-to')) || PAGE.places[S.trip.destination] || '');
     go(1);
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
+    focusStage('#book-h');
     document.body.classList.add('sheet-open');
     trackEcommerce('begin_checkout', q, { instant: q.instant });
   }
   function go(n) {
-    step = n;
-    $$('.pane', bform).forEach(function (p) { p.hidden = +p.dataset.pane !== n; });
-    $('#book-h').textContent = TITLES[n];
+    var previous = step, progress = $('#book-progress'), before = sheet.offsetHeight;
+    step = n; sheet.dataset.bookStep = String(n);
+    $$('.pane', bform).forEach(function (p) {
+      var active = +p.dataset.pane === n;
+      if (active && sheet.open && previous !== n) flowDirection(p, n < previous);
+      else if (active) delete p.dataset.flowDirection;
+      p.hidden = !active;
+      if (active) p.scrollTop = 0;
+    });
+    progress.hidden = n === 4;
+    $$('[data-progress]', progress).forEach(function (item) {
+      var i = +item.dataset.progress;
+      item.classList.toggle('is-complete', i < n);
+      if (i === n) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+    $('#book-h').textContent = n === 4 ? $('#done-h').textContent : TITLES[n];
     $('#book-step').textContent = n <= 3 ? 'Step ' + n + ' of 3' : '';
-    $('#book-back').style.visibility = n > 1 && n < 4 ? 'visible' : 'hidden';
+    $('#book-back').hidden = !(n > 1 && n < 4);
     $('#book-skip').hidden = n !== 2;
     nextLabel();
     $('#book-ft').hidden = n === 4; $('#book-sum').hidden = n === 4;
     bookError('');
     if (n === 3) buildReview();
+    else if (n < 3) $('.trip-summary-price', sheet).textContent = money(S.quote.amount_cents);
+    if (n === 4 && sheet.open) {
+      if (flowResize) { flowResize.cancel(); flowResize = null; }
+      resizeFlow(sheet, before);
+    }
     track('reservation_step', { step: n });
-    var first = $('.pane[data-pane="' + n + '"] input:not([type=hidden]):not([type=radio]):not([type=checkbox])', bform);
-    if (first && n === 1) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);
+    if (sheet.open) focusStage('#book-h');
   }
   function nextLabel() {
     $('#book-next').textContent = step === 3 ? (S.quote.instant ? 'Reserve & Pay ' + money(toPay()) : 'Send request') : 'Continue';
@@ -642,6 +691,7 @@
       rows.push(['Total', money(v.amount_cents) + ' all-inclusive']);
     } else rows.push(['Total', money(q.amount_cents) + ' all-inclusive']);
     fillRows($('#book-price'), rows);
+    $('.trip-summary-price', sheet).textContent = money(toPay());
     nextLabel();
   }
   function showCode(on) {
@@ -746,6 +796,9 @@
     /* The cancellation terms this reservation is made under, and what they mean for this pickup. */
     var terms = q.policy || {}, note = $('#book-refund-note');
     if (terms.summary) $('#book-terms-note').textContent = terms.summary;
+    $('#book-payment-note').textContent = q.instant
+      ? 'Secure payment by Stripe. Your receipt is sent by email.'
+      : 'No payment is taken at this step. If your request is confirmed, we will email you a secure payment link.';
     if (note) { note.textContent = terms.note || ''; note.hidden = !terms.note; }
   }
   function meetChoice() {
@@ -878,8 +931,8 @@
         + party(S.trip.passengers, S.trip.large_bags, S.trip.carry_ons);
       arrange.elements.topic.selectedIndex = 3;
     }
-    arrange.hidden = !on; bookingBox.hidden = on;
-    if (on) setTimeout(function () { arrange.elements.email.focus({ preventScroll: true }); }, 60);
+    if (on) swapFlow(bookingBox, arrange, false, '#arrange-h');
+    else swapFlow(arrange, bookingBox, true, result.hidden ? '#quote-h' : '#r-title');
   }
   if (arrange) {
     $('#arrange-back').addEventListener('click', function () { showArrange(false); });

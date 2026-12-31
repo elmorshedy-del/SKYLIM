@@ -56,9 +56,14 @@ def dialog() -> str:
 <dialog class="sheet" id="book" aria-labelledby="book-h">
   <form method="dialog" class="sheet-in" id="book-form" novalidate>
     <header class="sheet-hd">
-      <div><p class="sheet-step" id="book-step">Step 1 of 3</p><h2 id="book-h">Your Details</h2></div>
+      <div><p class="sheet-step" id="book-step">Step 1 of 3</p><h2 id="book-h" tabindex="-1">Your Details</h2></div>
       <button class="x" value="close" aria-label="Close" formnovalidate>{icon('plus', 22, 'ic x-ic')}</button>
     </header>
+    <ol class="book-progress" id="book-progress" aria-label="Reservation progress">
+      <li data-progress="1" aria-current="step">Details</li>
+      <li data-progress="2">Cabin</li>
+      <li data-progress="3">Review</li>
+    </ol>
     <div class="sheet-sum" id="book-sum"></div>
 
     <section class="pane" data-pane="1">
@@ -66,7 +71,7 @@ def dialog() -> str:
         autocomplete="street-address" placeholder="Street and town, or terminal"></label>
       <label data-transfer>Drop-off address<input name="dropoff_address" required minlength="3" maxlength="300"
         placeholder="Street and town, or terminal"></label>
-      <label data-airport>Flight or tail number <span class="opt">optional</span><input name="flight_number"
+      <label data-airport><span>Flight or tail number <span class="opt">optional</span></span><input name="flight_number"
         maxlength="12" placeholder="e.g. UA 1234 or N123AB" pattern="[A-Za-z0-9 ]*"></label>
       <fieldset class="meet" data-meet hidden><legend>Meeting your chauffeur</legend>
         <div class="seg">{_seg('pickup_style', list(meeting.STYLES.items()), meeting.DEFAULT)}</div>
@@ -79,7 +84,7 @@ def dialog() -> str:
         <label>Mobile<input name="phone" type="tel" required autocomplete="tel" maxlength="25"></label>
       </div>
       <label>Email<input name="email" type="email" required autocomplete="email" maxlength="254"></label>
-      <label>Notes for your chauffeur <span class="opt">optional</span><textarea name="notes" rows="2" maxlength="500"
+      <label><span>Notes for your chauffeur <span class="opt">optional</span></span><textarea name="notes" rows="2" maxlength="500"
         placeholder="Itinerary, gate code, an extra stop…"></textarea></label>
     </section>
 
@@ -89,12 +94,12 @@ def dialog() -> str:
       <fieldset><legend>Temperature</legend><div class="seg sm">{_seg('temperature', [('cool', 'Cool'), ('normal', 'Comfortable'), ('warm', 'Warm')], 'normal')}</div></fieldset>
       <fieldset><legend>Music</legend><div class="seg sm">{_seg('music', [('off', 'Off'), ('soft', 'Soft'), ('guest_choice', 'My own')], 'off')}</div></fieldset>
       <fieldset><legend>Conversation</legend><div class="seg sm">{_seg('conversation', [('minimal', 'Minimal'), ('normal', 'Welcome')], 'minimal')}</div></fieldset>
-      <label class="check"><input type="checkbox" name="still_water" checked> Chilled still water</label>
-      <label>Child seat <span class="opt">optional</span><select name="child_seat">
+      <label class="check"><input type="checkbox" name="still_water" checked> VOSS water</label>
+      <label><span>Child seat <span class="opt">optional</span></span><select name="child_seat">
         <option value="none">Not needed</option><option value="infant">Infant (rear-facing)</option>
         <option value="toddler">Toddler (forward-facing)</option><option value="booster">Booster</option></select></label>
       <label data-child hidden>Child's age and weight<input name="child_details" maxlength="120" placeholder="e.g. 3 years, 32 lb"></label>
-      <label>Anything else <span class="opt">optional</span><textarea name="requests" rows="2" maxlength="500"></textarea></label>
+      <label><span>Anything else <span class="opt">optional</span></span><textarea name="requests" rows="2" maxlength="500"></textarea></label>
       <label class="check"><input type="checkbox" name="remember_preferences"> Remember my preferences</label>
     </section>
 
@@ -104,14 +109,14 @@ def dialog() -> str:
       <dl class="review price" id="book-price"></dl>
       <p class="fine" id="book-refund-note" hidden></p>
       <p class="fine" id="book-terms-note">{policy_text.span("summary")}</p>
-      <label class="check"><input type="checkbox" name="accept" required> I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a></label>
-      <p class="fine secure">{icon('lock', 14)} Secure payment by Stripe — Apple Pay, Google Pay or card.
-        Your card statement shows your trip reference, and Stripe emails your receipt.</p>
+      <label class="check"><input type="checkbox" name="accept" required> <span>I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a></span></label>
+      <p class="fine secure">{icon('lock', 14)} <span id="book-payment-note">Secure payment by Stripe — Apple Pay, Google Pay or card.
+        Your card statement shows your trip reference, and Stripe emails your receipt.</span></p>
     </section>
 
     <section class="pane done" data-pane="4" hidden>
       {icon('check', 40, 'ic done-ic')}
-      <h3 id="done-h">Request Received</h3>
+      <h3 id="done-h" hidden>Request Received</h3>
       <p id="done-text"></p>
       <a class="btn btn-dark btn-block btn-lg" id="done-link" href="#">View your trip</a>
     </section>

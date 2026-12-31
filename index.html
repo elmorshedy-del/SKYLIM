@@ -331,6 +331,92 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 @media(prefers-reduced-transparency:reduce){
   .celeste-glass dialog:is(.panel,.sheet)::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+/* The reservation's in-sheet journey. Material 3's 250ms standard decelerate,
+   short 14px directional entrances, and a three-part progress track. The form,
+   fare, identity and payment logic stay in site.js's existing state machine. */
+.celeste-glass [data-flow-direction]:not([hidden]){
+  --flow-offset:14px;
+  animation:celeste-flow-enter 250ms cubic-bezier(0,0,0,1) backwards;
+}
+.celeste-glass [data-flow-direction="back"]:not([hidden]){--flow-offset:-14px}
+@keyframes celeste-flow-enter{
+  from{opacity:0;transform:translate3d(var(--flow-offset),0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.celeste-glass #reserve-sheet,.celeste-glass #book{overflow-x:hidden}
+.celeste-glass #quote-result{
+  align-items:center;
+  gap:24px 40px;
+  padding:clamp(20px,3vw,32px);
+}
+.celeste-glass #r-title{margin-bottom:12px}
+.celeste-glass #r-route{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:10px;overflow-wrap:anywhere}
+.celeste-glass #r-price{overflow-wrap:anywhere}
+.celeste-glass #r-meta{margin-bottom:0}
+.celeste-glass #quote-result .result-msgs:empty,.celeste-glass #quote-result .alts:empty{display:none}
+.celeste-glass #quote-result .result-msgs:not(:empty),.celeste-glass #quote-result .alts:not(:empty){margin-top:14px}
+.celeste-glass #quote-result .result-go{gap:10px}
+.celeste-glass #quote-result .result-go .btn{min-height:48px}
+.celeste-glass #quote-result .result-go .pay-trust{margin-top:4px}
+@media(max-width:699px){
+  .celeste-glass #quote-result{padding:20px 16px;gap:20px}
+}
+/* The later screens share one stable-height sheet; only its body scrolls.
+   One modal remains visible, while the earlier quote stays open underneath so Back/close retains the fare. */
+.celeste-glass:has(#book[open]) #reserve-sheet[open],
+.celeste-glass:has(#book[open]) #reserve-sheet[open]::backdrop{visibility:hidden;opacity:0;pointer-events:none}
+.celeste-glass #book{height:min(760px,calc(100vh - 48px));height:min(760px,calc(100dvh - 48px))}
+.celeste-glass #book .sheet-in{height:100%;min-height:0;max-height:100%}
+.celeste-glass #book .sheet-hd,.celeste-glass #book .sheet-ft,.celeste-glass #book .sheet-sum,.celeste-glass #book .book-progress{flex-shrink:0}
+.celeste-glass #book .sheet-hd h2{font-optical-sizing:none;font-variation-settings:"opsz" 12}
+.celeste-glass #book .book-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:2px 24px 16px;padding:0;list-style:none}
+.celeste-glass #book .book-progress li{position:relative;padding-top:10px;font-size:12px;line-height:16px;letter-spacing:.01em;color:var(--muted);font-weight:500}
+.celeste-glass #book .book-progress li::before,.celeste-glass #book .book-progress li::after{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:999px}
+.celeste-glass #book .book-progress li::before{background:var(--line)}
+.celeste-glass #book .book-progress li::after{background:var(--ink);transform:scaleX(0);transform-origin:left center;transition:transform 250ms cubic-bezier(0,0,0,1)}
+.celeste-glass #book .book-progress li.is-complete::after{transform:scaleX(1);opacity:.35}
+.celeste-glass #book .book-progress li[aria-current="step"]::after{transform:scaleX(1)}
+.celeste-glass #book .book-progress li[aria-current="step"]{font-weight:640;color:var(--ink)}
+.celeste-glass #book .sheet-sum{align-items:center;padding:14px 16px;gap:12px}
+.celeste-glass #book .trip-summary-text{display:grid;gap:4px;min-width:0}
+.celeste-glass #book .trip-summary-text b{white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:14px;font-weight:600}
+.celeste-glass #book .trip-summary-text small{font-size:12px;color:var(--muted)}
+.celeste-glass #book .trip-summary-price{font:465 24px/1.1 var(--serif);font-optical-sizing:none;font-variation-settings:"opsz" 12;white-space:nowrap}
+.celeste-glass #book .pane{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:14px;scroll-padding-bottom:16px}
+.celeste-glass #book .pane .two{min-width:0}
+.celeste-glass #book .pane label>input,.celeste-glass #book .pane label>textarea,.celeste-glass #book .pane label>select{min-width:0}
+.celeste-glass #book .pane label>input:not([type=checkbox]):not([type=radio]),.celeste-glass #book .pane label>select,.celeste-glass #arrange :is(input:not([type=hidden]),select){min-height:46px}
+.celeste-glass #book .pane label.check input{flex:none}
+.celeste-glass #book .sheet-ft{align-items:center;background:#ffffffbe;gap:8px}
+.celeste-glass #book .sheet-ft .btn{min-height:46px}
+.celeste-glass #book .review{grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:10px 14px;background:#ffffff8c;border:1px solid var(--line);padding:14px;margin:12px 0}
+.celeste-glass #book .review dd{overflow-wrap:anywhere;min-width:0}
+.celeste-glass #book .review.price{background:var(--paper);border-color:var(--line)}
+.celeste-glass #book .review.price dt:last-of-type,.celeste-glass #book .review.price dd:last-child{font-weight:750;color:var(--ink)}
+.celeste-glass #book .review.price dd{white-space:normal}
+.celeste-glass #book .done:not([hidden]){display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:12px}
+.celeste-glass #book .done-ic{margin:0}
+.celeste-glass #book .done p{max-width:36ch}
+.celeste-glass #book #done-link{max-width:320px}
+@media(max-width:699px){
+  .celeste-glass #book{height:92vh;height:92dvh;max-height:92vh;max-height:92dvh}
+  .celeste-glass #book .book-progress{margin-inline:18px;margin-bottom:12px}
+  .celeste-glass #book .sheet-ft{padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+  .celeste-glass #book .sheet-ft .btn-ghost{padding-inline:12px}
+  .celeste-glass #book .pane :is(input:not([type=radio]):not([type=checkbox]),select,textarea),.celeste-glass #arrange :is(input,select,textarea){font-size:16px}
+  .celeste-glass #book .pane .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  .celeste-glass [data-flow-direction]:not([hidden]){animation:none!important}
+  .celeste-glass #book .book-progress li::after{transition:none!important}
+}
+/* Compact final status: the actual server-returned status is the only headline. */
+.celeste-glass #book[data-book-step="4"]{height:fit-content}
+.celeste-glass #book[data-book-step="4"] .sheet-in{height:auto;max-height:inherit}
+.celeste-glass #book[data-book-step="4"] .done{flex:0 1 auto;justify-content:flex-start;padding-top:20px;padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+.celeste-glass #book[data-book-step="4"] .sheet-hd{align-items:center}
+.celeste-glass #book .pane .secure{align-items:flex-start}
 </style>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
@@ -486,7 +572,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
     <div class="quote" id="reserve">
       <form id="quote-form" class="quote-form" novalidate aria-labelledby="quote-h">
         <div class="quote-top">
-          <h2 id="quote-h" class="quote-h">Reserve Your Chauffeur</h2>
+          <h2 id="quote-h" class="quote-h" tabindex="-1">Reserve Your Chauffeur</h2>
           <div class="mode-tabs" role="tablist" aria-label="Type of reservation">
             <button type="button" role="tab" class="mt on" aria-selected="true" data-service="transfer">One way</button>
             <button type="button" role="tab" class="mt" aria-selected="false" data-service="hourly">By the hour</button>
@@ -544,6 +630,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 
       <div class="result" id="quote-result" hidden aria-live="polite">
         <div class="result-tx">
+          <h2 id="r-title" class="quote-h" tabindex="-1">Your Journey</h2>
           <p class="result-route" id="r-route"></p>
           <p class="result-price num"><span id="r-price"></span> <s class="was" id="r-was"></s></p>
           <p class="offer" id="r-offer" hidden></p>
@@ -561,7 +648,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
     <ul class="points"><li>Live Trip Tracking &amp; Sharing</li><li>Complimentary onboard Wi-Fi</li><li>All-inclusive pricing</li><li><span data-policy="headline">Free cancellation until 24 hours before pickup</span></li></ul>
   </div>
   <form class="custom arrange" id="arrange" novalidate aria-labelledby="arrange-h" hidden>
-      <h2 class="quote-h" id="arrange-h">Arrange This Journey</h2>
+      <h2 class="quote-h" id="arrange-h" tabindex="-1">Arrange This Journey</h2>
       <p class="arrange-lede">We will plan the timing, the route and the details, and reply personally with a firm price.</p>
       <label>Occasion<select name="topic">
         <option>An event or occasion</option>
@@ -593,9 +680,14 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 <dialog class="sheet" id="book" aria-labelledby="book-h">
   <form method="dialog" class="sheet-in" id="book-form" novalidate>
     <header class="sheet-hd">
-      <div><p class="sheet-step" id="book-step">Step 1 of 3</p><h2 id="book-h">Your Details</h2></div>
+      <div><p class="sheet-step" id="book-step">Step 1 of 3</p><h2 id="book-h" tabindex="-1">Your Details</h2></div>
       <button class="x" value="close" aria-label="Close" formnovalidate><svg class="ic x-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </header>
+    <ol class="book-progress" id="book-progress" aria-label="Reservation progress">
+      <li data-progress="1" aria-current="step">Details</li>
+      <li data-progress="2">Cabin</li>
+      <li data-progress="3">Review</li>
+    </ol>
     <div class="sheet-sum" id="book-sum"></div>
 
     <section class="pane" data-pane="1">
@@ -603,7 +695,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
         autocomplete="street-address" placeholder="Street and town, or terminal"></label>
       <label data-transfer>Drop-off address<input name="dropoff_address" required minlength="3" maxlength="300"
         placeholder="Street and town, or terminal"></label>
-      <label data-airport>Flight or tail number <span class="opt">optional</span><input name="flight_number"
+      <label data-airport><span>Flight or tail number <span class="opt">optional</span></span><input name="flight_number"
         maxlength="12" placeholder="e.g. UA 1234 or N123AB" pattern="[A-Za-z0-9 ]*"></label>
       <fieldset class="meet" data-meet hidden><legend>Meeting your chauffeur</legend>
         <div class="seg"><input type="radio" name="pickup_style" id="pickup_style-meet" value="meet" checked><label for="pickup_style-meet">Inside, at baggage claim</label><input type="radio" name="pickup_style" id="pickup_style-curbside" value="curbside"><label for="pickup_style-curbside">At the curb</label></div>
@@ -616,7 +708,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
         <label>Mobile<input name="phone" type="tel" required autocomplete="tel" maxlength="25"></label>
       </div>
       <label>Email<input name="email" type="email" required autocomplete="email" maxlength="254"></label>
-      <label>Notes for your chauffeur <span class="opt">optional</span><textarea name="notes" rows="2" maxlength="500"
+      <label><span>Notes for your chauffeur <span class="opt">optional</span></span><textarea name="notes" rows="2" maxlength="500"
         placeholder="Itinerary, gate code, an extra stop…"></textarea></label>
     </section>
 
@@ -626,12 +718,12 @@ body.celeste-glass{background:#fff;color:var(--ink)}
       <fieldset><legend>Temperature</legend><div class="seg sm"><input type="radio" name="temperature" id="temperature-cool" value="cool"><label for="temperature-cool">Cool</label><input type="radio" name="temperature" id="temperature-normal" value="normal" checked><label for="temperature-normal">Comfortable</label><input type="radio" name="temperature" id="temperature-warm" value="warm"><label for="temperature-warm">Warm</label></div></fieldset>
       <fieldset><legend>Music</legend><div class="seg sm"><input type="radio" name="music" id="music-off" value="off" checked><label for="music-off">Off</label><input type="radio" name="music" id="music-soft" value="soft"><label for="music-soft">Soft</label><input type="radio" name="music" id="music-guest_choice" value="guest_choice"><label for="music-guest_choice">My own</label></div></fieldset>
       <fieldset><legend>Conversation</legend><div class="seg sm"><input type="radio" name="conversation" id="conversation-minimal" value="minimal" checked><label for="conversation-minimal">Minimal</label><input type="radio" name="conversation" id="conversation-normal" value="normal"><label for="conversation-normal">Welcome</label></div></fieldset>
-      <label class="check"><input type="checkbox" name="still_water" checked> Chilled still water</label>
-      <label>Child seat <span class="opt">optional</span><select name="child_seat">
+      <label class="check"><input type="checkbox" name="still_water" checked> VOSS water</label>
+      <label><span>Child seat <span class="opt">optional</span></span><select name="child_seat">
         <option value="none">Not needed</option><option value="infant">Infant (rear-facing)</option>
         <option value="toddler">Toddler (forward-facing)</option><option value="booster">Booster</option></select></label>
       <label data-child hidden>Child's age and weight<input name="child_details" maxlength="120" placeholder="e.g. 3 years, 32 lb"></label>
-      <label>Anything else <span class="opt">optional</span><textarea name="requests" rows="2" maxlength="500"></textarea></label>
+      <label><span>Anything else <span class="opt">optional</span></span><textarea name="requests" rows="2" maxlength="500"></textarea></label>
       <label class="check"><input type="checkbox" name="remember_preferences"> Remember my preferences</label>
     </section>
 
@@ -659,14 +751,14 @@ body.celeste-glass{background:#fff;color:var(--ink)}
       <dl class="review price" id="book-price"></dl>
       <p class="fine" id="book-refund-note" hidden></p>
       <p class="fine" id="book-terms-note"><span data-policy="summary">Cancel at least 24 hours before pickup for a full refund. Cancellations after that deadline are non-refundable.</span></p>
-      <label class="check"><input type="checkbox" name="accept" required> I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a></label>
-      <p class="fine secure"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Secure payment by Stripe — Apple Pay, Google Pay or card.
-        Your card statement shows your trip reference, and Stripe emails your receipt.</p>
+      <label class="check"><input type="checkbox" name="accept" required> <span>I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a></span></label>
+      <p class="fine secure"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> <span id="book-payment-note">Secure payment by Stripe — Apple Pay, Google Pay or card.
+        Your card statement shows your trip reference, and Stripe emails your receipt.</span></p>
     </section>
 
     <section class="pane done" data-pane="4" hidden>
       <svg class="ic done-ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-      <h3 id="done-h">Request Received</h3>
+      <h3 id="done-h" hidden>Request Received</h3>
       <p id="done-text"></p>
       <a class="btn btn-dark btn-block btn-lg" id="done-link" href="#">View your trip</a>
     </section>
@@ -681,7 +773,7 @@ body.celeste-glass{background:#fff;color:var(--ink)}
   </form>
 </dialog>
 <script id="page-config" type="application/json">{"places":{"ewr":"Newark (EWR)","jfk":"JFK","lga":"LaGuardia","teb":"Teterboro","mmu":"Morristown","hpn":"Westchester (HPN)","phl":"Philadelphia (PHL)","manhattan":"Manhattan","brooklyn":"Brooklyn","queens":"Queens","bronx":"Bronx","staten":"Staten Island","hudson":"Hudson","bergen":"Bergen","essex":"Essex","union":"Union","passaic":"Passaic","morris":"Morris","sussex":"Sussex","warren":"Warren","middlesex":"Middlesex","somerset":"Somerset","monmouth":"Monmouth","mercer":"Mercer","hunterdon":"Hunterdon","ocean":"Ocean","burlington":"Burlington","camden":"Camden","gloucester":"Gloucester","cumberland":"Cumberland","salem":"Salem","atlantic":"Atlantic","cape-may":"Cape May","nassau":"Nassau","suffolk":"Suffolk","hamptons":"The Hamptons","westchester":"Westchester","rockland":"Rockland","putnam":"Putnam","orange-ny":"Orange County","dutchess":"Dutchess","ulster":"Ulster","fairfield":"Fairfield County","new-haven":"New Haven","litchfield":"Litchfield","philadelphia":"Philadelphia"},"airports":["ewr","jfk","lga","teb","mmu","hpn","phl"],"areas":["hudson","bergen","essex","union","passaic","morris","sussex","warren","middlesex","somerset","monmouth","mercer","hunterdon","ocean","burlington","camden","gloucester","cumberland","salem","atlantic","cape-may","nassau","suffolk","hamptons","westchester","rockland","putnam","orange-ny","dutchess","ulster","fairfield","new-haven","litchfield"],"terminals":{"jfk":["Terminal 1","Terminal 4","Terminal 5","Terminal 6","Terminal 8"],"lga":["Terminal B","Terminal C"],"ewr":["Terminal A","Terminal B","Terminal C"],"hpn":["Main Terminal"],"phl":["Terminal A","Terminal B","Terminal C","Terminal D","Terminal E","Terminal F"]},"policyVersion":"2026-12-default","maxPassengers":6,"luggageCapacity":[[3,16],[4,12],[6,8]]}</script>
-<script src="/static/site.js?v=6b4e90d40bcb" defer></script>
+<script src="/static/site.js?v=6ffd62c1d322" defer></script>
 <script type="module" src="/static/glass.js?v=6713a1945d74"></script>
 </body>
 </html>
