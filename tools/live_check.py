@@ -135,7 +135,7 @@ first = (found.get("suggestions") or [{}])[0]
 check("a typed address is found", status == 200 and first.get("main", "").startswith("12 Prospect Ave"),
       f"{status} {first.get('main')} {first.get('secondary')}")
 _, faq = get("/faq")
-check("FAQ answers 'Can I change my ride after booking?'", "Can I change my ride after booking?" in text(faq))
+check("FAQ answers 'Can I change my reservation?'", "Can I change my reservation?" in text(faq))
 req = urllib.request.Request(BASE + "/admin/emails", headers={"User-Agent": "deploy-check"})
 with urllib.request.urlopen(req, timeout=60) as r:
     landed = r.geturl()

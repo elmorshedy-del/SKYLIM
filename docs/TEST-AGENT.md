@@ -23,7 +23,8 @@ simulated), so a failure is a finding, not bad luck.
 The main session updates this block for each change. Test exactly what it says.
 
 ```
-Branch:   claude/solo-couples-rate (test its newest commit; write that commit's id in the report). Not live yet
+Branch:   claude/solo-couples-rate (test its newest commit; write that commit's id in the report). Live since
+          December 31, 2026
 Changed:  1. Every point-to-point price: a place between Uber's and Elite Rides NJ's, by group of trips, on measured road
              miles (docs/PRICING.md; docs/PRICE-CHANGES.md, December 31). 1-2 guests with up to 2 large bags pay 15% less
              ("Solo & Couples Rate"). New tests: tests/test_price_plans.py, tests/test_small_party.py. The stories' usual

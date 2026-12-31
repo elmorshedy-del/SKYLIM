@@ -62,7 +62,7 @@ the test request's `Approve:` line.
 
 ---
 
-## December 31, 2026: prices between Uber's and Elite's, by group of trips (on the branch, not live)
+## December 31, 2026: prices between Uber's and Elite's, by group of trips (live)
 
 - **What:** every price is a place between Uber Premier SUV's and Elite Rides NJ's, one number for each of four groups:
   trips with no Uber readings (New York City to or from the three airports, New Jersey to or from LaGuardia: Elite's
@@ -71,9 +71,10 @@ the test request's `Approve:` line.
   every step on the way: [PRICING.md](PRICING.md).
 - **Miles:** to and from the airports and Manhattan they are measured road miles, no longer a straight line x a factor.
   Trips between Long Island and Connecticut or Westchester go over the bridge instead of straight across the water.
-- **3–6 guests against the live price:** examples in PRICING.md, section 7. Inland New Jersey moves by -6% to +7%, from
+- **3–6 guests against the price before:** examples in PRICING.md, section 7. Inland New Jersey moves by -6% to +7%, from
   the miles alone; the Shore falls (Red Bank–JFK $555 → $425); Manhattan–JFK goes from $150 to $200.
-- **Undo:** revert the commits 0c42221 and c7909ff; the old Uber + 25% isn't one of the plans.
+- **Live:** 12:49 am New York time, commit 9da46b7, deploy dep-dcqupojrjlhs739ja8vg.
+- **Undo:** revert the commits 9da46b7, 0c42221 and c7909ff, then deploy; the old Uber + 25% isn't one of the plans.
 
 ## December 30, 2026: a lower price for 1–2 guests (the Solo & Couples Rate)
 

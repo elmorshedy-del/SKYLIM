@@ -4,8 +4,7 @@ The reference for every point-to-point price: the rule, where its numbers come f
 decision with its reason. What a change did to real prices and how to undo it is in [PRICE-CHANGES.md](PRICE-CHANGES.md);
 every trip under every plan is in [PRICE-PLANS.md](PRICE-PLANS.md).
 
-> **State on December 31, 2026:** the rule below is built on the branch `claude/solo-couples-rate`. The website's
-> pages are built with it there. It is not live: the live site still charges the December 17 prices.
+> **Live since December 31, 2026** (12:49 am New York time, commit `9da46b7`).
 
 ## 1. The rule in one minute
 
@@ -186,11 +185,12 @@ Newest last. "Owner" is what was said or decided, "found" is what the data showe
 - **Decided (owner's yes):** Elite's price, as for the city's airport trips, because the cause is the same. When readings
   arrive, taking LaGuardia out of `"unread"` puts the trips back at Uber's price.
 
-## 7. The same trips, live and now
+## 7. The same trips, before and now
 
-3–6 guests unless it says otherwise. "Live" is the December 17 price, charged to any number of guests.
+3–6 guests unless it says otherwise. "Before" is the December 17 price, charged to any number of guests until
+December 31.
 
-| Trip | Live | Uber | Elite | New, 3–6 | New, 1–2 |
+| Trip | Before | Uber | Elite | New, 3–6 | New, 1–2 |
 |---|---|---|---|---|---|
 | Hackensack–JFK | $245 | $240 | $265 | $240 | $205 |
 | Montclair–JFK | $290 | $285 | $290 | $285 | $245 |
