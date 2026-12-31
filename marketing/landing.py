@@ -190,7 +190,7 @@ def nyc_body(page: dict) -> str:
   <ul class="svc-cards nyc-services">{''.join(cards)}</ul>
 </section>"""
     price_note = (f"<p>Tolls, congestion charges, airport parking and gratuity included. Select a route "
-                  f"for your exact fare. Prices shown are per one-way journey, in either direction where marked.{e(sections.ESTIMATE_NOTE)}{sections.offer_note(page['routes'], hourly=True)}</p>")
+                  f"for your exact fare. Prices shown are per one-way journey, in either direction where marked.{e(sections.ESTIMATE_NOTE)}{sections.offer_note(page['routes'], hourly=True)}{sections.from_note()}</p>")
     pricing = f"""
 <section class="sec" id="prices" aria-labelledby="prices-h">
   {sections.head("Prices", "prices-h", page['routes_h2'], price_note)}

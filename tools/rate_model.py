@@ -29,6 +29,7 @@ from app.domain import pricing, rates  # noqa: E402
 from app.domain.catalog import Catalog  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import price_plans  # noqa: E402
 import tested_trips  # noqa: E402
 
 BEFORE = ROOT / "benchmarks" / "prices_before_premier_suv.json"
@@ -120,8 +121,10 @@ def plan() -> str:
     p, t, cat = m.p, m.p["tariff"], m.cat
     trips = tested_trips.trips()
     alone = tested_trips.accuracy(cat, trips)
-    ours = tested_trips.accuracy(cat, trips, tested_trips.site_cents)
+    ours = tested_trips.accuracy(cat, trips, tested_trips.uber_cents)
     new = tested_trips.unseen(cat, trips)
+    share, elite, plans = p["sedan_share"], p["elite"], p["plans"]
+    spots = "; ".join(f"{words} {plans[p['plan']][area]:g}" for area, words in price_plans.AREAS.items())
     gap = json.loads(tested_trips.FILE.read_text(encoding="utf-8"))["gaps"]
     uplift = {reg: ((1 + gap[f"{reg} to anywhere"]["rush_over_calm"]) / 2 - 1) * 100 for reg in ("NJ", "NY/CT")}
     tested = p["tested_trips"]
@@ -166,7 +169,18 @@ def plan() -> str:
         f"Version `{p['version']}`. {status}", "",
         "## 1. How every price is set", "",
         "In the server's quote code (`app/domain/rates.py`), for every route and every exact address. One price at any "
-        "hour, any day, aimed at Uber Premier SUV's typical price: its Sunday-morning price (the steadiest) plus the "
+        "hour, any day, the same both ways, all-in: a place between two fixed prices, Uber's and those of Elite Rides NJ, "
+        "the company closest to ours. The reasons, the evidence and every decision: docs/PRICING.md. Every plan side by "
+        "side: docs/PRICE-PLANS.md.", "",
+        f"**Price = Uber + position × (Elite − Uber)**, rounded up to the next $5. The plan in use, `{p['plan']}`, sets "
+        f"the position, from 0 (Uber) to 1 (Elite): {spots}. 1–2 guests with up to "
+        f"{p['small_party']['max_large_bags']} large bags pay {share:.0%} of it, in the same car, as Uber's sedan "
+        "stands to its SUV." if p.get("small_party") else "", "",
+        "**Elite's price:** its sedan's, "
+        f"{elite['tip']:g} × ({dollars(elite['base_cents'])} + {dollars(elite['per_mile_cents'])} a road mile + tolls + "
+        "the airport's fee), or its set fare between an airport and Manhattan, ÷ "
+        f"{share:g} to stand beside an SUV (`benchmarks/elite_rides_nj.json`).", "",
+        "**Uber's price** is its Premier SUV's typical one: its Sunday-morning price (the steadiest) plus the "
         f"region's average rush-hour uplift, +{uplift['NJ']:.0f}% in New Jersey and +{uplift['NY/CT']:.0f}% in New "
         "York and Connecticut — halfway between calm and rush on the trips read both ways, on the fare and not the "
         "tolls. Where a trip has no Sunday price, its pre-dawn one stands in: the same as Sunday's in New Jersey "
@@ -176,8 +190,7 @@ def plan() -> str:
         "December 15 at 5:30-6 pm, rush; Wednesday December 16 at 3:15-3:30 am, pre-dawn; before promotions and tip): "
         f"{len(trips)} trips from {pickups} pickups in New Jersey, on Long Island, in Westchester and in Connecticut "
         "to Penn Station, JFK, LaGuardia, Newark and Philadelphia airport, and across New Jersey.", "",
-        "**Price = the formula x the area's level + the journey's tolls**, rounded up to the next $5, the same both "
-        "ways.", "",
+        "**Uber's price = the formula x the area's level + the journey's tolls.**", "",
         "1. **The formula:** in New Jersey and Pennsylvania (and between two airports) "
         f"{tariff_line(cat, t['nj'])}; in New York, the city included, and Connecticut "
         f"{tariff_line(cat, t['ny_ct'])}. Passenger road miles, the journey itself (Google's for an exact "
@@ -198,7 +211,7 @@ def plan() -> str:
         "The formula corrected by that kind of trip's average level in the region always counts as much as "
         f"{tested['formula_weight'] * 100:.0f}% of a trip read at the door, so far from every reading it decides: "
         f"{corrected}. Every other journey (between two addresses, within the city, other airports): the formula.",
-        f"   How close, against Uber's typical price: at the {ours['count']} tested trips the site is "
+        f"   How close our copy is to Uber's typical price: at the {ours['count']} tested trips it is "
         f"{ours['mean']:.0f}% away on average (median {ours['median']:.0f}%), within 10% on {ours['within10']:.0f}% "
         f"and within 15% on {ours['within15']:.0f}%; on towns it never saw (each tested town priced with its own "
         f"readings left out, {new['count']} trips read on a Sunday or before dawn) {new['mean']:.0f}% (median "
@@ -254,7 +267,8 @@ def plan() -> str:
         f"- **What riders pay during the {offer_cfg['label'].lower()}:** median change "
         f"{statistics.median(pay_now) * 100:+.0f}% (from {min(pay_now) * 100:+.0f}% to {max(pay_now) * 100:+.0f}%).",
         "",
-        "Levers, all in `data.PRICING`: the formula (`tariff`: each region's base, rates per mile and airport "
+        "Levers, all in `data.PRICING`: the plan (`plan`, `plans`: where our price sits between Uber's and Elite's), "
+        "Elite's prices (`elite`), what 1–2 guests pay (`sedan_share`), our copy of Uber's price: the formula (`tariff`: each region's base, rates per mile and airport "
         "amounts, the shore and Manhattan factors, the minimum), the area levels (`tested_trips`: `spread_mi`, how far "
         "a reading reaches; `formula_weight`, how much the corrected formula counts; `rush_only_weight`, how much a "
         "trip read only at rush hour counts; `off_tolerance`, how far out of line a reading may be before it counts "

@@ -289,8 +289,8 @@ def test_clients_pay_the_formulas_price_and_the_regular_price_is_above_it(owner_
 def test_pages_get_every_price_from_one_place():
     """No page works a price out itself: in marketing/, only prices.py asks the pricing functions. (A page that priced
     journeys its own way once showed prices for routes no licence covered.)"""
-    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "uber_fare_cents", "small_party_cents",
-                      "hourly", "minimum_cents", "regular_cents"},
+    asks = {"rates": {"journey", "introductory", "current_offer", "market_cents", "uber_cents", "elite_cents",
+                      "small_party_cents", "hourly", "minimum_cents", "regular_cents"},
             "pricing": {"journey_fare", "hourly_fare", "hours_fare", "with_offer", "decide_quote"}}
     found = []
     for f in sorted((ROOT / "marketing").glob("*.py")):

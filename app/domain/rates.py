@@ -1,32 +1,35 @@
-"""Pricing — one implementation shared by live quotes, the website and tools/rate_model.py.
+"""Pricing: one implementation shared by live quotes, the website and the tools. docs/PRICING.md tells the whole story.
 
-Point to point, one price at any hour, any day: Uber Premier SUV's typical price — its Sunday price (its pre-dawn one
-where no Sunday price was read) plus the region's average rush-hour uplift, halfway between calm and rush
-(data.PRICING):
+Point to point, one price at any hour, any day, the same both ways, all-in. Two prices are fixed points, each with its
+evidence on file, and ours is a place between them:
 
-    price = the formula without the shore factor (tariff_cents) x the area's level (area_level)
-            x the suburb premium (suburb_premium: Long Island, Westchester, the Hudson Valley, Connecticut)
-            + the journey's tolls, never below the tariff's minimum, rounded up to $5, all-in
+    uber_cents    what Uber's Premier SUV typically costs (the owner's readings, benchmarks/tested_trips.json)
+    elite_cents   what Elite Rides NJ, the company closest to ours, charges (benchmarks/elite_rides_nj.json)
 
-    formula = (base + airport amount + per mile x passenger road miles) x Manhattan
+    price = Uber + position x (Elite - Uber), never below the minimum fare, rounded up to $5      (market_cents)
 
-The area's level comes from the trips Uber was read on (benchmarks/tested_trips.json, tools/tested_trips.py): between
-a suburban place and an airport or Manhattan, the levels of the trips read around it, nearer ones counting more, a
-calm reading (a Sunday's, or a pre-dawn one) more than a rush-hour one, an odd reading less, so the price moves
-smoothly from one town to the next and only with distance (area_map, area_level). Far from every reading, and on every
-other journey, it is the formula (with the shore factor), corrected by how far the formula sits from Uber on that kind
-of trip on average.
+The position, 0 at Uber to 1 at Elite, is the plan's for the journey's area (plan_area, position): data.PRICING["plans"]
+holds the plans, data.PRICING["plan"] names the one in use. To charge more or less somewhere, change the plan, not this
+file. A small party (the Solo & Couples Rate) pays data.PRICING["sedan_share"] of that price in the same car
+(small_party_cents). An Estimate carries both prices. tools/price_plans.py shows any trip under every plan.
 
-New Jersey and Pennsylvania journeys pay one tariff, New York's and Connecticut's another (region). The shore factor
+Uber's price is a formula and a map of levels. The formula (tariff_cents) is
+
+    (base + airport amount + per mile x passenger road miles) x Manhattan x the Jersey Shore
+
+New Jersey and Pennsylvania journeys follow one tariff, New York's and Connecticut's another (region). The shore factor
 applies where any place of the journey is on the Jersey Shore, the Manhattan factor where any place is in Manhattan
-and neither end is a commercial airport, and the airport amount is the larger of the two ends'. The tolls are the
-journey's own, one way, and the same both ways (trip_tolls_cents): Google's toll estimate for the route where the
-quote service has one (app/services/maps.py puts it in params["route_tolls"]), else the crossings the journey makes.
-There is no cost floor: the price is the market's, and a discount takes off what it says. Hourly service is a
-published all-inclusive rate with a minimum.
+and neither end is a commercial airport, and the airport amount is the larger of the two ends'. The level comes from
+the trips Uber was read on (tools/tested_trips.py): between a suburban place and an airport or Manhattan, the levels
+of the trips read around it, nearer ones counting more, a calm reading (a Sunday's, or a pre-dawn one) more than a
+rush-hour one, an odd reading less, so the price moves smoothly from one town to the next and only with distance
+(area_map, area_level). Far from every reading, and on every other journey, it is the formula, corrected by how far the
+formula sits from Uber on that kind of trip on average.
 
-A small party (data.PRICING["small_party"]: the Solo & Couples Rate) pays less in the same car: halfway between what
-Uber's sedan costs and the price above (small_party_cents). An Estimate carries both prices.
+The tolls are the journey's own, one way, and the same both ways (trip_tolls_cents): Google's toll estimate for the
+route where the quote service has one (app/services/maps.py puts it in params["route_tolls"]), else the crossings the
+journey makes. There is no cost floor: the price is the market's, and a discount takes off what it says. Hourly service
+is a published all-inclusive rate with a minimum.
 
 Places are the catalog's or exact addresses (domain/points.py); road miles are Google's for an exact address where
 the quote service found them (params["road_miles"]), else the road model below. The car's commitment (the drive out,
@@ -61,7 +64,7 @@ class Estimate:
 
 
 def _leg(cat: Catalog, a: Place, b: Place, crossing: float = 0) -> tuple[float, float]:
-    return geo.leg(a.point, b.point, cat.params, crossing)
+    return geo.leg(way(cat, a, b, minutes=True), cat.params, crossing)
 
 
 def up5(cents: float) -> int:
@@ -148,15 +151,25 @@ def road_miles(cat: Catalog, a: Place, b: Place) -> float:
     for key in ((a.code, b.code), (b.code, a.code)):
         if key in known:
             return float(known[key])
-    # places whose roads north all funnel through one corridor (the Jersey Shore around Raritan Bay); an exact
-    # address there goes the same way as its county
-    via = p.get("road_via", {})
-    for here, there in ((a, b), (b, a)):
-        key = here.code if here.code in via else here.county
-        if key in via and there.lat > via[key][0]:
-            w = tuple(via[key])
-            return _road(p, here.point, w) + _road(p, w, there.point)
-    return _road(p, a.point, b.point)
+    points = way(cat, a, b)
+    return sum(_road(p, x, y) for x, y in zip(points, points[1:]))
+
+
+def way(cat: Catalog, a: Place, b: Place, *, minutes: bool = False) -> tuple[tuple[float, float], ...]:
+    """The points a drive from a to b is measured through, for its miles (or its minutes): the two ends and, where
+    the roads go around water, the place they all pass (PRICING["road_via"]). An exact address goes the way its
+    county does."""
+    def among(place: Place, codes) -> bool:
+        return place.code in codes or place.county in codes
+
+    for rule in cat.params.get("road_via", ()):
+        if minutes and rule.get("miles_only"):
+            continue
+        for here, there in ((a, b), (b, a)):
+            if among(here, rule["from"]) and (among(there, rule["to"]) if "to" in rule
+                                              else there.lat > rule["north_of"]):
+                return a.point, tuple(rule["through"]), b.point
+    return a.point, b.point
 
 
 def _road(p, x: tuple[float, float], y: tuple[float, float]) -> float:
@@ -399,51 +412,87 @@ def area_level(cat: Catalog, places) -> float:
     return math.exp(num / den)
 
 
-def suburb_premium(cat: Catalog, places) -> float:
-    """PRICING["tariff"]["suburb_premium"]["factor"] on a journey of the "ny_ct" tariff with a place (not an airport)
-    in New York outside the city or in Connecticut — Long Island, Westchester, the Hudson Valley, Connecticut; else 1.
-    Uber prices these areas far lower per mile than New Jersey, so the Uber-based fare sat too low there."""
-    cfg = cat.params["tariff"].get("suburb_premium") or {}
-    factor = cfg.get("factor", 1.0)
-    if factor == 1.0 or region(places) != "ny_ct":
-        return 1.0
-    states = set(cfg.get("states", ()))
-    return factor if any(x.kind != "airport" and not x.nyc and x.state in states for x in places) else 1.0
-
-
 def minimum_cents(cat: Catalog) -> int:
     """The minimum fare: the least any journey costs at its regular price (data.PRICING["tariff"]["minimum_cents"]).
     The one minimum: Stars keep to it too while the owner has them stop there (domain/rewards.py)."""
     return int(cat.params["tariff"].get("minimum_cents", 0))
 
 
-def uber_fare_cents(cat: Catalog, places, miles: float) -> float:
-    """Uber Premier SUV's typical price for a journey through `places` of `miles` passenger road miles, before the
-    journey's tolls: the formula without its shore factor (tariff_cents) x the journey's area level (area_level: the
-    shore factor itself where no trip was read near it). Every price of ours starts from it. Not rounded."""
-    return tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places)
+# ---- our price: a place between two fixed ones (data.PRICING["plans"], docs/PRICING.md) ----
+
+def uber_cents(cat: Catalog, places, miles: float, tolls: float) -> float:
+    """The lower fixed point: what Uber's Premier SUV typically costs for a journey through `places` of `miles`
+    passenger road miles, tolls in, before a tip: the formula without its shore factor (tariff_cents) x the journey's
+    area level (area_level: the shore factor itself where no trip was read near it) + the tolls. Not rounded."""
+    return tariff_cents(cat, places, miles, with_shore=False) * area_level(cat, places) + tolls
 
 
-def market_cents(cat: Catalog, places, miles: float) -> float:
-    """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles:
-    Uber's typical price (uber_fare_cents) x the suburb premium (suburb_premium) + the journey's tolls; never below
-    the minimum fare (minimum_cents). Not rounded."""
+def elite_cents(cat: Catalog, places, miles: float, tolls: float) -> float:
+    """The upper fixed point: what Elite Rides NJ charges for the journey, all-in (data.PRICING["elite"]): its sedan's
+    price, tip x (base + per mile x miles + tolls + the airport's fee), or its set fare between an airport and
+    Manhattan; put on the same footing as Uber's SUV by dividing by sedan_share. A ride with stops between an airport
+    and Manhattan adds the miles beyond the direct drive to the set fare. Not rounded."""
+    e = cat.params["elite"]
+    ends = places[0], places[-1]
+    fare = airport_manhattan_cents(cat, places)
+    if fare is not None:
+        fare += e["tip"] * e["per_mile_cents"] * max(miles - road_miles(cat, *ends), 0.0)
+    else:
+        fee = max(e["airport_cents"].get(x.code, 0) for x in ends)
+        fare = e["tip"] * (e["base_cents"] + e["per_mile_cents"] * miles + tolls + fee)
+    return fare / cat.params["sedan_share"]
+
+
+def airport_manhattan_cents(cat: Catalog, places) -> int | None:
+    """Elite's set sedan fare where the journey runs between Manhattan and an airport it has one for; else None."""
+    first, last = places[0], places[-1]
+    for here, there in ((first, last), (last, first)):
+        if here.county == "manhattan" and there.code in cat.params["elite"]["to_manhattan_cents"]:
+            return cat.params["elite"]["to_manhattan_cents"][there.code]
+    return None
+
+
+def plan_area(cat: Catalog, places) -> str:
+    """Which area of the plan a journey belongs to (catalog.PLAN_AREAS):
+
+    airport_manhattan   between Manhattan and an airport Elite has a set fare for (Newark, JFK, LaGuardia)
+    new_jersey          any other journey on the New Jersey and Pennsylvania tariff (region), airport to airport too
+    suburbs             the rest with a place outside the city in New York (Long Island, Westchester, the Hudson
+                        Valley) or in Connecticut
+    city                the rest: within New York City, and between it and its airports"""
+    if airport_manhattan_cents(cat, places) is not None:
+        return "airport_manhattan"
+    if region(places) == "nj":
+        return "new_jersey"
+    if any(x.kind != "airport" and not x.nyc for x in places):
+        return "suburbs"
+    return "city"
+
+
+def position(cat: Catalog, places) -> float:
+    """Where our price sits for a journey, from 0 (Uber's) to 1 (Elite's): the plan in use, for the journey's area."""
+    return cat.params["plans"][cat.params["plan"]][plan_area(cat, places)]
+
+
+def market_cents(cat: Catalog, places, miles: float, tolls: float | None = None) -> float:
+    """The price of a journey through `places` (the pickup, any stops, the drop-off) of `miles` passenger road miles,
+    for a party of any size: Uber's price + position x the way from there to Elite's; never below the minimum fare.
+    `tolls`: the journey's own where they are known apart (tools/tested_trips.py), else trip_tolls_cents. Not
+    rounded."""
     places = tuple(places)
-    fare = uber_fare_cents(cat, places, miles) * suburb_premium(cat, places)
-    return max(fare + trip_tolls_cents(cat, places), minimum_cents(cat))
+    tolls = trip_tolls_cents(cat, places) if tolls is None else tolls
+    uber, elite = uber_cents(cat, places, miles, tolls), elite_cents(cat, places, miles, tolls)
+    return max(uber + position(cat, places) * (elite - uber), minimum_cents(cat))
 
 
 def small_party_cents(cat: Catalog, places, miles: float) -> int:
     """What a small party pays for the same journey (PRICING["small_party"], the Solo & Couples Rate), rounded up to
-    $5: halfway between Uber's sedan (uber_sedan_ratio x Uber's SUV price, tolls included) and our own price; never
-    below the minimum fare, never above our price. With the rate switched off, our price."""
-    places = tuple(places)
+    $5: sedan_share of our price, as Uber's sedan stands to its SUV; never below the minimum fare. With the rate
+    switched off, our price."""
     ours = up5(market_cents(cat, places, miles))
-    rule = cat.params.get("small_party")
-    if not rule:
+    if not cat.params.get("small_party"):
         return ours
-    sedan = rule["uber_sedan_ratio"] * (uber_fare_cents(cat, places, miles) + trip_tolls_cents(cat, places))
-    return min(ours, up5(max((sedan + ours) / 2, minimum_cents(cat))))
+    return up5(max(cat.params["sedan_share"] * ours, minimum_cents(cat)))
 
 
 def hourly(cat: Catalog, hours: float) -> int:

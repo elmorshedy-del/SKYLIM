@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The tested trips: every trip the owner read Uber Premier SUV prices on, each at Uber's typical price — its Sunday
 price plus the region's average rush-hour uplift, halfway between calm and rush (benchmarks/tested_trips.json) — and
-what the site charges there (rates.area_level: the area's level, from the trips read around it).
+what the site charges there (rates.market_cents).
 
     python3 tools/tested_trips.py              # work out each trip's typical price and write it into the file
     python3 tools/tested_trips.py --csv FILE   # and a spreadsheet of every tested trip, its typical price and ours
@@ -145,15 +145,17 @@ def formula_cents(cat, trip: dict) -> int:
     return rates.up5(rates.tariff_cents(cat, places(cat, trip), trip["road_miles"]) + trip["tolls_cents"])
 
 
-def site_cents(cat, trip: dict) -> int:
-    """What the site charges for the trip (rates.market_cents), on the trip's own road miles and tolls: the formula
-    without the shore factor x the area's level there (rates.area_level) x the suburb premium, never below the minimum
-    fare (rates.minimum_cents), rounded up to $5."""
+def uber_cents(cat, trip: dict) -> int:
+    """Our copy of Uber's typical price for the trip (rates.uber_cents), rounded up to $5: what the readings check."""
     from app.domain import rates
-    here = places(cat, trip)
-    fare = (rates.tariff_cents(cat, here, trip["road_miles"], with_shore=False) * rates.area_level(cat, here)
-            * rates.suburb_premium(cat, here))
-    return rates.up5(max(fare + trip["tolls_cents"], rates.minimum_cents(cat)))
+    return rates.up5(rates.uber_cents(cat, places(cat, trip), trip["road_miles"], trip["tolls_cents"]))
+
+
+def site_cents(cat, trip: dict) -> int:
+    """What the site charges for the trip, on the trip's own road miles and tolls: rates.market_cents, rounded up to
+    $5."""
+    from app.domain import rates
+    return rates.up5(rates.market_cents(cat, places(cat, trip), trip["road_miles"], trip["tolls_cents"]))
 
 
 def _summary(gaps: list) -> dict:
@@ -163,14 +165,14 @@ def _summary(gaps: list) -> dict:
 
 
 def accuracy(cat, rows: list | None = None, price=formula_cents) -> dict:
-    """How far `price` (the formula alone by default; site_cents for the site) is from each tested trip's typical
+    """How far `price` (the formula alone by default; uber_cents for our whole copy of Uber's price) is from each tested trip's typical
     price, in percent of it."""
     rows = rows if rows is not None else trips()
     return _summary([abs(price(cat, t) - t["price_cents"]) / t["price_cents"] * 100 for t in rows])
 
 
 def unseen(cat, rows: list | None = None) -> dict:
-    """The site on towns it never saw: each tested town priced with its own readings left out (every other reading
+    """Our copy of Uber's price on towns it never saw: each tested town priced with its own readings left out (every other reading
     counting as usual), beside its typical price. Trips to an airport or Manhattan read calm, on a Sunday or before
     dawn: the steady ones."""
     from dataclasses import replace
@@ -182,7 +184,7 @@ def unseen(cat, rows: list | None = None) -> dict:
         without = replace(cat, params={**cat.params, "tested_trips": {**cfg, "trips": rest}})
         for t in rows:
             if (t["lat"], t["lon"]) == here and (t["calm"] or t.get("night")) and kind(t) != "elsewhere":
-                gaps.append(abs(site_cents(without, t) - t["price_cents"]) / t["price_cents"] * 100)
+                gaps.append(abs(uber_cents(without, t) - t["price_cents"]) / t["price_cents"] * 100)
     return _summary(gaps)
 
 
@@ -199,25 +201,26 @@ def check() -> str:
     from app.domain.catalog import Catalog
     cat = Catalog.from_module(data)
     rows = trips()
-    ours, alone, new = accuracy(cat, rows, site_cents), accuracy(cat, rows), unseen(cat, rows)
+    ours, alone, new = accuracy(cat, rows, uber_cents), accuracy(cat, rows), unseen(cat, rows)
     line = lambda a: (f"{a['mean']:.1f}% on average (median {a['median']:.1f}%), within 10% on {a['within10']:.0f}%, "  # noqa: E731
                       f"within 15% on {a['within15']:.0f}%, at most {a['max']:.0f}%")
     out = [f"{len(rows)} tested trips, each at Uber's typical price (Sunday, or pre-dawn in its place, plus the "
            f"region's rush uplift).",
-           f"- Our price there (the area's level): {line(ours)}.",
+           f"- Our copy of Uber's price there (the area's level): {line(ours)}.",
            f"- On towns it never saw (each tested town with its own readings left out, {new['count']} trips to an "
            f"airport or Manhattan read on a Sunday or before dawn): {line(new)}.",
            f"- The formula alone: {line(alone)}.", "",
-           "| From | To | Road miles | Tolls | Uber Sunday | Uber rush | Uber pre-dawn | Uber typical | Ours | Gap | "
-           "Formula alone |",
-           "|---|---|---|---|---|---|---|---|---|---|---|"]
+           f"Ours: what the site charges on the plan in use, {cat.params['plan']}.", "",
+           "| From | To | Road miles | Tolls | Uber Sunday | Uber rush | Uber pre-dawn | Uber typical | Our copy of it | "
+           "Ours | Ours over Uber | Formula alone |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for t in rows:
         s, f = site_cents(cat, t), formula_cents(cat, t)
         out.append(f"| {t['pickup']} | {drop_off(t)} | {t['road_miles']:.1f} | ${t['tolls_cents'] / 100:,.2f} | "
                    f"{' / '.join(f'${x:,.0f}' for x in t['calm']) or '-'} | "
                    f"{' / '.join(f'${x:,.0f}' for x in t['rush']) or '-'} | "
                    f"{' / '.join(f'${x:,.0f}' for x in t.get('night', [])) or '-'} | ${t['price_cents'] / 100:,.0f} | "
-                   f"${s / 100:,.0f} | {(s - t['price_cents']) / t['price_cents'] * 100:+.0f}% | ${f / 100:,.0f} |")
+                   f"${uber_cents(cat, t) / 100:,.0f} | ${s / 100:,.0f} | {(s - t['price_cents']) / t['price_cents'] * 100:+.0f}% | ${f / 100:,.0f} |")
     return "\n".join(out)
 
 

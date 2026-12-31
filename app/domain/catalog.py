@@ -21,6 +21,10 @@ STATES = {"NJ", "NY", "PA", "CT"}
 # Route classes, by who licenses the trip (see domain/pricing.route_class and data.OPERATIONS).
 ROUTE_CLASSES = ("nyc_pickup", "into_nyc", "nj_intrastate", "interstate", "other_intrastate")
 
+# The areas a price plan gives a position to (data.PRICING["plans"]; rates.plan_area says which journey is in which).
+PLAN_AREAS = ("new_jersey", "suburbs", "city", "airport_manhattan")
+
+
 @dataclass(frozen=True)
 class Place:
     code: str
@@ -96,6 +100,12 @@ class Catalog:
     def base(self) -> Place:
         return self.places[self.home_base]
 
+    def on_plan(self, name: str) -> "Catalog":
+        """The same catalog with another price plan in use: to see what it would charge (tools/price_plans.py)."""
+        if name not in self.params["plans"]:
+            raise ValueError(f"no price plan called {name!r}: {', '.join(self.params['plans'])}")
+        return replace(self, params={**self.params, "plan": name})
+
     @classmethod
     def from_module(cls, mod: ModuleType) -> "Catalog":
         places: dict[str, Place] = {}
@@ -135,6 +145,7 @@ class Catalog:
         unknown = named - set(places)
         if unknown:
             raise ValueError(f"PRICING['tariff'] names unknown places: {sorted(unknown)}")
+        _check_plans(pricing, set(places))
         tested = pricing.get("tested_trips")
         if tested and tested.get("file"):         # the trips Uber was read on, at their typical price
             doc = json.loads((Path(mod.__file__).resolve().parent / tested["file"]).read_text(encoding="utf-8"))
@@ -148,7 +159,7 @@ class Catalog:
         cat = cls(places=Places(places), params=pricing, authority=dict(mod.OPERATIONS["authority"]),
                   vehicle=dict(mod.VEHICLE), driver=dict(mod.DRIVER), policy=dict(mod.POLICY),
                   amenities=dict(mod.AMENITIES), home_base=home,
-                  pricing_approved=bool(pricing["approved"]), pricing_version=str(pricing["version"]),
+                  pricing_approved=bool(pricing["approved"]), pricing_version=f"{pricing['version']}/{pricing['plan']}",
                   scheduling=scheduling)
         bench_cfg = pricing.get("uber_benchmark")          # shown beside our prices, never used to set them
         if bench_cfg:
@@ -161,6 +172,24 @@ class Catalog:
                 raise ValueError(f"benchmark names unknown places: {sorted(unknown)}")
             cat = replace(cat, uber=bench)
         return cat
+
+
+def _check_plans(pricing: Mapping, places: set[str]) -> None:
+    """The price plans (data.PRICING["plans"]) and Elite's prices: a misspelt plan, area or airport, or a position that
+    isn't between the two fixed prices, stops the site from starting instead of setting a wrong price."""
+    plans = pricing["plans"]
+    if pricing["plan"] not in plans:
+        raise ValueError(f"PRICING['plan'] is {pricing['plan']!r}; the plans are {', '.join(plans)}")
+    for name, plan in plans.items():
+        if set(plan) != set(PLAN_AREAS):
+            raise ValueError(f"PRICING['plans'][{name!r}] needs exactly these areas: {', '.join(PLAN_AREAS)}")
+        if not all(0 <= at <= 1 for at in plan.values()):
+            raise ValueError(f"PRICING['plans'][{name!r}] has a position outside 0 (Uber) to 1 (Elite)")
+    if not 0 < pricing["sedan_share"] <= 1:
+        raise ValueError("PRICING['sedan_share'] must be above 0 and at most 1")
+    unknown = (set(pricing["elite"]["airport_cents"]) | set(pricing["elite"]["to_manhattan_cents"])) - places
+    if unknown:
+        raise ValueError(f"PRICING['elite'] names unknown places: {sorted(unknown)}")
 
 
 @lru_cache(maxsize=1)

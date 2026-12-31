@@ -358,13 +358,14 @@ POPULAR_JOURNEYS = [("manhattan", "jfk"), ("manhattan", "ewr"), ("teb", "manhatt
 # (journey_fare, hourly_fare, decide_quote); the pages get it through marketing/prices.py.
 PRICING = {
     "approved": True,                     # December 28, 2026: the owner approved today's prices as final
-    "version": "2026-12-17-formula-is-today",
+    "version": "2026-12-31-between-uber-and-elite",
     # by the hour, all-in (gratuity included) — the market's Escalade-class hourly rate
     "hourly_cents": 15000,
     "hourly_min_hours": 3,
     "hourly_max_hours": 12,
 
-    # ---- point to point: Uber Premier SUV's typical price, from the trips Uber was read on and a formula ----
+    # ---- point to point: our price is a place between two fixed ones (rates.market_cents, docs/PRICING.md) ----
+    # The first fixed point: Uber Premier SUV's typical price, from the trips Uber was read on and a formula.
     # 473 prices the owner read off the Uber app (Premier SUV, before promotions and tip): Sunday December 13, 2026 in
     # the morning (calm) from 21 New Jersey towns and 33 on Long Island, in Westchester and in Connecticut; Tuesday
     # December 15 at 5:30-6 pm (rush) from New Jersey train stations, malls and hotels and 12 of those New York and
@@ -404,12 +405,6 @@ PRICING = {
     #     bridges and tunnels), else the crossings: the Hudson (Port Authority) between New Jersey or Pennsylvania
     #     and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion charge when any
     #     place is in the zone, the Delaware into Pennsylvania.
-    #   * suburb_premium: New York outside the city (Long Island and the Hamptons, Westchester, Rockland, the Hudson
-    #     Valley) and Connecticut pay `factor` x the fare (tolls aside) on every journey of the "ny_ct" tariff that
-    #     has a place there (rates.suburb_premium). Why: Uber charges about $7.40 a mile from New Jersey to JFK but
-    #     only $4-6 from these areas, so at Uber's level they sat below Uber's own rush price while New Jersey sat
-    #     well above it, and every limousine company prices them far higher (docs/PRICE-CHANGES.md). Set factor to
-    #     1.0 to undo it. New Jersey, Pennsylvania and trips within New York City are not touched.
     #   * minimum_cents: the least any journey costs (the regular price; the launch offer still takes its share), and
     #     the floor Stars keep to while the owner has them stop at the minimum fare (rates.minimum_cents).
     # Rounded up to $5, all-in (tolls, congestion charges, gratuity). One price both ways (Uber charges about 1.5
@@ -425,19 +420,45 @@ PRICING = {
         "shore_factor": 1.30,
         "shore_counties": ["monmouth", "ocean", "atlantic", "cape-may"],
         "manhattan_factor": 1.10,
-        "suburb_premium": {"factor": 1.25, "states": ["NY", "CT"]},   # December 16, 2026 — owner's decision
         "minimum_cents": 15000,                                          # December 16, 2026 — owner's decision
     },
-    # The Solo & Couples Rate: a small party's lower price, point to point, in the same Escalade (December 30, 2026 —
-    # owner's decision). The tariff above follows Uber's Premier SUV; one or two people would order Uber's sedan
-    # (Premier), so theirs sits halfway between that sedan's price and our own (rates.small_party_cents):
-    #     (uber_sedan_ratio x Uber's SUV price, tolls included + our price) / 2, rounded up to $5,
-    #     never below the minimum above, never above our price.
-    # uber_sedan_ratio: Uber's Premier over its Premier SUV on the owner's readings showing both (16%, 14% and 14%
-    # cheaper, December 28-29, 2026). It applies to parties of up to max_guests with up to max_large_bags; everyone
-    # else, and rides by the hour, pay the standard price. The pages, the quote, the emails and ride changes all read
-    # it from here: None switches it off everywhere. docs/PRICE-CHANGES.md, December 30.
-    "small_party": {"name": "Solo & Couples Rate", "max_guests": 2, "max_large_bags": 2, "uber_sedan_ratio": 0.85},
+    # What a sedan costs beside an SUV, on Uber: Premier over Premier SUV on the owner's readings showing both (16%,
+    # 14% and 14% cheaper, December 28-29, 2026). It sets what 1-2 guests pay beside 3-6, and puts Elite's sedan fares
+    # on the same footing as Uber's SUV.
+    "sedan_share": 0.85,
+
+    # ---- the other fixed point: Elite Rides NJ (rates.elite_cents) ----
+    # The company closest to ours: New Jersey based, a sedan and an Escalade, all-in prices, no surge. Its sedan's
+    # price, worked out from its published fares and exact on all 18 it prices by distance from Newark
+    # (benchmarks/elite_rides_nj.json, read December 31, 2026):
+    #     tip x (base + per mile x road miles + tolls + the airport's fee)
+    # and, between an airport and Manhattan, the fares it sets by hand (to_manhattan_cents).
+    "elite": {"base_cents": 5000, "per_mile_cents": 350, "tip": 1.15,
+              "airport_cents": {"ewr": 2000, "jfk": 2500, "lga": 1500},
+              "to_manhattan_cents": {"ewr": 14900, "jfk": 16900, "lga": 13900}},
+
+    # ---- the plans: where our price sits between Uber's and Elite's ----
+    # 0 is Uber's price, 1 is Elite's, 0.5 halfway, for each area (rates.plan_area). "plan" names the one in use: one
+    # word switches every price on the site, the map, the quotes, the emails and ride changes. A new plan is a new
+    # line; a different balance in one area is one number. See any trip under every plan before switching:
+    #     python3 tools/price_plans.py --trip "Greenwich, CT" jfk
+    # Why "by_area" is the one in use, and how we got to it: docs/PRICING.md.
+    "plan": "by_area",
+    "plans": {
+        # Uber where Uber is already dear (New Jersey), halfway where it is cheap for a premium car (Long Island,
+        # Westchester, the Hudson Valley, Connecticut), Elite's set fares between the airports and Manhattan
+        "by_area": {"new_jersey": 0, "suburbs": 0.5, "city": 0, "airport_manhattan": 1},   # December 31, 2026 — owner
+        "uber":    {"new_jersey": 0, "suburbs": 0, "city": 0, "airport_manhattan": 0},
+        "middle":  {"new_jersey": 0.5, "suburbs": 0.5, "city": 0.5, "airport_manhattan": 0.5},
+        "elite":   {"new_jersey": 1, "suburbs": 1, "city": 1, "airport_manhattan": 1},
+    },
+
+    # The Solo & Couples Rate: 1-2 guests pay sedan_share of the price above, point to point, in the same Escalade
+    # (rates.small_party_cents), never below the minimum: they compare us with Uber's sedan, not its SUV. It applies to
+    # parties of up to max_guests with up to max_large_bags; everyone else, and rides by the hour, pay the standard
+    # price. The pages, the quote, the emails and ride changes all read it from here: None switches it off everywhere.
+    "small_party": {"name": "Solo & Couples Rate", "max_guests": 2, "max_large_bags": 2},
+
     # Uber's published Black SUV averages (benchmarks/uber_routes.json): not used to price, only shown beside
     # our prices in the owner's pricing plan (tools/rate_model.py), to see where we sit.
     "uber_benchmark": {
@@ -456,9 +477,20 @@ PRICING = {
     # — urban trips wind more than highway runs. Refitted December 2026 on 84 measured road routes (OpenStreetMap
     # routing, from 21 New Jersey towns to EWR, PHL, Penn Station and JFK): 6% from the road distance on average.
     "road_factor": 1.18, "road_factor_near": 0.6, "road_factor_scale_mi": 15,
-    # Jersey Shore: every road north goes around Raritan and Lower New York Bay, through the Garden State
-    # Parkway / Turnpike corridor at Woodbridge (Driscoll Bridge), so distances are measured through it.
-    "road_via": {code: (40.52, -74.30) for code in ("monmouth", "ocean", "atlantic", "cape-may")},
+    # Where the roads go around water, a drive is measured through the place they all pass, either way round: from
+    # these areas to those named ("to"), or to anywhere north of a latitude ("north_of").
+    "road_via": (
+        # The Jersey Shore: every road north goes around Raritan and Lower New York Bay, through the Garden State
+        # Parkway / Turnpike corridor at Woodbridge (Driscoll Bridge). Miles only: its drive times match the road
+        # measured straight, and which of its journeys are priced online was settled on them.
+        {"from": ("monmouth", "ocean", "atlantic", "cape-may"), "north_of": 40.52, "through": (40.52, -74.30),
+         "miles_only": True},
+        # Long Island: no bridge crosses the Sound, so Connecticut, Westchester and the Hudson Valley are reached
+        # over the Throgs Neck Bridge.
+        {"from": ("nassau", "suffolk", "hamptons"),
+         "to": ("hpn", "westchester", "putnam", "dutchess", "rockland", "orange-ny", "ulster",
+                "fairfield", "new-haven", "litchfield"), "through": (40.80, -73.79)},
+    ),
     "road_miles": {
         ("manhattan", "jfk"): 17.7, ("manhattan", "lga"): 10.1, ("manhattan", "ewr"): 16.4,
         ("manhattan", "nassau"): 22, ("nassau", "jfk"): 20, ("nassau", "lga"): 22,

@@ -1,5 +1,5 @@
-"""The Solo & Couples Rate (data.PRICING["small_party"], docs/PRICE-CHANGES.md): point to point, 1–2 guests with up to 2
-large bags pay halfway between Uber's sedan and our standard fare. One fact, the standard fare kept beside the fare,
+"""The Solo & Couples Rate (data.PRICING["small_party"], docs/PRICING.md): point to point, 1–2 guests with up to 2
+large bags pay data.PRICING["sedan_share"] of our standard fare. One fact, the standard fare kept beside the fare,
 carries it from the quote to the booking, the emails, the trip page, the dashboard and a later change of the ride.
 """
 from __future__ import annotations
@@ -38,38 +38,21 @@ def switched_off(monkeypatch):
 
 
 # ------------------------------------------------------------------ the rule
-def test_the_price_is_halfway_between_ubers_sedan_and_our_own():
-    """On every journey: halfway between 85% of Uber's SUV price (tolls included) and our price, up to the next $5;
-    never above our price, never under the minimum fare."""
+def test_the_price_is_the_sedans_share_of_our_own():
+    """On every journey: 85% of our price, up to the next $5; never under the minimum fare."""
     cat = get_catalog()
-    ratio, least = cat.params["small_party"]["uber_sedan_ratio"], rates.minimum_cents(cat)
+    share, least = cat.params["sedan_share"], rates.minimum_cents(cat)
     cheaper = 0
     for a in cat.places:
         for b in cat.places:
             if a == b:
                 continue
-            ends = (cat.places[a], cat.places[b])
             small, standard = fares(cat, a, b)
-            uber = rates.uber_fare_cents(cat, ends, rates.route_road_miles(cat, ends)) + rates.trip_tolls_cents(cat, ends)
-            halfway = (ratio * uber + standard) / 2
+            assert small == rates.up5(max(share * standard, least)), (a, b)
             assert small % 500 == 0 and least <= small <= standard, (a, b)
-            assert small == standard or small == least or halfway <= small < halfway + 500, (a, b)
             cheaper += small < standard
     assert cheaper > 500                                    # most journeys: only those at the minimum fare are equal
-    assert fares(cat, "manhattan", "lga") == (least, least)
-
-
-def test_the_suburbs_save_more_where_our_price_carries_the_premium():
-    """About 7% in New Jersey, about 15% on Long Island, in Westchester and in Connecticut, where the standard fare
-    stands further above Uber's."""
-    cat = get_catalog()
-    def saved(a, b):
-        small, standard = fares(cat, a, b)
-        return 1 - small / standard
-    for a in ("bergen", "morris", "mercer"):
-        assert .03 < saved(a, "jfk") < .12, a
-    for a in ("suffolk", "westchester", "fairfield"):
-        assert .10 < saved(a, "jfk") < .20, a
+    assert fares(cat, "brooklyn", "jfk") == (least, least)
 
 
 @pytest.mark.parametrize("guests, bags, small", [(1, 0, True), (2, 2, True), (2, 3, False), (3, 0, False), (6, 4, False)])
@@ -87,7 +70,7 @@ def test_the_quote_carries_the_standard_fare_beside_it(now):
     assert two["rate"] == {"name": NAME, "detail": "For 1–2 guests with up to 2 large bags. "
                                                    f"${three['amount_cents'] // 100} for 3–6 guests."}
     assert quote(now, passengers=2, bags=2, carry_ons=3)["amount_cents"] == two["amount_cents"]
-    city = [quote(now, origin="manhattan", destination="lga", passengers=n) for n in (2, 3)]
+    city = [quote(now, origin="brooklyn", destination="lga", passengers=n) for n in (2, 3)]
     assert city[0]["amount_cents"] == city[1]["amount_cents"] and city[0]["rate"] is None
     hours = [quote(now, service="hourly", origin="manhattan", hours=3, passengers=n) for n in (2, 3)]
     assert hours[0]["amount_cents"] == hours[1]["amount_cents"] and hours[0]["rate"] is None

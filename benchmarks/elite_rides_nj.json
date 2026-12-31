@@ -1,0 +1,83 @@
+{
+ "company": "Elite Rides NJ",
+ "site": "https://eliteridesnj.com/",
+ "read": "2026-12-31",
+ "what": "The prices Elite Rides NJ publishes, whole car, one way, all-in: tolls, airport fee and a 15% gratuity. They are the evidence for data.PRICING['elite']; docs/PRICING.md says how they are used.",
+ "formula": {
+  "how": "tip x (base + per mile x road miles + tolls + airport fee), the cents dropped. Worked out from the prices below; the site itself says trips are 'priced from its distance, tolls and any airport fee'.",
+  "tip": 1.15,
+  "base": {
+   "sedan": 50,
+   "suburban": 55,
+   "escalade": 60
+  },
+  "per_mile": {
+   "sedan": 3.5,
+   "suburban": 4,
+   "escalade": 5
+  },
+  "airport_fee": {
+   "ewr": 20,
+   "jfk": 25,
+   "lga": 15
+  }
+ },
+ "priced_by_distance_from_newark": [
+  {"from": "Newark Airport", "to": "Jersey City", "miles": 10, "suburban": 132, "page": "ewr-to-jersey-city", "sedan": 120, "escalade": 149},
+  {"from": "Newark Airport", "to": "Hoboken", "miles": 13, "suburban": 146, "page": "ewr-to-hoboken"},
+  {"from": "Newark Airport", "to": "Montclair", "miles": 15, "suburban": 155, "page": "ewr-to-montclair", "sedan": 140, "escalade": 178},
+  {"from": "Newark Airport", "to": "Edison", "miles": 20, "suburban": 178, "page": "ewr-to-edison"},
+  {"from": "Newark Airport", "to": "New Brunswick", "miles": 26, "suburban": 205, "page": "ewr-to-new-brunswick"},
+  {"from": "Newark Airport", "to": "Short Hills & Millburn", "miles": 11, "suburban": 136, "page": "ewr-to-short-hills-millburn"},
+  {"from": "Newark Airport", "to": "Westfield", "miles": 13, "suburban": 146, "page": "ewr-to-westfield"},
+  {"from": "Newark Airport", "to": "Livingston", "miles": 16, "suburban": 159, "page": "ewr-to-livingston"},
+  {"from": "Newark Airport", "to": "Paramus", "miles": 22, "suburban": 187, "page": "ewr-to-paramus"},
+  {"from": "Newark Airport", "to": "Fort Lee", "miles": 21, "suburban": 182, "page": "ewr-to-fort-lee"},
+  {"from": "Newark Airport", "to": "Hackensack", "miles": 19, "suburban": 173, "page": "ewr-to-hackensack"},
+  {"from": "Newark Airport", "to": "Freehold", "miles": 38, "suburban": 261, "page": "ewr-to-freehold"},
+  {"from": "Newark Airport", "to": "Wood-Ridge", "miles": 16, "suburban": 159, "page": "ewr-to-wood-ridge"},
+  {"from": "Newark Airport", "to": "Bergenfield", "miles": 23, "suburban": 192, "page": "ewr-to-bergenfield"},
+  {"from": "Newark Airport", "to": "Park Ridge", "miles": 30, "suburban": 224, "page": "ewr-to-park-ridge"},
+  {"from": "Newark Airport", "to": "Union Beach", "miles": 26, "suburban": 205, "page": "ewr-to-union-beach"},
+  {"from": "Newark Airport", "to": "Ridgewood", "miles": 25, "suburban": 201, "page": "ewr-to-ridgewood"},
+  {"from": "Newark Airport", "to": "MetLife Stadium", "miles": 13, "suburban": 146, "page": "ewr-to-metlife-stadium"}
+ ],
+ "priced_by_distance_with_new_york_tolls": [
+  {"from": "Jersey City", "to": "JFK", "miles": 30, "suburban": 263, "page": "jfk-to-jersey-city", "sedan": 240, "escalade": 303},
+  {"from": "Jersey City", "to": "LaGuardia (LGA)", "miles": 13, "suburban": 199, "page": "lga-to-jersey-city"},
+  {"from": "Hoboken", "to": "JFK", "miles": 21, "suburban": 249, "page": "jfk-to-hoboken"},
+  {"from": "Hoboken", "to": "LaGuardia (LGA)", "miles": 18, "suburban": 199, "page": "lga-to-hoboken"},
+  {"from": "Montclair", "to": "JFK", "miles": 40, "suburban": 309, "page": "jfk-to-montclair", "sedan": 280, "escalade": 360},
+  {"from": "Montclair", "to": "LaGuardia (LGA)", "miles": 30, "suburban": 237, "page": "lga-to-montclair", "sedan": 214, "escalade": 278},
+  {"from": "Short Hills & Millburn", "to": "JFK", "miles": 48, "suburban": 345, "page": "jfk-to-short-hills-millburn"},
+  {"from": "Short Hills & Millburn", "to": "LaGuardia (LGA)", "miles": 38, "suburban": 274, "page": "lga-to-short-hills-millburn"},
+  {"from": "Morristown", "to": "JFK", "miles": 55, "suburban": 378, "page": "jfk-to-morristown"},
+  {"from": "Morristown", "to": "LaGuardia (LGA)", "miles": 45, "suburban": 306, "page": "lga-to-morristown"},
+  {"from": "Princeton", "to": "JFK", "miles": 63, "suburban": 414, "page": "jfk-to-princeton"},
+  {"from": "Princeton", "to": "LaGuardia (LGA)", "miles": 70, "suburban": 421, "page": "lga-to-princeton"},
+  {"from": "Red Bank", "to": "JFK", "miles": 56, "suburban": 382, "page": "jfk-to-red-bank"},
+  {"from": "Red Bank", "to": "LaGuardia (LGA)", "miles": 64, "suburban": 394, "page": "lga-to-red-bank"},
+  {"from": "Edison", "to": "JFK", "miles": 43, "suburban": 322, "page": "jfk-to-edison"},
+  {"from": "Edison", "to": "LaGuardia (LGA)", "miles": 50, "suburban": 329, "page": "lga-to-edison"},
+  {"from": "Wood-Ridge", "to": "JFK", "miles": 30, "suburban": 263, "page": "jfk-to-wood-ridge"},
+  {"from": "Wood-Ridge", "to": "LaGuardia (LGA)", "miles": 19, "suburban": 199, "page": "lga-to-wood-ridge"},
+  {"from": "JFK", "to": "MetLife Stadium", "miles": 28, "suburban": 249, "page": "jfk-to-metlife-stadium"},
+  {"from": "LaGuardia (LGA)", "to": "MetLife Stadium", "miles": 18, "suburban": 199, "page": "lga-to-metlife-stadium"}
+ ],
+ "set_by_hand": [
+  {"from": "JFK", "to": "Manhattan", "miles": 17, "suburban": 199, "page": "jfk-to-manhattan", "sedan": 169, "escalade": 229},
+  {"from": "LaGuardia (LGA)", "to": "Manhattan", "miles": 9, "suburban": 159, "page": "lga-to-manhattan", "sedan": 139, "escalade": 189},
+  {"from": "Newark Airport", "to": "Manhattan", "miles": 16, "suburban": 179, "page": "ewr-to-manhattan", "sedan": 149, "escalade": 209},
+  {"from": "Newark Airport", "to": "Carteret", "miles": 11, "suburban": 100, "page": "ewr-to-carteret", "sedan": 70, "escalade": 130},
+  {"from": "Newark Airport", "to": "Woodbridge", "miles": 13, "suburban": 125, "page": "ewr-to-woodbridge", "sedan": 95, "escalade": 155},
+  {"from": "Newark Airport", "to": "Summit, Madison & Chatham", "miles": [ 13, 17 ], "suburban": 150, "page": "ewr-to-summit-madison-chatham", "sedan": 120, "escalade": 180},
+  {"from": "Newark Airport", "to": "Morristown", "miles": 22, "suburban": 150, "page": "ewr-to-morristown", "sedan": 120, "escalade": 180},
+  {"from": "Newark Airport", "to": "Red Bank", "miles": 37, "suburban": 175, "page": "ewr-to-red-bank", "sedan": 145, "escalade": 205},
+  {"from": "Newark Airport", "to": "Princeton", "miles": 41, "suburban": 250, "page": "ewr-to-princeton", "sedan": 220, "escalade": 280},
+  {"from": "Newark Airport", "to": "Bridgewater & Basking Ridge", "miles": [ 27, 35 ], "suburban": 250, "page": "ewr-to-bridgewater-basking-ridge", "sedan": 220, "escalade": 280}
+ ],
+ "quotes": [
+  {"from": "Katonah, NY", "to": "Southampton, NY", "miles": 118.77, "suburban": 609.59, "escalade": 751.93, "read": "2026-12-28", "by": "the owner's agent"}
+ ],
+ "not_carried": "Short trips to JFK and LaGuardia show a least price (about $249 and $199 in a Suburban). The seven New Jersey towns set by hand are not in our copy of the formula. Rates by the hour: $75, $100 and $120 plus 15%, 3 hours at least."
+}

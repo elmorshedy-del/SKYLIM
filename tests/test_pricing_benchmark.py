@@ -80,33 +80,35 @@ def formula(places, miles: float) -> float:
     return factor * (r["base_cents"] + airport + mileage)
 
 
-def leveled(places, miles: float) -> float:
-    """The price before rounding as data.PRICING describes it: the formula without the shore factor x the journey's
-    area level + its tolls."""
+def ours_at_uber(a, b, miles: float) -> float:
+    return rates.uber_cents(CAT, (a, b), miles, rates.trip_tolls_cents(CAT, (a, b)))
+
+
+def ubers(places, miles: float) -> float:
+    """Uber's price as data.PRICING describes it: the formula without the shore factor x the journey's area level + its
+    tolls."""
     places = tuple(places)
     shore = T["shore_factor"] if any(x.county in T["shore_counties"] for x in places) else 1.0
-    return (formula(places, miles) / shore * rates.area_level(CAT, places) * rates.suburb_premium(CAT, places)
+    return (formula(places, miles) / shore * rates.area_level(CAT, places)
             + rates.trip_tolls_cents(CAT, places))
 
 
-def test_every_price_is_the_formula_times_its_area_level_plus_the_tolls():
-    """Every journey: the formula without its shore factor x its area level + its tolls. Where no level applies (no
+def test_ubers_price_is_the_formula_times_its_area_level_plus_the_tolls():
+    """Uber's price on every journey: the formula without its shore factor x its area level + its tolls. Where no level applies (no
     suburban end, no airport or Manhattan at the other end, nothing of its kind read in its region) the level is the
     shore factor: the formula as it stands."""
     for a, b in every_journey():
         pa, pb = P[a], P[b]
         miles = rates.road_miles(CAT, pa, pb)
-        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(max(leveled((pa, pb), miles),
-                                                                             T.get("minimum_cents", 0))), (a, b)
+        assert ours_at_uber(pa, pb, miles) == pytest.approx(ubers((pa, pb), miles)), (a, b)
     for a, b in [("bergen", "essex"), ("manhattan", "jfk"), ("jfk", "ewr"), ("philadelphia", "phl"),
                  ("brooklyn", "lga"), ("bergen", "teb"), ("westchester", "hpn"), ("monmouth", "ocean"),
                  ("staten", "ewr"), ("queens", "manhattan")]:
         pa, pb = P[a], P[b]
         miles = rates.road_miles(CAT, pa, pb)
         assert rates.area_level(CAT, (pa, pb)) == rates.shore_factor(CAT, (pa, pb)), (a, b)
-        assert rates.market_cents(CAT, (pa, pb), miles) == pytest.approx(
-            max(formula((pa, pb), miles) * rates.suburb_premium(CAT, (pa, pb)) + rates.trip_tolls_cents(CAT, (pa, pb)),
-                T.get("minimum_cents", 0))), (a, b)
+        assert ours_at_uber(pa, pb, miles) == pytest.approx(
+            formula((pa, pb), miles) + rates.trip_tolls_cents(CAT, (pa, pb))), (a, b)
 
 
 def test_new_jersey_and_new_york_pay_their_own_tariff():
@@ -221,7 +223,7 @@ def test_who_gets_an_area_level():
     assert level(at, times_sq) == level(at, harlem) == level(at, P["manhattan"]) != 1
     ride = (at, P["queens"], P["jfk"])
     miles = rates.route_road_miles(CAT, ride)
-    assert rates.route(CAT, list(ride)).cents == rates.up5(leveled(ride, miles))
+    assert rates.route(CAT, list(ride)).cents == rates.up5(ubers(ride, miles))        # New Jersey: at Uber's price
     assert rates.area_level(CAT, ride) == level(at, P["jfk"])
     brooklyn = P[address(40.6782, -73.9442, "NY", "brooklyn", "Brooklyn, NY")]
     yardley = P[address(40.2454, -74.8460, "PA", "", "Yardley, PA")]
@@ -282,16 +284,12 @@ def test_the_tested_trips_are_priced_as_the_tool_says():
 
 
 def test_the_site_sits_close_to_uber_where_it_was_read_and_where_it_wasnt():
-    """Our price beside each tested trip's typical price, and on towns it never saw (each tested town priced with
+    """Our copy of Uber's price beside each tested trip's typical price, and on towns it never saw (each tested town priced with
     its own readings left out; its trips read calm, on a Sunday or before dawn — the towns read only before dawn are
     the hardest, Uber charging some of them far less than their neighbours): closer to Uber than the formula alone,
-    both ways. Measured before the owner's two markups on Uber's level, the suburb premium and the minimum fare
-    (December 16, 2026; each has its own test below), which put prices above Uber on purpose."""
+    both ways."""
     tt = tool("tested_trips")
-    t = CAT.params["tariff"]
-    at_uber = replace(CAT, params={**CAT.params, "tariff": {**t, "minimum_cents": 0,
-                                                            "suburb_premium": {**t["suburb_premium"], "factor": 1.0}}})
-    ours, alone, unseen = tt.accuracy(at_uber, price=tt.site_cents), tt.accuracy(at_uber), tt.unseen(at_uber)
+    ours, alone, unseen = tt.accuracy(CAT, price=tt.uber_cents), tt.accuracy(CAT), tt.unseen(CAT)
     assert ours["count"] >= 287 and ours["mean"] < 10 and ours["within15"] >= 80, ours
     assert unseen["count"] >= 260 and unseen["mean"] < 12 and unseen["within15"] >= 72, unseen
     assert ours["mean"] < alone["mean"] and unseen["mean"] < alone["mean"], (ours, unseen, alone)
@@ -462,21 +460,6 @@ def test_the_owners_pricing_plan_builds_with_the_before_and_after():
     assert "The area's level" in text and "Morristown → JFK" in text and "Plainsboro → JFK" in text
     assert "full_mi" not in text and "halfway price" not in text
     assert "‡" not in text
-
-
-def test_suburb_premium_lifts_new_york_outside_the_city_and_connecticut_only():
-    """Long Island, Westchester, the Hudson Valley and Connecticut pay the suburb premium on the "ny_ct" tariff;
-    New Jersey, Pennsylvania and trips within New York City don't (data.PRICING["tariff"]["suburb_premium"])."""
-    f = T["suburb_premium"]["factor"]
-    prem = lambda a, b: rates.suburb_premium(CAT, (P[a], P[b]))                     # noqa: E731
-    for a, b in [("westchester", "jfk"), ("nassau", "jfk"), ("suffolk", "lga"), ("fairfield", "jfk"),
-                 ("fairfield", "ewr"), ("westchester", "manhattan"), ("dutchess", "jfk")]:
-        if a in P and b in P:
-            assert prem(a, b) == f, (a, b)
-    for a, b in [("bergen", "jfk"), ("morris", "ewr"), ("manhattan", "jfk"), ("brooklyn", "lga"),
-                 ("jfk", "ewr"), ("philadelphia", "phl"), ("fairfield", "bergen")]:
-        if a in P and b in P:
-            assert prem(a, b) == 1.0, (a, b)
 
 
 def test_no_journey_costs_less_than_the_minimum():
