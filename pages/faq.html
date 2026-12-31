@@ -222,6 +222,102 @@ body.celeste-glass{background:#fff;color:var(--ink)}
 @media(max-width:700px){.celeste-glass .panel .mode-tabs{width:100%}}
 @media(min-width:701px){.celeste-glass .panel .mode-tabs .mt{font-size:16px;min-height:50px;padding:13px 18px}}
 @media(prefers-reduced-motion:reduce){.celeste-glass .panel .mode-tabs::before,.celeste-glass .panel .mode-tabs .mt{transition:none}}
+
+/* Native dialog presentation: shadcn dialog's 200ms, 95% scale and fade on desktop;
+   Vaul's exact 500ms / (.32,.72,0,1) full-height slide on mobile.
+   Keep the existing Celeste glass surfaces and native modality, history and focus.
+   https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx
+   https://github.com/emilkowalski/vaul/blob/main/src/constants.ts */
+.celeste-glass dialog:is(.panel,.sheet),.celeste-glass dialog:is(.panel,.sheet)::backdrop{
+  --dialog-motion-duration:200ms;
+  --dialog-motion-ease:cubic-bezier(.22,1,.36,1);
+  --dialog-closed-transform:scale(.95);
+  --dialog-closed-opacity:0;
+  --dialog-open-transform:scale(1);
+  --dialog-backdrop:rgba(16,18,25,.30);
+  transform-origin:center;
+}
+.celeste-glass dialog:is(.panel,.sheet)::backdrop{
+  background-color:var(--dialog-backdrop);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+}
+/* A real bottom sheet, with space for the safe area and an internally scrolling form. */
+@media(max-width:699px){
+  .celeste-glass dialog:is(.panel,.sheet),.celeste-glass dialog:is(.panel,.sheet)::backdrop{
+    --dialog-motion-duration:500ms;
+    --dialog-motion-ease:cubic-bezier(.32,.72,0,1);
+    --dialog-closed-transform:translate3d(0,100%,0);
+    --dialog-closed-opacity:1;
+    --dialog-open-transform:translate3d(0,0,0);
+  }
+  .celeste-glass dialog:is(.panel,.sheet){
+    width:100%;max-width:100vw;height:auto;
+    max-height:92vh;max-height:92dvh;
+    inset:auto 0 0;
+    margin:0;
+    border-radius:20px 20px 0 0;
+    border-bottom:0;
+    overscroll-behavior:contain;
+    transform-origin:bottom center;
+  }
+  .celeste-glass #reserve-sheet{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .celeste-glass #contact-sheet .contact{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+}
+/* Modern browsers retain the native top layer through the closing transition.
+   Keeping the dialog element itself native preserves Escape, Back, focus and form behavior. */
+@supports (overlay:auto) and (transition-behavior:allow-discrete){
+  .celeste-glass dialog:is(.panel,.sheet){
+    opacity:var(--dialog-closed-opacity);
+    transform:var(--dialog-closed-transform);
+    transition:opacity var(--dialog-motion-duration) var(--dialog-motion-ease),
+      transform var(--dialog-motion-duration) var(--dialog-motion-ease),
+      display var(--dialog-motion-duration) allow-discrete,
+      overlay var(--dialog-motion-duration) allow-discrete;
+  }
+  .celeste-glass dialog:is(.panel,.sheet)[open]{
+    opacity:1;transform:var(--dialog-open-transform);
+  }
+  .celeste-glass dialog:is(.panel,.sheet):not([open]){pointer-events:none}
+  .celeste-glass dialog:is(.panel,.sheet)::backdrop{
+    opacity:0;
+    transition:opacity var(--dialog-motion-duration) var(--dialog-motion-ease),
+      display var(--dialog-motion-duration) allow-discrete,
+      overlay var(--dialog-motion-duration) allow-discrete;
+    background-color:var(--dialog-backdrop);
+  }
+  .celeste-glass dialog:is(.panel,.sheet)[open]::backdrop{opacity:1}
+  @starting-style{
+    .celeste-glass dialog:is(.panel,.sheet)[open]{
+      opacity:var(--dialog-closed-opacity);transform:var(--dialog-closed-transform);
+    }
+    .celeste-glass dialog:is(.panel,.sheet)[open]::backdrop{opacity:0}
+  }
+}
+/* Older WebKit and Firefox: replay the same entrance with a keyframe, without
+   relying on unsupported overlay transitions or delaying native close(). */
+@supports not ((overlay:auto) and (transition-behavior:allow-discrete)){
+  .celeste-glass dialog:is(.panel,.sheet)[open]{
+    animation:celeste-dialog-enter var(--dialog-motion-duration) var(--dialog-motion-ease);
+  }
+  .celeste-glass dialog:is(.panel,.sheet)[open]::backdrop{
+    animation:celeste-dialog-fade var(--dialog-motion-duration) var(--dialog-motion-ease);
+  }
+}
+@keyframes celeste-dialog-enter{
+  from{opacity:var(--dialog-closed-opacity);transform:var(--dialog-closed-transform)}
+  to{opacity:1;transform:var(--dialog-open-transform)}
+}
+@keyframes celeste-dialog-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .celeste-glass dialog:is(.panel,.sheet),.celeste-glass dialog:is(.panel,.sheet)::backdrop{
+    transition:none!important;animation:none!important;
+  }
+  .celeste-glass dialog:is(.panel,.sheet)[open]{opacity:1;transform:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .celeste-glass dialog:is(.panel,.sheet)::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
 </style>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon.ico" sizes="any">
