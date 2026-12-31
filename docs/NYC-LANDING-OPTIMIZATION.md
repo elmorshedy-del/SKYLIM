@@ -38,3 +38,9 @@ References:
 - https://www.blacklane.com/en/countries/us/new-york/chauffeur-service/
 - https://wheely.com/en/cities/nyc
 - https://www.carey.com/new-york
+
+## Empire State hero revision
+The campaign illustration uses the real Fifth Avenue/28th Street intersection as geographic reference: the limestone corner hotel, Marble Collegiate Church at 29th, the Empire State Building behind it, asphalt and actual street context. The source photographs were visual references only, not copied or published; the resulting vehicle/scene is AI-generated and captioned as an illustrative image. The vehicle reference was Celeste's approved Escalade exterior.
+- https://www.traditionalbuilding.com/projects/fifth-avenue-hotel (Andrew Rugge exterior photograph, courtesy Perkins Eastman)
+- https://www.privateupgrades.com/united-states/the-fifth-avenue-hotel-new-york-city-ny (Fifth Avenue hotel exterior at dusk)
+- https://lostnewengland.com/2014/04/looking-north-on-fifth-avenue-from-28th-street-new-york-city/ (real street view)
