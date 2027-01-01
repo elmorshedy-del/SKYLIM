@@ -427,7 +427,8 @@ def area_level(cat: Catalog, places) -> float:
 
 
 def minimum_cents(cat: Catalog) -> int:
-    """The minimum fare: the least any journey costs at its regular price (data.PRICING["tariff"]["minimum_cents"]).
+    """The minimum fare: the least any journey costs at our standard price (data.PRICING["tariff"]["minimum_cents"]).
+    A small party pays its share of it, as of every price (small_party_cents).
     The one minimum: Stars keep to it too while the owner has them stop there (domain/rewards.py)."""
     return int(cat.params["tariff"].get("minimum_cents", 0))
 
@@ -503,12 +504,13 @@ def market_cents(cat: Catalog, places, miles: float, tolls: float | None = None)
 
 def small_party_cents(cat: Catalog, places, miles: float) -> int:
     """What a small party pays for the same journey (PRICING["small_party"], the Solo & Couples Rate), rounded up to
-    $5: sedan_share of our price, as Uber's sedan stands to its SUV; never below the minimum fare. With the rate
-    switched off, our price."""
+    $5: sedan_share of our price, as Uber's sedan stands to its SUV, on every journey. The minimum fare is already in
+    our price, so a journey at it costs a small party that share of the minimum. With the rate switched off, our
+    price."""
     ours = up5(market_cents(cat, places, miles))
     if not cat.params.get("small_party"):
         return ours
-    return up5(max(cat.params["sedan_share"] * ours, minimum_cents(cat)))
+    return up5(cat.params["sedan_share"] * ours)
 
 
 def hourly(cat: Catalog, hours: float) -> int:

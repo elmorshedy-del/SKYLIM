@@ -43,7 +43,7 @@ def fixed(cat: Catalog, places) -> tuple[float, float, float]:
 # ------------------------------------------------------------------ prices of the owner's list, December 31, 2026
 LISTED = [("ewr", "manhattan", 155, 180),
           ("jfk", "manhattan", 170, 200),
-          ("lga", "manhattan", 150, 165),
+          ("lga", "manhattan", 145, 165),
           ("ewr", "jfk", 260, 305),
           ("Huntington, NY", "jfk", 170, 195),
           ("White Plains, NY", "jfk", 185, 215),
@@ -57,7 +57,7 @@ LISTED = [("ewr", "manhattan", 155, 180),
           ("Princeton, NJ", "jfk", 375, 440),
           ("Red Bank, NJ", "jfk", 365, 425),
           ("queens", "ewr", 215, 250),
-          ("Montclair, NJ", "ewr", 150, 150)]
+          ("Montclair, NJ", "ewr", 130, 150), ("Summit, NJ", "ewr", 130, 150)]
 
 
 @pytest.mark.parametrize("a, b, small, standard", LISTED)

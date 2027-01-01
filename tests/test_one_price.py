@@ -216,15 +216,17 @@ def test_a_price_changed_in_data_pricing_changes_everywhere(owner_sets):
     owner_sets("hourly_cents", 17_500)
     cat = get_catalog()
     regular_hour = rates.regular_cents(cat, 17_500)
+    # the least any page lists: 1-2 guests at the minimum fare (rates.small_party_cents)
+    least = rates.regular_cents(cat, rates.up5(cat.params["sedan_share"] * 40_000))
     assert quote(cat, "manhattan", "jfk").list_cents >= 40_000
     assert prices.hourly(DURING).cents == 17_500 or cat.params["introductory"].get("formula_gives") != "today"
     assert prices.hourly().list_cents == regular_hour and seo.fill("{hourly}") == prices.money(regular_hour)
     md = seo.pricing_md()
     assert f"{prices.money(regular_hour)} per hour" in md
     listed = [int(x.replace(",", "")) for x in re.findall(r"\$([\d,]+) \|", md)]
-    assert listed and min(listed) >= 400, listed
+    assert listed and min(listed) >= least // 100 > 350, listed
     regular = [r for r, _ in map_fares(fare_map.map_data())]
-    assert regular and min(regular) >= 400
+    assert regular and min(regular) >= least // 100
     a, b = sorted(shown_journeys())[0]
     assert seo.fill(f"{{{a}>{b}}}") == prices.money(prices.lowest(a, b).list_cents)
     html = site.render_menu(PRICING_PAGE)

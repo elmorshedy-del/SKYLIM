@@ -11,7 +11,7 @@ every trip under every plan is in [PRICE-PLANS.md](PRICE-PLANS.md).
 **Two prices are fixed, and ours is a place between them.**
 
     3-6 guests  =  Uber + position x (Elite - Uber)      at least $150, up to the next $5
-    1-2 guests  =  85% of that                           at least $150, up to the next $5
+    1-2 guests  =  85% of that                           up to the next $5 (so at least $130)
 
 - **Uber** is Uber Premier SUV's typical price, tolls included, before a tip.
 - **Elite** is Elite Rides NJ's sedan price, tolls and tip included, divided by 0.85 to stand beside an SUV's.
@@ -97,7 +97,7 @@ One fix per cause, so nothing is patched town by town.
 | Miles were estimated | 70 of 287 read trips were off by more than 10% (Freehold–Newark: 44 miles instead of 36) | Measured road miles | Done: 16 trips off by more than 10%, error 3.1% instead of 7.0% |
 | No bridge over the Sound or the Lower Bay | Long Island–Connecticut came out about $160 too low | Miles go through the bridge everyone takes | Done |
 | One odd reading | Croton, read once before dawn at 1.6 times its neighbours | Odd readings count less | Read again in daytime |
-| Very short trips | Elizabeth–Newark airport is about $58 on Uber | The $150 minimum | Kept on purpose |
+| Very short trips | Elizabeth–Newark airport is about $58 on Uber | The $150 minimum for 3–6 guests; 1–2 guests pay 85% of it, $130 | Kept on purpose |
 
 **Two signs that our Uber price is too low on long New York trips:** at rush hour on December 28, Uber showed $570 from
 northern Westchester to the Hamptons and $955 for the way back; Manorville to northern Westchester was $447.
@@ -185,6 +185,15 @@ Newest last. "Owner" is what was said or decided, "found" is what the data showe
 - **Decided (owner's yes):** Elite's price, as for the city's airport trips, because the cause is the same. When readings
   arrive, taking LaGuardia out of `"unread"` puts the trips back at Uber's price.
 
+### December 31, evening: 1–2 guests pay 85% at the minimum too
+- **Owner:** Summit–Newark at $150 for 1–2 guests and $150 for 3–6 "doesn't make sense".
+- **Found:** the $150 minimum was applied twice, to the 3–6 guest price and again after the 15% came off. On every trip
+  whose 3–6 guest price is under $175 it narrowed the gap, and at $150 it removed it: Summit's own figures are $124 and
+  $106. Morristown, Ridgewood, Montclair, Jersey City and short city trips had the same fault.
+- **Considered:** raising 3–6 guests to $180 and leaving 1–2 at $150. Summit would then cost more than Elite's $156.
+- **Decided:** the minimum belongs to the 3–6 guest price; 1–2 guests pay 85% of it, $130. Summit: $130 / $150, still
+  above Uber's sedan ($106) and below Elite's ($132). No 3–6 guest price changes.
+
 ## 7. The same trips, before and now
 
 3–6 guests unless it says otherwise. "Before" is the December 17 price, charged to any number of guests until
@@ -199,7 +208,7 @@ December 31.
 | Red Bank–Newark | $360 | $325 | $270 | $270 | $230 |
 | Manhattan–Newark | $150 | $145 | $180 | $180 | $155 |
 | Manhattan–JFK | $150 | $115 | $200 | $200 | $170 |
-| Manhattan–LaGuardia | $150 | $95 | $165 | $165 | $150 |
+| Manhattan–LaGuardia | $150 | $95 | $165 | $165 | $145 |
 | Huntington–JFK | $185 | $145 | $250 | $195 | $170 |
 | White Plains–JFK | $215 | $165 | $265 | $215 | $185 |
 | Greenwich–JFK | $220 | $175 | $275 | $225 | $195 |

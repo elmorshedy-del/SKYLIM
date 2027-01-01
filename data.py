@@ -405,7 +405,7 @@ PRICING = {
     #     bridges and tunnels), else the crossings: the Hudson (Port Authority) between New Jersey or Pennsylvania
     #     and New York or Connecticut, an MTA crossing (the place's "mta"), the Manhattan congestion charge when any
     #     place is in the zone, the Delaware into Pennsylvania.
-    #   * minimum_cents: the least any journey costs (the regular price; the launch offer still takes its share), and
+    #   * minimum_cents: the least any journey costs 3-6 guests (1-2 guests pay sedan_share of it, as of any price), and
     #     the floor Stars keep to while the owner has them stop at the minimum fare (rates.minimum_cents).
     # Rounded up to $5, all-in (tolls, congestion charges, gratuity). One price both ways (Uber charges about 1.5
     # times as much for the same trip starting in New York City). No cost floor: a discount takes off what it says.
@@ -464,7 +464,7 @@ PRICING = {
     "unread": {"city": ("ewr", "jfk", "lga"), "nj": ("lga",)},
 
     # The Solo & Couples Rate: 1-2 guests pay sedan_share of the price above, point to point, in the same Escalade
-    # (rates.small_party_cents), never below the minimum: they compare us with Uber's sedan, not its SUV. It applies to
+    # (rates.small_party_cents), the minimum fare too: they compare us with Uber's sedan, not its SUV. It applies to
     # parties of up to max_guests with up to max_large_bags; everyone else, and rides by the hour, pay the standard
     # price. The pages, the quote, the emails and ride changes all read it from here: None switches it off everywhere.
     "small_party": {"name": "Solo & Couples Rate", "max_guests": 2, "max_large_bags": 2},

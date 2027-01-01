@@ -259,7 +259,7 @@ def small_party_words(cat: Catalog) -> dict[str, str]:
 def small_party_note(cat: Catalog, fare_cents: Optional[int], standard_cents: Optional[int]) -> Optional[dict]:
     """What everyone is told about a fare set at the Solo & Couples Rate ({name, detail}): its name, whom it covers and
     what a larger party pays for the same ride. The booking card, the emails, the trip page and the dashboard all show
-    these words. None for every other fare, and where the rate saves nothing (a journey at the minimum fare)."""
+    these words. None for every other fare, and where the rate saves nothing."""
     words = small_party_words(cat)
     if not words or not standard_cents or fare_cents is None or standard_cents <= fare_cents:
         return None

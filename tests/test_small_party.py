@@ -39,20 +39,18 @@ def switched_off(monkeypatch):
 
 # ------------------------------------------------------------------ the rule
 def test_the_price_is_the_sedans_share_of_our_own():
-    """On every journey: 85% of our price, up to the next $5; never under the minimum fare."""
+    """On every journey, those at the minimum fare too: 85% of our price, up to the next $5. So a small party always
+    pays less than a larger one."""
     cat = get_catalog()
     share, least = cat.params["sedan_share"], rates.minimum_cents(cat)
-    cheaper = 0
     for a in cat.places:
         for b in cat.places:
             if a == b:
                 continue
             small, standard = fares(cat, a, b)
-            assert small == rates.up5(max(share * standard, least)), (a, b)
-            assert small % 500 == 0 and least <= small <= standard, (a, b)
-            cheaper += small < standard
-    assert cheaper > 500                                    # most journeys: only those at the minimum fare are equal
-    assert fares(cat, "brooklyn", "manhattan") == (least, least)
+            assert small == rates.up5(share * standard), (a, b)
+            assert small % 500 == 0 and small < standard >= least, (a, b)
+    assert fares(cat, "brooklyn", "manhattan") == (rates.up5(share * least), least)
 
 
 @pytest.mark.parametrize("guests, bags, small", [(1, 0, True), (2, 2, True), (2, 3, False), (3, 0, False), (6, 4, False)])
@@ -64,14 +62,14 @@ def test_who_travels_at_it(guests, bags, small):
 
 def test_the_quote_carries_the_standard_fare_beside_it(now):
     """Two guests: the lower fare, the standard fare of the same ride, and the words for both. Three guests, or by the
-    hour: the standard price and nothing to say. A journey at the minimum fare: the same price, nothing to say."""
+    hour: the standard price and nothing to say. A journey at the minimum fare has both prices like any other."""
     two, three = quote(now, passengers=2), quote(now, passengers=3)
     assert two["amount_cents"] < three["amount_cents"] and three["rate"] is None
     assert two["rate"] == {"name": NAME, "detail": "For 1–2 guests with up to 2 large bags. "
                                                    f"${three['amount_cents'] // 100} for 3–6 guests."}
     assert quote(now, passengers=2, bags=2, carry_ons=3)["amount_cents"] == two["amount_cents"]
     city = [quote(now, origin="queens", destination="lga", passengers=n) for n in (2, 3)]
-    assert city[0]["amount_cents"] == city[1]["amount_cents"] and city[0]["rate"] is None
+    assert city[0]["amount_cents"] < city[1]["amount_cents"] == rates.minimum_cents(get_catalog()) and city[0]["rate"]
     hours = [quote(now, service="hourly", origin="manhattan", hours=3, passengers=n) for n in (2, 3)]
     assert hours[0]["amount_cents"] == hours[1]["amount_cents"] and hours[0]["rate"] is None
 

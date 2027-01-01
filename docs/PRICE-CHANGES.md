@@ -12,7 +12,7 @@ anywhere else. So a change is one edit in data.py, then a deploy: the deploy reb
 
 | To change | Edit, in `data.PRICING` | For example |
 |---|---|---|
-| The minimum fare, for prices and Stars alike | `"tariff"` → `"minimum_cents"` | `15000` is $150 |
+| The minimum fare for 3–6 guests, and the one Stars keep to; 1–2 guests pay 85% of it | `"tariff"` → `"minimum_cents"` | `15000` is $150, so $130 for 1–2 guests |
 | Where our price sits between Uber's and Elite Rides NJ's, for a group of trips or for all of them | `"plans"` and `"plan"` ([PRICING.md](PRICING.md), section 4) | `"elsewhere": 0.5` is halfway; `"plan": "uber"` is Uber's price everywhere |
 | Our copy of Uber's price | `"tariff"` → `"nj"` or `"ny_ct"`: base, per mile, airport amounts; better, add readings to `benchmarks/tested_trips.json` | the comments beside them say what each does |
 | Elite's price | `"elite"` | `"per_mile_cents": 350` is $3.50 a mile |
@@ -61,6 +61,16 @@ the test request's `Approve:` line.
 - `tests/test_small_party.py` holds the Solo & Couples Rate, from the rule to a changed ride, and switched off.
 
 ---
+
+## December 31, 2026, evening: 1–2 guests pay 15% less on the shortest trips too (not live yet)
+
+- **What:** the $150 minimum now holds for 3–6 guests only; 1–2 guests pay 85% of it, $130. It used to be applied
+  again after the 15% came off, so Summit–Newark was $150 for everyone. One line: `rates.small_party_cents`.
+- **Prices that move**, 1–2 guests only: every trip whose 3–6 guest price is $150 to $170. At $150: $150 → $130
+  (Summit, Montclair and Jersey City to Newark; Montclair and Jersey City to Midtown). At $165: $150 → $145 (Morristown–
+  Newark, Ridgewood–Midtown, LaGuardia–Midtown).
+- **Nothing else moves:** no 3–6 guest price, no trip by the hour, and Stars keep to the same $150 when told to.
+- **Undo:** revert this commit, then deploy.
 
 ## December 31, 2026: prices between Uber's and Elite's, by group of trips (live)
 
